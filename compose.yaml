@@ -1,6 +1,20 @@
 name: watch-shop
 
 services:
+  # Image build target only. The existing worker's guarded launcher/config is
+  # preserved by reattach-ben-worker.cjs; this service is never started.
+  ben-worker-release:
+    image: watch-shop-ben:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: ops/deployment/Dockerfile.ben-quick-name
+      args:
+        BASE_WORKER_IMAGE: ${BEN_BASE_IMAGE:-watch-shop-ben-base:local}
+      labels:
+        org.opencontainers.image.revision: ${BEN_RELEASE_SHA:-unrecorded}
+    profiles: [tools]
+    restart: "no"
+
   app:
     image: watch-shop:${IMAGE_TAG:-local}
     build:

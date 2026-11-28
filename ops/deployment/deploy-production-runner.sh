@@ -82,6 +82,8 @@ staging_dir=""
 
 cd "$release_dir"
 export IMAGE_TAG="$image_tag"
+export BEN_BASE_IMAGE="watch-shop-ben-base:$image_tag"
+export BEN_RELEASE_SHA="$tag_commit"
 export DOCKER_BUILDKIT=1
 
 compose() {
@@ -107,10 +109,9 @@ log "Preparing the intake-name worker update from its current immutable image"
 previous_worker_image="$($docker_bin inspect watch-shop-production-ben-worker --format='{{.Image}}')"
 [[ "$previous_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify previous Ben worker image"
 printf '%s\n' "$previous_worker_image" > PREVIOUS_WORKER_IMAGE
-"$docker_bin" build -f ops/deployment/Dockerfile.ben-quick-name \
-  --build-arg "BASE_WORKER_IMAGE=$previous_worker_image" \
-  --label "org.opencontainers.image.revision=$tag_commit" \
-  -t "watch-shop-ben:$image_tag" .
+"$docker_bin" tag "$previous_worker_image" "$BEN_BASE_IMAGE"
+# QNAP's Compose build backend works without the Docker CLI buildx plugin.
+compose --profile tools build ben-worker-release
 new_worker_image="$($docker_bin image inspect "watch-shop-ben:$image_tag" --format='{{.Id}}')"
 [[ "$new_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify candidate Ben worker image"
 
