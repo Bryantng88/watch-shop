@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "ops/deployment/**"
+      - "compose.yaml"
       - ".github/workflows/production-worker-check.yml"
 permissions:
   contents: read
@@ -16,4 +17,5 @@ jobs:
           node-version: 22
       - run: bash -n ops/deployment/deploy-production-runner.sh
       - run: bash ops/deployment/release-workspace.test.sh
+      - run: bash ops/deployment/production-runner.test.sh
       - run: node --test ops/deployment/reattach-ben-worker.test.cjs
