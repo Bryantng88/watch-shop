@@ -37,6 +37,7 @@ import { markTaskItemMentionsReadAction } from "@/domains/task/actions/task.acti
 import type { TaskItemActivityViewModel } from "@/domains/task/server/activity";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { WatchServiceIntakeModal } from "@/domains/service/ui/quick-service";
+import { WatchPreviewWork } from "./WatchPreviewWork";
 import { WatchPreviewIdentity } from "./WatchPreviewIdentity";
 import { WatchPreviewGallery } from "./WatchPreviewGallery";
 import { WatchMediaReview } from "./WatchMediaReview";
@@ -954,8 +955,8 @@ export function BusinessEntityPreviewModal({
                             )}
 
                             {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={preview.id} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery images={preview.images} title={preview.title} />)}
-                            {preview.activityLoading && <Loader2 aria-label="Đang tải trao đổi" className="h-4 w-4 animate-spin text-slate-400" />}
-                            {preview.activityError && <p role="alert" className="text-xs text-rose-600">{preview.activityError}</p>}
+                            {preview.type !== "WATCH" && preview.activityLoading && <Loader2 aria-label="Đang tải trao đổi" className="h-4 w-4 animate-spin text-slate-400" />}
+                            {preview.type !== "WATCH" && preview.activityError && <p role="alert" className="text-xs text-rose-600">{preview.activityError}</p>}
                             <WatchDecisionPanel preview={preview} reviewContext={reviewContext} onDecisionChanged={() => onActivityChanged?.()} />
                             <TechnicalIssueEditPanel preview={preview} />
                             <DoneTechnicalIssueCostPanel preview={preview} onSaved={() => onActivityChanged?.()} />
@@ -1084,10 +1085,8 @@ export function BusinessEntityPreviewModal({
                                 </div>
                             ) : null}
 
-                            <BusinessEntityActivityPanel
-                                preview={preview}
-                                onActivityChanged={onActivityChanged}
-                            />
+                            {preview.type === "WATCH" ? <WatchPreviewWork key={preview.id} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} onActivityChanged={onActivityChanged} />}
+
 
                             {preview.actions?.length ? (
                                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">

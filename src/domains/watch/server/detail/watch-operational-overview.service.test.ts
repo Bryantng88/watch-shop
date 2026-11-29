@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TaskKind, TaskStatus } from "@prisma/client";
 import type { DB } from "@/server/db/client";
-import { getWatchOperationalOverview } from "./watch-operational-overview.service";
+import { getWatchOperationalOverview, getWatchRelatedWork } from "./watch-operational-overview.service";
 import type { WatchServiceProjection } from "../../shared/watch-detail.projection";
 const viewer = { id: "viewer", roles: [] as string[], permissions: ["TASK_VIEW"] };
 const request = (id: string, status: string) => ({id,status,refNo:id,note:null,vendorName:null,issueCount:0,activeIssueCount:0,workspaceTaskItemId:null,workspaceHref:null,updatedAt:"2026-11-23T00:00:00Z",issues:[]});
@@ -35,4 +35,14 @@ test("missing records and read errors never become fake empty success",async()=>
  const broken={watch:{findUnique:async()=>{throw new Error("read failed")}}} as unknown as DB;
  await assert.rejects(getWatchOperationalOverview(broken,"broken",viewer,service),/read failed/);
  const sold=await getWatchOperationalOverview(fixture("READY","SOLD").db,"product-id",viewer,service);assert.equal(sold?.sale,"SOLD");
+});
+
+
+test("quick preview shares related-work ACL and chooses the correct work destination", async () => {
+  const {db} = fixture();
+  const work = await getWatchRelatedWork(db, "watch-id", "product-id", viewer, ["service-id"], ["issue-id"]);
+  assert.equal(work.active.find(item => item.id === "personal")?.href, "/admin/personal-work?work=personal");
+  assert.equal(work.active.find(item => item.id === "active")?.href, "/admin/task-items/active");
+  assert.equal(work.completed.find(item => item.id === "legacy")?.href, "/admin/tasks/legacy");
+  assert.deepEqual(await getWatchRelatedWork({} as DB, "watch-id", "product-id", {...viewer, permissions: [], roles: []}), {active: [], completed: []});
 });

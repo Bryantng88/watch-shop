@@ -1290,11 +1290,7 @@ export default function WatchListClient(props: WatchListClientProps) {
   }
 
   function onView(row: WatchRow) {
-    const returnTo = `${pathname}?${sanitizeParams(params).toString()}`;
-    navigateWithProgress(
-      `/admin/watches/${row.productId}?returnTo=${encodeURIComponent(returnTo)}`,
-      "Đang mở chi tiết watch",
-    );
+    previewState.openPreview({type: "WATCH", id: row.productId, title: row.title, imageUrl: row.imageUrl});
   }
 
   function onEdit(row: WatchRow) {

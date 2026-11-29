@@ -22,6 +22,7 @@ import {
 import { perfStep } from "@/lib/server-perf";
 import { resolveProductDisplayImage } from "@/domains/shared/media/server/display-image";
 import { ensureTechnicalIssuePaymentTx } from "@/domains/payment/server/service-issue-payment.service";
+import { getWatchRelatedWork } from "@/domains/watch/server/detail/watch-operational-overview.service";
 import { getWatchDecisionSnapshot } from "@/domains/watch/server/decision";
 import { buildWatchMediaReviewImages } from "./watch-preview-images";
 import { listWatchMediaPool } from "@/domains/media/application/media-command.service";
@@ -200,15 +201,11 @@ export async function getBusinessEntityPreviewAction(input: {
         if (!row) return null;
 
         const product = row.product;
-        const [activity, watchDecision, galleryImages, pool] = await Promise.all([
-            input.deferActivity ? Promise.resolve(undefined) : loadPreviewActivity({
-                auth,
-                type: "WATCH",
-                targetId: row.id,
-                activityMode: input.activityMode,
-                canRead: canReadActivity,
-                canEdit: canEditActivity,
-            }),
+        const [watchWork, watchDecision, galleryImages, pool] = await Promise.all([
+            (async () => {
+                const services = await prisma.serviceRequest.findMany({where: {productId: row.productId}, select: {id: true, technicalIssue: {select: {id: true}}}});
+                return getWatchRelatedWork(prisma, row.id, row.productId, {id: getAuthUserId(auth) || "", permissions: auth.permissions, roles: auth.roles}, services.map(item => item.id), services.flatMap(item => item.technicalIssue.map(issue => issue.id)));
+            })(),
             getWatchDecisionSnapshot(row.id),
             prisma.productImage.findMany({
                 where: { productId: row.productId, role: { in: ["GALLERY", "COVER"] } },
@@ -235,8 +232,7 @@ export async function getBusinessEntityPreviewAction(input: {
                 selectionHref: `/admin/watches/${row.productId}/edit?mode=media&focus=gallery&entryPoint=WATCH_QUICK_REVIEW`,
                 canSelect: authHasPermission(auth, PERMISSIONS.PRODUCT_UPDATE), canSchedule: authHasPermission(auth, PERMISSIONS.PRODUCT_VIEW),
             },
-            activity,
-            activityDeferred: Boolean(input.deferActivity && canReadActivity),
+            watchWork: {canCreate: authHasPermission(auth, PERMISSIONS.PRODUCT_VIEW), items: watchWork.active.map(({id, href, title, status, assignee}) => ({id, href, title, status, assignee}))},
             watchDecision: watchDecision ?? undefined,
             href: `/admin/watches/${product?.id}`, facts: [
                 { label: "Brand", value: product?.brand?.name || "-" },

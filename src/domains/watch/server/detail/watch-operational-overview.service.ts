@@ -27,16 +27,21 @@ export async function getWatchOperationalOverview(db: DB, productId: string, vie
     active: [], completed: [],
   };
   if (!result.workVisible) return result;
-  const serviceIds = service.requests.map(request => request.id);
-  const issueIds = service.requests.flatMap(request => request.issues.map(issue => issue.id));
-  const watchIds = [watch.id, productId];
+  const work = await getWatchRelatedWork(db, watch.id, productId, viewer, service.requests.map(request => request.id), service.requests.flatMap(request => request.issues.map(issue => issue.id)));
+  return {...result, ...work};
+}
+
+/** Share the detail view's existing per-record visibility checks with quick preview. */
+export async function getWatchRelatedWork(db: DB, watchId: string, productId: string, viewer: Viewer, serviceIds: string[] = [], issueIds: string[] = []) {
+  if (!viewer.id || !(viewer.permissions.includes("TASK_VIEW") || viewer.permissions.includes("ADMIN") || viewer.roles.includes("ADMIN"))) return {active: [], completed: []};
+  const watchIds = [watchId, productId];
   const targets: Prisma.TaskExecutionWhereInput[] = [
     { targetType: "WATCH", targetId: { in: watchIds } },
     ...(serviceIds.length ? [{ targetType: "SERVICE_REQUEST" as const, targetId: { in: serviceIds } }] : []),
     ...(issueIds.length ? [{ targetType: "TECHNICAL_ISSUE" as const, targetId: { in: issueIds } }] : []),
   ];
   const parentLinks: Prisma.TaskWhereInput[] = [
-    { watchId: watch.id }, { workCase: { watchId: watch.id } },
+    { watchId: watchId }, { workCase: { watchId: watchId } },
     ...(serviceIds.length ? [{ serviceRequestId: { in: serviceIds } }] : []),
     ...(issueIds.length ? [{ technicalIssueId: { in: issueIds } }] : []),
   ];
@@ -54,12 +59,12 @@ export async function getWatchOperationalOverview(db: DB, productId: string, vie
   ]);
   const authorized = business.filter(item => { try { authorizeTaskItemDetail(item, viewer); return true; } catch { return false; } });
   const unique = new Map<string, WatchRelatedWork>();
+  const personalIds = new Set(personal.map(item => item.id));
+  const legacyIds = new Set(legacy.map(item => item.id));
   for (const item of [...authorized, ...personal, ...legacy]) {
     if (item.status === "CANCELLED") continue;
-    unique.set(item.id, { id: item.id, title: item.title, status: item.status, assignee: item.assignedToUser?.name ?? null, updatedAt: item.updatedAt.toISOString(), completedAt: item.completedAt?.toISOString() ?? null });
+    unique.set(item.id, { href: personalIds.has(item.id) ? `/admin/personal-work?work=${encodeURIComponent(item.id)}` : legacyIds.has(item.id) ? `/admin/tasks/${encodeURIComponent(item.id)}` : `/admin/task-items/${encodeURIComponent(item.id)}`, id: item.id, title: item.title, status: item.status, assignee: item.assignedToUser?.name ?? null, updatedAt: item.updatedAt.toISOString(), completedAt: item.completedAt?.toISOString() ?? null });
   }
   const items = [...unique.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
-  result.active = items.filter(item => item.status !== "DONE");
-  result.completed = items.filter(item => item.status === "DONE");
-  return result;
+  return { active: items.filter(item => item.status !== "DONE"), completed: items.filter(item => item.status === "DONE") };
 }

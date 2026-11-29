@@ -89,6 +89,8 @@ export type BusinessEntityPreview = {
     sections?: BusinessEntityPreviewSection[];
     actions?: BusinessEntityPreviewAction[];
     watchDecision?: WatchDecisionSnapshot;
+    watchWork?: { canCreate: boolean; items: Array<{id: string; href?: string; title: string; status: string; assignee: string | null}> };
+
     costCorrection?: { actualCost: string; missing: boolean };
     edit?: {
         kind: "TECHNICAL_ISSUE";
