@@ -116,7 +116,7 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
     ),
   };
   return (
-    <div className="vintic-gallery">
+    <div className="vintic-gallery vg-home">
       {c.sections
         .filter((s) => s.enabled)
         .map((s) => (
