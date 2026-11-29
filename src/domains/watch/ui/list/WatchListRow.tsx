@@ -118,7 +118,7 @@ function Thumb({ src, alt, onClick }: { src?: string | null; alt: string; onClic
         ? <img ref={image => { if (image?.complete && !image.naturalWidth) setFailed(true); }} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
         : <ImageIcon aria-hidden="true" className="h-4 w-4 text-slate-400" />;
     const className = "flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100";
-    return onClick ? <AdminButton variant="contextual" type="button" onClick={onClick} aria-label={`Chọn lại ảnh ${alt}`} title="Chọn lại ảnh" style={{ width: F.thumbnail.row, height: F.thumbnail.row }} className={className}>{content}</AdminButton> : <span style={{ width: F.thumbnail.row, height: F.thumbnail.row }} className={className} title={alt}>{content}</span>;
+    return onClick ? <AdminButton variant="contextual" type="button" onClick={onClick} aria-label={`Xem nhanh ${alt}`} title="Xem nhanh" style={{ width: F.thumbnail.row, height: F.thumbnail.row }} className={className}>{content}</AdminButton> : <span style={{ width: F.thumbnail.row, height: F.thumbnail.row }} className={className} title={alt}>{content}</span>;
 }
 
 function upper(value: unknown) {
@@ -474,6 +474,7 @@ export default function WatchListRow({
         };
 
     const actions = [
+        onRepairInline && {key: "repair-image", label: "Chọn lại ảnh", icon: <ImageIcon className="h-4 w-4"/>, onClick: onRepairInline},
         onView && {
             key: "view",
             label: "Xem",
@@ -564,11 +565,12 @@ export default function WatchListRow({
 
             <td className="px-3 py-3 sm:px-4">
                 <div className="flex min-w-0 items-center gap-3">
-                    <Thumb key={product.imageUrl || "missing"} src={product.imageUrl} alt={product.title} onClick={onRepairInline ? () => onRepairInline(product) : undefined} />
+                    <Thumb key={product.imageUrl || "missing"} src={product.imageUrl} alt={product.title} onClick={onView ? () => onView(product) : undefined} />
 
                     <div className="min-w-0 flex-1">
                         <Link
                             href={`/admin/watches/${product.productId}`}
+                            onClick={event => { if (onView && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {event.preventDefault(); onView(product);} }}
                             className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-blue-700"
                         >
                             {product.title}

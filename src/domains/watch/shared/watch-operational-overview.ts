@@ -1,5 +1,5 @@
 export type WatchRelatedWork = {
-  id: string; title: string; status: string; assignee: string | null;
+  href?: string; id: string; title: string; status: string; assignee: string | null;
   updatedAt: string; completedAt: string | null;
 };
 export type WatchOperationalOverview = {
