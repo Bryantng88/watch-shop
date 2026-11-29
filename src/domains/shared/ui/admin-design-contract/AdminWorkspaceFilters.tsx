@@ -20,14 +20,14 @@ export function AdminWorkspaceFilterTarget() {
 }
 export function useWorkspaceFilterHost() { return useContext(FilterContext) !== null; }
 export function AdminWorkspaceFilter({ label, value, options, onChange, disabled = false }: {
-  label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void; disabled?: boolean;
+  label: string; value: string; options: { value: string; label: string; count?: number | null }[]; onChange: (value: string) => void; disabled?: boolean;
 }) {
   const context = useContext(FilterContext);
   const content = <nav aria-label={label} className={s.filterNavigation} style={ADMIN_WORKSPACE_NAVIGATION_STYLE}>
     <div className={s.navigationLinks}><AdminWorkspaceHeading navigation compact>{label}</AdminWorkspaceHeading>
-      {options.map(option => <AdminButton key={option.value} variant="contextual" type="button" className={s.navigationLink} aria-pressed={option.value === value} disabled={disabled} onClick={() => onChange(option.value)}>{option.label}</AdminButton>)}
+      {options.map(option => <AdminButton key={option.value} variant="contextual" type="button" className={s.navigationLink} aria-pressed={option.value === value} disabled={disabled} onClick={() => onChange(option.value)}><span>{option.label}</span>{option.count !== undefined && <span className={s.navigationCount}>{option.count === null ? "—" : option.count.toLocaleString("vi-VN")}</span>}</AdminButton>)}
     </div>
-    <label className={s.navigationSelect}>{label}<select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    <label className={s.navigationSelect}>{label}<select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}{option.count !== undefined ? ` · ${option.count === null ? "—" : option.count.toLocaleString("vi-VN")}` : ""}</option>)}</select></label>
   </nav>;
   return context ? context.target ? createPortal(content, context.target) : null : content;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminWorkspaceFilter } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceFilters";
+import type { WatchSaleMenuCounts } from "../../shared/watch-sale-menu-counts";
 import { BusinessListFilterBar } from "@/domains/shared/ui/business-list";
 import type { FilterBarField } from "@/domains/shared/ui/filter-bar";
 
@@ -138,6 +139,7 @@ export default function WatchListFilters({
     onChange,
     onApply,
     onStatusChange,
+    saleCounts,
     pending = false,
     onClear,
     onClearField,
@@ -151,6 +153,7 @@ export default function WatchListFilters({
     onChange: (patch: Partial<Filters>) => void;
     onApply: () => void;
     onStatusChange: (value: string) => void;
+    saleCounts?: WatchSaleMenuCounts;
     pending?: boolean;
     onClear: () => void;
     onClearField: (key: string) => void;
@@ -174,7 +177,7 @@ export default function WatchListFilters({
     return (
         <>
         <AdminWorkspaceFilter label="Tình trạng bán đồng hồ" value={filters.saleStatus} disabled={pending} onChange={onStatusChange}
-            options={[{ value: "", label: "Tất cả" }, { value: "READY", label: "Chưa bán" }, { value: "HOLD", label: "Giữ hàng" }, { value: "SOLD", label: "Đã bán" }, { value: "CONSIGNED", label: "Đang ký gửi" }]} />
+            options={[{ value: "", label: "Tất cả", count: saleCounts?.all ?? null }, { value: "READY", label: "Chưa bán", count: saleCounts?.ready ?? null }, { value: "HOLD", label: "Giữ hàng", count: saleCounts?.hold ?? null }, { value: "SOLD", label: "Đã bán", count: saleCounts?.sold ?? null }, { value: "CONSIGNED", label: "Đang ký gửi", count: saleCounts?.consigned ?? null }]} />
         <BusinessListFilterBar variant="flat"
             values={filters}
             total={total}
