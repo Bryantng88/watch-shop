@@ -17,6 +17,7 @@ export function HeroLivePreview({ hero, image, mobile }: {hero: HomeContent["her
   const frame = useRef<HTMLIFrameElement>(null);
   const width = device === "desktop" ? 1280 : 390;
   const scale = Math.min(1, available / width);
+  useEffect(()=>setHeight(device === "desktop" ? 720 : 844),[device]);
   useEffect(() => {
     const node = host.current!;
     const observer = new ResizeObserver(entries => setAvailable(entries[0].contentRect.width));
@@ -25,6 +26,7 @@ export function HeroLivePreview({ hero, image, mobile }: {hero: HomeContent["her
   }, []);
   useEffect(() => {
     if (!body) return;
+    body.style.setProperty("--vg-header-height", "0px");
     function syncStyles() {
       const head = body!.ownerDocument.head;
       head.querySelectorAll('[data-preview-style]').forEach(node => node.remove());

@@ -1,4 +1,5 @@
 "use client";
+import { useLayoutEffect, useRef } from "react";
 
 import { ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
 import Image from "next/image";
@@ -110,9 +111,19 @@ function DesktopMenuGroup({ group }: { group: MenuGroup }) {
 }
 
 export default function PublicHeader({ logo }: { logo?: { url: string; alt: string } }) {
+  const header = useRef<HTMLElement>(null);
   const { items, remove } = useStorefrontCart();
   const router = useRouter();
   const pathname = usePathname();
+  useLayoutEffect(() => {
+    const node=header.current;
+    if(!node)return;
+    const root=document.documentElement;
+    const update=()=>root.style.setProperty("--vg-header-height",`${node.getBoundingClientRect().height}px`);
+    update();
+    const observer=new ResizeObserver(update);observer.observe(node);
+    return()=>{observer.disconnect();root.style.removeProperty("--vg-header-height");};
+  },[pathname]);
   const { locale, vndPerUsd } = useStorefrontLocale();
   const language = locale === "en" ? "EN" : "VI";
   const switchLanguage = (next: "VI" | "EN") => {
@@ -123,7 +134,7 @@ export default function PublicHeader({ logo }: { logo?: { url: string; alt: stri
   const estimatedTotal = items.reduce((total, item) => total + (Number(item.priceAmount) || 0), 0);
   if (pathname === "/" || pathname.startsWith("/stories") || pathname.startsWith("/products"))
     return (
-      <header className="vg-header">
+      <header ref={header} className="vg-header">
         <Link className="vg-logo storefront-focus" href="/" aria-label="Vintic — Trang chủ">
           {logo ? (
             <Image

@@ -543,6 +543,18 @@ Sharing ít người là subsection trong dialog hiện tại.
 
 ## 15. Cảnh báo, phản hồi và trạng thái UI
 
+### Watch sale-menu counts (2026-11-29)
+
+Tất cả / Chưa bán / Giữ hàng / Đã bán / Đang ký gửi show sale-facet counts,
+distinct from workflow/readiness counts. Aggregate the full active Watch list
+projection with the same sale predicates as list filtering. Retain audience,
+search and other applied filters; exclude the menu's own sale selection and
+legacy workflow view/subfilter. Counts are independent of pagination and arrive
+with both initial and subsequent lite list responses, without another HTTP
+dashboard request. Real zero is 0; unavailable legacy/fallback data is —. Desktop
+counts align at the right edge using the shared navigation count style; narrow
+native selects include the same counts.
+
 ### Hero image framing (2026-11-28)
 
 Hero desktop/mobile images support focal position and optional zoom 0.5–3;

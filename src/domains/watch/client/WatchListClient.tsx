@@ -1685,6 +1685,7 @@ export default function WatchListClient(props: WatchListClientProps) {
       }
       filters={
         <WatchListFilters
+          saleCounts={listData.saleCounts}
           filters={filters}
           total={listData.total}
           visibleCount={displayRows.length}

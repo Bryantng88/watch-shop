@@ -156,6 +156,7 @@ export type WatchRow = {
 };
 
 export type WatchListResult = {
+    saleCounts?: import("../../shared/watch-sale-menu-counts").WatchSaleMenuCounts;
     items: WatchRow[];
     total: number;
     page: number;

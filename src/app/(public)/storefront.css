@@ -1357,3 +1357,24 @@
 .vg-collection.vg-collection--text { display: block; border-top: 1px solid #dedbd5; padding: 22px 0 28px; }
 .vg-collection--text h3 { margin-top: 0; }
 @media(max-width:640px) { .vg-hero.vg-hero--charcoal { margin: 0; } .vg-hero--charcoal .vg-hero-copy { padding: 34px 6%; } }
+
+/* The opening photo fills the viewport; subsequent editorial sections stay bounded. */
+.vg-home { max-width: none; }
+.vg-home > div > :not(.vg-hero) { max-width: 1680px; margin-inline: auto; }
+.vg-hero.vg-hero--immersive { position: relative; isolation: isolate; display: flex; width: 100%; margin: 0; min-height: calc(100svh - var(--vg-header-height, 92px)); }
+.vg-hero--immersive .vg-hero-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; min-height: 0; }
+.vg-hero--immersive::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #ffffffed, #ffffffa3 35%, #ffffff00 78%); }
+.vg-hero--immersive.vg-hero--charcoal::after { background: linear-gradient(90deg, #121714d9, #12171480 35%, #12171400 78%); }
+.vg-hero--immersive .vg-hero-copy { position: relative; z-index: 2; box-sizing: border-box; width: 100%; max-width: 1680px; margin: 0 auto; padding: clamp(40px, 8svh, 110px) clamp(24px, 6vw, 100px); pointer-events: none; }
+.vg-hero--immersive .vg-hero-copy > * { max-width: min(600px, 55%); }
+.vg-hero--immersive .vg-hero-copy .vg-button { pointer-events: auto; }
+.vg-hero--immersive .vg-caption { left: auto; max-width: 45%; text-align: right; }
+@media(max-width:640px) {
+  .vg-hero.vg-hero--immersive { flex-direction: row; }
+  .vg-hero--immersive::after { background: linear-gradient(0deg, #fffffff2, #ffffffa3 45%, #ffffff00 90%); }
+  .vg-hero--immersive.vg-hero--charcoal::after { background: linear-gradient(0deg, #121714ed, #12171480 45%, #12171400 90%); }
+  .vg-hero--immersive .vg-hero-copy { justify-content: flex-end; padding: 40px 24px; }
+  .vg-hero--immersive .vg-hero-copy > * { max-width: 100%; }
+  .vg-hero--immersive:has(.vg-caption) .vg-hero-copy { padding-bottom: 110px; }
+  .vg-hero--immersive .vg-caption { max-width: 100%; padding: 16px 24px; }
+}

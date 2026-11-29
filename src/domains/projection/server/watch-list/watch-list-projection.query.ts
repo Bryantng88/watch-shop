@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import type { WatchSaleMenuCounts } from "@/domains/watch/shared/watch-sale-menu-counts";
 import { dbOrTx, type DB } from "@/server/db/client";
 import {
   normalizeWatchListView,
@@ -306,6 +307,20 @@ function whereSql(input: NormalizedProjectionInput) {
   return Prisma.join(filterConditions(input), " AND ");
 }
 
+export async function getWatchSaleMenuCounts(db: DB, input: WatchListProjectionQueryInput): Promise<WatchSaleMenuCounts> {
+  const scope = { ...normalizeInput(input), view: "all" as const, subFilter: "" as const, saleStatus: "", saleStage: "" };
+  const rows = await dbOrTx(db).$queryRaw<Array<Record<keyof WatchSaleMenuCounts, bigint>>>(Prisma.sql`
+    SELECT COUNT(*)::bigint AS "all",
+      COUNT(*) FILTER (WHERE ${projectionSaleCondition("READY")})::bigint AS "ready",
+      COUNT(*) FILTER (WHERE ${projectionSaleCondition("HOLD")})::bigint AS "hold",
+      COUNT(*) FILTER (WHERE ${projectionSaleCondition("SOLD")})::bigint AS "sold",
+      COUNT(*) FILTER (WHERE ${projectionSaleCondition("CONSIGNED")})::bigint AS "consigned"
+    FROM "ProjectionRecord" WHERE ${whereSql(scope)}
+  `);
+  const row=rows[0];
+  return {all:Number(row?.all??0),ready:Number(row?.ready??0),hold:Number(row?.hold??0),sold:Number(row?.sold??0),consigned:Number(row?.consigned??0)};
+}
+
 function orderBySql(sort?: string) {
   switch (sort) {
     case "updated_asc":
@@ -460,7 +475,7 @@ export async function listWatchListProjection(
     ? normalized.pageSize + 1
     : normalized.pageSize;
   const shouldCount = normalized.withTotal || normalized.meta === "full";
-  const [rows, exactTotal] = await Promise.all([
+  const [rows, exactTotal, saleCounts] = await Promise.all([
     dbOrTx(db).$queryRaw<Array<{ dataJson: unknown }>>(
       Prisma.sql`
         SELECT "dataJson"
@@ -472,6 +487,7 @@ export async function listWatchListProjection(
       `,
     ),
     shouldCount ? countRows(db, normalized) : Promise.resolve(null),
+    getWatchSaleMenuCounts(db, normalized),
   ]);
   const data = dataFromRows(rows);
   const hasNextPage = normalized.meta === "lite" && data.length > normalized.pageSize;
@@ -499,6 +515,7 @@ export async function listWatchListProjection(
     totalPages: normalized.withTotal || normalized.meta === "full"
       ? Math.max(1, Math.ceil(total / normalized.pageSize))
       : Math.max(normalized.page, normalized.page + (hasNextPage ? 1 : 0)),
+    saleCounts,
     counts: counts ?? (undefined as unknown as WatchListCounts),
     summary: summary ?? (undefined as unknown as WatchListResult["summary"]),
   };

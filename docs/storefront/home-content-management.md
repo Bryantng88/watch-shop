@@ -121,3 +121,14 @@ Additional checks:
 ```sh
 node --import tsx --test src/domains/storefront/shared/catalog-navigation.test.ts src/domains/storefront/server/storefront-hero.service.test.ts
 ```
+
+## Full viewport homepage Hero
+
+The homepage Hero photograph fills the screen width and the remaining viewport
+height below the measured public header. Copy overlays the image, with a theme-aware
+gradient for legibility; mobile copy sits toward the bottom. Long content can grow
+the section. Following editorial sections retain their 1680px content limit.
+Desktop/mobile focal points, zoom, image fallback and the live editor preview use
+the same HomeHero renderer. No stored content migration is required.
+
+Regression: node scripts/check-fullscreen-hero.cjs (320–2560px, both themes).
