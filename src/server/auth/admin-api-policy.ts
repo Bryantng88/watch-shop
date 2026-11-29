@@ -239,6 +239,7 @@ export function getAdminPagePolicy(pathname: string): AdminAccessPolicy | null {
     if (pathname === "/admin/system") return anyOf(...SYSTEM_READ_PERMISSIONS);
     if (pathname === "/admin/reports") return anyOf(...REPORT_READ_PERMISSIONS);
     if (pathname === "/admin/ben/media") return anyOf(PERMISSIONS.TASK_VIEW);
+    if (pathname === "/admin/ben/watches") return anyOf(PERMISSIONS.PRODUCT_VIEW);
     if (pathname === "/admin/products") return anyOf(...PRODUCT_READ_PERMISSIONS);
     if (pathname === "/admin/directory") return anyOf(...DIRECTORY_READ_PERMISSIONS);
     if (pathname === "/admin/ben") return publicToAuthenticatedUser();
