@@ -37,9 +37,10 @@ import { markTaskItemMentionsReadAction } from "@/domains/task/actions/task.acti
 import type { TaskItemActivityViewModel } from "@/domains/task/server/activity";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { WatchServiceIntakeModal } from "@/domains/service/ui/quick-service";
+import { WatchPreviewIdentity } from "./WatchPreviewIdentity";
 import { WatchPreviewGallery } from "./WatchPreviewGallery";
 import { WatchMediaReview } from "./WatchMediaReview";
-import { ADMIN_UI, ADMIN_DOMAIN_TONE, AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
+import { ADMIN_UI, ADMIN_DOMAIN_TONE, AdminUserAvatar, AdminViewTabs } from "@/domains/shared/ui/admin-design-contract";
 
 async function loadBusinessEntityPreview(type: BusinessEntityType, id: string, signal: AbortSignal, activityOnly = false) {
     const query = new URLSearchParams({ type, id, activityMode: "DISCUSSION" });
@@ -93,7 +94,7 @@ function WatchDecisionPanel({
         {
             key: "service",
             icon: Wrench,
-            label: "Service",
+            label: "Kỹ thuật",
             value: snapshot.service.requestStatus || serviceLabel(snapshot.service.stage, snapshot.service.ready),
             detail: snapshot.service.openIssueCount ? `${snapshot.service.openIssueCount} vấn đề đang mở` : snapshot.service.requestRef,
             ready: snapshot.service.ready,
@@ -122,7 +123,7 @@ function WatchDecisionPanel({
         {
             key: "content",
             icon: FileText,
-            label: "Content",
+            label: "Nội dung",
             value: snapshot.content.hasContent ? reviewLabel(snapshot.content.reviewStatus) : "Chưa có nội dung",
             detail: null,
             ready: snapshot.content.ready,
@@ -146,25 +147,25 @@ function WatchDecisionPanel({
                     </div>
                 </div>
                 <div className="shrink-0 text-right">
-                    <div className={ADMIN_UI.metricValue}>{snapshot.progress}%</div>
+                    <div className={ADMIN_UI.rowTitle}>{snapshot.progress}%</div>
                     <div className={ADMIN_UI.metadata}>sẵn sàng</div>
                 </div>
             </div>
-            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {rows.map((row) => {
                     const Icon = row.icon;
                     return (
                         <div key={row.key} className="flex min-w-0 gap-2.5">
-                            <div className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${row.key === "service" ? ADMIN_DOMAIN_TONE.TECHNICAL.soft : row.key === "pricing" ? ADMIN_DOMAIN_TONE.SALES.soft : ADMIN_DOMAIN_TONE.MEDIA.soft}`}>
+                            <div className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center ${row.key === "service" ? ADMIN_DOMAIN_TONE.TECHNICAL.soft : row.key === "pricing" ? ADMIN_DOMAIN_TONE.SALES.soft : ADMIN_DOMAIN_TONE.MEDIA.soft}`}>
                                 <Icon className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
+                                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                     {row.label}
                                     {row.neutral ? null : row.ready ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
                                 </div>
-                                <div className={`mt-0.5 truncate ${ADMIN_UI.rowTitle} tabular-nums`}>{row.value}</div>
-                                {row.detail ? <div className={`mt-0.5 truncate ${ADMIN_UI.metadata}`}>{row.detail}</div> : null}
+                                <div className={`mt-0.5 break-words ${ADMIN_UI.rowTitle} tabular-nums`}>{row.value}</div>
+                                {row.detail ? <div className={`mt-0.5 break-words ${ADMIN_UI.metadata}`}>{row.detail}</div> : null}
                             </div>
                         </div>
                     );
@@ -177,17 +178,17 @@ function WatchDecisionPanel({
             ) : null}
             <div className="pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex flex-wrap justify-start gap-2">
                         {reviewContext !== "SERVICE" ? (
                             <>
                             {serviceActive && snapshot.service.requestId ? (
-                                <AdminLinkAction variant="secondary" density="compact"
+                                <AdminLinkAction variant="quiet" density="compact"
                                     href={`/admin/services/${snapshot.service.requestId}`}
                                     className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                                 >
                                     <Wrench className="h-3.5 w-3.5" /> Mở service
                                 </AdminLinkAction>
-                            ) : <AdminButton variant="secondary" density="compact"
+                            ) : <AdminButton variant="quiet" density="compact"
                                 type="button"
                                 onClick={() => setServiceIntakeOpen(true)}
                                 className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
@@ -198,17 +199,17 @@ function WatchDecisionPanel({
                             </>
                         ) : null}
                         {reviewContext !== "PRICING" ? (
-                            <AdminLinkAction variant="secondary" density="compact" href={editHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                            <AdminLinkAction variant="quiet" density="compact" href={editHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
                                 <CircleDollarSign className="h-3.5 w-3.5" /> Điều chỉnh giá
                             </AdminLinkAction>
                         ) : null}
                         {reviewContext !== "MEDIA" && !preview.mediaReview ? (
-                            <AdminLinkAction variant="secondary" density="compact" href={mediaHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                            <AdminLinkAction variant="quiet" density="compact" href={mediaHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
                                 <MediaProcessingIcon className="h-3.5 w-3.5" /> Xử lý media
                             </AdminLinkAction>
                         ) : null}
                         {reviewContext !== "CONTENT" ? (
-                            <AdminLinkAction variant="secondary" density="compact" href={contentHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                            <AdminLinkAction variant="quiet" density="compact" href={contentHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
                                 <FileText className="h-3.5 w-3.5" /> Xử lý content
                             </AdminLinkAction>
                         ) : null}
@@ -661,7 +662,8 @@ function BusinessEntityActivityPanel({
                 <div className="text-sm font-semibold text-slate-950">Trao đổi nghiệp vụ</div>
                 <div className="mt-0.5 text-xs text-slate-500">Ưu tiên comment, reply và mention trong đúng ngữ cảnh.</div>
             </div>
-            {activity.discussionEnabled ? (
+            <AdminViewTabs label="Hoạt động" className="mt-2" items={[{value:"DISCUSSION",label:"Trao đổi",count:activity.items.length},{value:"HISTORY",label:"Lịch sử"}]} value={activityTab} onValueChange={value => { if(value === "HISTORY") void loadHistory(historyPage); else setActivityTab(value); }} />
+            {activity.discussionEnabled && activityTab === "DISCUSSION" ? (
                 <div className="mt-3">
                     <div className="flex items-start gap-2.5">
                         <AdminUserAvatar user={{ name: viewer?.label || null, avatarUrl: viewerAvatarUrl }} />
@@ -671,7 +673,7 @@ function BusinessEntityActivityPanel({
                             rows={2}
                             disabled={submitting}
                             placeholder="Thêm trao đổi về nghiệp vụ này..."
-                            className="min-h-[68px] flex-1 resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                            className="min-h-[68px] min-w-0 flex-1 resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
                     {mentionMatches.length ? (
@@ -707,14 +709,6 @@ function BusinessEntityActivityPanel({
                     </div>
                 </div>
             ) : null}
-            <div className="mt-4 flex items-center gap-2">
-                <AdminButton variant="secondary" density="compact" type="button" onClick={() => setActivityTab("DISCUSSION")} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${activityTab === "DISCUSSION" ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 text-slate-500"}`}>
-                    Trao đổi ({activity.items.length})
-                </AdminButton>
-                <AdminButton variant="secondary" density="compact" type="button" onClick={() => void loadHistory(historyPage)} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${activityTab === "HISTORY" ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 text-slate-500"}`}>
-                    Lịch sử
-                </AdminButton>
-            </div>
             <div className="mt-3 [&>div]:!space-y-3 [&_article]:rounded-none [&_article]:border-0 [&_article]:border-b [&_article]:border-slate-100 [&_article]:shadow-none">
                 {historyLoading ? (
                     <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
@@ -723,7 +717,7 @@ function BusinessEntityActivityPanel({
                     </div>
                 ) : historyError ? (
                     <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{historyError}</div>
-                ) : (
+                ) : (activityTab === "DISCUSSION" ? activity.items : historyItems).length === 0 ? <p className="py-3 text-xs text-slate-500">Chưa có hoạt động nào.</p> : (
                 <ActivityViewModelFeed
                     items={activityTab === "DISCUSSION" ? activity.items : historyItems}
                     mentionUsers={(activity.mentionableUsers ?? []).map((user) => ({
@@ -760,7 +754,7 @@ function BusinessEntityActivityPanel({
 }
 
 function typeLabel(type: BusinessEntityType) {
-    if (type === "WATCH") return "Watch";
+    if (type === "WATCH") return "Đồng hồ";
     if (type === "ORDER") return "Đơn hàng";
     if (type === "SHIPMENT") return "Vận đơn";
     if (type === "SERVICE") return "Service";
@@ -846,27 +840,21 @@ export function BusinessEntityPreviewModal({
 
     return (
         <div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/25 p-2 sm:p-4 backdrop-blur-[1px]"
             onClick={onClose}
         >
             <div
-                className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl shadow-slate-950/15 ${
+                className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10 ${
                     preview?.type === "TECHNICAL_ISSUE" ? "max-w-4xl" : "max-w-3xl"
                 }`}
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex min-h-14 items-center justify-between border-b border-slate-200 px-5 py-3">
                     <div className="flex min-w-0 items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                            Xem nhanh
-                        </span>
-                        <span className="h-1 w-1 rounded-full bg-slate-300" />
-                        <h2 className="truncate text-sm font-bold text-slate-900">
-                            {preview ? typeLabel(preview.type) : "Đang tải"}
-                        </h2>
+                        <h2 className="text-lg font-semibold leading-7 text-slate-900">Xem nhanh <span className="font-normal text-slate-500">· {preview ? typeLabel(preview.type) : "Đang tải"}</span></h2>
                     </div>
 
-                    <AdminButton iconOnly variant="secondary" density="compact"
+                    <AdminButton iconOnly variant="quiet" density="compact"
                         type="button"
                         onClick={onClose}
                         aria-label="Đóng xem nhanh" className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-blue-200"
@@ -892,8 +880,9 @@ export function BusinessEntityPreviewModal({
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang cập nhật dữ liệu mới nhất…
                                 </div>
                             ) : null}
-                            <section className={preview.type === "WATCH" ? "space-y-3" : "overflow-hidden rounded-xl border border-slate-200 bg-white"}>
-                              <div className={preview.type === "WATCH" ? "flex items-center gap-3" : "flex items-center gap-4 p-4"}>
+                            {preview.type === "WATCH" ? <WatchPreviewIdentity preview={preview} onZoom={() => setImageOpen(true)} /> : (
+                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                              <div className="flex items-center gap-4 p-4">
                                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-50">
                                     {preview.imageUrl ? (
                                         <AdminButton variant="contextual" type="button" onClick={() => setImageOpen(true)} className="group/image relative h-full w-full cursor-zoom-in" aria-label="Phóng lớn ảnh">
@@ -932,11 +921,11 @@ export function BusinessEntityPreviewModal({
                               </div>
 
                               {preview.facts?.length ? (
-                                <div className={preview.type === "WATCH" ? "flex flex-wrap gap-x-6 gap-y-2 border-b border-slate-100 pb-4" : "grid grid-cols-2 border-t border-slate-200 bg-slate-50/60 sm:grid-cols-3"}>
+                                <div className="grid grid-cols-2 border-t border-slate-200 bg-slate-50/60 sm:grid-cols-3">
                                     {preview.facts.map((fact) => (
                                         <div
                                             key={fact.label}
-                                            className={preview.type === "WATCH" ? "min-w-0" : "min-w-0 border-b border-r border-slate-200/70 px-4 py-3 last:border-b-0"}
+                                            className="min-w-0 border-b border-r border-slate-200/70 px-4 py-3 last:border-b-0"
                                         >
                                             <div className={ADMIN_UI.metadata}>{fact.label}</div>
                                             {fact.href ? (
@@ -961,6 +950,8 @@ export function BusinessEntityPreviewModal({
                                 </div>
                               ) : null}
                             </section>
+
+                            )}
 
                             {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={preview.id} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery images={preview.images} title={preview.title} />)}
                             {preview.activityLoading && <Loader2 aria-label="Đang tải trao đổi" className="h-4 w-4 animate-spin text-slate-400" />}
@@ -1124,9 +1115,9 @@ export function BusinessEntityPreviewModal({
                             ) : null}
 
                             {preview.href && !preview.actions?.some((action) => action.href === preview.href) ? (
-                                <AdminLinkAction variant="secondary"
+                                <AdminLinkAction variant="quiet"
                                     href={preview.href}
-                                    className={`inline-flex h-10 items-center justify-center gap-2 px-3 text-sm ${ADMIN_UI.secondaryAction}`}
+                                    className="inline-flex items-center gap-2 text-sm"
                                 >
                                     Mở trang chi tiết
                                     <ExternalLink className="h-4 w-4" />
