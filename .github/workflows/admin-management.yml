@@ -7,6 +7,10 @@ on:
       - 'src/domains/shared/ui/admin-design-contract/AdminWorkspaceFilters*'
       - 'src/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading*'
       - 'src/domains/watch/ui/list/WatchListFilters.tsx'
+      - 'src/domains/watch/shared/watch-sale-menu-counts.ts'
+      - 'src/domains/watch/ui/list/types.ts'
+      - 'src/domains/projection/server/watch-list/watch-list-projection.query.ts'
+      - 'src/domains/projection/server/watch-list/watch-sale-menu-counts.test.ts'
       - 'src/domains/watch/client/WatchListClient.tsx'
       - 'scripts/check-workspace-sidebar-filters.cjs'
       - 'src/domains/strap/client/StrapInventoryTable*'
@@ -185,6 +189,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
           STRAP_UI_SCREENSHOT: ${{ runner.temp }}/admin-management/watch-straps.png
+      - run: node --import tsx --test src/domains/projection/server/watch-list/watch-sale-menu-counts.test.ts
       - run: node scripts/check-workspace-sidebar-filters.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
