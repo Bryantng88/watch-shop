@@ -9,6 +9,7 @@ on:
       - 'src/app/api/admin/storefront/products/**'
       - 'scripts/check-featured-images.cjs'
       - 'scripts/check-hero-framing.cjs'
+      - 'scripts/check-fullscreen-hero.cjs'
       - 'src/domains/storefront/server/public-image-response.ts'
       - 'src/app/api/public/catalog/watches/**/images/**'
       - 'scripts/check-public-image-response.cjs'
@@ -83,6 +84,9 @@ jobs:
         env:
           FEATURED_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
       - run: node --import tsx scripts/check-hero-framing.cjs
+        env:
+          HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
+      - run: node scripts/check-fullscreen-hero.cjs
         env:
           HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
       - uses: actions/upload-artifact@v4

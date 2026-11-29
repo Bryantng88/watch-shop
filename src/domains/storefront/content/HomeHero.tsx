@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EditorialPhoto, type DisplayImage } from "./EditorialPhoto";
 import type { HomeContent } from "./contract";
 export function HomeHero({hero,image,mobile,fallback}:{hero:HomeContent["hero"];image?:DisplayImage;mobile?:DisplayImage;fallback?:string}) { return (<section
-        className={`vg-hero${hero.theme === "charcoal" ? " vg-hero--charcoal" : ""}`}
+        className={`vg-hero vg-hero--immersive${hero.theme === "charcoal" ? " vg-hero--charcoal" : ""}`}
         aria-label="Giới thiệu Vintic"
       >
         <div className="vg-hero-copy">
