@@ -9,7 +9,7 @@ import { AdminButton, ADMIN_UI } from "@/domains/shared/ui/admin-design-contract
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 
 const money = (value: number) => `${value.toLocaleString("vi-VN")} ₫`;
-const date = (value: string) => new Intl.DateTimeFormat("vi-VN", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh"}).format(new Date(value));
+const date = (value: string) => new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone: "Asia/Ho_Chi_Minh"}).format(new Date(value));
 
 export function CustomerOrders({id, name}: {id: string; name: string}) {
   const [page, setPage] = useState(1);
