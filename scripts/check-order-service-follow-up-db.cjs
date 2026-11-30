@@ -105,6 +105,7 @@ const esbuild = require("esbuild"),
     const assessment = await db.technicalAssessment.create({
       data: { serviceRequestId: sr.id, status: "DRAFT" },
     });
+    let tick=0;
     const makeIssue = (summary, status = "OPEN") =>
       db.technicalIssue.create({
         data: {
@@ -113,6 +114,7 @@ const esbuild = require("esbuild"),
           summary,
           executionStatus: status,
           openedAt: new Date(),
+          createdAt: new Date(Date.now()+(tick++)*1000),
           ...(status === "DONE"
             ? { completedAt: new Date(), actualCost: 35000 }
             : {}),
