@@ -1864,3 +1864,18 @@ AppDialogProvider dùng native modal top layer, khóa scroll, focus trap và res
 ### Tạo công việc trên giao diện Ben/compact
 
 `/admin/personal-work?view=list` có action primary “Tạo việc” trong header, không phụ thuộc lịch đang mở. Form tạo nhanh dùng chung với workspace đầy đủ; chỉ hiện sau khi bấm nút. Giữ cả Công việc/Sự kiện/Duy trì. Mở form focus tên; thu gọn/Escape giữ draft; lỗi không đóng form; thành công mới xóa draft/thu gọn và trả focus về trigger. Không đổi quyền tạo hay payload nghiệp vụ. Header và form không được tràn tại 320/390/768px.
+
+
+### Media editor: action scopes
+
+The compact Watch Media header gives identity its own full-width row and record
+actions a separate flat row. Approval is the global primary action; record save
+and section completion are secondary, section draft save is quiet. Return and
+withdraw live in the shared overflow menu and keep their original confirmation,
+permissions and pending locks. Do not put multiple primary commands side by side.
+
+Gallery tools share one flat toolbar: library selection, optional image processing
+and plain counts. Do not wrap Sharp in a colored card inside another gallery card.
+Show the bulk toolbar only when manageable images are selected, with an explicit
+clear-selection action. Active watch images remain excluded from disposition.
+Flat Watch editor sections use simple icons and aligned heading/body gutters.

@@ -20,6 +20,7 @@ type SimpleOption = {
 
 type Props = {
     compact?: boolean;
+    submitVariant?: "primary" | "secondary";
     values: WatchFormValues;
     inlineImage?: PickedMediaItem | null;
     brands?: SimpleOption[];
@@ -140,6 +141,7 @@ function HeaderImage({
 export default function WatchEditHeader({
     values,
     compact = false,
+    submitVariant = "primary",
     brands = [],
     pending = false,
     message = "",
@@ -163,9 +165,19 @@ export default function WatchEditHeader({
         ? breadcrumbs
         : [{ label: "Watches", href: "/admin/watches" }, { label: title }];
 
+    const submitAction = !hideSubmit ? (
+        <AdminButton variant={submitVariant}
+            type="button"
+            onClick={onSubmit}
+            disabled={pending}
+        >
+            {pending ? <><Loader2 className="h-4 w-4 animate-spin"/>Đang lưu...</> : "Lưu thay đổi"}
+        </AdminButton>
+    ) : null;
+
     return (
         <div className={compact ? "min-w-0 border-b border-slate-100 bg-white pb-4" : "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"}>
-            <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className={compact ? "flex min-w-0 flex-col gap-4" : "flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"}>
                 <div className="min-w-0">
                     <div className={compact ? "hidden sm:block" : undefined}><AdminBreadcrumbs items={items} /></div>
 
@@ -192,7 +204,7 @@ export default function WatchEditHeader({
                                         {brandName}
                                     </span>
                                 </span>
-                                <span className={compact ? "hidden sm:inline" : undefined}>
+                                <span className={compact ? "hidden" : undefined}>
                                     Product ID:{" "}
                                     <span className="font-mono text-xs font-medium text-slate-700">
                                         {productId}
@@ -217,7 +229,7 @@ export default function WatchEditHeader({
                     ) : null}
                 </div>
 
-                <div className={compact ? "flex min-w-0 flex-wrap items-center gap-2 lg:justify-end" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
+                <div className={compact ? "flex min-w-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
                     {!hideBack ? (
                     <AdminButton variant="quiet"
                         type="button"
@@ -252,25 +264,11 @@ export default function WatchEditHeader({
                       </details>
                     ) : null}
 
+                    {compact && <span aria-hidden="true" className="hidden flex-1 sm:block"/>}
+                    {compact && submitAction}
                     {headerActions}
 
-                    {!hideSubmit ? (
-                    <AdminButton variant="primary"
-                        type="button"
-                        onClick={onSubmit}
-                        disabled={pending}
-                        className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        {pending ? (
-                            <>
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                Đang lưu...
-                            </>
-                        ) : (
-                            "Lưu thay đổi"
-                        )}
-                    </AdminButton>
-                    ) : null}
+                    {!compact && submitAction}
                 </div>
             </div>
         </div>

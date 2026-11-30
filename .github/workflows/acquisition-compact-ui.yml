@@ -5,6 +5,8 @@ on:
       - 'scripts/lib/admin-fixture-esbuild.cjs'
       - 'src/domains/acquisition/**'
       - 'src/domains/watch/**'
+      - 'src/components/media/MediaPickerMulti.tsx'
+      - 'scripts/check-media-action-layout.cjs'
       - 'src/domains/personal-work/**'
       - 'scripts/smoke-watch-media-ui.cjs'
       - 'scripts/check-watch-media-withdrawal.cjs'
@@ -38,3 +40,6 @@ jobs:
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/acquisition-browser/node_modules/playwright ACQUISITION_PREVIEW_CSS=/tmp/acquisition-ui.css node scripts/smoke-acquisition-compact-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/acquisition-browser/node_modules/playwright ACQUISITION_PREVIEW_CSS=/tmp/acquisition-ui.css node scripts/smoke-watch-media-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/acquisition-browser/node_modules/playwright node scripts/check-media-withdrawal-ui.cjs
+
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/acquisition-browser/node_modules/playwright node scripts/check-media-action-layout.cjs
+      - run: npx eslint src/components/media/MediaPickerMulti.tsx src/domains/watch/ui/edit/WatchImageSection.tsx src/domains/watch/ui/edit/WatchEditHeader.tsx src/domains/watch/ui/edit/shared.tsx src/domains/watch/client/WatchFormClient.tsx scripts/check-media-action-layout.cjs

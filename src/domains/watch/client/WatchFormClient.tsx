@@ -1,4 +1,5 @@
 "use client";
+import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { currentMediaEditor, registerMediaEditor, type MediaDraft, type MediaEditor } from "@/domains/ai-assistant/media-editor";
@@ -146,7 +147,7 @@ function MediaWorkDoneButton({ label, done, dirty, ready, statusUnknown, onReche
   return <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
     <span role="status" className={done?"w-full text-xs font-medium text-emerald-700 sm:w-auto":"w-full text-xs text-slate-500 sm:w-auto"}>{done?(dirty?"Đã hoàn tất · chưa lưu":"Đã hoàn tất"):dirty?"Có thay đổi chưa lưu":"Đã lưu · chưa hoàn tất"}</span>
     <AdminButton variant="quiet" density="compact" type="button" disabled={disabled || (done && !dirty)} onClick={onSaveDraft} title={`Lưu tạm ${label}; chưa đánh dấu xong`} className="h-8 rounded-lg px-3 text-xs font-medium text-slate-700 disabled:opacity-40">Lưu tạm</AdminButton>
-    <AdminButton variant="primary" density="compact" type="button" disabled={disabled || done} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`} className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-40">Hoàn tất mục</AdminButton>
+    <AdminButton variant="secondary" density="compact" type="button" disabled={disabled || done} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`} className="h-8 px-3 text-xs font-semibold disabled:opacity-40">Hoàn tất mục</AdminButton>
   </div>;
 }
 
@@ -1774,9 +1775,10 @@ export default function WatchFormClient({
 
   const mediaHeaderActions = isMediaProgressContext ? (
     <>
-      <AdminButton variant="quiet" density="compact" type="button" disabled={pending || mediaSubmitPending || !workspaceBindingId} onClick={withdrawFromMedia}>
-        {mediaSubmitPending ? "Đang xử lý…" : "Bỏ khỏi quy trình media"}
-      </AdminButton>
+      <AdminRowActionMenu label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
+        ...(canReturnMediaWorkspace && !isMediaWorkspaceDone ? [{key:"return",label:"Trả về",onSelect:()=>{void returnMediaWorkspaceFromModal();}}] : []),
+        {key:"withdraw",label:"Bỏ khỏi quy trình media",disabled:!workspaceBindingId,onSelect:()=>{void withdrawFromMedia();}},
+      ]}/>
       {isMediaWorkspaceDone ? (
         <>
           <span className="inline-flex h-10 items-center rounded-xl bg-emerald-100 px-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
@@ -1793,16 +1795,6 @@ export default function WatchFormClient({
         </>
       ) : (
         <>
-          {canReturnMediaWorkspace ? (
-            <AdminButton variant="secondary"
-              type="button"
-              disabled={mediaSubmitPending}
-              onClick={returnMediaWorkspaceFromModal}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {mediaSubmitPending ? "Đang xử lý" : "Trả về"}
-            </AdminButton>
-          ) : null}
           <AdminButton variant="primary"
             type="button"
             disabled={mediaSubmitPending || !canApproveMediaWorkspace}
@@ -1935,6 +1927,7 @@ export default function WatchFormClient({
       <div data-media-workspace className={embedded ? "min-w-0 space-y-4 bg-white p-3 sm:p-4" : "min-w-0 space-y-4 bg-white"}>
         <WatchEditHeader
           compact
+          submitVariant={isMediaProgressContext && !isMediaWorkspaceDone ? "secondary" : "primary"}
           values={values}
           brands={brandOptions}
           inlineImage={inlineImage}
