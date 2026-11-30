@@ -13,6 +13,7 @@ on:
       - 'src/domains/media/application/media-ingest.service.ts'
       - 'src/domains/media/server/nas-media*'
       - 'src/app/api/admin/personal-work/images/**'
+      - 'src/app/api/admin/personal-work/files/**'
       - 'src/app/api/media/sign/route.ts'
       - 'prisma/schema.prisma'
       - 'prisma/migrations/20261123110000_work_image_owners/**'
