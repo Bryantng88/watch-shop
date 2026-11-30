@@ -1975,3 +1975,13 @@ and plain counts. Do not wrap Sharp in a colored card inside another gallery car
 Show the bulk toolbar only when manageable images are selected, with an explicit
 clear-selection action. Active watch images remain excluded from disposition.
 Flat Watch editor sections use simple icons and aligned heading/body gutters.
+
+### Tài liệu trong công việc: chỉ xem
+
+Word/Excel/PDF dùng danh sách phẳng: icon loại file → tên có thể bấm → loại/dung lượng,
+Gỡ là action quiet riêng. Click tên mở viewer trong app, desktop dialog rộng và mobile
+toàn màn hình; có nhãn Chỉ xem, đóng, tải bản gốc và công cụ đọc theo loại file.
+Không điều hướng sang NAS/Office bên ngoài, không thêm nút sửa hoặc lưu bản xem.
+Giữ bản nháp công việc, focus/scroll khi đóng; quyền xem/tải/gỡ theo owner/share hiện có.
+Lỗi hoặc file có mật khẩu hiện thông báo có thể hiểu, không hiện lỗi parser kỹ thuật.
+Ảnh công việc tiếp tục dùng thumbnail và image viewer hiện tại.

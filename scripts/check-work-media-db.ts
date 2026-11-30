@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+import { WORK_DOCUMENT_TYPES } from "../src/domains/work-media/shared/work-documents";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -13,6 +15,8 @@ if(process.env.WORK_MEDIA_TEST_DB!=="1"||!['localhost','127.0.0.1'].includes(url
  const files=new Map<string,Uint8Array>();let failWrite=false;let afterWrite:(()=>Promise<void>)|null=null;
  const storage={write:async({key,bytes}:{key:string;bytes:Uint8Array})=>{if(failWrite)throw Error("simulated NAS failure");files.set(key,bytes);if(afterWrite)await afterWrite();return {key,sizeBytes:bytes.length,etag:"verified",contentType:"image/webp"};},stat:async(key:string)=>files.has(key)?{key,sizeBytes:files.get(key)!.length,etag:"verified",contentType:"image/webp"}:null,read:async(key:string)=>({key,bytes:files.get(key)!,etag:"verified",contentType:"image/webp",sizeBytes:files.get(key)!.length})} as MediaStorage;
  const service=createWorkMediaService({storage,bucket:"work-media-fixture"});
+ const documents=createWorkMediaService({storage,bucket:"work-media-fixture"},"document");
+ const fixture=createRequire(import.meta.url)("./lib/work-document-fixtures.cjs");
  const auth=(index:number)=>({id:users[index],permissions:["TASK_VIEW"],roles:[]});
  const bytes=await sharp({create:{width:20,height:10,channels:3,background:"#884422"}}).jpeg().toBuffer();
  const input=(uploadId=randomUUID())=>({uploadId,bytes,mimeType:"image/jpeg",name:"Ảnh minh chứng.jpg"});
@@ -43,7 +47,18 @@ assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((awa
   await assert.rejects(service.upload(target,auth(0),input()),/đã khóa/);assert.equal((await service.list(target,auth(0))).canEdit,false);assert.ok((await service.read(first.id,auth(0))).bytes.length>0);
   await assert.rejects(service.remove(first.id,auth(0)),/đã khóa/);await prisma.taskItem.update({where:{id:workId},data:{status:"TODO",checklistLockedAt:null}});
   await service.remove(first.id,auth(0));await assert.rejects(service.read(first.id,auth(0)),/đã bị gỡ/);assert.equal(files.has(existing.mediaObject.storageKey),true);await assert.rejects(service.upload(target,auth(0),upload),/đã bị gỡ/);
+  const documentInput={uploadId:randomUUID(),bytes:fixture.docx(),mimeType:WORK_DOCUMENT_TYPES.docx,name:"Private.docx"};
+  const document=await documents.upload(target,auth(0),documentInput),sameDocument=await documents.upload(target,auth(0),documentInput);
+  assert.equal(document.id,sameDocument.id);assert.equal((await documents.list(target,auth(0))).items.length,1);
+  const documentFile=await documents.readFile(document.id,auth(2));assert.equal(documentFile.mimeType,WORK_DOCUMENT_TYPES.docx);assert.deepEqual(Buffer.from(documentFile.bytes),documentInput.bytes);
+  await assert.rejects(documents.upload(target,auth(2),{...documentInput,uploadId:randomUUID()}));await assert.rejects(documents.readFile(document.id,auth(3)));
+  await assert.rejects(service.read(document.id,auth(0)),/Không tìm thấy/);await assert.rejects(documents.readFile(recovered.id,auth(0)),/Không tìm thấy/);
+  const object=await prisma.mediaBinding.findUniqueOrThrow({where:{id:document.id},include:{mediaObject:true}});assert.match(object.mediaObject.storageKey,/^media\/work\/objects\/[^/]+\/original\/document\.docx$/);
+  assert.doesNotMatch(JSON.stringify(await documents.list(target,auth(2))),/storageKey|media\/work|bucket/);assert.equal((await documents.list(target,auth(2))).canEdit,false);
+  await documents.remove(document.id,auth(0));assert.equal(files.has(object.mediaObject.storageKey),true);await assert.rejects(documents.readFile(document.id,auth(0)),/đã bị gỡ/);
   const current=(await service.list(target,auth(0))).items.length;for(let i=current;i<20;i++)await service.upload(target,auth(0),input());await assert.rejects(service.upload(target,auth(0),input()),/tối đa 20/);
+  for(let i=0;i<20;i++)await documents.upload(target,auth(0),{uploadId:randomUUID(),bytes:fixture.pdf(),mimeType:WORK_DOCUMENT_TYPES.pdf,name:"Private.pdf"});
+  assert.equal((await service.list(target,auth(0))).items.length,20);assert.equal((await documents.list(target,auth(0))).items.length,20);await assert.rejects(documents.upload(target,auth(0),{uploadId:randomUUID(),bytes:fixture.pdf(),mimeType:WORK_DOCUMENT_TYPES.pdf,name:"Overflow.pdf"}),/tối đa 20/);
   console.log("PASS work-media database/storage flow: enum owners, auth/share isolation, revoked read, idempotency, failure/retry, closed-work race, detach retention and Watch/public-ingest isolation");
  }finally{
   const bindings=await prisma.mediaBinding.findMany({where:{OR:[{ownerId:workId},{ownerType:"TASK_CHECKLIST",ownerId:{in:(await prisma.taskItemChecklist.findMany({where:{taskItemId:workId},select:{id:true}})).map(entry=>entry.id)}}]},select:{mediaObjectId:true}});objectIds=bindings.map(binding=>binding.mediaObjectId);

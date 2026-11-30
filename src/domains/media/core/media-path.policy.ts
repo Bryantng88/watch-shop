@@ -30,6 +30,11 @@ export class MediaPathPolicy {
     return `media/work/objects/${mediaObjectId}/original/image.webp`;
   }
 
+  workDocumentOriginal(mediaObjectId: string, extension: "docx" | "xlsx" | "pdf") {
+    if (!/^[0-9a-f-]{36}$/i.test(mediaObjectId) || !["docx", "xlsx", "pdf"].includes(extension)) throw new Error("Invalid work document identity");
+    return `media/work/objects/${mediaObjectId}/original/document.${extension}`;
+  }
+
   canonicalOriginal(input: { mediaObjectId?: string; filename: string }) {
     const mediaObjectId = input.mediaObjectId || randomUUID();
     return normalizeKey(
