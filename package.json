@@ -103,7 +103,10 @@
     "react-markdown": "^10.1.0",
     "sharp": "^0.35.5",
     "slugify": "^1.6.6",
-    "web-push": "4.0.0"
+    "web-push": "4.0.0",
+    "docx-preview": "0.3.7",
+    "exceljs": "4.4.0",
+    "pdfjs-dist": "5.4.296"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

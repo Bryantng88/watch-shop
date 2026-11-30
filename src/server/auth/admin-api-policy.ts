@@ -67,6 +67,13 @@ export function getAdminApiPolicy(pathname: string, method: string): AdminAccess
         return anyOf(PERMISSIONS.WATCH_ACQUISITION_CREATE);
     }
 
+    if (/^\/api\/admin\/contacts\/customers\/[^/]+\/orders$/.test(pathname)) {
+        return read ? {anyOf: [PERMISSIONS.ORDER_VIEW], allOf: [PERMISSIONS.CUSTOMER_VIEW]} : null;
+    }
+    if (/^\/api\/admin\/contacts\/vendors\/[^/]+\/orders$/.test(pathname)) {
+        return read ? anyOf(PERMISSIONS.PAYMENT_VIEW_ALL,PERMISSIONS.ACQUISITION_PAYMENT_VIEW,PERMISSIONS.SERVICE_PAYMENT_VIEW) : null;
+    }
+
     if (pathname === "/api/admin/contacts") {
         // The endpoint checks the requested directory and create/update rights again.
         return anyOf(PERMISSIONS.CUSTOMER_VIEW, PERMISSIONS.SERVICE_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACCESSORY_ACQUISITION_VIEW, PERMISSIONS.PRODUCT_VIEW);
@@ -271,7 +278,7 @@ export function getAdminPagePolicy(pathname: string): AdminAccessPolicy | null {
     if (pathname === "/admin/users/roles") return anyOf(PERMISSIONS.USER_MANAGE);
     if (/^\/admin\/users(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.USER_VIEW, PERMISSIONS.USER_MANAGE);
     if (pathname === "/admin/storefront/media") return anyOf(PERMISSIONS.PRODUCT_UPDATE);
-    if (pathname === "/admin/vendors") return anyOf(PERMISSIONS.SERVICE_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACCESSORY_ACQUISITION_VIEW, PERMISSIONS.PRODUCT_VIEW);
+    if (/^\/admin\/vendors(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.SERVICE_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACCESSORY_ACQUISITION_VIEW, PERMISSIONS.PRODUCT_VIEW);
     if (pathname === "/admin/storefront/home") return anyOf(PERMISSIONS.PRODUCT_UPDATE);
     if (/^\/admin\/settings\/storefront(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.PRODUCT_UPDATE);
     if (pathname === "/admin/settings/storefront-hero") return anyOf(PERMISSIONS.PRODUCT_UPDATE);

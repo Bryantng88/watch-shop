@@ -48,6 +48,10 @@ on:
       - 'src/domains/shipment/ui/progress/ShipmentLiveRouteSignal.tsx'
       - 'scripts/check-split-workspace-first-paint.cjs'
       - 'src/domains/contacts/**'
+      - 'src/domains/order/server/customer/**'
+      - 'src/domains/order/shared/customer-orders.ts'
+      - 'scripts/check-customer-orders-ui.cjs'
+      - 'scripts/check-contact-transactions-db.mjs'
       - 'src/domains/storefront/media/**'
       - 'src/domains/storefront/content/StorefrontManager.tsx'
       - 'src/domains/shared/ui/admin-design-contract/AdminManagement*'
@@ -100,6 +104,7 @@ jobs:
       - run: >-
           npx eslint src/domains/contacts src/domains/storefront/media
           src/domains/shared/ui/admin-design-contract/AdminManagement.tsx
+          src/domains/shared/ui/admin-design-contract/AdminContentDialog.tsx
           src/domains/shared/ui/admin-design-contract/AdminSplitWorkspace.ts
           src/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation.tsx
           src/domains/shared/ui/admin-design-contract/AdminPrimaryAction.ts
@@ -113,10 +118,16 @@ jobs:
           'src/app/(admin)/admin/directory/page.tsx'
           'src/app/(admin)/admin/_client/AdminActiveLink.tsx'
           'src/app/(admin)/admin/customers/page.tsx'
+          'src/app/(admin)/admin/customers/[id]/page.tsx'
           'src/app/(admin)/admin/vendors/page.tsx'
+          'src/app/(admin)/admin/vendors/[id]/page.tsx'
           'src/app/(admin)/admin/storefront/media/page.tsx'
           'src/app/(admin)/admin/_client/AdmidSideBar.tsx'
           src/app/api/admin/contacts/route.ts
+          'src/app/api/admin/contacts/customers/[id]/orders/route.ts'
+          'src/app/api/admin/contacts/vendors/[id]/orders/route.ts'
+          src/domains/order/server/customer src/domains/order/shared/customer-orders.ts
+          scripts/check-customer-orders-ui.cjs
           src/app/api/admin/storefront/media/route.ts
           src/app/api/admin/storefront/media/library/route.ts
           src/domains/storefront/content/StorefrontManager.tsx
@@ -154,10 +165,15 @@ jobs:
           'src/app/(admin)/admin/reports/page.tsx'
           'src/app/(admin)/admin/products/page.tsx'
       - run: npx tsc --noEmit
+      - run: node --import tsx --test src/domains/order/server/customer/customer-orders.service.test.ts src/domains/contacts/server/customer-detail.service.test.ts
       - run: node scripts/check-admin-management-api.mjs
       - run: node scripts/check-contact-directory-db.mjs
+      - run: node scripts/check-contact-transactions-db.mjs
       - run: npm install --prefix /tmp/management-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/management-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-customer-orders-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
       - run: node scripts/check-admin-management-ui.mjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright/index.mjs

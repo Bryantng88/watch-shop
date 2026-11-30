@@ -103,10 +103,11 @@ function App(){const [state,setState]=useState(null);useEffect(()=>{fetch('/fixt
  failPool=true;await page.goto(url);await page.getByText('Chưa xác nhận được trạng thái',{exact:true}).filter({visible:true}).waitFor();failPool=false;await page.getByRole('button',{name:'Kiểm tra lại',exact:true}).click();await page.getByRole('button',{name:'Hoàn tất mục',exact:true}).waitFor();assert.equal(await page.getByText('Chưa xác nhận được trạng thái',{exact:true}).filter({visible:true}).count(),0);
  let withdrawals=0,failWithdrawal=false,releaseWithdrawal;
  await page.route('**/fixture/withdraw',async route=>{withdrawals++;if(releaseWithdrawal)await new Promise(resolve=>{releaseWithdrawal=resolve});await route.fulfill(failWithdrawal?{status:500,json:{}}:{json:{ok:true,skipped:false,event:{projectionDeliveryKey:'synthetic'}}});});
- const withdraw=page.getByRole('button',{name:'Bỏ khỏi quy trình media',exact:true});
- await page.evaluate(()=>window.__confirmResult=false);await withdraw.click();assert.equal(withdrawals,0);
- await page.evaluate(()=>window.__confirmResult=true);failWithdrawal=true;await withdraw.click();await page.waitForFunction(()=>window.__error?.title==='Chưa bỏ được watch khỏi media');assert.equal(withdrawals,1);await withdraw.waitFor({state:'visible'});
- failWithdrawal=false;releaseWithdrawal=true;await withdraw.click();await page.waitForFunction(()=>document.querySelector('[data-media-workspace] button:disabled')?.textContent||[...document.querySelectorAll('button')].some(b=>b.disabled&&b.textContent.includes('Đang xử lý')));assert.equal(withdrawals,2);releaseWithdrawal();releaseWithdrawal=null;
+ const withdraw=page.getByRole('menuitem',{name:'Bỏ khỏi quy trình media',exact:true});
+ const openWithdraw=()=>page.getByRole('button',{name:'Thao tác khác',exact:true}).click();
+ await page.evaluate(()=>window.__confirmResult=false);await openWithdraw();await withdraw.click();assert.equal(withdrawals,0);
+ await page.evaluate(()=>window.__confirmResult=true);failWithdrawal=true;await openWithdraw();await withdraw.click();await page.waitForFunction(()=>window.__error?.title==='Chưa bỏ được watch khỏi media');assert.equal(withdrawals,1);await page.getByRole('button',{name:'Thao tác khác',exact:true}).waitFor({state:'visible'});
+ failWithdrawal=false;releaseWithdrawal=true;await openWithdraw();await withdraw.click();await page.waitForFunction(()=>document.querySelector('[data-media-workspace] button:disabled')?.textContent||[...document.querySelectorAll('button')].some(b=>b.disabled&&b.textContent.includes('Đang xử lý')));assert.equal(withdrawals,2);releaseWithdrawal();releaseWithdrawal=null;
  await page.waitForFunction(()=>window.__success?.title==='Đã bỏ khỏi quy trình media');assert.equal(withdrawals,2);
  assert.deepEqual(errors,[]);console.log('PASS media UI: numeric formatting; section completion and durable reload; Cover draft; contextual daily work; 320/390/768/1280 overflow; withdrawal cancel/failure/retry/single-flight/success. Synthetic section interiors/server actions only.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}

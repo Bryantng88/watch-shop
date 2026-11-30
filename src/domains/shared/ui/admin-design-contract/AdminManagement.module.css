@@ -72,6 +72,15 @@
 .page [data-admin-form] .button.button { border-radius: var(--am-radius) !important; }
 
 .directoryPanel { min-width: 0; container: admin-directory / inline-size; }
+/* Contact sales columns keep one table rhythm in a contained horizontal viewport. */
+.customerScroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.editorHost { min-width: 0; }
+.editorHost [data-admin-form] .input.input.input { min-height: var(--am-control) !important; border: 1px solid var(--am-border) !important; border-radius: var(--am-radius) !important; background: var(--am-canvas) !important; color: var(--am-body) !important; }
+@media(pointer:coarse) { .editorHost [data-admin-form] .input.input.input { min-height: var(--am-touch) !important; } }
+.row.customerColumns, .columnHeader.customerColumns { min-width: 880px; display: grid; grid-template-columns: minmax(160px,1.2fr) minmax(160px,1fr) minmax(160px,1fr) 72px 152px 64px; gap: 12px; }
+.row.customerColumns > div:nth-child(n) { grid-column: auto; grid-row: auto; }
+.customerColumns .numeric { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; line-height: 20px; }
+.columnHeader.customerColumns .numeric { font-size: 12px; line-height: 16px; }
 .secondaryText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .roleList { min-width: 0; }
 .roleList > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

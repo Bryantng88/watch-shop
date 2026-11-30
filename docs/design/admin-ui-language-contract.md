@@ -433,6 +433,66 @@ Action footer: destructive ở trái, Hủy/Đóng và primary bên phải, gap 
 Mobile wrap theo thứ tự đọc, primary rộng khi cần; không đè body/keyboard.
 Sticky footer nền trắng và line slate-100, dành chiều cao trong content và safe-area.
 
+
+### 11.1. Bố cục trang có nhiều thao tác
+
+Áp dụng cho mọi trang admin, trang chi tiết, editor, modal và drawer. Phân cấp
+bằng phạm vi tác động và thứ tự sử dụng trước khi chọn kiểu nút; không gom tất
+cả nút vào một cụm cạnh tiêu đề rồi để chúng tự xuống hàng.
+
+| Phạm vi | Vị trí | Cách trình bày |
+| --- | --- | --- |
+| Điều hướng | Cạnh breadcrumb/back hoặc nhóm riêng trước thao tác nghiệp vụ | Link hoặc quiet; không cạnh tranh với thao tác chính |
+| Toàn trang / toàn hồ sơ | Một action bar của record; form dài/editor tài liệu theo footer của template | Một primary cho bước chính, secondary cho thao tác thường dùng còn lại |
+| Từng section | Cùng heading của section tương ứng | Nhóm riêng, nhãn rõ phạm vi; không trộn với duyệt/lưu toàn bộ |
+| Các hàng/ảnh đang chọn | Toolbar sát danh sách chịu tác động | Chỉ hiện khi có lựa chọn, có số lượng và “Bỏ chọn” |
+
+**Phân cấp và thu gọn**
+
+- Trong cùng luồng đang làm, chỉ một nút có mức nhấn primary. Nếu đã có primary
+  toàn màn, lưu/hoàn tất các mục con dùng secondary hoặc quiet. Section độc lập
+  thực sự vẫn theo quy tắc một primary của ngữ cảnh riêng ở mục 11.
+- Giữ trực tiếp các thao tác thường dùng và cần cho bước tiếp theo; thường là
+  2–3 thao tác. Đưa công cụ ít dùng, trả về, mở lại hoặc rời quy trình vào menu
+  phụ khi phù hợp với domain. Không ẩn bước chính hoặc lỗi cần xử lý trong menu.
+- Không nhập “Lưu”, “Lưu nháp”, “Hoàn tất mục” và “Duyệt toàn bộ” thành một nút
+  nếu tác động nghiệp vụ khác nhau. Dùng nhãn, nhóm và vị trí để phân biệt.
+- Thao tác phá hủy tách khỏi primary; giữ tone danger và xác nhận theo contract
+  feedback. Chuyển vào menu không thay thế bước xác nhận, quyền hay pending lock.
+
+**Bố cục và surface**
+
+- Khi nhiều thao tác làm title bị bóp hẹp, cho identity một hàng riêng; action
+  bar phẳng đặt bên dưới. Desktop tách nhóm điều hướng/công cụ và nhóm lệnh record,
+  ưu tiên primary ở cuối nhóm lệnh theo thứ tự đọc.
+- Form dài và editor tài liệu tiếp tục dùng action footer của template; không
+  lặp cùng cụm lưu/duyệt ở cả header, từng section và footer. Thao tác vận hành
+  theo khu vực không cần thêm footer giả.
+- Các nhóm cùng cấp dùng cùng surface, cỡ control và khoảng cách. Toolbar mặc
+  định nền trắng, không card màu, gradient, shadow hoặc khung lồng nhau chỉ để
+  chứa nút. Card chỉ dùng khi nội dung có vai trò surface độc lập theo mục 6.
+- Công cụ liên quan như chọn ảnh và xử lý ảnh ở chung toolbar; số đếm/trạng thái
+  là metadata gần nhóm chịu tác động, không trang trí thành các nút giả.
+  Toolbar hàng loạt không hiện cả dãy nút disabled khi chưa chọn hàng/ảnh.
+
+**Responsive, accessibility và triển khai**
+
+- Mobile xuống hàng theo cả nhóm: điều hướng → lệnh record → công cụ của nội dung.
+  Không để các nút của hai nhóm xen kẽ, không ép title một dòng hoặc thu chữ để
+  vừa nút. Giữ thứ tự DOM/focus thống nhất với thứ tự nhìn thấy; primary có thể
+  rộng cả hàng khi cần. Target coarse pointer tối thiểu 44px.
+- Menu và icon-only có accessible name rõ động từ/đối tượng; menu dùng shared
+  keyboard/focus/restore-focus behavior. Không đổi thao tác quan trọng sang icon
+  không nhãn chỉ để tiết kiệm diện tích.
+- Tái sử dụng `AdminButton`, `AdminRowActionMenu`, `AdminFlatToolbar` và
+  `AdminDocumentFooter` khi phù hợp; thêm variant/slot ở shared trước khi tạo
+  nhiều kiểu bố cục riêng. Domain giữ callback, quyền, điều kiện disabled,
+  xác nhận và dữ liệu chưa lưu.
+- Nghiệm thu tại 320/390/768px, desktop và zoom/chữ 200%: không tràn ngang hoặc
+  đè field; nhóm vẫn rõ khi nhãn dài, pending, chỉ xem, chưa chọn và đã chọn.
+  Xác nhận đúng phạm vi lưu/hoàn tất, không gửi mutation khi chỉ mở menu hoặc hủy.
+
+
 ## 12. Form và nội dung chỉ đọc
 
 Form chia theo mục đích với heading 14px, mô tả 12px; section gap 24px.
@@ -1094,6 +1154,42 @@ Không hover-lift/translate/scale nên hit area và hàng dữ liệu không d�
 Focus ring, pending, disabled và target coarse giữ contract hiện hữu. Disabled
 bỏ gradient/shadow; trạng thái không có lệnh được phép vẫn là text/badge phẳng,
 không render như nút. Không đổi nhãn, quyền, callback mở editor hoặc command.
+
+### Lịch sử đơn của khách hàng
+
+Danh sách khách có hai cột Số đơn và Tổng giá trị; không xổ lịch sử ngay trên hàng.
+Số đơn mở AdminContentDialog xem nhanh; cuối hàng dùng AdminRowActionMenu với
+Sửa (theo quyền) và Xem chi tiết. Trang chi tiết dùng AdminDetailPage grouped,
+header/section chung với Watch và Order, hiển thị đầy đủ thông tin liên hệ và lịch sử đơn.
+Không bọc từng đơn trong card. Tải khi mở, 10 đơn/trang,
+khung danh sách cuộn có giới hạn chiều cao. Số đơn tính toàn bộ lịch sử liên kết,
+gồm nháp và đã hủy; hiển thị riêng số hoàn tất/đã hủy để không hiểu nhầm là số lần mua.
+Mỗi đơn có mã, ngày, trạng thái, giá trị và tối đa 5 dòng sản phẩm/dịch vụ
+(tên, SKU, số lượng, giá chốt, thành tiền); link đơn mở đủ chi tiết.
+Tổng giá trị cộng Order.subtotal cùng phạm vi với số đơn, không phải doanh thu hay tiền đã thu.
+Chỉ liên kết bằng customerId; không suy đoán từ tên/điện thoại.
+Cần đồng thời CUSTOMER_VIEW và ORDER_VIEW (hoặc ADMIN); không gửi số đơn hay chi tiết
+cho người chỉ được xem liên hệ; tổng giá trị cũng tuân cùng quyền. Trang chi tiết
+liên hệ vẫn đọc được với CUSTOMER_VIEW. Số 0 thật và lỗi tải phải phân biệt.
+
+Menu trạng thái danh bạ nằm bên trái, lồng dưới nhóm đang chọn, dùng
+AdminWorkspaceViewNavigation như các danh sách nghiệp vụ: khách hàng có Tất cả /
+Chưa hoàn tất / Đã hoàn tất; nhà cung cấp có Tất cả / Chưa thanh toán / Đã thanh toán.
+Badge đếm liên hệ có ít nhất một giao dịch tương ứng, theo tìm kiếm, độc lập trang
+đang xem. Một liên hệ có giao dịch ở hai trạng thái có thể xuất hiện ở cả hai mục.
+Số đơn, tổng giá trị và modal xem nhanh cùng theo mục đã chọn. Đơn hủy chỉ ở Tất cả.
+Sắp xếp Ít đơn trước / Nhiều đơn trước là control riêng trên toolbar, dùng
+AdminIconSelect; sắp xếp trên toàn bộ kết quả trước phân trang, không chỉ 30 hàng.
+
+Nhà cung cấp dùng cùng cột, row menu, dialog và trang chi tiết như khách hàng.
+Giao dịch gồm phiếu nhập, các đầu việc kỹ thuật liên kết nhà cung cấp, và dịch vụ
+cũ không có đầu việc kỹ thuật; không đếm lại yêu cầu dịch vụ cha của đầu việc.
+Đã thanh toán cần tổng phải trả dương và các payment đúng owner/type/hướng/currency
+được ghi nhận PAID/COLLECTED đủ số tiền. Thanh toán một phần và giá trị thực tế chưa
+xác định vẫn nằm ở Chưa thanh toán. Không cộng các loại tiền khác nhau thành VND.
+Quyền đọc owner và quyền xem thanh toán owner phải cùng có; dữ liệu owner không
+được phép không góp vào đếm/tổng. Ngân hàng/tài khoản chỉ gửi cho người có quyền
+đọc tài chính; ghi chú nội bộ nhà cung cấp chỉ gửi cho người có quyền quản lý.
 
 ## Shared buttons across admin — 2026-11-20
 
@@ -1864,3 +1960,28 @@ AppDialogProvider dùng native modal top layer, khóa scroll, focus trap và res
 ### Tạo công việc trên giao diện Ben/compact
 
 `/admin/personal-work?view=list` có action primary “Tạo việc” trong header, không phụ thuộc lịch đang mở. Form tạo nhanh dùng chung với workspace đầy đủ; chỉ hiện sau khi bấm nút. Giữ cả Công việc/Sự kiện/Duy trì. Mở form focus tên; thu gọn/Escape giữ draft; lỗi không đóng form; thành công mới xóa draft/thu gọn và trả focus về trigger. Không đổi quyền tạo hay payload nghiệp vụ. Header và form không được tràn tại 320/390/768px.
+
+
+### Media editor: action scopes
+
+The compact Watch Media header gives identity its own full-width row and record
+actions a separate flat row. Approval is the global primary action; record save
+and section completion are secondary, section draft save is quiet. Return and
+withdraw live in the shared overflow menu and keep their original confirmation,
+permissions and pending locks. Do not put multiple primary commands side by side.
+
+Gallery tools share one flat toolbar: library selection, optional image processing
+and plain counts. Do not wrap Sharp in a colored card inside another gallery card.
+Show the bulk toolbar only when manageable images are selected, with an explicit
+clear-selection action. Active watch images remain excluded from disposition.
+Flat Watch editor sections use simple icons and aligned heading/body gutters.
+
+### Tài liệu trong công việc: chỉ xem
+
+Word/Excel/PDF dùng danh sách phẳng: icon loại file → tên có thể bấm → loại/dung lượng,
+Gỡ là action quiet riêng. Click tên mở viewer trong app, desktop dialog rộng và mobile
+toàn màn hình; có nhãn Chỉ xem, đóng, tải bản gốc và công cụ đọc theo loại file.
+Không điều hướng sang NAS/Office bên ngoài, không thêm nút sửa hoặc lưu bản xem.
+Giữ bản nháp công việc, focus/scroll khi đóng; quyền xem/tải/gỡ theo owner/share hiện có.
+Lỗi hoặc file có mật khẩu hiện thông báo có thể hiểu, không hiện lỗi parser kỹ thuật.
+Ảnh công việc tiếp tục dùng thumbnail và image viewer hiện tại.

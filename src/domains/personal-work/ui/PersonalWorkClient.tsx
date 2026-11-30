@@ -9,6 +9,7 @@ import { isContinuousWork } from "../shared/continuous-work";
 
 import { PersonalMediaMerge } from "./PersonalMediaMerge";
 import {AdminEmbeddedWorkspaceDialog} from "@/domains/shared/ui/media/AdminEmbeddedWorkspaceDialog";
+import { WorkDocumentAttachments } from "@/domains/work-media/ui/WorkDocumentAttachments";
 import { WorkImageAttachments } from "@/domains/work-media/ui/WorkImageAttachments";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
@@ -1432,7 +1433,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </>}
             </div>
             </fieldset>
-            {!editingItem.checklistOnly && <WorkImageAttachments key={editingItem.id} workId={editingItem.id} />}
+            {!editingItem.checklistOnly && <><WorkImageAttachments key={editingItem.id} workId={editingItem.id} /><WorkDocumentAttachments key={`${editingItem.id}:documents`} workId={editingItem.id} /></>}
             {editingItem.activities.length > 0 && (
               <section aria-label="Lịch sử cập nhật" className="mt-4 border-t border-slate-100 pt-4">
                 <div className="mb-2 flex items-center justify-between gap-3">

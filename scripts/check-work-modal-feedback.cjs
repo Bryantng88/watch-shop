@@ -12,6 +12,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const previewImages=[],previewFiles=new Map();
  const server=http.createServer(async(req,res)=>{
   if(process.env.WORK_MODAL_PREVIEW&&new URL(req.url,'http://fixture').searchParams.has('embedded')){res.setHeader('content-type','text/html;charset=utf-8');res.end('<p style="font:14px Arial;padding:24px">Bản mẫu cửa sổ xử lý media. Dữ liệu media thật sẽ được tải khi chạy trên môi trường ứng dụng.</p>');return;}
+  if(req.url.startsWith('/api/admin/personal-work/files')){res.setHeader('content-type','application/json');res.end(JSON.stringify({items:[],canEdit:true,limit:20}));return;}
   if(req.url.startsWith('/api/admin/personal-work/images')){
    const previewFile=previewFiles.get(new URL(req.url,'http://fixture').pathname);
    if(req.method==='GET'&&previewFile){res.setHeader('content-type',previewFile.type);res.end(previewFile.bytes);return;}
