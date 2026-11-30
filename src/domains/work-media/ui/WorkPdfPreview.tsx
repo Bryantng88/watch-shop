@@ -13,7 +13,8 @@ export default function WorkPdfPreview({
     [page, setPage] = useState(1),
     [width, setWidth] = useState(600),
     [error, setError] = useState(""),
-    [rendering, setRendering] = useState(false);
+    [rendering, setRendering] = useState(false),
+    [pageText, setPageText] = useState("");
   const container = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -60,6 +61,7 @@ export default function WorkPdfPreview({
     let active = true;
     let cancel: (() => void) | undefined;
     setRendering(true);
+    setPageText("");
     void pdf
       .getPage(page)
       .then(async (document) => {
@@ -88,6 +90,13 @@ export default function WorkPdfPreview({
         });
         cancel = () => task.cancel();
         await task.promise;
+        const text = await document.getTextContent();
+        if (active)
+          setPageText(
+            text.items
+              .flatMap((item) => ("str" in item ? [item.str] : []))
+              .join(" "),
+          );
       })
       .catch(() => {
         if (active) setError("Không hiển thị được trang PDF này.");
@@ -141,6 +150,9 @@ export default function WorkPdfPreview({
                 Đang hiển thị trang…
               </p>
             )}
+            <div className="sr-only" aria-label="Văn bản trang PDF">
+              {pageText}
+            </div>
             <canvas
               ref={canvas}
               aria-label={`Trang PDF ${page}`}

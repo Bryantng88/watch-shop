@@ -18,7 +18,7 @@ Bấm dòng tài liệu mở native dialog, desktop tối đa 1152px, mobile to�
 Preview chạy theo yêu cầu trong trình duyệt, không tạo PDF chuyển đổi, derivative, thư mục preview, converter NAS, worker máy chủ hay lifecycle mới:
 
 - DOCX: docx-preview, trang đọc thích ứng chiều rộng. Iframe sandbox không script, link/action, form hoặc nguồn mạng ngoài; không render altChunk HTML. Giữ nội dung, bảng và ảnh; bố cục đọc có thể khác bản in Microsoft Word.
-- XLSX: ExcelJS trong Web Worker của trình duyệt, chọn sheet và phân trang 100 dòng. Chỉ render giá trị/text vào React, không HTML, link/macro hoặc tính lại công thức; công thức chưa có kết quả đã lưu được ghi rõ. Bản xem giới hạn 200 cột và báo rõ khi vượt giới hạn, bản gốc không đổi.
+- XLSX: ExcelJS trong Web Worker của trình duyệt, chọn sheet và phân trang 100 dòng. Chỉ render giá trị/text vào React, không HTML, link/macro hoặc tính lại công thức; công thức chưa có kết quả đã lưu được ghi rõ. Bảng rộng chia nhóm 200 cột để xem tiếp, bản gốc không đổi.
 - PDF: PDF.js và worker cùng bundle ứng dụng, render từng trang trên canvas, điều hướng/phóng to; tắt eval/XFA. Không dùng trình xem Office/Google bên ngoài hoặc link công khai.
 
 Chỉ tải thư viện khi mở preview. Đóng viewer hủy fetch/render/worker; đổi công việc xóa state cũ; mất quyền khi refresh bỏ dữ liệu và đóng preview. Lỗi định dạng/mật khẩu hiện thông báo và giữ bản gốc để tải xuống.

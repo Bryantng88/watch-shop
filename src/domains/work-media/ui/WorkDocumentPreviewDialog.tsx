@@ -20,6 +20,11 @@ export default function WorkDocumentPreviewDialog({
   file: WorkDocument;
   onClose: () => void;
 }) {
+  const safeUrl =
+    file.url &&
+    /^\/api\/admin\/personal-work\/files\/[a-zA-Z0-9_-]+$/.test(file.url)
+      ? file.url
+      : null;
   const ref = useRef<HTMLDialogElement>(null),
     title = useId();
   const [bytes, setBytes] = useState<ArrayBuffer | null>(null),
@@ -143,11 +148,11 @@ export default function WorkDocumentPreviewDialog({
             Chọn sheet, cuộn ngang để xem các cột
           </span>
         )}
-        {file.url && (
+        {safeUrl && (
           <AdminAnchorAction
             variant="quiet"
             density="compact"
-            href={`${file.url}?download=1`}
+            href={`${safeUrl}?download=1`}
             download={file.name}
           >
             <Download className="h-4 w-4" />

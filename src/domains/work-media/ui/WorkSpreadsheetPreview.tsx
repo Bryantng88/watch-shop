@@ -7,7 +7,8 @@ type Page = {
   columns: number;
   offset: number;
   total: number;
-  truncatedColumns: boolean;
+  columnOffset: number;
+  totalColumns: number;
 };
 const columnName = (column: number) => {
   let name = "";
@@ -25,6 +26,7 @@ export default function WorkSpreadsheetPreview({
   const [sheets, setSheets] = useState<Sheet[]>([]),
     [sheet, setSheet] = useState(0),
     [offset, setOffset] = useState(0),
+    [columnOffset, setColumnOffset] = useState(0),
     [page, setPage] = useState<Page | null>(null),
     [error, setError] = useState("");
   useEffect(() => {
@@ -58,8 +60,9 @@ export default function WorkSpreadsheetPreview({
       type: "PAGE",
       sheet,
       offset,
+      columnOffset,
     });
-  }, [sheets, sheet, offset]);
+  }, [sheets, sheet, offset, columnOffset]);
   if (error)
     return (
       <p role="alert" className="p-4 text-sm text-rose-700">
@@ -78,6 +81,7 @@ export default function WorkSpreadsheetPreview({
             onChange={(event) => {
               setSheet(Number(event.target.value));
               setOffset(0);
+              setColumnOffset(0);
             }}
           >
             {sheets.map((item) => (
@@ -112,7 +116,7 @@ export default function WorkSpreadsheetPreview({
                       key={index}
                       className="min-w-28 border border-slate-200 px-3 py-2 text-left"
                     >
-                      {columnName(index)}
+                      {columnName(page.columnOffset + index)}
                     </th>
                   ))}
                 </tr>
@@ -144,11 +148,33 @@ export default function WorkSpreadsheetPreview({
               {page.total
                 ? `${page.offset + 1}–${Math.min(page.offset + 100, page.total)} / ${page.total} dòng`
                 : "0 dòng"}
-              {page.truncatedColumns
-                ? " · Hiển thị 200 cột đầu; tải bản gốc để xem đầy đủ"
+              {page.totalColumns > 200
+                ? ` · Cột ${columnName(page.columnOffset)}–${columnName(page.columnOffset + page.columns - 1)}`
                 : ""}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {page.totalColumns > 200 && (
+                <>
+                  <AdminButton
+                    type="button"
+                    density="compact"
+                    disabled={!columnOffset}
+                    onClick={() =>
+                      setColumnOffset((value) => Math.max(0, value - 200))
+                    }
+                  >
+                    Cột trước
+                  </AdminButton>
+                  <AdminButton
+                    type="button"
+                    density="compact"
+                    disabled={columnOffset + 200 >= page.totalColumns}
+                    onClick={() => setColumnOffset((value) => value + 200)}
+                  >
+                    Cột sau
+                  </AdminButton>
+                </>
+              )}
               <AdminButton
                 type="button"
                 density="compact"

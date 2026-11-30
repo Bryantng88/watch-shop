@@ -84,7 +84,7 @@ export default function WorkWordPreview({
       title="Nội dung Word chỉ đọc"
       sandbox=""
       className="min-h-0 w-full flex-1 border-0 bg-white"
-      srcDoc={`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:12px;zoom:${zoom}%;font-family:Arial,sans-serif}article{margin:0 auto 16px!important;box-shadow:none!important}img{max-width:100%}</style></head><body>${html}</body></html>`}
+      srcDoc={`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:12px;zoom:${zoom}%;font-family:Arial,sans-serif}section.work-docx{margin:0 auto 16px!important;max-width:960px;min-height:0!important;padding:16px!important;overflow:visible!important}section.work-docx>article{margin:0!important}img{max-width:100%}</style></head><body>${html}</body></html>`}
     />
   );
 }

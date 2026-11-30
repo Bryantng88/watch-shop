@@ -163,6 +163,8 @@ const { chromium } = require(
       await page.getByRole("dialog").locator("table img").count(),
       0,
     );
+    await page.getByRole("button", { name: "Cột sau", exact: true }).click();
+    await page.getByText("Column 201", { exact: true }).waitFor();
     await page.getByLabel("Sheet", { exact: true }).selectOption("1");
     await page.getByText("Second sheet", { exact: true }).waitFor();
     await page.keyboard.press("Escape");
@@ -194,13 +196,11 @@ const { chromium } = require(
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await page.evaluate(() => (window.__fail = true));
-    await page
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "test.pdf",
-        mimeType: "application/pdf",
-        buffer: fixture.pdf(),
-      });
+    await page.locator("input[type=file]").setInputFiles({
+      name: "test.pdf",
+      mimeType: "application/pdf",
+      buffer: fixture.pdf(),
+    });
     await page.getByRole("alert").waitFor();
     const receipt = await page.evaluate(() => window.__writes[0]);
     await page.evaluate(() => (window.__fail = false));

@@ -11,6 +11,7 @@ worker.onmessage = async (
     bytes?: ArrayBuffer;
     sheet?: number;
     offset?: number;
+    columnOffset?: number;
   }>,
 ) => {
   const { id, type } = event.data;
@@ -34,7 +35,8 @@ worker.onmessage = async (
     const sheet = book?.worksheets[event.data.sheet || 0];
     if (!sheet) throw Error("Không tìm thấy sheet.");
     const offset = Math.max(0, event.data.offset || 0),
-      columns = Math.min(sheet.columnCount, 200),
+      columnOffset = Math.max(0, event.data.columnOffset || 0),
+      columns = Math.min(Math.max(0, sheet.columnCount - columnOffset), 200),
       rows: string[][] = [];
     for (
       let row = offset + 1;
@@ -42,7 +44,11 @@ worker.onmessage = async (
       row++
     ) {
       const cells: string[] = [];
-      for (let column = 1; column <= columns; column++) {
+      for (
+        let column = columnOffset + 1;
+        column <= columnOffset + columns;
+        column++
+      ) {
         const cell = sheet.getCell(row, column),
           value = cell.value;
         const missing =
@@ -53,7 +59,10 @@ worker.onmessage = async (
         cells.push(
           missing
             ? "[Công thức chưa có kết quả đã lưu]"
-            : String(cell.text || "").slice(0, 32767) + (String(cell.text || "").length > 32767 ? "… [Tải bản gốc để đọc đầy đủ ô này]" : ""),
+            : String(cell.text || "").slice(0, 32767) +
+                (String(cell.text || "").length > 32767
+                  ? "… [Tải bản gốc để đọc đầy đủ ô này]"
+                  : ""),
         );
       }
       rows.push(cells);
@@ -64,7 +73,8 @@ worker.onmessage = async (
       columns,
       offset,
       total: sheet.rowCount,
-      truncatedColumns: sheet.columnCount > columns,
+      columnOffset,
+      totalColumns: sheet.columnCount,
     });
   } catch {
     worker.postMessage({
