@@ -358,24 +358,24 @@ export function VendorTransactions({
                     className={`bg-slate-50 text-left text-xs font-medium text-slate-500 ${detailed ? "" : "sticky top-0 z-10"}`}
                   >
                     <tr>
-                      <th className="px-3 py-2 font-medium">Giao dịch</th>
-                      <th className="w-[144px] px-3 py-2 font-medium">
+                      <th scope="col" className="px-3 py-2 font-medium">Giao dịch</th>
+                      <th scope="col" className="w-[144px] px-3 py-2 font-medium">
                         Thanh toán
                       </th>
                       {detailed && (
-                        <th className="w-[120px] px-3 py-2 font-medium">
+                        <th scope="col" className="w-[120px] px-3 py-2 font-medium">
                           Chiều
                         </th>
                       )}
-                      <th className="w-[144px] px-3 py-2 text-right font-medium">
+                      <th scope="col" className="w-[144px] px-3 py-2 text-right font-medium">
                         Giá trị
                       </th>
                       {detailed && (
                         <>
-                          <th className="w-[160px] px-3 py-2 text-right font-medium">
+                          <th scope="col" className="w-[160px] px-3 py-2 text-right font-medium">
                             Đã thanh toán
                           </th>
-                          <th className="w-[144px] px-3 py-2 text-right font-medium">
+                          <th scope="col" className="w-[144px] px-3 py-2 text-right font-medium">
                             Còn lại
                           </th>
                         </>
