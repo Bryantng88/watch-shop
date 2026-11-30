@@ -1,5 +1,6 @@
 "use client";
 
+import { TechnicalIssueLinks } from "@/domains/order/ui/service-follow-up/OrderTechnicalIssues";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -50,6 +51,7 @@ export function CustomerOrders({id, name,kind="customers",view="all"}: {id: stri
                 <span className="text-slate-700 tabular-nums">{money(item.subtotal)}</span>
               </li>)}
             </ul>}
+            {"technicalIssues" in order && order.technicalIssues && <TechnicalIssueLinks issues={order.technicalIssues.items} total={order.technicalIssues.total} orderId={order.id} onChanged={()=>setReload(n=>n+1)}/>}
             {"itemCount" in order && order.itemCount > order.items.length && <Link className="text-xs text-blue-700 hover:underline" href={`/admin/orders/${encodeURIComponent(order.id)}`}>Xem đủ {order.itemCount} sản phẩm / dịch vụ</Link>}
           </li>)}
         </ul>

@@ -1,0 +1,61 @@
+name: Order service follow-up
+on:
+  pull_request:
+    paths:
+      - "src/domains/order/**"
+      - "src/domains/contacts/**"
+      - "src/domains/service/server/service-request-from-order.service.ts"
+      - "src/domains/service/ui/issue-board/issue-drawer.tsx"
+      - "src/app/api/admin/contacts/customers/**"
+      - "src/app/api/admin/technical-issues/**/order-follow-up/**"
+      - "src/app/api/admin/orders/**/technical-issues/**"
+      - "src/server/auth/admin-api-policy.ts"
+      - "src/domains/shared/ui/admin-design-contract/AdminManagement.module.css"
+      - "prisma/schema.prisma"
+      - "prisma/migrations/20261130100000_order_service_source_issue/**"
+      - "scripts/check-order-service-follow-up*"
+      - ".github/workflows/order-service-follow-up.yml"
+permissions:
+  contents: read
+jobs:
+  follow-up:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: order_service_follow_up_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd 'pg_isready -U postgres -d order_service_follow_up_test'
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/order_service_follow_up_test
+      DIRECT_URL: postgresql://postgres:fixture@127.0.0.1:5432/order_service_follow_up_test
+      NEXTAUTH_SECRET: order-service-follow-up-ci-fixture
+      NEXTAUTH_URL: http://localhost:3000
+      PERSONAL_CODEX_ENABLED: "0"
+      ORDER_CODEX_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: npx eslint src/domains/order/server/service-follow-up src/domains/order/ui/service-follow-up src/domains/order/shared/service-follow-up.ts src/app/api/admin/technical-issues/\[id\]/order-follow-up src/app/api/admin/orders/\[id\]/technical-issues scripts/check-order-service-follow-up*.cjs
+      - run: node scripts/check-domain-layering.mjs
+      - run: npx tsx --test src/domains/order/server/service-follow-up/*.test.ts src/domains/order/server/customer/customer-orders.service.test.ts
+      - run: npx prisma db push --skip-generate
+      - run: node scripts/check-order-service-follow-up-db.cjs
+      - run: npm install --prefix /tmp/order-follow-up-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/order-follow-up-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-order-service-follow-up-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/order-follow-up-browser/node_modules/playwright
+      - run: npm run build

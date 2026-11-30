@@ -32,6 +32,12 @@ export function isAdminAccessAllowed(
 }
 
 export function getAdminApiPolicy(pathname: string, method: string): AdminAccessPolicy | null {
+    if (/^\/api\/admin\/technical-issues\/[^/]+\/order-follow-up$/.test(pathname)) {
+        if (["GET","HEAD","OPTIONS"].includes(method.toUpperCase())) return {anyOf:[PERMISSIONS.SERVICE_VIEW],allOf:[PERMISSIONS.ORDER_VIEW]};
+        if(method.toUpperCase()==="POST") return {anyOf:[PERMISSIONS.SERVICE_UPDATE],allOf:[PERMISSIONS.ORDER_UPDATE,PERMISSIONS.SERVICE_VIEW,PERMISSIONS.ORDER_VIEW]};
+        return null;
+    }
+    if (/^\/api\/admin\/orders\/[^/]+\/technical-issues$/.test(pathname)) return ["GET","HEAD","OPTIONS"].includes(method.toUpperCase())?{anyOf:[PERMISSIONS.ORDER_VIEW],allOf:[PERMISSIONS.SERVICE_VIEW]}:null;
     if (/^\/api\/admin\/consignments(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_CREATE, PERMISSIONS.ACQUISITION_CREATE_ALL, PERMISSIONS.WATCH_ACQUISITION_UPDATE, PERMISSIONS.ACQUISITION_UPDATE_ALL, PERMISSIONS.WATCH_ACQUISITION_APPROVE, PERMISSIONS.ACQUISITION_APPROVE_ALL, PERMISSIONS.WATCH_ACQUISITION_DELETE, PERMISSIONS.ACQUISITION_DELETE_ALL);
     if (pathname === "/api/admin/ben-code" && method === "POST") return publicToAuthenticatedUser();
     const normalizedMethod = method.toUpperCase();

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
     return NextResponse.json({error: "Bộ lọc không hợp lệ."}, {status: 400});
   }
   try {
-    const result = await getCustomerOrders(id, page,undefined,view);
+    const result = await getCustomerOrders(id, page,undefined,view,user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW"));
     if (!result) return NextResponse.json({error: "Không tìm thấy khách hàng."}, {status: 404});
     return NextResponse.json(result, {headers: {"Cache-Control": "no-store"}});
   } catch {

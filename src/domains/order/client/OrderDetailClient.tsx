@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderTechnicalIssues } from "@/domains/order/ui/service-follow-up/OrderTechnicalIssues";
 import OrderCodexPanel from "@/domains/order/codex/OrderCodexPanel";
 import { useState } from "react";
 
@@ -96,6 +97,7 @@ export default function OrderDetailClient({ data, codexEnabled = false }: { data
       <div className={detail.layout}>
         <div className={detail.column}>
           <OrderItemsPanel data={data} />
+          <OrderTechnicalIssues orderId={data.id} />
           {codexEnabled && <OrderCodexPanel orderId={data.id} />}
           <OrderCustomerPanel data={data} />
           <OrderTimelinePanel data={data} />

@@ -105,6 +105,7 @@ export async function assertCanEditOrderDraftRepo(db: DB, orderId: string) {
   const client = dbOrTx(db);
   const order = await client.order.findUnique({ where: { id: orderId }, select: { status: true } });
   if (!order) throw new Error("Order không tồn tại");
+  if(await client.orderItem.count({where:{orderId,sourceTechnicalIssueId:{not:null}}}))throw new Error("Đơn có dịch vụ liên kết TI. Không thay thế chi tiết qua trình sửa đơn nháp; tránh mất liên kết hoặc ghi trùng khoản thu.");
   if (order.status !== "DRAFT" && order.status !== "RESERVED") {
     throw new Error(`Order không thể chỉnh sửa ở trạng thái ${order.status}`);
   }
