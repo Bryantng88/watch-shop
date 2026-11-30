@@ -103,6 +103,7 @@ jobs:
       - run: >-
           npx eslint src/domains/contacts src/domains/storefront/media
           src/domains/shared/ui/admin-design-contract/AdminManagement.tsx
+          src/domains/shared/ui/admin-design-contract/AdminContentDialog.tsx
           src/domains/shared/ui/admin-design-contract/AdminSplitWorkspace.ts
           src/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation.tsx
           src/domains/shared/ui/admin-design-contract/AdminPrimaryAction.ts
@@ -116,6 +117,7 @@ jobs:
           'src/app/(admin)/admin/directory/page.tsx'
           'src/app/(admin)/admin/_client/AdminActiveLink.tsx'
           'src/app/(admin)/admin/customers/page.tsx'
+          'src/app/(admin)/admin/customers/[id]/page.tsx'
           'src/app/(admin)/admin/vendors/page.tsx'
           'src/app/(admin)/admin/storefront/media/page.tsx'
           'src/app/(admin)/admin/_client/AdmidSideBar.tsx'
@@ -160,7 +162,7 @@ jobs:
           'src/app/(admin)/admin/reports/page.tsx'
           'src/app/(admin)/admin/products/page.tsx'
       - run: npx tsc --noEmit
-      - run: node --import tsx --test src/domains/order/server/customer/customer-orders.service.test.ts
+      - run: node --import tsx --test src/domains/order/server/customer/customer-orders.service.test.ts src/domains/contacts/server/customer-detail.service.test.ts
       - run: node scripts/check-admin-management-api.mjs
       - run: node scripts/check-contact-directory-db.mjs
       - run: npm install --prefix /tmp/management-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1

@@ -1,4 +1,4 @@
-import { customerOrderCounts } from "@/domains/order/server/customer/customer-orders.repo";
+import { customerOrderSummaries } from "@/domains/order/server/customer/customer-orders.repo";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { contactInput, type ContactKind } from "../shared/contact-directory";
@@ -15,8 +15,8 @@ export async function listContacts(kind: ContactKind, q: string, page: number, i
     const args = { where, orderBy: [{ name: "asc" as const }, { id: "asc" as const }], skip: (page - 1) * pageSize, take: pageSize, select };
     const items = kind === "customers" ? await tx.customer.findMany(args) : await tx.vendor.findMany({ ...args, select: { ...select, role: true, isActive: true } });
     const total = kind === "customers" ? await tx.customer.count({ where }) : await tx.vendor.count({ where });
-    const counts = kind === "customers" && includeOrderCounts ? await customerOrderCounts(tx, items.map(item => item.id)) : null;
-    return { items: counts ? items.map(item => ({...item, orderCount: counts.get(item.id) ?? 0})) : items, total, page, pageSize };
+    const summaries = kind === "customers" && includeOrderCounts ? await customerOrderSummaries(tx, items.map(item => item.id)) : null;
+    return { items: summaries ? items.map(item => ({...item, ...(summaries.get(item.id) ?? {orderCount: 0, totalOrderValue: 0})})) : items, total, page, pageSize };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 }
 export async function saveContact(raw: unknown) {

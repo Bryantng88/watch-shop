@@ -74,10 +74,10 @@ const orders=await load('src/app/api/admin/contacts/customers/[id]/orders/route.
 const orderRequest=(page='1')=>new NextRequest('http://localhost/api/admin/contacts/customers/c0/orders?page='+page);
 const orderContext={params:Promise.resolve({id:'c0'})};
 let orderReads=0;
-db.order={groupBy:async args=>{orderReads++;return args.by[0]==='customerId'?[{customerId:'c0',_count:{_all:2}}]:[{status:'COMPLETED',_count:{_all:2}}]},findMany:async args=>{orderReads++;assert.ok(['c0','missing'].includes(args.where.customerId));assert.equal(args.take,10);return []}};
+db.order={groupBy:async args=>{orderReads++;return args.by[0]==='customerId'?[{customerId:'c0',_count:{_all:2},_sum:{subtotal:'12500000.50'}}]:[{status:'COMPLETED',_count:{_all:2},_sum:{subtotal:'12500000.50'}}]},findMany:async args=>{orderReads++;assert.ok(['c0','missing'].includes(args.where.customerId));assert.equal(args.take,10);return []}};
 state.user=null;assert.equal((await orders.GET(orderRequest(),orderContext)).status,401);
 state.user={roles:[],permissions:['CUSTOMER_VIEW']};assert.equal((await orders.GET(orderRequest(),orderContext)).status,403);assert.equal(orderReads,0);
-json=await (await contacts.GET(request('?kind=customers'))).json();assert.equal(json.items[0].orderCount,undefined);assert.equal(orderReads,0);
+json=await (await contacts.GET(request('?kind=customers'))).json();assert.equal(json.items[0].orderCount,undefined);assert.equal(json.items[0].totalOrderValue,undefined);assert.equal(orderReads,0);
 state.user.permissions.push('ORDER_VIEW');
 json=await (await contacts.GET(request('?kind=customers'))).json();assert.equal(json.items.find(item=>item.id==='c0').orderCount,2);assert.equal(json.items.find(item=>item.id==='c1').orderCount,0);
 response=await orders.GET(orderRequest(),orderContext);assert.equal(response.status,200);json=await response.json();assert.equal(json.total,2);assert.equal(json.completed,2);assert.equal(response.headers.get('cache-control'),'no-store');

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DB } from "@/server/db/client";
-import { customerOrderCounts } from "./customer-orders.repo";
+import { customerOrderCounts, customerOrderSummaries } from "./customer-orders.repo";
 import { getCustomerOrders } from "./customer-orders.service";
 import { getAdminApiPolicy, isAdminAccessAllowed } from "@/server/auth/admin-api-policy";
 import { customerOrdersAccess } from "@/domains/contacts/shared/contact-access";
@@ -30,7 +30,7 @@ function fixture(exists = true) {
   const db = {
     customer: {findUnique: async () => exists ? {id: "customer-a"} : null},
     order: {
-      groupBy: async (input: {where: unknown}) => {calls.push(input); return [{status: "COMPLETED", _count: {_all: 9}}, {status: "CANCELLED", _count: {_all: 2}}, {status: "DRAFT", _count: {_all: 1}}];},
+      groupBy: async (input: {where: unknown}) => {calls.push(input); return [{status: "COMPLETED", _count: {_all: 9}, _sum: {subtotal: "12000000.50"}}, {status: "CANCELLED", _count: {_all: 2}, _sum: {subtotal: "500000"}}, {status: "DRAFT", _count: {_all: 1}, _sum: {subtotal: null}}];},
       findMany: async (input: {where: unknown}) => {calls.push(input); return [{id: "order-1", refNo: "OD-001", createdAt: new Date("2026-11-30T02:00:00Z"), status: "COMPLETED", subtotal: "12500000.50", shippingAmount: "40000", internalNotes: "PRIVATE", _count: {orderItem: 7}, orderItem: [{id: "line-1", title: "Omega", quantity: 1, unitPriceAgreed: "12500000.50", subtotal: "12500000.50", product: {sku: "OME-001", costPrice: "SECRET"}}]}];},
     },
   } as unknown as DB;
@@ -41,6 +41,7 @@ test("customer history is bounded, deterministic, scoped by customerId and allow
   const {db, calls} = fixture();
   const result = await getCustomerOrders("customer-a", 2, db);
   assert.equal(result?.total, 12);
+  assert.equal(result?.totalValue, 12500000.5);
   assert.equal(result?.completed, 9);
   assert.equal(result?.cancelled, 2);
   assert.equal(result?.pageSize, 10);
@@ -57,7 +58,7 @@ test("customer history is bounded, deterministic, scoped by customerId and allow
 test("a missing customer is distinct from a customer without orders", async () => {
   assert.equal(await getCustomerOrders("missing", 1, fixture(false).db), null);
   const db = {customer: {findUnique: async () => ({id: "empty"})}, order: {groupBy: async () => [], findMany: async () => []}} as unknown as DB;
-  assert.deepEqual(await getCustomerOrders("empty", 1, db), {page: 1, pageSize: 10, total: 0, completed: 0, cancelled: 0, items: []});
+  assert.deepEqual(await getCustomerOrders("empty", 1, db), {page: 1, pageSize: 10, total: 0, totalValue: 0, completed: 0, cancelled: 0, items: []});
 });
 
 test("customer order API is guarded in middleware as well as its handler", () => {
@@ -67,4 +68,16 @@ test("customer order API is guarded in middleware as well as its handler", () =>
   assert.equal(isAdminAccessAllowed(policy, new Set(["ORDER_VIEW"])), false);
   assert.equal(isAdminAccessAllowed(policy, new Set(["CUSTOMER_VIEW", "ORDER_VIEW"])), true);
   assert.equal(getAdminApiPolicy(url, "POST"), null);
+});
+
+test("directory summaries batch totals across all statuses without shipping or unlinked customers", async () => {
+  let calls = 0;
+  const db = {order: {groupBy: async (args: unknown) => {
+    calls++;
+    assert.deepEqual(args, {by:["customerId"],where:{customerId:{in:["a","b"]}},_count:{_all:true},_sum:{subtotal:true}});
+    return [{customerId:"a",_count:{_all:3},_sum:{subtotal:"12500000.50"}}];
+  }}} as unknown as DB;
+  assert.deepEqual((await customerOrderSummaries(db,["a","b"])).get("a"),{orderCount:3,totalOrderValue:12500000.5});
+  assert.equal((await customerOrderSummaries(db,[])).size,0);
+  assert.equal(calls,1);
 });

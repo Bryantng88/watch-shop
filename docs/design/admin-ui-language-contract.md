@@ -1097,15 +1097,20 @@ không render như nút. Không đổi nhãn, quyền, callback mở editor ho�
 
 ### Lịch sử đơn của khách hàng
 
-Dưới tên khách có action số đơn; mở một vùng chi tiết phẳng ngay sau hàng,
-không đổi trang và không bọc từng đơn trong card. Tải khi mở, 10 đơn/trang,
+Danh sách khách có hai cột Số đơn và Tổng giá trị; không xổ lịch sử ngay trên hàng.
+Số đơn mở AdminContentDialog xem nhanh; cuối hàng dùng AdminRowActionMenu với
+Sửa (theo quyền) và Xem chi tiết. Trang chi tiết dùng AdminDetailPage grouped,
+header/section chung với Watch và Order, hiển thị đầy đủ thông tin liên hệ và lịch sử đơn.
+Không bọc từng đơn trong card. Tải khi mở, 10 đơn/trang,
 khung danh sách cuộn có giới hạn chiều cao. Số đơn tính toàn bộ lịch sử liên kết,
 gồm nháp và đã hủy; hiển thị riêng số hoàn tất/đã hủy để không hiểu nhầm là số lần mua.
 Mỗi đơn có mã, ngày, trạng thái, giá trị và tối đa 5 dòng sản phẩm/dịch vụ
 (tên, SKU, số lượng, giá chốt, thành tiền); link đơn mở đủ chi tiết.
+Tổng giá trị cộng Order.subtotal cùng phạm vi với số đơn, không phải doanh thu hay tiền đã thu.
 Chỉ liên kết bằng customerId; không suy đoán từ tên/điện thoại.
 Cần đồng thời CUSTOMER_VIEW và ORDER_VIEW (hoặc ADMIN); không gửi số đơn hay chi tiết
-cho người chỉ được xem liên hệ. Số 0 thật và lỗi tải phải phân biệt.
+cho người chỉ được xem liên hệ; tổng giá trị cũng tuân cùng quyền. Trang chi tiết
+liên hệ vẫn đọc được với CUSTOMER_VIEW. Số 0 thật và lỗi tải phải phân biệt.
 
 ## Shared buttons across admin — 2026-11-20
 
