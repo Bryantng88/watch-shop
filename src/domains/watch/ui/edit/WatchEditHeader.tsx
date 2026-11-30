@@ -229,7 +229,8 @@ export default function WatchEditHeader({
                     ) : null}
                 </div>
 
-                <div className={compact ? "flex min-w-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
+                <div className={compact ? "flex min-w-0 flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-start sm:justify-between" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
+                    <div className={compact ? "flex min-w-0 flex-wrap items-center gap-2" : "contents"}>
                     {!hideBack ? (
                     <AdminButton variant="quiet"
                         type="button"
@@ -264,11 +265,13 @@ export default function WatchEditHeader({
                       </details>
                     ) : null}
 
-                    {compact && <span aria-hidden="true" className="hidden flex-1 sm:block"/>}
+                    </div>
+                    <div className={compact ? "flex min-w-0 flex-wrap items-center justify-end gap-2 sm:ml-auto" : "contents"}>
                     {compact && submitAction}
                     {headerActions}
 
                     {!compact && submitAction}
+                    </div>
                 </div>
             </div>
         </div>
