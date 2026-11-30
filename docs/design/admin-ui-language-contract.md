@@ -1864,3 +1864,14 @@ AppDialogProvider dùng native modal top layer, khóa scroll, focus trap và res
 ### Tạo công việc trên giao diện Ben/compact
 
 `/admin/personal-work?view=list` có action primary “Tạo việc” trong header, không phụ thuộc lịch đang mở. Form tạo nhanh dùng chung với workspace đầy đủ; chỉ hiện sau khi bấm nút. Giữ cả Công việc/Sự kiện/Duy trì. Mở form focus tên; thu gọn/Escape giữ draft; lỗi không đóng form; thành công mới xóa draft/thu gọn và trả focus về trigger. Không đổi quyền tạo hay payload nghiệp vụ. Header và form không được tràn tại 320/390/768px.
+
+
+### Tài liệu trong công việc: chỉ xem
+
+Word/Excel/PDF dùng danh sách phẳng: icon loại file → tên có thể bấm → loại/dung lượng,
+Gỡ là action quiet riêng. Click tên mở viewer trong app, desktop dialog rộng và mobile
+toàn màn hình; có nhãn Chỉ xem, đóng, tải bản gốc và công cụ đọc theo loại file.
+Không điều hướng sang NAS/Office bên ngoài, không thêm nút sửa hoặc lưu bản xem.
+Giữ bản nháp công việc, focus/scroll khi đóng; quyền xem/tải/gỡ theo owner/share hiện có.
+Lỗi hoặc file có mật khẩu hiện thông báo có thể hiểu, không hiện lỗi parser kỹ thuật.
+Ảnh công việc tiếp tục dùng thumbnail và image viewer hiện tại.
