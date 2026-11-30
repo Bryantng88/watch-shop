@@ -1543,6 +1543,16 @@ không button/link, viền, nền hoặc bóng. PaymentAmountSummary inline dùn
 Chưa trả, không lặp số tiền. Thanh toán một phần giữ số Còn thu/Còn trả đầy đủ.
 Không thay số học, đơn vị, quyền xem hoặc trạng thái đã hủy.
 
+Trạng thái thanh toán trong bảng Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
+(xem nhanh lẫn chi tiết) dùng chung `PaymentStatusSignal` với `variant="inline"`:
+icon 14px và nhãn 12/20, không nền pill/viền riêng. Đã thanh toán dùng emerald,
+thanh toán một phần dùng violet và cùng nhãn `Đã trả N%`, chưa thanh toán dùng
+slate; đã hủy dùng rose. Domain cung cấp `displayState` khi đã có kết luận từ
+nguồn dữ liệu, shared component sở hữu nhãn/icon/màu. Nháp, chưa chốt giá trị,
+cần đối chiếu, chưa phát sinh và đã trả lại giữ nhãn riêng, màu trung tính;
+đã quyết toán dùng emerald. Không suy diễn số tiền chưa biết hoặc giá trị bằng
+không thành đã thanh toán; đây là quy tắc hiển thị, không cập nhật công nợ.
+
 Số tiền Thanh toán vận hành không còn kích hoạt đối soát. Icon cuối dòng mở đối
 soát nếu stage còn hiệu lực; stage xong vẫn xem nhanh. Chặn bubble để không mở
 đồng thời preview và đối soát. Mở form không tự xác nhận thu/chi.

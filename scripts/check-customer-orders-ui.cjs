@@ -20,7 +20,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     }
     if(url.pathname.includes('/contacts/vendors/')&&url.pathname.endsWith('/orders')){
       historyCalls.push(url.pathname+url.search);
-      let items=['ACQUISITION','TECHNICAL_ISSUE','SERVICE','CONSIGNMENT','CONSIGNMENT'].map((kind,index)=>({id:kind==='CONSIGNMENT'?'kg-'+index:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:kind==='CONSIGNMENT'?(index===4?'ACTIVE':'SOLD'):'POSTED',total:index===4?null:1000000,currency:'VND',settled:index<2,cancelled:false,direction:index===3?'IN':'OUT',paidAmount:index<2?1000000:0,remainingAmount:index===4?null:index<2?0:1000000,paymentCount:index<2?1:0,lastPaymentAt:index<2?'2026-11-30T00:00:00Z':null,href:kind==='CONSIGNMENT'?'/admin/consignments?id=kg-'+index:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:kind==='CONSIGNMENT'?(index===3?'Gửi đối tác':'Nhận ký gửi'):kind==='TECHNICAL_ISSUE'?'Sửa khóa đồng hồ':'Seiko khách A'}));
+      let items=['ACQUISITION','TECHNICAL_ISSUE','SERVICE','CONSIGNMENT','CONSIGNMENT'].map((kind,index)=>({id:kind==='CONSIGNMENT'?'kg-'+index:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:kind==='CONSIGNMENT'?(index===4?'ACTIVE':'SOLD'):'POSTED',total:index===4?null:1000000,currency:'VND',settled:index<2,cancelled:false,direction:index===3?'IN':'OUT',paidAmount:index<2?1000000:index===2?250000:0,remainingAmount:index===4?null:index<2?0:index===2?750000:1000000,paymentCount:index<2?1:0,lastPaymentAt:index<2?'2026-11-30T00:00:00Z':null,href:kind==='CONSIGNMENT'?'/admin/consignments?id=kg-'+index:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:kind==='CONSIGNMENT'?(index===3?'Gửi đối tác':'Nhận ký gửi'):kind==='TECHNICAL_ISSUE'?'Sửa khóa đồng hồ':'Seiko khách A'}));
       if(url.searchParams.get('source')&&url.searchParams.get('source')!=='all')items=items.filter(i=>i.kind===url.searchParams.get('source'));
       if(url.searchParams.get('direction')&&url.searchParams.get('direction')!=='all')items=items.filter(i=>i.direction===url.searchParams.get('direction'));
       if(url.searchParams.get('view')==='paid')items=items.filter(i=>i.settled);if(url.searchParams.get('view')==='unpaid')items=items.filter(i=>!i.settled);
@@ -131,6 +131,11 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.match(await vendorRegion.innerText(),/1 phiếu nhập · 1 TI · 2 ký gửi · 1 dịch vụ/);
     assert.match(await vendorRegion.innerText(),/Thu từ đối tác/);assert.match(await vendorRegion.innerText(),/Chưa chốt giá trị/);
     assert.equal(await vendorRegion.getByRole('link',{name:/GD-3/}).getAttribute('href'),'/admin/consignments?id=kg-3');
+    const paymentCell=ref=>vendorRegion.getByRole('table').locator('tbody > tr').filter({has:page.getByRole('link',{name:new RegExp(ref+' · Mở giao dịch')})}).locator('td').nth(1);
+    assert.match(await paymentCell('GD-2').innerText(),/Đã trả 25%/);
+    assert.equal(await paymentCell('GD-0').locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(5, 150, 105)','paid uses shared emerald inline icon');
+    assert.equal(await paymentCell('GD-2').locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(124, 58, 237)','partial uses shared violet inline icon');
+    for(const ref of ['GD-0','GD-2','GD-3','GD-4'])assert.equal(await paymentCell(ref).locator('.rounded-full, .ring-1').count(),0,'payment state is inline, not a page-local pill');
     await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();
     for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();}
     await page.setViewportSize({width:1440,height:1000});

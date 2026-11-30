@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { VendorTransaction } from "./contact-directory";
+import type { PaymentDisplayState } from "@/domains/payment/shared/payment.types";
 
 export const vendorTransactionQuery = z.object({
   mode: z.enum(["preview", "detail"]).default("preview"),
@@ -27,33 +28,20 @@ export const vendorSourceLabel = (kind: VendorTransaction["kind"]) =>
     CONSIGNMENT: "Ký gửi",
     SERVICE: "Dịch vụ",
   })[kind];
-export function vendorPaymentState(row: VendorTransaction): {
-  label: string;
-  tone: "muted" | "warning" | "success";
-} {
+export function vendorPaymentState(
+  row: VendorTransaction,
+): PaymentDisplayState {
   if (row.cancelled)
-    return {
-      label: row.status === "RETURNED" ? "Đã trả lại" : "Đã hủy",
-      tone: "muted",
-    };
-  if (row.status === "DRAFT") return { label: "Nháp", tone: "muted" };
-  if (row.currency === "MIXED")
-    return { label: "Cần đối chiếu", tone: "muted" };
-  if (row.total === null) return { label: "Chưa chốt giá trị", tone: "muted" };
+    return row.status === "RETURNED" ? "returned" : "cancelled";
+  if (row.status === "DRAFT") return "draft";
+  if (row.currency === "MIXED") return "review";
+  if (row.total === null) return "unpriced";
   if (row.settled)
-    return {
-      label:
-        row.kind === "CONSIGNMENT" && row.status === "SETTLED"
-          ? "Đã quyết toán"
-          : "Đã thanh toán",
-      tone: "success",
-    };
-  if (row.total === 0) return { label: "Chưa phát sinh", tone: "muted" };
-  return {
-    label:
-      (row.paidAmount ?? 0) > 0 ? "Thanh toán một phần" : "Chưa thanh toán",
-    tone: "warning",
-  };
+    return row.kind === "CONSIGNMENT" && row.status === "SETTLED"
+      ? "settled"
+      : "paid";
+  if (row.total === 0) return "none";
+  return (row.paidAmount ?? 0) > 0 ? "partial" : "unpaid";
 }
 export const vendorBusinessState = (row: VendorTransaction) =>
   ({
