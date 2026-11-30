@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { DB } from "@/server/db/client";
 import { getCustomerDetail } from "./customer-detail.service";
+import { vendorTransactionsAccess } from "../shared/contact-access";
 
 test("full customer contact view selects public fields and never queries sales without permission", async () => {
   let sales = 0;
@@ -25,4 +26,13 @@ test("full customer contact view selects public fields and never queries sales w
 test("missing customer has no detail and no order lookup", async () => {
   const db={customer:{findUnique:async()=>null},order:{groupBy:async()=>{throw new Error("Must not query orders");}}} as unknown as DB;
   assert.equal(await getCustomerDetail("missing",true,db),null);
+});
+
+test("vendor financial reads intersect owner permissions and owner payment permissions",()=>{
+  assert.equal(vendorTransactionsAccess({permissions:["PRODUCT_VIEW","PAYMENT_VIEW_ALL"]}),null);
+  assert.equal(vendorTransactionsAccess({permissions:["SERVICE_VIEW"]}),null);
+  assert.deepEqual(vendorTransactionsAccess({permissions:["SERVICE_VIEW","SERVICE_PAYMENT_VIEW"]}),{acquisitions:"none",services:true});
+  assert.deepEqual(vendorTransactionsAccess({permissions:["WATCH_ACQUISITION_VIEW","ACQUISITION_PAYMENT_VIEW"]}),{acquisitions:"watch",services:false});
+  assert.deepEqual(vendorTransactionsAccess({permissions:["WATCH_ACQUISITION_VIEW","ACCESSORY_ACQUISITION_VIEW","ACQUISITION_PAYMENT_VIEW"]}),{acquisitions:"inventory",services:false});
+  assert.deepEqual(vendorTransactionsAccess({roles:["ADMIN"],permissions:[]}),{acquisitions:"all",services:true});
 });

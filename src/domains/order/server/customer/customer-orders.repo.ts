@@ -1,3 +1,4 @@
+import type { DirectoryView } from "@/domains/contacts/shared/contact-directory";
 import type { DB } from "@/server/db/client";
 
 /** Canonical customer IDs only: shared phones and names are not identity links. */
@@ -14,8 +15,8 @@ export async function customerOrderSummaries(db: DB, customerIds: string[]) {
   return new Map(rows.flatMap(row => row.customerId ? [[row.customerId, {orderCount: row._count._all, totalOrderValue: Number(row._sum.subtotal ?? 0)}] as const] : []));
 }
 
-export async function customerOrdersRepo(db: DB, customerId: string, page: number, pageSize: number) {
-  const where = {customerId};
+export async function customerOrdersRepo(db: DB, customerId: string, page: number, pageSize: number, view:DirectoryView="all") {
+  const where = {customerId,...(view==="completed"?{status:"COMPLETED" as const}:view==="open"?{status:{notIn:["COMPLETED" as const,"CANCELLED" as const]}}:{})};
   const [customer, counts, items] = await Promise.all([
     db.customer.findUnique({where: {id: customerId}, select: {id: true}}),
     db.order.groupBy({by: ["status"], where, _count: {_all: true}, _sum: {subtotal: true}}),
