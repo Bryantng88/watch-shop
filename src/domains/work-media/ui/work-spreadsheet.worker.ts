@@ -18,7 +18,7 @@ worker.onmessage = async (
     if (type === "LOAD") {
       book = new Workbook();
       await book.xlsx.load(event.data.bytes as never);
-      if (book.worksheets.length > 100)
+      if (!book.worksheets.length || book.worksheets.length > 100)
         throw Error("File có quá nhiều sheet để xem trên thiết bị này.");
       worker.postMessage({
         id,
@@ -48,12 +48,12 @@ worker.onmessage = async (
         const missing =
           value &&
           typeof value === "object" &&
-          "formula" in value &&
-          !("result" in value);
+          ("formula" in value || "sharedFormula" in value) &&
+          (!("result" in value) || value.result == null);
         cells.push(
           missing
             ? "[Công thức chưa có kết quả đã lưu]"
-            : String(cell.text || "").slice(0, 20000),
+            : String(cell.text || "").slice(0, 32767) + (String(cell.text || "").length > 32767 ? "… [Tải bản gốc để đọc đầy đủ ô này]" : ""),
         );
       }
       rows.push(cells);

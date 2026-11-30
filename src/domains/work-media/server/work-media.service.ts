@@ -21,7 +21,7 @@ export function createWorkMediaService(ports: Partial<Ports> = {}, kind: "image"
  const {db,storage,authorize,prepare,bucket}={...defaults,...ports};
  const document=kind==="document",limit=document?WORK_DOCUMENT_LIMIT:WORK_IMAGE_LIMIT;
  const acceptedMimeTypes=document?Object.values(WORK_DOCUMENT_TYPES):["image/webp"];
- const attachment=(id:string,name:string|null,state:WorkImage["state"],mimeType:string|null,size:bigint|number=0):WorkImage|WorkDocument=>document?{id,name:name||"Tài liệu",state,url:state==="READY"?`/api/admin/personal-work/files/${id}`:null,format:workDocumentFormat(name||"")||(Object.entries(WORK_DOCUMENT_TYPES).find(([,mime])=>mime===mimeType)?.[0] as WorkDocument["format"])||"pdf",sizeBytes:Number(size)}:image(id,name,state);
+ const attachment=(id:string,name:string|null,state:WorkImage["state"],mimeType:string|null,size:bigint|number|null=0):WorkImage|WorkDocument=>document?{id,name:name||"Tài liệu",state,url:state==="READY"?`/api/admin/personal-work/files/${id}`:null,format:workDocumentFormat(name||"")||(Object.entries(WORK_DOCUMENT_TYPES).find(([,mime])=>mime===mimeType)?.[0] as WorkDocument["format"])||"pdf",sizeBytes:Number(size)}:image(id,name,state);
  async function targetForBinding(id:string) {
   const binding=await db.mediaBinding.findUnique({where:{id},include:{mediaObject:true}});
   if(!binding || !["TASK_ITEM","TASK_CHECKLIST"].includes(binding.ownerType) || !isWorkMediaKey(binding.mediaObject.storageKey)||!acceptedMimeTypes.includes(binding.mediaObject.mimeType as never))throw new WorkMediaError("Không tìm thấy ảnh.",404);

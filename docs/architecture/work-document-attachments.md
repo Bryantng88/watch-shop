@@ -5,7 +5,7 @@ Phạm vi: Personal Work, DOCX/XLSX/PDF. Không hỗ trợ sửa file hoặc DOC
 ## Tái sử dụng luồng ảnh
 
 - Cùng MediaObject, MediaBinding owner TASK_ITEM/TASK_CHECKLIST, role GALLERY và MediaOperation INGEST. Không migration, không thêm hệ thống attachment riêng.
-- Cùng mediaStorage adapter, bucket và khóa theo MediaPathPolicy. Mỗi object có UUID, lưu tại `media/work/objects/<uuid>/original/document.docx|xlsx|pdf`, bên cạnh quy tắc ảnh `.../original/image.webp` hiện có. Không tạo thư mục theo tên việc/người dùng; không thêm root NAS hoặc lệnh mkdir ngoài adapter.
+- Cùng mediaStorage adapter, bucket và khóa theo MediaPathPolicy. Mỗi object có UUID, lưu tại `media/work/objects/<uuid>/original/document.docx|xlsx|pdf`, bên cạnh quy tắc ảnh `.../original/image.webp` hiện có. Adapter hiện tại dùng S3 PutObject + stat; prefix là key object, không có lệnh tạo thư mục vật lý riêng. Không tạo thư mục theo tên việc/người dùng; không thêm root NAS hoặc lệnh mkdir ngoài adapter.
 - Cùng kiểm tra owner/share, khóa TaskItem, khóa advisory theo owner, receipt UUID/checksum, DRAFT → ATTACHED sau write/stat verification, trạng thái lỗi/thử lại và activity. Công việc đóng/khóa không được thêm/gỡ.
 - Profile tài liệu là phần mở rộng của Work Media service, không thay thuật toán resize/EXIF/WebP, endpoint hoặc UI ảnh. Lọc MIME để hai loại không lẫn danh sách/đường đọc. Giới hạn 20 tài liệu riêng, không chiếm 20 ảnh hiện tại; tối đa 10 MB/file.
 - Gỡ chỉ chuyển binding REMOVED. Dùng nguyên retention hiện có: giữ tối thiểu 30 ngày, bảo vệ active binding/reference/upload, dry-run mặc định; không tự thêm lịch dọn hay xóa NAS khi người dùng bấm gỡ.
