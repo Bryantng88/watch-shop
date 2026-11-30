@@ -93,13 +93,27 @@ export async function POST(
         { error: "Thông tin xác nhận không hợp lệ." },
         { status: 400 },
       );
+    const deliveries: Array<() => Promise<void>> = [];
     const result = await executeServiceFollowUp(
       (await c.params).id,
       b as FollowUpCommand,
       a.u.id,
-      { deferConsumers: (work) => after(work) },
+      {
+        deferConsumers: (work) => {
+          deliveries.push(work);
+        },
+      },
       a.create,
     );
+    // Match Order post: refresh its existing projections after commit, before
+    // the detail page reloads. Durable deliveries retain retry ownership.
+    for (const delivery of deliveries) {
+      try {
+        await delivery();
+      } catch {
+        after(delivery);
+      }
+    }
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     return failure(e);

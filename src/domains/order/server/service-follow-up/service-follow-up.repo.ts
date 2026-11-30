@@ -26,6 +26,7 @@ export const followUpItemSelect = {
   serviceScope: true,
   quantity: true,
   sourceTechnicalIssueId: true,
+  linkedOrderItemId: true,
   serviceCatalogId: true,
   order: { select: followUpOrderSelect },
 } satisfies Prisma.OrderItemSelect;
@@ -77,7 +78,7 @@ export async function followUpCandidates(
   if (!sr.customerId && !sr.productId && !query) return [];
   return db.orderItem.findMany({
     where: {
-      sourceTechnicalIssueId: null,
+      linkedOrderItemId: null,
       quantity: 1,
       OR: [
         { kind: "SERVICE", serviceScope: "CUSTOMER_OWNED" },

@@ -105,7 +105,7 @@ const esbuild = require("esbuild"),
     const assessment = await db.technicalAssessment.create({
       data: { serviceRequestId: sr.id, status: "DRAFT" },
     });
-    let tick=0;
+    let tick = 0;
     const makeIssue = (summary, status = "OPEN") =>
       db.technicalIssue.create({
         data: {
@@ -114,7 +114,7 @@ const esbuild = require("esbuild"),
           summary,
           executionStatus: status,
           openedAt: new Date(),
-          createdAt: new Date(Date.now()+(tick++)*1000),
+          createdAt: new Date(Date.now() + tick++ * 1000),
           ...(status === "DONE"
             ? { completedAt: new Date(), actualCost: 35000 }
             : {}),
@@ -303,6 +303,11 @@ const esbuild = require("esbuild"),
       tiCount,
       "posting/reconciling a charge must not execute the same technical work again",
     );
+    // Original intake pointer must not exclude the parent from manual linkage.
+    await db.orderItem.update({
+      where: { id: order.orderItem[0].id },
+      data: { sourceTechnicalIssueId: initial.id },
+    });
     // Manual linkage of a completed standalone SR includes all its sibling TIs.
     const standalone = await db.serviceRequest.create({
         data: {

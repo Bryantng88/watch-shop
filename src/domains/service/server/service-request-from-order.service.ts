@@ -126,7 +126,7 @@ export async function createFromOrderTx(
     const existingIssue = await tx.technicalIssue.findFirst({
       where: { serviceRequestId },
       orderBy: { createdAt: "asc" },
-      select: { id: true },
+      select: { id: true, summary: true, serviceCatalogId: true },
     });
     const issue = existingIssue ?? await tx.technicalIssue.create({
       data: {
@@ -146,7 +146,9 @@ export async function createFromOrderTx(
     });
     // Keep the original billed line tied to its original TI. Additional charges
     // carry their own source pointer and are skipped above, without new work.
-    await tx.orderItem.updateMany({where:{id:item.id,sourceTechnicalIssueId:null},data:{sourceTechnicalIssueId:issue.id}});
+    if(!existingIssue || existingIssue.summary===item.title && existingIssue.serviceCatalogId===(item.serviceCatalogId??null)) {
+      await tx.orderItem.updateMany({where:{id:item.id,sourceTechnicalIssueId:null},data:{sourceTechnicalIssueId:issue.id}});
+    }
     if (!existingIssue && existing?.status !== ServiceRequestStatus.CANCELED && existing?.status !== ServiceRequestStatus.DELIVERED) {
       await tx.serviceRequest.update({
         where: { id: serviceRequestId },

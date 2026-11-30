@@ -91,7 +91,13 @@ export function TechnicalIssueLinks({
     </div>
   );
 }
-export function OrderTechnicalIssues({ orderId }: { orderId: string }) {
+export function OrderTechnicalIssues({
+  orderId,
+  onChanged,
+}: {
+  orderId: string;
+  onChanged?: () => void;
+}) {
   const [data, setData] = useState<{
       total: number;
       items: OrderTechnicalIssue[];
@@ -142,7 +148,10 @@ export function OrderTechnicalIssues({ orderId }: { orderId: string }) {
             issues={data.items}
             total={data.total}
             orderId={orderId}
-            onChanged={() => setReload((n) => n + 1)}
+            onChanged={() => {
+              setReload((n) => n + 1);
+              onChanged?.();
+            }}
           />
         )
       )}

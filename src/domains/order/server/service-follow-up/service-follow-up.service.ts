@@ -47,7 +47,8 @@ export function followUpMode(
   },
   paidCount = 0,
 ): ServiceFollowUpContext["mode"] {
-  if (["CANCELLED", "RETURNED"].includes(order.status)) return "BLOCKED";
+  if (["CANCELLED", "RETURNING", "RETURNED"].includes(order.status))
+    return "BLOCKED";
   return ["DRAFT", "RESERVED", "POSTED", "PROCESSING"].includes(order.status) &&
     order.paymentStatus === "UNPAID" &&
     Number(order.depositPaid ?? 0) === 0 &&
@@ -177,7 +178,7 @@ export async function executeServiceFollowUpTx(
     });
     if (
       !target ||
-      target.sourceTechnicalIssueId ||
+      target.linkedOrderItemId ||
       target.quantity !== 1 ||
       !["SERVICE", "PRODUCT"].includes(target.kind) ||
       (target.kind === "SERVICE" && target.serviceScope !== "CUSTOMER_OWNED")

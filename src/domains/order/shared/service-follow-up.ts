@@ -35,6 +35,7 @@ export type ServiceFollowUpContext = {
 export const technicalIssueLabel = (status: string) =>
   ({
     OPEN: "Đang mở",
+    CONFIRMED: "Sẵn sàng xử lý",
     IN_PROGRESS: "Đang xử lý",
     DONE: "Hoàn tất",
     COMPLETED: "Hoàn tất",

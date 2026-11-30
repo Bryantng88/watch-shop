@@ -97,7 +97,7 @@ export default function OrderDetailClient({ data, codexEnabled = false }: { data
       <div className={detail.layout}>
         <div className={detail.column}>
           <OrderItemsPanel data={data} />
-          <OrderTechnicalIssues orderId={data.id} />
+          <OrderTechnicalIssues orderId={data.id} onChanged={()=>window.location.reload()} />
           {codexEnabled && <OrderCodexPanel orderId={data.id} />}
           <OrderCustomerPanel data={data} />
           <OrderTimelinePanel data={data} />
