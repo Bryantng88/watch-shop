@@ -4,7 +4,8 @@ const esbuild = require('./lib/admin-fixture-esbuild.cjs');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 (async () => {
   const root = path.resolve(__dirname, '..');
-  const entry = `import React from'react';import{createRoot}from'react-dom/client';import Contacts from'./src/domains/contacts/client/ContactDirectory';import Workspace from'./src/domains/contacts/client/DirectoryWorkspace';import Detail from'./src/domains/contacts/client/CustomerDetail';createRoot(document.getElementById('root')).render(location.pathname==='/admin/customers/c1'?<Detail customer={{id:'c1',name:'Nguyễn Văn An',phone:'0900123456',email:'an@example.invalid',address:'Hồ Chí Minh',ward:'Bến Nghé',district:'Quận 1',city:'TP HCM',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-11-30T00:00:00Z',orderCount:12,totalOrderValue:102000000}} canUpdate={true} canReadOrders={!location.search.includes('restricted')}/>:<Workspace entries={[{href:'/admin/customers',label:'Khách hàng'}]} selected="/admin/customers"><Contacts kind="customers" canCreate={false} canUpdate={true}/></Workspace>);`;
+  const entry = `import React from'react';import{createRoot}from'react-dom/client';import Contacts from'./src/domains/contacts/client/ContactDirectory';import Workspace from'./src/domains/contacts/client/DirectoryWorkspace';import Detail from'./src/domains/contacts/client/CustomerDetail';const vendor=location.pathname.startsWith('/admin/vendors'),kind=vendor?'vendors':'customers';const common={phone:'0900123456',email:'an@example.invalid',address:'Hồ Chí Minh',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-11-30T00:00:00Z'};const record=vendor?{...common,id:'v1',name:'Nhà cung cấp mẫu',role:'BOTH',isActive:true,isAuthorized:false,bankName:'Ngân hàng mẫu',bankAcc:'12345'}:{...common,id:'c1',name:'Nguyễn Văn An',ward:'Bến Nghé',district:'Quận 1',city:'TP HCM',orderCount:12,totalOrderValue:102000000};createRoot(document.getElementById('root')).render(location.pathname==='/admin/customers/c1'||location.pathname==='/admin/vendors/v1'?<Detail customer={record} kind={kind} canUpdate={true} canReadOrders={!location.search.includes('restricted')}/>:<Workspace entries={[{href:'/admin/customers',label:'Khách hàng'},{href:'/admin/vendors',label:'Nhà cung cấp'}]} selected={'/admin/'+kind}><Contacts kind={kind} canCreate={false} canUpdate={true} canReadTransactions={true}/></Workspace>);`;
+
   const bundle = await esbuild.build({stdin: {contents: entry, loader: 'tsx', resolveDir: root}, bundle: true, write: false, format: 'iife', jsx: 'automatic', plugins: [{name: 'ports', setup(build) {
     build.onResolve({filter: /^next\/navigation$|AppDialogProvider$|AppToastProvider$/}, args => ({path: args.path, namespace: 'ports'}));
     build.onLoad({filter: /.*/, namespace: 'ports'}, args => ({loader: 'tsx', resolveDir: root, contents: args.path === 'next/navigation' ? `export const useRouter=()=>({push(path){location.href=path;}});` : args.path.endsWith('AppDialogProvider') ? `const api={confirm:async()=>true};export const useAppDialog=()=>api;` : `const api={success(){},error(){}};export const useNotify=()=>api;`}));
@@ -14,9 +15,15 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/api/admin/contacts' && req.method === 'POST') {let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{const input=JSON.parse(raw);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({item:{...input,updatedAt:'2026-11-30T04:00:00Z'}}));});return;}
+    if(url.pathname==='/api/admin/contacts'&&url.searchParams.get('kind')==='vendors'){
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({items:[{id:'v1',name:'Nhà cung cấp mẫu',phone:'0900123456',email:null,address:'TP HCM',updatedAt:'2026-11-30T00:00:00Z',role:'BOTH',isActive:true,orderCount:3,totalOrderValue:3000000,orderCurrency:'VND'}],total:1,page:1,pageSize:30,viewCounts:{all:1,unpaid:1,paid:1}}));
+    }
+    if(url.pathname.includes('/contacts/vendors/')&&url.pathname.endsWith('/orders')){
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({total:3,page:1,pageSize:10,totalsByCurrency:[{currency:'VND',value:3000000}],items:['ACQUISITION','TECHNICAL_ISSUE','SERVICE'].map((kind,index)=>({id:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:'POSTED',total:1000000,currency:'VND',settled:index<2,cancelled:false,href:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:'Giao dịch mẫu'}))}));
+    }
     if (url.pathname === '/api/admin/contacts') {
       res.setHeader('Content-Type', 'application/json');
-      return res.end(JSON.stringify({items: [{id: 'c1', name: 'Nguyễn Văn An', phone: '0900123456', email: null, address: 'Hồ Chí Minh', updatedAt: '2026-11-30T00:00:00Z', orderCount: 12, totalOrderValue:102000000}, {id: 'c2', name: 'Nguyễn Văn An — khách khác', phone: '0900123456', email: null, address: 'Hà Nội', updatedAt: '2026-11-30T00:00:00Z', orderCount: 0, totalOrderValue:0}], total: 2, page: 1, pageSize: 30}));
+      return res.end(JSON.stringify({viewCounts:{all:2,open:1,completed:1},items: [{id: 'c1', name: 'Nguyễn Văn An', phone: '0900123456', email: null, address: 'Hồ Chí Minh', updatedAt: '2026-11-30T00:00:00Z', orderCount: 12, totalOrderValue:102000000}, {id: 'c2', name: 'Nguyễn Văn An — khách khác', phone: '0900123456', email: null, address: 'Hà Nội', updatedAt: '2026-11-30T00:00:00Z', orderCount: 0, totalOrderValue:0}], total: 2, page: 1, pageSize: 30}));
     }
     if (url.pathname.includes('/orders')) {
       historyCalls.push(url.pathname + url.search);
@@ -64,6 +71,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
       await fs.mkdir(path.join(root, '../customer-orders-screenshots'), {recursive: true});
       await page.screenshot({path: path.join(root, `../customer-orders-screenshots/${width}.png`), fullPage: true});
     }
+    await page.goto(origin+'/admin/customers');
+    const sidebar=page.getByRole('navigation',{name:'Đơn hàng khách hàng',exact:true}).filter({visible:true});
+    await Promise.all([page.waitForResponse(response=>response.url().includes('view=open')&&response.status()===200),page.getByRole('button',{name:'Chưa hoàn tất',exact:false}).filter({visible:true}).click()]);
+    await Promise.all([page.waitForResponse(response=>response.url().includes('sort=ordersDesc')&&response.status()===200),page.getByLabel('Sắp xếp theo số đơn',{exact:true}).selectOption('ordersDesc')]);
+    assert.ok(await sidebar.isVisible());
+    await page.getByRole('button',{name:'Tất cả',exact:false}).filter({visible:true}).click();
     await page.reload(); await page.getByRole('button', {name: 'Xem 12 đơn hàng của Nguyễn Văn An', exact: true}).waitFor();
     await page.route('**/api/admin/contacts/customers/c1/orders?*', route => route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'Không tải được đơn hàng.'})}));
     await page.getByRole('button', {name: 'Xem 12 đơn hàng của Nguyễn Văn An', exact: true}).click();
@@ -101,6 +114,22 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     await page.getByRole('heading',{name:'Thông tin khách hàng',exact:true}).waitFor();
     assert.equal(await page.getByRole('region',{name:'Đơn hàng của Nguyễn Văn An',exact:true}).count(),0);
 
+    await page.goto(origin+'/admin/vendors');
+    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).click();
+    await page.getByRole('link',{name:/GD-0 · Mở chi tiết đơn/,exact:true}).waitFor();
+    assert.equal(await page.getByRole('list',{name:'Đơn hàng của khách',exact:true}).locator(':scope > li').count(),3,'different owner kinds keep distinct keys');
+    assert.match(await page.getByRole('region',{name:'Đơn hàng của Nhà cung cấp mẫu',exact:true}).innerText(),/Chưa thanh toán đủ/);
+    await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();
+    await page.getByRole('button',{name:'Chưa thanh toán',exact:false}).filter({visible:true}).click();
+    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Thao tác với Nhà cung cấp mẫu',exact:true}).click();
+    await page.getByRole('menuitem',{name:'Xem chi tiết',exact:true}).click();
+    await page.getByRole('heading',{name:'Thông tin nhà cung cấp',exact:true}).waitFor();
+    assert.match(await page.locator('main').innerText(),/Ngân hàng mẫu/);
+    await page.getByRole('button',{name:'Sửa nhà cung cấp',exact:true}).click();
+    await page.getByRole('form',{name:'Sửa liên hệ',exact:true}).getByLabel('Số điện thoại').fill('');
+    await page.getByRole('button',{name:'Lưu liên hệ',exact:true}).click();
+    await page.getByRole('form',{name:'Sửa liên hệ',exact:true}).waitFor({state:'detached'});
     assert.deepEqual(errors, []);
     console.log('PASS customer directory: count/value columns, modal paging/empty/retry/Escape, actions, full detail/edit saved state, restricted sales, 320/390/768/1440, touch and zoom.');
   } finally {await browser.close(); await new Promise(resolve => server.close(resolve));}

@@ -78,8 +78,18 @@ db.order={groupBy:async args=>{orderReads++;return args.by[0]==='customerId'?[{c
 state.user=null;assert.equal((await orders.GET(orderRequest(),orderContext)).status,401);
 state.user={roles:[],permissions:['CUSTOMER_VIEW']};assert.equal((await orders.GET(orderRequest(),orderContext)).status,403);assert.equal(orderReads,0);
 json=await (await contacts.GET(request('?kind=customers'))).json();assert.equal(json.items[0].orderCount,undefined);assert.equal(json.items[0].totalOrderValue,undefined);assert.equal(orderReads,0);
+assert.equal((await contacts.GET(request('?kind=customers&view=open'))).status,403);
+assert.equal((await contacts.GET(request('?kind=customers&sort=ordersDesc'))).status,403);
+db.$queryRaw=async()=>[{data:{items:data.customers.slice(0,30).map(row=>({...pick(row,{id:true,name:true,phone:true,email:true,address:true,updatedAt:true}),orderCount:row.id==='c0'?2:0,totalOrderValue:row.id==='c0'?12500000.5:0})),total:data.customers.length,page:1,pageSize:30,viewCounts:{all:data.customers.length,open:0,completed:1}}}];
 state.user.permissions.push('ORDER_VIEW');
 json=await (await contacts.GET(request('?kind=customers'))).json();assert.equal(json.items.find(item=>item.id==='c0').orderCount,2);assert.equal(json.items.find(item=>item.id==='c1').orderCount,0);
+assert.equal((await contacts.GET(request('?kind=customers&view=paid'))).status,400);
+assert.equal((await contacts.GET(request('?kind=customers&sort=invalid'))).status,400);
+const vendorOrders=await load('src/app/api/admin/contacts/vendors/[id]/orders/route.ts');
+const vr=new NextRequest('http://localhost/api/admin/contacts/vendors/v1/orders');
+state.user=null;assert.equal((await vendorOrders.GET(vr,{params:Promise.resolve({id:'v1'})})).status,401);
+state.user={roles:[],permissions:['PRODUCT_VIEW','PAYMENT_VIEW_ALL']};assert.equal((await vendorOrders.GET(vr,{params:Promise.resolve({id:'v1'})})).status,403);
+state.user={roles:[],permissions:['CUSTOMER_VIEW','ORDER_VIEW']};
 response=await orders.GET(orderRequest(),orderContext);assert.equal(response.status,200);json=await response.json();assert.equal(json.total,2);assert.equal(json.completed,2);assert.equal(response.headers.get('cache-control'),'no-store');
 const readBeforeInvalid=orderReads;assert.equal((await orders.GET(orderRequest('-1'),orderContext)).status,400);assert.equal((await orders.GET(orderRequest('1.5'),orderContext)).status,400);assert.equal(orderReads,readBeforeInvalid);
 assert.equal((await orders.GET(orderRequest(),{params:Promise.resolve({id:'missing'})})).status,404);

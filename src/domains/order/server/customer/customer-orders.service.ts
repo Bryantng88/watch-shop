@@ -1,13 +1,14 @@
+import type { DirectoryView } from "@/domains/contacts/shared/contact-directory";
 import { Prisma } from "@prisma/client";
 import { prisma, type DB } from "@/server/db/client";
 import type { CustomerOrderPage } from "../../shared/customer-orders";
 import { customerOrdersRepo } from "./customer-orders.repo";
 
 /** A bounded customer relationship history, not a replacement for Order reporting. */
-export async function getCustomerOrders(customerId: string, page: number, db: DB = prisma): Promise<CustomerOrderPage | null> {
+export async function getCustomerOrders(customerId: string, page: number, db: DB = prisma, view:DirectoryView="all"): Promise<CustomerOrderPage | null> {
   const pageSize = 10;
   const read = async (tx: DB) => {
-    const result = await customerOrdersRepo(tx, customerId, page, pageSize);
+    const result = await customerOrdersRepo(tx, customerId, page, pageSize,view);
     if (!result.customer) return null;
     return {
       page, pageSize,
