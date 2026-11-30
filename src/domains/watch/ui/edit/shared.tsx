@@ -167,9 +167,9 @@ export function SectionCard({
                     : "overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
             }
         >
-            <div className={surface === "flat" ? "flex flex-col gap-3 border-b border-slate-100 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5" : "flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4"}>
+            <div className={surface === "flat" ? "flex flex-col gap-3 border-b border-slate-100 py-3 sm:flex-row sm:items-center sm:justify-between" : "flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4"}>
                 <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+                    <div className={surface === "flat" ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-slate-500" : "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700"}>
                         {icon}
                     </div>
 
@@ -206,7 +206,7 @@ export function SectionCard({
                 </div>
             </div>
 
-            {contentOpen ? <div className="p-5">{children}</div> : null}
+            {contentOpen ? <div className={surface === "flat" ? "py-4" : "p-5"}>{children}</div> : null}
         </section>
     );
 }

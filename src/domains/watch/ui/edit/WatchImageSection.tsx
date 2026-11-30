@@ -868,26 +868,14 @@ export default function WatchImageSection({
 
                     {showGallery ? <div
                         className={[
-                            "rounded-3xl border border-blue-200 bg-gradient-to-b from-blue-50/80 to-white p-4",
+                            "min-w-0 bg-white",
                             locked ? "pointer-events-none opacity-60" : "",
                         ].join(" ")}
                     >
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3">
-                            <div>
-                                <div className="text-sm font-semibold text-slate-900">Sharp cho Gallery</div>
-                                <div className="mt-0.5 text-xs text-slate-500">Chọn nhiều ảnh, chỉnh sáng, màu, tương phản và độ nét rồi xem preview trước khi áp dụng. Ảnh gốc vẫn được giữ trong Media Core.</div>
-                            </div>
-                            <AdminButton variant="quiet" density="compact"
-                                type="button"
-                                onClick={() => setGalleryPhotoRoomOpen(true)}
-                                disabled={locked || galleryImages.length === 0}
-                                className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <Sparkles className="h-4 w-4" />
-                                Xử lý Gallery bằng Sharp
-                            </AdminButton>
-                        </div>
                         <MediaPickerMulti
+                            toolbarActions={<AdminButton variant="quiet" density="compact" type="button" onClick={() => setGalleryPhotoRoomOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
+                                <Sparkles className="h-4 w-4"/> Chỉnh ảnh bằng Sharp
+                            </AdminButton>}
                             chosenCollapsed={chosenCollapsed}
                             onChosenCollapsedChange={setChosenCollapsed}
                             chosenValue={poolImages}
@@ -902,8 +890,7 @@ export default function WatchImageSection({
                             maxFinalSelection={10}
                             profile="edit"
                             audienceSegment={audienceSegment}
-                            title="Ảnh gallery"
-                            description="Chỉ chọn ảnh gallery. Ảnh đại diện INLINE được quản lý riêng cho header/list thumbnail."
+                            description="Chọn ảnh để lưu vào gallery. Ảnh đại diện INLINE được quản lý riêng."
                             contextImage={{
                                 src:
                                     inlineImage?.url ??

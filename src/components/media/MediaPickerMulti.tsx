@@ -51,6 +51,7 @@ type Props = {
     selectedTitle?: string;
     selectedDescription?: string;
     contextImage?: ContextImage | null;
+    toolbarActions?: React.ReactNode;
     browserPresentation?: "dialog" | "inline";
     onRecycleChosen?: (keys: string[]) => Promise<string[]>;
     onDeleteChosen?: (keys: string[]) => Promise<string[]>;
@@ -276,13 +277,13 @@ function ChosenGrid({
                 className="flex min-h-8 w-full items-center gap-2 text-left text-sm font-medium text-slate-700 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
             >
                 <span aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
-                Kho ảnh đã chọn tạm
+                Kho ảnh tạm
                 <span className="text-xs font-normal tabular-nums text-slate-500">{items.length} ảnh</span>
-            </AdminButton> : <div className="text-sm font-medium text-slate-700">Kho ảnh đã chọn tạm</div>}
+            </AdminButton> : <div className="text-sm font-medium text-slate-700">Kho ảnh tạm</div>}
 
             {collapsed ? null : items.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
-                    Chưa có ảnh nào trong chosen.
+                    Chưa có ảnh trong kho tạm.
                 </div>
             ) : (
                 <div className="max-h-[560px] overflow-y-auto pr-2">
@@ -525,6 +526,7 @@ export default function MediaPickerMulti({
     selectedTitle,
     selectedDescription,
     contextImage,
+    toolbarActions,
     browserPresentation = "dialog",
     onRecycleChosen,
     onDeleteChosen,
@@ -704,7 +706,7 @@ export default function MediaPickerMulti({
         const keys = Array.from(managementSelectedKeys).filter((key) => manageableKeySet.has(key));
         if (!keys.length || managementPending) return;
         if (disposition === "MOVE_TO_POST" && !window.confirm(`Đưa ${keys.length} ảnh sang một Media Post mới?`)) return;
-        if (disposition === "DELETE" && !window.confirm(`Xóa vật lý ${keys.length} ảnh? Thao tác này không thể hoàn tác.`)) return;
+        if (disposition === "DELETE" && !window.confirm(`Xóa vĩnh viễn ${keys.length} ảnh? Thao tác này không thể hoàn tác.`)) return;
         const handler = disposition === "MOVE_TO_POST"
             ? onMoveToPost
             : disposition === "RETURN_TO_NAS"
@@ -752,51 +754,40 @@ export default function MediaPickerMulti({
                 </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
-                <AdminButton variant="quiet"
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    className="inline-flex items-center rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                    + Chọn ảnh từ kho
+            <div role="group" aria-label="Công cụ ảnh" className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+                <AdminButton variant="secondary" density="compact" type="button" onClick={() => setOpen(true)}>
+                    Chọn ảnh từ kho
                 </AdminButton>
-
-                <div className="inline-flex items-center rounded-2xl bg-slate-100 px-3 py-2 text-sm text-slate-600">
-                    Chosen: {visibleChosenItems.length}
-                </div>
-
-                <div className="inline-flex items-center rounded-2xl bg-blue-50 px-3 py-2 text-sm text-blue-700">
-                    Sẽ lưu:{" "}
-                    {typeof maxFinalSelection === "number" && maxFinalSelection > 0
-                        ? `${selectedItems.length}/${maxFinalSelection}`
-                        : selectedItems.length}
-                </div>
+                {toolbarActions}
+                <span className="text-xs tabular-nums text-slate-500 sm:ml-auto">
+                    Kho tạm: {visibleChosenItems.length} ảnh · Sẽ lưu: {typeof maxFinalSelection === "number" && maxFinalSelection > 0 ? `${selectedItems.length}/${maxFinalSelection}` : selectedItems.length}
+                </span>
             </div>
 
-            {managementEnabled ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                    <span className="text-xs font-medium text-slate-600">Đã chọn quản lý: {managementSelectedKeys.size}</span>
+            {managementEnabled && managementSelectedKeys.size > 0 ? (
+                <div role="group" aria-label="Thao tác ảnh đã chọn" className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+                    <span className="text-xs font-medium text-slate-600">Đã chọn {managementSelectedKeys.size} ảnh</span>
                     {onMoveToPost ? (
-                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("MOVE_TO_POST")} className="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40">
-                            Đưa qua Post
+                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("MOVE_TO_POST")}>
+                            Chuyển sang bài đăng
                         </AdminButton>
                     ) : null}
                     {onReturnChosen ? (
-                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("RETURN_TO_NAS")} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 disabled:opacity-40">
-                            Trả về NAS
+                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("RETURN_TO_NAS")}>
+                            Trả về kho
                         </AdminButton>
                     ) : null}
                     {onRecycleChosen ? (
-                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("RECYCLE")} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 disabled:opacity-40">
-                            Đưa vào Recycle
+                        <AdminButton variant="quiet" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("RECYCLE")}>
+                            Đưa vào thùng rác
                         </AdminButton>
                     ) : null}
                     {onDeleteChosen ? (
-                        <AdminButton variant="danger" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("DELETE")} className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-40">
-                            Xóa vật lý
+                        <AdminButton variant="danger" density="compact" type="button" disabled={!managementSelectedKeys.size || managementPending} onClick={() => void handleDisposition("DELETE")}>
+                            Xóa vĩnh viễn
                         </AdminButton>
                     ) : null}
-                    <span className="text-[11px] text-slate-500">Ảnh đang dùng cho watch không thể chọn ở đây.</span>
+                    <AdminButton variant="quiet" density="compact" type="button" disabled={managementPending} onClick={() => setManagementSelectedKeys(new Set())}>Bỏ chọn</AdminButton>
                 </div>
             ) : null}
 
