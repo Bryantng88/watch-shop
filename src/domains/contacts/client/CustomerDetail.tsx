@@ -21,6 +21,6 @@ export default function CustomerDetail({customer, canUpdate, canReadOrders,kind=
     <header className={s.recordHeader}><div className={s.identityText}><p className={s.metadata}>Danh bạ · {label}</p><h1 className={s.recordTitle}>{current.name}</h1><p className={s.metadata}>{current.phone || "Chưa có điện thoại"}{current.email ? ` · ${current.email}` : ""}</p></div><div className={s.headerActions}>{canUpdate && <AdminButton variant="quiet" iconOnly density="compact" aria-label={`Sửa ${label}`} title={`Sửa ${label}`} onClick={() => void editor.open(current)}><Pencil size={16}/></AdminButton>}</div></header>
     {editor.draft && <AdminDetailSection title={`Sửa thông tin ${label}`}><ContactEditorForm state={editor}/></AdminDetailSection>}
     <AdminDetailSection title={`Thông tin ${label}`}><dl className={s.facts}>{fields.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value || "—"}</dd></div>)}</dl></AdminDetailSection>
-    {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Phiếu nhập và dịch vụ / kỹ thuật"}><CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/></AdminDetailSection>}
+    {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Phiếu nhập · TI · Ký gửi"}><CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/></AdminDetailSection>}
   </AdminDetailPage>;
 }

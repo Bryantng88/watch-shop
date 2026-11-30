@@ -9,6 +9,7 @@ import { ArrowDownWideNarrow, MoreHorizontal, Plus, Search } from "lucide-react"
 import { AdminIconSelect } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
 import { DirectoryViewContext } from "./DirectoryViewContext";
 import { AdminManagementSection, AdminManagementButton as Button, ADMIN_MANAGEMENT as s } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
+import { vendorSourceSummary } from "../shared/contact-directory";
 import type { ContactKind, ContactPage, DirectoryContact, DirectoryView, DirectorySort } from "../shared/contact-directory";
 
 import { PageNotice } from "@/domains/shared/feedback/PageFeedback";
@@ -57,7 +58,7 @@ export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTr
     <form data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} role="search" onSubmit={event => { event.preventDefault(); setData(null); setPage(1); setQuery(search.trim()); setReload(v => v + 1); }}>
       <label className={s.searchField}><span className="sr-only">Tìm tên, điện thoại hoặc email</span><input className={s.input} type="search" value={search} maxLength={200} placeholder="Tìm tên, điện thoại hoặc email…" onChange={event => setSearch(event.target.value)} /></label>
       <Button type="submit"><Search aria-hidden="true" />Tìm</Button>
-      {canReadTransactions&&<AdminIconSelect label="Sắp xếp theo số đơn" value={sort} options={[{value:"nameAsc",label:"Tên A–Z"},{value:"ordersAsc",label:"Ít đơn trước"},{value:"ordersDesc",label:"Nhiều đơn trước"}]} icon={<ArrowDownWideNarrow size={16}/>} onChange={value=>{setData(null);setPage(1);setSort(value as DirectorySort);}}/>}
+      {canReadTransactions&&<AdminIconSelect label={kind==="customers"?"Sắp xếp theo số đơn":"Sắp xếp theo số giao dịch"} value={sort} options={[{value:"nameAsc",label:"Tên A–Z"},{value:"ordersAsc",label:kind==="customers"?"Ít đơn trước":"Ít giao dịch trước"},{value:"ordersDesc",label:kind==="customers"?"Nhiều đơn trước":"Nhiều giao dịch trước"}]} icon={<ArrowDownWideNarrow size={16}/>} onChange={value=>{setData(null);setPage(1);setSort(value as DirectorySort);}}/>}
       {(search || query) && <Button onClick={() => { setData(null); setSearch(""); setQuery(""); setPage(1); setReload(v => v + 1); }}>Xóa tìm</Button>}
       <span className={`${s.metadata} ${s.resultCount}`} >{data ? `${data.total.toLocaleString("vi-VN")} liên hệ` : "—"}</span>
       {(!loading || data) && <AdminRefreshAction loading={loading} label="Làm mới danh bạ" onRefresh={() => setReload(v => v + 1)} />}
@@ -69,11 +70,11 @@ export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTr
     {loading && !data && <AdminContentSkeleton variant="list" label="Đang tải danh bạ…"/>}
     {!error && data && <>
       <div className={s.customerScroll}>
-      <div className={`${s.columnHeader} ${s.customerColumns}`} aria-hidden="true"><span>Liên hệ</span><span className={s.numeric}>Số đơn</span><span className={s.numeric}>Tổng giá trị</span><span>Điện thoại / Email</span><span>Địa chỉ</span><span>Thao tác</span></div>
+      <div className={`${s.columnHeader} ${s.customerColumns}`} aria-hidden="true"><span>Liên hệ</span><span className={s.numeric}>{kind==="customers"?"Số đơn":"Giao dịch"}</span><span className={s.numeric}>{kind==="customers"?"Tổng giá trị":"Giá trị giao dịch"}</span><span>Điện thoại / Email</span><span>Địa chỉ</span><span>Thao tác</span></div>
       {!data.items.length ? <p className={s.metadata}>{query ? "Không có liên hệ phù hợp." : "Chưa có liên hệ trong danh bạ."}</p> : <ul className={s.list} aria-label="Danh sách liên hệ" aria-busy={loading}>
         {data.items.map(item => <li key={item.id}><div className={`${s.row} ${s.customerColumns}`}>
-          <div><h3 className={s.rowTitle}><a href={`/admin/${kind}/${encodeURIComponent(item.id)}`}>{item.name}</a></h3>{item.role && <p className={s.metadata}>{roleNames[item.role] || item.role}{item.isActive === false ? " · Ngừng hoạt động" : ""}</p>}</div>
-          {<><div className={s.numeric}>{item.orderCount !== undefined ? <AdminButton variant="quiet" density="compact" aria-haspopup="dialog" aria-label={`Xem ${item.orderCount} đơn hàng của ${item.name}`} onClick={() => setPreviewCustomer(item)}>{item.orderCount.toLocaleString("vi-VN")}</AdminButton> : <span aria-label="Không có quyền xem đơn hàng">—</span>}</div><div className={s.numeric}>{item.totalOrderValue === undefined ? "—" : item.totalOrderValue===null?"Nhiều loại tiền":`${item.totalOrderValue.toLocaleString("vi-VN")} ${item.orderCurrency||"₫"}`}</div></>}
+          <div><h3 className={s.rowTitle}><a href={`/admin/${kind}/${encodeURIComponent(item.id)}`}>{item.name}</a></h3>{kind==="vendors" && item.transactionCounts && vendorSourceSummary(item.transactionCounts) && <p className={s.metadata}>{vendorSourceSummary(item.transactionCounts)}</p>}{item.role && <p className={s.metadata}>{roleNames[item.role] || item.role}{item.isActive === false ? " · Ngừng hoạt động" : ""}</p>}</div>
+          {<><div className={s.numeric}>{item.orderCount !== undefined ? <AdminButton variant="quiet" density="compact" aria-haspopup="dialog" aria-label={`Xem ${item.orderCount} ${kind==="customers"?"đơn hàng":"giao dịch"} của ${item.name}`} onClick={() => setPreviewCustomer(item)}>{item.orderCount.toLocaleString("vi-VN")}</AdminButton> : <span aria-label="Không có quyền xem đơn hàng">—</span>}</div><div className={s.numeric}>{item.totalOrderValue === undefined ? "—" : item.totalOrderValue===null?(item.orderCurrency?"Chưa xác định đủ":"Nhiều loại tiền"):`${item.totalOrderValue.toLocaleString("vi-VN")} ${item.orderCurrency||"₫"}`}</div></>}
           <div>{item.phone ? <a href={`tel:${item.phone}`} className="text-sm">{item.phone}</a> : <p className={s.metadata}>Chưa có điện thoại</p>}<p className={s.metadata}>{item.email || "—"}</p></div>
           <div className={s.metadata}>{item.address || "—"}</div>
           {<div className={s.rowAction}><AdminRowActionMenu label={`Thao tác với ${item.name}`} status={null} iconOnly triggerIcon={<MoreHorizontal size={16}/>} disabled={saving} actions={[
@@ -83,7 +84,7 @@ export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTr
         </div></li>)}
       </ul>}
       </div>
-      {previewCustomer && <AdminContentDialog title={`Đơn hàng · ${previewCustomer.name}`} onClose={() => setPreviewCustomer(null)} footer={<AdminLinkAction variant="secondary" density="compact" href={`/admin/${kind}/${encodeURIComponent(previewCustomer.id)}`}>Xem chi tiết {kind==="customers"?"khách hàng":"nhà cung cấp"}</AdminLinkAction>}><CustomerOrders key={`${kind}:${previewCustomer.id}:${view}`} id={previewCustomer.id} name={previewCustomer.name} kind={kind} view={view}/></AdminContentDialog>}
+      {previewCustomer && <AdminContentDialog title={`${kind==="customers"?"Đơn hàng":"Giao dịch"} · ${previewCustomer.name}`} onClose={() => setPreviewCustomer(null)} footer={<AdminLinkAction variant="secondary" density="compact" href={`/admin/${kind}/${encodeURIComponent(previewCustomer.id)}`}>Xem chi tiết {kind==="customers"?"khách hàng":"nhà cung cấp"}</AdminLinkAction>}><CustomerOrders key={`${kind}:${previewCustomer.id}:${view}`} id={previewCustomer.id} name={previewCustomer.name} kind={kind} view={view}/></AdminContentDialog>}
       <AdminListFooter total={data.total} unit="liên hệ" page={page} totalPages={Math.max(1,Math.ceil(data.total/data.pageSize))} pending={loading} onPrevious={() => { setData(null); setPage(p => p - 1); }} onNext={() => { setData(null); setPage(p => p + 1); }} />
     </>}
   </AdminManagementSection>;

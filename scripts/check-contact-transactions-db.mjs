@@ -23,12 +23,12 @@ try{
   `CREATE TABLE "Customer" (id text PRIMARY KEY,name text,phone text,email text,address text,"updatedAt" timestamp DEFAULT now())`,
   `CREATE TABLE "Vendor" (id text PRIMARY KEY,name text,phone text,email text,address text,"updatedAt" timestamp DEFAULT now(),"createdAt" timestamp DEFAULT now(),role text DEFAULT 'SUPPLIER',"isActive" boolean DEFAULT true,"isAuthorized" boolean DEFAULT false,"bankName" text,"bankAcc" text,note text)`,
   `CREATE TABLE "Order" (id text PRIMARY KEY,"customerId" text,"refNo" text,"createdAt" timestamp DEFAULT now(),status text,subtotal numeric)`,
-  `CREATE TABLE "Acquisition" (id text PRIMARY KEY,"vendorId" text,"refNo" text,"acquiredAt" timestamp DEFAULT now(),"accquisitionStt" text,"totalAmount" numeric,currency text,consignment jsonb)`,
+  `CREATE TABLE "Acquisition" (id text PRIMARY KEY,"vendorId" text,"refNo" text,"acquiredAt" timestamp DEFAULT now(),"accquisitionStt" text,"totalAmount" numeric,currency text,consignment jsonb,type text DEFAULT 'PURCHASE')`,
   `CREATE TABLE "AcquisitionItem" (id text,"acquisitionId" text,"productType" text)`,
   `CREATE TABLE "ServiceRequest" (id text PRIMARY KEY,"vendorId" text,"refNo" text,"createdAt" timestamp DEFAULT now(),status text)`,
-  `CREATE TABLE "TechnicalIssue" (id text PRIMARY KEY,"vendorId" text,"serviceRequestId" text,"createdAt" timestamp DEFAULT now(),"executionStatus" text,"actualCost" numeric,"estimatedCost" numeric,"canceledAt" timestamp,area text,"issueType" text)`,
+  `CREATE TABLE "TechnicalIssue" (id text PRIMARY KEY,"vendorId" text,"serviceRequestId" text,"createdAt" timestamp DEFAULT now(),"executionStatus" text,"actualCost" numeric,"estimatedCost" numeric,"canceledAt" timestamp,area text,"issueType" text,summary text)`,
   `CREATE TABLE "MaintenanceRecord" (id text,"serviceRequestId" text,"technicalIssueId" text,"vendorId" text,"totalCost" numeric,currency text DEFAULT 'VND')`,
-  `CREATE TABLE "Payment" (id text,amount numeric,currency text,direction text,status text,type text,acquisition_id text,technical_issue_id text,service_request_id text)`,
+  `CREATE TABLE "Payment" (id text,amount numeric,currency text,direction text,status text,type text,acquisition_id text,technical_issue_id text,service_request_id text,vendor_id text)`,
  ];
  for(const sql of ddl)await db.$executeRawUnsafe(sql);
  await db.$executeRawUnsafe(`INSERT INTO "Customer"(id,name) VALUES ('many','Sort Z'),('few','Sort A'),('none','Sort N')`);
@@ -40,7 +40,7 @@ try{
  await db.$executeRawUnsafe(`INSERT INTO "ServiceRequest"(id,"vendorId",status) VALUES ('parent','v1','DONE'),('legacy','v1','DONE'),('unpriced','v3','DONE')`);
  await db.$executeRawUnsafe(`INSERT INTO "TechnicalIssue"(id,"serviceRequestId","executionStatus","actualCost","estimatedCost") VALUES ('ti','parent','COMPLETED',100,100),('unknown','unpriced','COMPLETED',NULL,100)`);
  await db.$executeRawUnsafe(`INSERT INTO "MaintenanceRecord"(id,"serviceRequestId","technicalIssueId","vendorId","totalCost") VALUES ('m','legacy',NULL,'v1',100)`);
- await db.$executeRawUnsafe(`INSERT INTO "Payment" VALUES ('pa',50,'VND','OUT','PAID','ACQUISITION','a',NULL,NULL),('pb',100,'VND','OUT','COLLECTED','ACQUISITION','b',NULL,NULL),('pti',100,'VND','OUT','PAID','SERVICE',NULL,'ti','parent'),('legacy',25,'VND','OUT','PAID','SERVICE',NULL,NULL,'legacy'),('wrong-direction',1000,'VND','IN','PAID','ACQUISITION','a',NULL,NULL),('refund',1000,'VND','OUT','REFUNDED','ACQUISITION','a',NULL,NULL),('unknown',100,'VND','OUT','PAID','SERVICE',NULL,'unknown','unpriced')`);
+ await db.$executeRawUnsafe(`INSERT INTO "Payment" (id,amount,currency,direction,status,type,acquisition_id,technical_issue_id,service_request_id) VALUES ('pa',50,'VND','OUT','PAID','ACQUISITION','a',NULL,NULL),('pb',100,'VND','OUT','COLLECTED','ACQUISITION','b',NULL,NULL),('pti',100,'VND','OUT','PAID','SERVICE',NULL,'ti','parent'),('legacy',25,'VND','OUT','PAID','SERVICE',NULL,NULL,'legacy'),('wrong-direction',1000,'VND','IN','PAID','ACQUISITION','a',NULL,NULL),('refund',1000,'VND','OUT','REFUNDED','ACQUISITION','a',NULL,NULL),('unknown',100,'VND','OUT','PAID','SERVICE',NULL,'unknown','unpriced')`);
  let code;
  if(process.env.CONTACTS_FIXTURE_BUNDLE)code=await fs.readFile(process.env.CONTACTS_FIXTURE_BUNDLE,'utf8');
  else {
@@ -60,7 +60,7 @@ try{
  const scope={acquisitions:'all',services:true};
  const vendors=await list(db,'vendors','',1,'all','ordersDesc',scope);assert.equal(vendors.items[0].id,'v1');assert.equal(vendors.items[0].orderCount,5,'TI parent service not counted twice');assert.equal(vendors.items[0].totalOrderValue,500);
  assert.equal(vendors.items.find(i=>i.id==='v2').totalOrderValue,null,'never add VND to USD');
- assert.equal(vendors.items.find(i=>i.id==='v0').orderCount,0);
+ assert.equal(vendors.items.find(i=>i.id==='v0').orderCount,0);assert.equal(vendors.items.find(i=>i.id==='v0').totalOrderValue,0);
  const unpaid=await history('v1',1,'unpaid',scope,db);assert.equal(unpaid.total,2,'partial and legacy payments remain unpaid; wrong direction/refunds ignored');
  const paid=await history('v1',1,'paid',scope,db);assert.equal(paid.total,2);assert.ok(paid.items.every(i=>i.settled&&!i.cancelled));
  const full=await history('v1',1,'all',scope,db);assert.equal(full.total,5);assert.ok(full.items.some(i=>i.kind==='TECHNICAL_ISSUE'));assert.ok(full.items.some(i=>i.kind==='SERVICE'));
@@ -73,8 +73,45 @@ try{
  await db.$executeRawUnsafe(`INSERT INTO "Order"(id,"customerId",status,subtotal) SELECT 'g'||n||'-'||i,'g'||n,'PROCESSING',1 FROM generate_series(0,34) n CROSS JOIN LATERAL generate_series(1,n+1) i`);
  const global=await list(db,'customers','Global',2,'all','ordersDesc');assert.equal(global.total,35);assert.equal(global.items.length,5);assert.equal(global.items[0].id,'g4','sort all contacts before pagination');assert.equal(global.viewCounts.open,35);
  await db.$executeRawUnsafe(`INSERT INTO "ServiceRequest"(id,"vendorId",status) VALUES ('mixed','v3','DONE')`);
- await db.$executeRawUnsafe(`INSERT INTO "Payment" VALUES ('mixed-vnd',100,'VND','OUT','PAID','SERVICE',NULL,NULL,'mixed'),('mixed-usd',2,'USD','OUT','PAID','SERVICE',NULL,NULL,'mixed')`);
+ await db.$executeRawUnsafe(`INSERT INTO "Payment" (id,amount,currency,direction,status,type,acquisition_id,technical_issue_id,service_request_id) VALUES ('mixed-vnd',100,'VND','OUT','PAID','SERVICE',NULL,NULL,'mixed'),('mixed-usd',2,'USD','OUT','PAID','SERVICE',NULL,NULL,'mixed')`);
  const mixed=await history('v3',1,'unpaid',scope,db);assert.ok(mixed.items.some(i=>i.total===null&&i.currency==='MIXED'&&!i.settled));
  assert.equal((await list(db,'vendors','Vendor 3',1,'all','nameAsc',scope)).items[0].totalOrderValue,null);
+ // SR-only historical work remains visible alongside newer TI work only if
+ // it has its own non-TI maintenance/payment source; never count TI twice.
+ await db.$executeRawUnsafe(`INSERT INTO "MaintenanceRecord"(id,"serviceRequestId","vendorId","totalCost") VALUES ('legacy-with-ti','parent','v1',40)`);
+ const legacyWithTi=await history('v1',1,'all',scope,db);assert.equal(legacyWithTi.total,6);assert.equal(legacyWithTi.items.find(i=>i.kind==='SERVICE'&&i.id==='parent').total,40);
+ // Each consignment uses the Acquisition payment owner, but is listed once as
+ // its own source. Active terms are not a payable amount; only SALE sets net.
+ await db.$executeRawUnsafe(`INSERT INTO "Vendor"(id,name) VALUES ('kg','Consignment fixture'),('ti-vendor','TI-only fixture')`);
+ await db.$executeRawUnsafe(`INSERT INTO "Acquisition"(id,"vendorId","accquisitionStt","totalAmount",currency,type,consignment) VALUES
+ ('kg-in','kg','POSTED',900,'VND','CONSIGNMENT','{"version":1,"direction":"IN","status":"SOLD"}'),
+ ('kg-out','kg','POSTED',800,'VND','CONSIGNMENT','{"version":1,"direction":"OUT","status":"SOLD"}'),
+ ('kg-active','kg','POSTED',0,'VND','CONSIGNMENT','{"version":1,"direction":"IN","status":"ACTIVE"}'),
+ ('kg-return','kg','POSTED',0,'VND','CONSIGNMENT','{"version":1,"direction":"OUT","status":"RETURNED"}'),
+ ('kg-zero','kg','POSTED',0,'VND','CONSIGNMENT','{"version":1,"direction":"IN","status":"SETTLED"}'),
+ ('kg-legacy','kg','POSTED',600,'VND','CONSIGNMENT',NULL)`);
+ await db.$executeRawUnsafe(`INSERT INTO "AcquisitionItem" SELECT id,id,'WATCH' FROM "Acquisition" WHERE "vendorId"='kg'`);
+ await db.$executeRawUnsafe(`INSERT INTO "Payment" (id,amount,currency,direction,status,type,acquisition_id) VALUES
+ ('kg-in-paid',900,'VND','OUT','PAID','ACQUISITION','kg-in'),
+ ('kg-out-paid',800,'VND','IN','COLLECTED','ACQUISITION','kg-out'),
+ ('kg-out-wrong',9999,'VND','OUT','PAID','ACQUISITION','kg-out'),
+ ('kg-legacy-paid',600,'VND','OUT','PAID','ACQUISITION','kg-legacy')`);
+ const kg=await history('kg',1,'all',scope,db);assert.equal(kg.total,6);assert.ok(kg.items.every(i=>i.kind==='CONSIGNMENT'&&i.href.startsWith('/admin/consignments?id=')));
+ assert.equal(kg.items.find(i=>i.id==='kg-in').direction,'OUT');assert.equal(kg.items.find(i=>i.id==='kg-out').direction,'IN');
+ assert.equal(kg.items.find(i=>i.id==='kg-active').total,null);assert.equal(kg.items.find(i=>i.id==='kg-active').settled,false);
+ assert.equal(kg.items.find(i=>i.id==='kg-return').cancelled,true);assert.equal(kg.items.find(i=>i.id==='kg-legacy').total,600);assert.equal(kg.items.find(i=>i.id==='kg-legacy').settled,true);assert.equal(kg.items.find(i=>i.id==='kg-zero').settled,true);
+ assert.equal((await history('kg',1,'paid',scope,db)).total,4);assert.equal((await history('kg',1,'unpaid',scope,db)).total,1);
+ assert.equal(kg.transactionCounts.consignments,6);assert.equal(kg.transactionCounts.acquisitions,0);assert.equal(kg.totalsByCurrency[0].value,null,'unpriced consignment must not silently count as zero');
+ const kgDirectory=(await list(db,'vendors','Consignment fixture',1,'all','nameAsc',scope)).items[0];assert.equal(kgDirectory.orderCount,6);assert.equal(kgDirectory.transactionCounts.consignments,6);assert.equal(kgDirectory.totalOrderValue,null);
+ assert.equal((await history('kg',1,'all',{acquisitions:'none',services:true},db)).total,0,'consignments retain acquisition financial scope');
+ // A vendor with TI work alone is visible. An explicit payment to another
+ // vendor does not settle the current vendor's TI balance.
+ await db.$executeRawUnsafe(`INSERT INTO "ServiceRequest"(id,"vendorId",status) VALUES ('ti-only-parent','ti-vendor','COMPLETED')`);
+ await db.$executeRawUnsafe(`INSERT INTO "TechnicalIssue"(id,"vendorId","serviceRequestId","executionStatus","actualCost",summary) VALUES ('ti-only','ti-vendor','ti-only-parent','DONE',250,'Sửa khóa nhà cung cấp')`);
+ await db.$executeRawUnsafe(`INSERT INTO "Payment" (id,amount,currency,direction,status,type,technical_issue_id,service_request_id,vendor_id) VALUES ('wrong-vendor',250,'VND','OUT','PAID','SERVICE','ti-only','ti-only-parent','v1')`);
+ const tiOnly=await history('ti-vendor',1,'unpaid',scope,db);assert.equal(tiOnly.total,1);assert.equal(tiOnly.items[0].title,'Sửa khóa nhà cung cấp');assert.equal(tiOnly.transactionCounts.technicalIssues,1);
+ assert.equal((await history('ti-vendor',1,'all',{acquisitions:'all',services:false},db)).total,0);
+ await db.$executeRawUnsafe(`INSERT INTO "Payment" (id,amount,currency,direction,status,type,technical_issue_id,service_request_id,vendor_id) VALUES ('right-vendor',250,'VND','OUT','PAID','SERVICE','ti-only','ti-only-parent','ti-vendor')`);
+ assert.equal((await history('ti-vendor',1,'paid',scope,db)).total,1);
  console.log('PASS owned SQL fixture: global count sorting, per-view counts and totals, drafts/cancellation, partial/settled/refund/direction, TI de-duplication, legacy service, currency separation, owner scopes and vendor field privacy.');
 }finally{await db.$disconnect();if(created){assert.match(schema,/^contacts_test_[a-f0-9]{32}$/);await owner.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);}await owner.$disconnect();}

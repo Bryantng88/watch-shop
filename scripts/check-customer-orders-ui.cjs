@@ -16,10 +16,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/api/admin/contacts' && req.method === 'POST') {let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{const input=JSON.parse(raw);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({item:{...input,updatedAt:'2026-11-30T04:00:00Z'}}));});return;}
     if(url.pathname==='/api/admin/contacts'&&url.searchParams.get('kind')==='vendors'){
-      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({items:[{id:'v1',name:'Nhà cung cấp mẫu',phone:'0900123456',email:null,address:'TP HCM',updatedAt:'2026-11-30T00:00:00Z',role:'BOTH',isActive:true,orderCount:3,totalOrderValue:3000000,orderCurrency:'VND'}],total:1,page:1,pageSize:30,viewCounts:{all:1,unpaid:1,paid:1}}));
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({items:[{id:'v1',name:'Nhà cung cấp mẫu',phone:'0900123456',email:null,address:'TP HCM',updatedAt:'2026-11-30T00:00:00Z',role:'BOTH',isActive:true,orderCount:5,transactionCounts:{acquisitions:1,technicalIssues:1,consignments:2,services:1},totalOrderValue:null,orderCurrency:'VND'}],total:1,page:1,pageSize:30,viewCounts:{all:1,unpaid:1,paid:1}}));
     }
     if(url.pathname.includes('/contacts/vendors/')&&url.pathname.endsWith('/orders')){
-      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({total:3,page:1,pageSize:10,totalsByCurrency:[{currency:'VND',value:3000000}],items:['ACQUISITION','TECHNICAL_ISSUE','SERVICE'].map((kind,index)=>({id:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:'POSTED',total:1000000,currency:'VND',settled:index<2,cancelled:false,href:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:'Giao dịch mẫu'}))}));
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({total:5,page:1,pageSize:10,transactionCounts:{acquisitions:1,technicalIssues:1,consignments:2,services:1},totalsByCurrency:[{currency:'VND',value:null}],items:['ACQUISITION','TECHNICAL_ISSUE','SERVICE','CONSIGNMENT','CONSIGNMENT'].map((kind,index)=>({id:kind==='CONSIGNMENT'?'kg-'+index:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:kind==='CONSIGNMENT'?(index===4?'ACTIVE':'SOLD'):'POSTED',total:index===4?null:1000000,currency:'VND',settled:index<2,cancelled:false,direction:index===3?'IN':'OUT',href:kind==='CONSIGNMENT'?'/admin/consignments?id=kg-'+index:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:kind==='CONSIGNMENT'?(index===3?'Gửi đối tác':'Nhận ký gửi'):'Giao dịch mẫu'}))}));
     }
     if (url.pathname === '/api/admin/contacts') {
       res.setHeader('Content-Type', 'application/json');
@@ -40,7 +40,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
   await new Promise(resolve => server.listen(process.env.CUSTOMER_ORDERS_LOCAL ? 4193 : 0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   if (process.env.CUSTOMER_ORDERS_LOCAL) {console.log(`Customer orders local: ${origin}`); return;}
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
   try {
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -115,13 +115,19 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.equal(await page.getByRole('region',{name:'Đơn hàng của Nguyễn Văn An',exact:true}).count(),0);
 
     await page.goto(origin+'/admin/vendors');
-    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).click();
-    await page.getByRole('link',{name:/GD-0 · Mở chi tiết đơn/,exact:true}).waitFor();
-    assert.equal(await page.getByRole('list',{name:'Đơn hàng của khách',exact:true}).locator(':scope > li').count(),3,'different owner kinds keep distinct keys');
-    assert.match(await page.getByRole('region',{name:'Đơn hàng của Nhà cung cấp mẫu',exact:true}).innerText(),/Chưa thanh toán đủ/);
+    await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();
+    await page.getByRole('link',{name:/GD-0 · Mở giao dịch/,exact:true}).waitFor();
+    assert.equal(await page.getByRole('list',{name:'Giao dịch nhà cung cấp',exact:true}).locator(':scope > li').count(),5,'different owner kinds keep distinct keys');
+    assert.match(await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).innerText(),/Chưa thanh toán đủ/);
+    const vendorRegion=page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true});
+    assert.match(await vendorRegion.innerText(),/1 phiếu nhập · 1 TI · 2 ký gửi · 1 dịch vụ/);
+    assert.match(await vendorRegion.innerText(),/Thu từ đối tác/);assert.match(await vendorRegion.innerText(),/Chưa chốt quyết toán/);
+    assert.equal(await vendorRegion.getByRole('link',{name:/GD-3/}).getAttribute('href'),'/admin/consignments?id=kg-3');
     await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();
+    for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();}
+    await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'Chưa thanh toán',exact:false}).filter({visible:true}).click();
-    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();
     await page.getByRole('button',{name:'Thao tác với Nhà cung cấp mẫu',exact:true}).click();
     await page.getByRole('menuitem',{name:'Xem chi tiết',exact:true}).click();
     await page.getByRole('heading',{name:'Thông tin nhà cung cấp',exact:true}).waitFor();

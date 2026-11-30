@@ -51,3 +51,26 @@ preservation, concurrency/retry idempotency, supplements and duplicate-intake
 prevention. CI generates Prisma, type-checks, lints and builds the application.
 The migration is nullable/additive and deployment follows the existing release
 process; this PR does not mutate production records or deploy anything.
+
+## Vendor directory audit
+
+The same directory now names and counts Acquisition, Technical Issue, Consignment
+and legacy Service sources explicitly. Consignments still use their existing
+Acquisition payment owner and totalAmount from SALE; the directory does not
+recalculate fees or create payments. Legacy consignment rows without the new
+metadata retain their existing amount and payment direction. IN consignments are payables, OUT
+consignments are receivables. Pending terms remain unpriced, returned/cancelled
+records leave paid/unpaid views, and a settled zero-net consignment remains
+settled. Mixed currencies and incomplete values do not become a false numeric
+sum. The displayed aggregate is gross transaction value, not net debt or cash
+already paid.
+
+TI uses actualCost and its own vendor, falling back to the parent SR vendor only
+when absent. An explicit payment to another vendor does not settle that vendor's
+current row. SR-level historical maintenance/payments without a TI remain visible
+alongside newer TI work; TI-bound records never enter the SR-only subtotal.
+Existing acquisition/technical financial read scopes are preserved for rows,
+source counts, totals and paid/unpaid views. No vendor-related schema or writes
+are added. The existing disposable contacts SQL fixture covers the added sources,
+directions, unknown/zero values, source de-duplication and restricted scopes; the
+customer/vendor browser fixture checks their rendering on desktop and mobile.
