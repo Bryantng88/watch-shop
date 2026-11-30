@@ -1,3 +1,4 @@
+import { customerOrderCounts } from "@/domains/order/server/customer/customer-orders.repo";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { contactInput, type ContactKind } from "../shared/contact-directory";
@@ -6,7 +7,7 @@ export class ContactDirectoryError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 const select = { id: true, name: true, phone: true, email: true, address: true, updatedAt: true } as const;
-export async function listContacts(kind: ContactKind, q: string, page: number) {
+export async function listContacts(kind: ContactKind, q: string, page: number, includeOrderCounts = false) {
   const pageSize = 30;
   const where = q ? { OR: ["name", "phone", "email"].map(field => ({ [field]: { contains: q, mode: "insensitive" as const } })) } : {};
   // A single database snapshot keeps the page count and rows consistent.
@@ -14,7 +15,8 @@ export async function listContacts(kind: ContactKind, q: string, page: number) {
     const args = { where, orderBy: [{ name: "asc" as const }, { id: "asc" as const }], skip: (page - 1) * pageSize, take: pageSize, select };
     const items = kind === "customers" ? await tx.customer.findMany(args) : await tx.vendor.findMany({ ...args, select: { ...select, role: true, isActive: true } });
     const total = kind === "customers" ? await tx.customer.count({ where }) : await tx.vendor.count({ where });
-    return { items, total, page, pageSize };
+    const counts = kind === "customers" && includeOrderCounts ? await customerOrderCounts(tx, items.map(item => item.id)) : null;
+    return { items: counts ? items.map(item => ({...item, orderCount: counts.get(item.id) ?? 0})) : items, total, page, pageSize };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 }
 export async function saveContact(raw: unknown) {

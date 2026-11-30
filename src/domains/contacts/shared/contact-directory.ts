@@ -3,7 +3,7 @@ import { z } from "zod";
 export type ContactKind = "customers" | "vendors";
 export type DirectoryContact = {
   id: string; name: string; phone: string | null; email: string | null;
-  address: string | null; updatedAt: string; role?: string; isActive?: boolean;
+  address: string | null; updatedAt: string; role?: string; isActive?: boolean; orderCount?: number;
 };
 export type ContactPage = { items: DirectoryContact[]; page: number; pageSize: number; total: number };
 const optionalText = (max: number) => z.string().trim().max(max);

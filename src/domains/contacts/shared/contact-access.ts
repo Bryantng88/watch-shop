@@ -12,3 +12,8 @@ export function contactAccess(user: User, kind: ContactKind) {
     update: admin || (kind === "customers" && user.permissions.includes(P.CUSTOMER_UPDATE)),
   };
 }
+
+/** Contact visibility does not grant visibility of sales records. */
+export function customerOrdersAccess(user: User) {
+  return contactAccess(user, "customers").read && (Boolean(user.roles?.includes("ADMIN")) || user.permissions.includes(P.ORDER_VIEW));
+}

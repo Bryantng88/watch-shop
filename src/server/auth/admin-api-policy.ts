@@ -67,6 +67,10 @@ export function getAdminApiPolicy(pathname: string, method: string): AdminAccess
         return anyOf(PERMISSIONS.WATCH_ACQUISITION_CREATE);
     }
 
+    if (/^\/api\/admin\/contacts\/customers\/[^/]+\/orders$/.test(pathname)) {
+        return read ? {anyOf: [PERMISSIONS.ORDER_VIEW], allOf: [PERMISSIONS.CUSTOMER_VIEW]} : null;
+    }
+
     if (pathname === "/api/admin/contacts") {
         // The endpoint checks the requested directory and create/update rights again.
         return anyOf(PERMISSIONS.CUSTOMER_VIEW, PERMISSIONS.SERVICE_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACCESSORY_ACQUISITION_VIEW, PERMISSIONS.PRODUCT_VIEW);

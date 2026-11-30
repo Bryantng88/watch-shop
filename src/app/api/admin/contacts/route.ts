@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { getCurrentUser } from "@/server/auth/getCurrentUser";
-import { contactAccess } from "@/domains/contacts/shared/contact-access";
+import { contactAccess, customerOrdersAccess } from "@/domains/contacts/shared/contact-access";
 import { ContactDirectoryError, listContacts, saveContact } from "@/domains/contacts/server/contact-directory.service";
 import { contactInput } from "@/domains/contacts/shared/contact-directory";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const page = Number(req.nextUrl.searchParams.get("page") || 1);
   const q = (req.nextUrl.searchParams.get("q") || "").trim();
   if (!Number.isSafeInteger(page) || page < 1 || page > 100000 || q.length > 200) return NextResponse.json({ error: "Bộ lọc không hợp lệ." }, { status: 400 });
-  try { return NextResponse.json(await listContacts(kind, q, page), { headers: { "Cache-Control": "no-store" } }); }
+  try { return NextResponse.json(await listContacts(kind, q, page, customerOrdersAccess(user)), { headers: { "Cache-Control": "no-store" } }); }
   catch { return NextResponse.json({ error: "Không tải được danh bạ. Thử lại sau." }, { status: 500 }); }
 }
 export async function POST(req: NextRequest) {

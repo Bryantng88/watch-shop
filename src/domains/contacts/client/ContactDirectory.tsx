@@ -5,7 +5,7 @@ import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/Admin
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminRefreshAction } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
-import { Plus, Search } from "lucide-react";
+import { ChevronDown, Plus, Search } from "lucide-react";
 import { useAppDialog } from "@/domains/shared/feedback/AppDialogProvider";
 import { AdminManagementSection, AdminManagementButton as Button, AdminManagementField as Field, ADMIN_MANAGEMENT as s } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import type { ContactKind, ContactPage, DirectoryContact } from "../shared/contact-directory";
@@ -13,6 +13,9 @@ import type { ContactKind, ContactPage, DirectoryContact } from "../shared/conta
 import { PageNotice, PageEditingState } from "@/domains/shared/feedback/PageFeedback";
 import { useNotify } from "@/domains/shared/feedback/AppToastProvider";
 import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
+
+import { CustomerOrders } from "./CustomerOrders";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract";
 
 type Draft = { id?: string; updatedAt?: string; name: string; phone: string; email: string; address: string };
 const empty = (): Draft => ({ name: "", phone: "", email: "", address: "" });
@@ -22,6 +25,7 @@ export default function ContactDirectory({ kind, canCreate, canUpdate }: { kind:
   const dialog = useAppDialog();
   const notify = useNotify();
   const router = useRouter();
+  const [expandedCustomer, setExpandedCustomer] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -40,7 +44,7 @@ export default function ContactDirectory({ kind, canCreate, canUpdate }: { kind:
   const dirty = draft !== null && JSON.stringify(draft) !== initial;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setExpandedCustomer(null);
     void fetch(`/api/admin/contacts?${new URLSearchParams({ kind, q: query, page: String(page) })}`, { cache: "no-store", signal: controller.signal }).then(async response => {
       const value = await response.json().catch(() => { throw new Error("Không tải được danh bạ. Vui lòng thử lại."); });
       if (!response.ok) throw new Error(value.error || "Không tải được danh bạ.");
@@ -110,12 +114,12 @@ export default function ContactDirectory({ kind, canCreate, canUpdate }: { kind:
     {!error && data && <>
       <div className={s.columnHeader} aria-hidden="true"><span>Liên hệ</span><span>Điện thoại / Email</span><span>Địa chỉ</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
       {!data.items.length ? <p className={s.metadata}>{query ? "Không có liên hệ phù hợp." : "Chưa có liên hệ trong danh bạ."}</p> : <ul className={s.list} aria-label="Danh sách liên hệ" aria-busy={loading}>
-        {data.items.map(item => <li className={s.row} key={item.id}>
-          <div><h3 className={s.rowTitle}>{item.name}</h3>{item.role && <p className={s.metadata}>{roleNames[item.role] || item.role}{item.isActive === false ? " · Ngừng hoạt động" : ""}</p>}</div>
+        {data.items.map(item => <li key={item.id}><div className={s.row}>
+          <div><h3 className={s.rowTitle}>{item.name}</h3>{kind === "customers" && item.orderCount !== undefined && <AdminButton variant="quiet" density="compact" type="button" aria-expanded={expandedCustomer === item.id} aria-controls={`customer-orders-${item.id}`} aria-label={`Xem ${item.orderCount} đơn hàng của ${item.name}`} className="-ml-2 inline-flex items-center gap-1 text-xs text-blue-700" onClick={() => setExpandedCustomer(current => current === item.id ? null : item.id)}>{item.orderCount.toLocaleString("vi-VN")} đơn hàng<ChevronDown size={14} aria-hidden="true" className={expandedCustomer === item.id ? "rotate-180" : ""}/></AdminButton>}{item.role && <p className={s.metadata}>{roleNames[item.role] || item.role}{item.isActive === false ? " · Ngừng hoạt động" : ""}</p>}</div>
           <div>{item.phone ? <a href={`tel:${item.phone}`} className="text-sm">{item.phone}</a> : <p className={s.metadata}>Chưa có điện thoại</p>}<p className={s.metadata}>{item.email || "—"}</p></div>
           <div className={s.metadata}>{item.address || "—"}</div>
           {canUpdate && <Button className={s.rowAction} disabled={saving} aria-label={`Sửa ${item.name}`} onClick={() => void open(item)}>Sửa</Button>}
-        </li>)}
+        </div>{kind === "customers" && expandedCustomer === item.id && <CustomerOrders key={item.id} id={item.id} name={item.name}/>}</li>)}
       </ul>}
       <AdminListFooter total={data.total} unit="liên hệ" page={page} totalPages={Math.max(1,Math.ceil(data.total/data.pageSize))} pending={loading} onPrevious={() => { setData(null); setPage(p => p - 1); }} onNext={() => { setData(null); setPage(p => p + 1); }} />
     </>}

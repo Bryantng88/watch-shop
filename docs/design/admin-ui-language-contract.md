@@ -1095,6 +1095,18 @@ Focus ring, pending, disabled và target coarse giữ contract hiện hữu. Dis
 bỏ gradient/shadow; trạng thái không có lệnh được phép vẫn là text/badge phẳng,
 không render như nút. Không đổi nhãn, quyền, callback mở editor hoặc command.
 
+### Lịch sử đơn của khách hàng
+
+Dưới tên khách có action số đơn; mở một vùng chi tiết phẳng ngay sau hàng,
+không đổi trang và không bọc từng đơn trong card. Tải khi mở, 10 đơn/trang,
+khung danh sách cuộn có giới hạn chiều cao. Số đơn tính toàn bộ lịch sử liên kết,
+gồm nháp và đã hủy; hiển thị riêng số hoàn tất/đã hủy để không hiểu nhầm là số lần mua.
+Mỗi đơn có mã, ngày, trạng thái, giá trị và tối đa 5 dòng sản phẩm/dịch vụ
+(tên, SKU, số lượng, giá chốt, thành tiền); link đơn mở đủ chi tiết.
+Chỉ liên kết bằng customerId; không suy đoán từ tên/điện thoại.
+Cần đồng thời CUSTOMER_VIEW và ORDER_VIEW (hoặc ADMIN); không gửi số đơn hay chi tiết
+cho người chỉ được xem liên hệ. Số 0 thật và lỗi tải phải phân biệt.
+
 ## Shared buttons across admin — 2026-11-20
 
 All admin routes, their reachable shared controls, forms, dialogs, drawers and
