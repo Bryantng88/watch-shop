@@ -4,6 +4,6 @@ export type CustomerOrder = {
   items: Array<{ id: string; title: string; sku: string | null; quantity: number; unitPrice: number; subtotal: number }>;
 };
 export type CustomerOrderPage = {
-  items: CustomerOrder[]; total: number; completed: number; cancelled: number;
+  items: CustomerOrder[]; total: number; totalValue: number; completed: number; cancelled: number;
   page: number; pageSize: number;
 };

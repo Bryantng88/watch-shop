@@ -3,8 +3,9 @@ import { z } from "zod";
 export type ContactKind = "customers" | "vendors";
 export type DirectoryContact = {
   id: string; name: string; phone: string | null; email: string | null;
-  address: string | null; updatedAt: string; role?: string; isActive?: boolean; orderCount?: number;
+  address: string | null; updatedAt: string; role?: string; isActive?: boolean; orderCount?: number; totalOrderValue?: number;
 };
+export type CustomerDetailContact = DirectoryContact & {ward: string | null; district: string | null; city: string | null; createdAt: string};
 export type ContactPage = { items: DirectoryContact[]; page: number; pageSize: number; total: number };
 const optionalText = (max: number) => z.string().trim().max(max);
 export const contactInput = z.object({

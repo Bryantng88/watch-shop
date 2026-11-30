@@ -12,6 +12,7 @@ export async function getCustomerOrders(customerId: string, page: number, db: DB
     return {
       page, pageSize,
       total: result.counts.reduce((sum, row) => sum + row._count._all, 0),
+      totalValue: result.counts.reduce((sum, row) => sum + Number(row._sum.subtotal ?? 0), 0),
       completed: result.counts.find(row => row.status === "COMPLETED")?._count._all ?? 0,
       cancelled: result.counts.find(row => row.status === "CANCELLED")?._count._all ?? 0,
       items: result.items.map(order => ({id: order.id, refNo: order.refNo, createdAt: order.createdAt.toISOString(), status: order.status,

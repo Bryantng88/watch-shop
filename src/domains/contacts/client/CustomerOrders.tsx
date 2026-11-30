@@ -29,12 +29,12 @@ export function CustomerOrders({id, name}: {id: string; name: string}) {
       .finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [id, page, reload]);
-  return <section id={`customer-orders-${id}`} aria-label={`Đơn hàng của ${name}`} aria-busy={loading} className="min-w-0 border-b border-slate-200 px-3 py-4 sm:px-4">
-    <h3 className={ADMIN_UI.sectionTitle}>Đơn hàng của {name}</h3>
+  return <section id={`customer-orders-${id}`} aria-label={`Đơn hàng của ${name}`} aria-busy={loading} className="min-w-0">
     {loading && <p role="status" className="py-3 text-sm text-slate-500">Đang tải đơn hàng…</p>}
     {error && <div role="alert" className="py-3 text-sm text-rose-700">{error}<AdminButton type="button" variant="quiet" onClick={() => setReload(value => value + 1)}>Thử lại</AdminButton></div>}
     {data && <>
       <p className="mt-1 text-xs text-slate-500">{data.total.toLocaleString("vi-VN")} đơn · {data.completed.toLocaleString("vi-VN")} hoàn tất · {data.cancelled.toLocaleString("vi-VN")} đã hủy. Tổng gồm cả đơn nháp.</p>
+      <p className="mt-1 text-sm text-slate-700">Tổng giá trị: <strong className="tabular-nums">{money(data.totalValue)}</strong><span className="block text-xs text-slate-500">Giá trị đơn hàng, không phải số tiền đã thu.</span></p>
       {!data.total ? <p className="py-4 text-sm text-slate-500">Khách hàng chưa có đơn hàng được liên kết.</p> : <>
         <ul className="mt-3 max-h-[560px] divide-y divide-slate-100 overflow-y-auto" aria-label="Đơn hàng của khách">
           {data.items.map(order => <li key={order.id} className="min-w-0 space-y-2 py-3">
