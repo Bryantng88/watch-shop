@@ -1985,3 +1985,14 @@ Không điều hướng sang NAS/Office bên ngoài, không thêm nút sửa ho�
 Giữ bản nháp công việc, focus/scroll khi đóng; quyền xem/tải/gỡ theo owner/share hiện có.
 Lỗi hoặc file có mật khẩu hiện thông báo có thể hiểu, không hiện lỗi parser kỹ thuật.
 Ảnh công việc tiếp tục dùng thumbnail và image viewer hiện tại.
+
+
+### Một dòng đính kèm trong công việc
+
+Dùng WorkAttachments cho công việc đầy đủ: một hàng “Đính kèm” với hai action
+quiet icon-only thêm ảnh / thêm tài liệu. Icon lấy từ MediaIcons; mỗi nút có
+accessible name, tooltip gồm loại file và giới hạn, target theo AdminButton.
+Không lặp hai heading, trạng thái rỗng hoặc hướng dẫn dài. Chỉ hiện thumbnail,
+danh sách tài liệu và lỗi/thử lại bên dưới khi có nội dung. Giữ nguyên các
+profile ảnh/tài liệu, quyền, upload độc lập với Lưu thay đổi, gỡ và viewer.
+Checklist-only tiếp tục theo phạm vi đính kèm hiện tại.

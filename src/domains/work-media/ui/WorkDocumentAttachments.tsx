@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { FileText, RefreshCw, X, Loader2 } from "lucide-react";
+import { RefreshCw, X, Loader2 } from "lucide-react";
+import { WorkDocumentAttachmentIcon as FileText } from "@/domains/shared/ui/icons/MediaIcons";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useAppDialog } from "@/domains/shared/feedback";
 import {
@@ -29,8 +30,14 @@ export function WorkDocumentAttachments({
   entryId,
   compact = false,
   inline = false,
+  grouped = false,
   label = "Tài liệu công việc",
-}: WorkMediaTarget & { compact?: boolean; inline?: boolean; label?: string }) {
+}: WorkMediaTarget & {
+  compact?: boolean;
+  inline?: boolean;
+  grouped?: boolean;
+  label?: string;
+}) {
   const dialog = useAppDialog(),
     input = useRef<HTMLInputElement>(null),
     version = useRef(0),
@@ -181,7 +188,7 @@ export function WorkDocumentAttachments({
     <section
       aria-label={label}
       className={
-        inline
+        grouped || inline
           ? "contents"
           : compact
             ? "basis-full min-w-0 w-full"
@@ -190,12 +197,33 @@ export function WorkDocumentAttachments({
     >
       <div
         className={
-          inline
+          grouped || inline
             ? "contents"
             : "flex flex-wrap items-center justify-between gap-2"
         }
       >
-        {compact ? (
+        {grouped ? (
+          (!data || data.canEdit) && (
+            <AdminButton
+              type="button"
+              variant="quiet"
+              density="compact"
+              iconOnly
+              className="col-start-3 row-start-1"
+              aria-label="Thêm file"
+              title={`Thêm file · ${data ? `${data.items.length}/${data.limit}` : "Đang tải"} · DOCX/XLSX/PDF, tối đa 10 MB/file`}
+              aria-busy={pending || loading}
+              disabled={!data || pending || data.items.length >= data.limit}
+              onClick={() => input.current?.click()}
+            >
+              {pending || loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileText className="h-4 w-4" aria-hidden="true" />
+              )}
+            </AdminButton>
+          )
+        ) : compact ? (
           <AdminButton
             type="button"
             variant="quiet"
@@ -217,7 +245,7 @@ export function WorkDocumentAttachments({
             {data ? ` · ${data.items.length}/${data.limit}` : ""}
           </h3>
         )}
-        {!inline && open && data?.canEdit && (
+        {!grouped && !inline && open && data?.canEdit && (
           <AdminButton
             type="button"
             variant="quiet"
@@ -237,9 +265,13 @@ export function WorkDocumentAttachments({
       {open && (
         <div
           className={
-            inline
-              ? "col-start-2 -col-end-1 min-w-0 space-y-2 py-2"
-              : "mt-2 space-y-2"
+            grouped
+              ? error || data?.items.length
+                ? "col-span-full row-start-3 mt-2 min-w-0 space-y-2"
+                : "hidden"
+              : inline
+                ? "col-start-2 -col-end-1 min-w-0 space-y-2 py-2"
+                : "mt-2 space-y-2"
           }
         >
           {inline && data?.canEdit && (
@@ -310,7 +342,7 @@ export function WorkDocumentAttachments({
               </AdminButton>
             </div>
           )}
-          {data?.items.length === 0 && (
+          {!grouped && data?.items.length === 0 && (
             <p className="text-xs text-slate-500">Chưa có tài liệu đính kèm.</p>
           )}
           {data && (
@@ -366,7 +398,7 @@ export function WorkDocumentAttachments({
               ))}
             </ul>
           )}
-          {data?.canEdit && (
+          {!grouped && data?.canEdit && (
             <p className="text-xs text-slate-400">
               DOCX/XLSX/PDF · Tối đa 10 MB/file. File được lưu ngay. Bấm tên để
               xem, không hỗ trợ chỉnh sửa.
