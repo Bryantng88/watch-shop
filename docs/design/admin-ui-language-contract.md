@@ -1155,6 +1155,42 @@ Focus ring, pending, disabled và target coarse giữ contract hiện hữu. Dis
 bỏ gradient/shadow; trạng thái không có lệnh được phép vẫn là text/badge phẳng,
 không render như nút. Không đổi nhãn, quyền, callback mở editor hoặc command.
 
+### Lịch sử đơn của khách hàng
+
+Danh sách khách có hai cột Số đơn và Tổng giá trị; không xổ lịch sử ngay trên hàng.
+Số đơn mở AdminContentDialog xem nhanh; cuối hàng dùng AdminRowActionMenu với
+Sửa (theo quyền) và Xem chi tiết. Trang chi tiết dùng AdminDetailPage grouped,
+header/section chung với Watch và Order, hiển thị đầy đủ thông tin liên hệ và lịch sử đơn.
+Không bọc từng đơn trong card. Tải khi mở, 10 đơn/trang,
+khung danh sách cuộn có giới hạn chiều cao. Số đơn tính toàn bộ lịch sử liên kết,
+gồm nháp và đã hủy; hiển thị riêng số hoàn tất/đã hủy để không hiểu nhầm là số lần mua.
+Mỗi đơn có mã, ngày, trạng thái, giá trị và tối đa 5 dòng sản phẩm/dịch vụ
+(tên, SKU, số lượng, giá chốt, thành tiền); link đơn mở đủ chi tiết.
+Tổng giá trị cộng Order.subtotal cùng phạm vi với số đơn, không phải doanh thu hay tiền đã thu.
+Chỉ liên kết bằng customerId; không suy đoán từ tên/điện thoại.
+Cần đồng thời CUSTOMER_VIEW và ORDER_VIEW (hoặc ADMIN); không gửi số đơn hay chi tiết
+cho người chỉ được xem liên hệ; tổng giá trị cũng tuân cùng quyền. Trang chi tiết
+liên hệ vẫn đọc được với CUSTOMER_VIEW. Số 0 thật và lỗi tải phải phân biệt.
+
+Menu trạng thái danh bạ nằm bên trái, lồng dưới nhóm đang chọn, dùng
+AdminWorkspaceViewNavigation như các danh sách nghiệp vụ: khách hàng có Tất cả /
+Chưa hoàn tất / Đã hoàn tất; nhà cung cấp có Tất cả / Chưa thanh toán / Đã thanh toán.
+Badge đếm liên hệ có ít nhất một giao dịch tương ứng, theo tìm kiếm, độc lập trang
+đang xem. Một liên hệ có giao dịch ở hai trạng thái có thể xuất hiện ở cả hai mục.
+Số đơn, tổng giá trị và modal xem nhanh cùng theo mục đã chọn. Đơn hủy chỉ ở Tất cả.
+Sắp xếp Ít đơn trước / Nhiều đơn trước là control riêng trên toolbar, dùng
+AdminIconSelect; sắp xếp trên toàn bộ kết quả trước phân trang, không chỉ 30 hàng.
+
+Nhà cung cấp dùng cùng cột, row menu, dialog và trang chi tiết như khách hàng.
+Giao dịch gồm phiếu nhập, các đầu việc kỹ thuật liên kết nhà cung cấp, và dịch vụ
+cũ không có đầu việc kỹ thuật; không đếm lại yêu cầu dịch vụ cha của đầu việc.
+Đã thanh toán cần tổng phải trả dương và các payment đúng owner/type/hướng/currency
+được ghi nhận PAID/COLLECTED đủ số tiền. Thanh toán một phần và giá trị thực tế chưa
+xác định vẫn nằm ở Chưa thanh toán. Không cộng các loại tiền khác nhau thành VND.
+Quyền đọc owner và quyền xem thanh toán owner phải cùng có; dữ liệu owner không
+được phép không góp vào đếm/tổng. Ngân hàng/tài khoản chỉ gửi cho người có quyền
+đọc tài chính; ghi chú nội bộ nhà cung cấp chỉ gửi cho người có quyền quản lý.
+
 ## Shared buttons across admin — 2026-11-20
 
 All admin routes, their reachable shared controls, forms, dialogs, drawers and
