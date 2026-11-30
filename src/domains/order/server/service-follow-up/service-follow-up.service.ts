@@ -3,7 +3,10 @@ import { Prisma } from "@prisma/client";
 import { prisma, type DB, type Tx } from "@/server/db/client";
 import { genRefNo } from "@/domains/shared/utils/AutoGenRef";
 import { recordOrderMutation } from "../events/order-business-event.emitter";
-import { type BusinessEventDispatchOptions } from "@/domains/event/server/business-event.service";
+import {
+  recordBusinessEvent,
+  type BusinessEventDispatchOptions,
+} from "@/domains/event/server/business-event.service";
 import type { ServiceFollowUpContext } from "../../shared/service-follow-up";
 import {
   followUpCandidates,
@@ -199,6 +202,26 @@ export async function executeServiceFollowUpTx(
         ...(!sr.customerId ? { customerId: target.order.customerId } : {}),
       },
     });
+    // Metadata-only TI event refreshes the existing SR/list projections; no
+    // execution status, cost, maintenance or task completion is written.
+    await recordBusinessEvent(
+      tx,
+      {
+        eventKey: "technical_issue.updated",
+        targetType: "TECHNICAL_ISSUE",
+        targetId: issue.id,
+        actorUserId,
+        targetAliasIds: [sr.id, target.id, target.order.id],
+        payload: {
+          source: "ORDER_SERVICE_FOLLOW_UP",
+          serviceRequestId: sr.id,
+          orderId: target.order.id,
+          orderItemId: target.id,
+          executionStatus: issue.executionStatus,
+        },
+      },
+      runtime,
+    );
     await recordOrderMutation(
       tx,
       {

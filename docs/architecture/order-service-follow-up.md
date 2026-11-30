@@ -29,7 +29,9 @@ created, collected, or marked paid.
 
 Writes use a serializable transaction, source SR/TI/order row locks, a snapshot
 version and the unique source-TI constraint. They emit existing order business
-events for audit/projection delivery. Existing TI execution, cost, maintenance,
+events for audit/projection delivery. Explicit source linkage also emits the
+existing metadata-only `technical_issue.updated` event so the SR list refreshes
+its order reference. Existing TI execution, cost, maintenance,
 SR progress and vendor payment flows are untouched. Posting or reconciling a
 charge line skips fresh service intake, since its technical work already exists.
 Generic draft replacement is blocked for orders with these source pointers to
