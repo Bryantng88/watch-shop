@@ -518,6 +518,20 @@ Không đóng hộp từng field group bằng card. Không dùng underline-only 
 hứng: chỉ read-only key-value dùng divider. Input chỉnh sửa dùng viền chuẩn.
 Chi tiết quyền chia sẻ nằm trong modal/detail đang mở, không tạo modal lồng ngắn.
 
+### Editor mở tại chỗ trong danh sách
+
+Khi mở một vùng sửa nhiều field ngay dưới row, gom toàn bộ editor vào một bề mặt
+nhóm trung tính bằng `ADMIN_UI.toolbar`: nền slate-50/60, viền slate-200/80,
+radius 12px, padding 8px. Dùng `ADMIN_UI.input` cho các ô nhập nền trắng và focus
+chuẩn. Giữ label, khoảng cách field và cụm Lưu/Bỏ qua trong cùng khung; giữ grid
+responsive hiện có, mobile một cột.
+
+Bề mặt này chỉ xuất hiện cùng editor đang mở; danh sách và các field group bên
+ngoài vẫn theo bố cục phẳng. Giữ nền nhẹ, không shadow, không tạo màu/gradient
+riêng hoặc thêm card lồng nhau. Giữ nguyên phạm vi quyền, validation, trạng thái
+pending/lỗi, dữ liệu chưa lưu và hành vi Lưu/Bỏ qua. Reference:
+`src/domains/personal-work/ui/PersonalChecklistEditor.tsx`.
+
 ## 13. Trang chi tiết
 
 Header giữ ảnh nhận diện, tên đầy đủ, mã/SKU, badge trạng thái/quyền, actions.
