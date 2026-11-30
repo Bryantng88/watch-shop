@@ -1,3 +1,4 @@
+import type { VendorDirectionSummary } from "./vendor-transactions";
 import { z } from "zod";
 
 export type ContactKind = "customers" | "vendors";
@@ -15,8 +16,8 @@ export type DirectoryContact = {
 export type CustomerDetailContact = DirectoryContact & {ward: string | null; district: string | null; city: string | null; createdAt: string};
 export type VendorDetailContact = DirectoryContact & {createdAt: string;isAuthorized:boolean;bankName?:string|null;bankAcc?:string|null;note?:string|null};
 export type ContactPage = { items: DirectoryContact[]; page: number; pageSize: number; total: number; viewCounts?: Partial<Record<DirectoryView,number>> };
-export type VendorTransaction = {id:string;kind:"ACQUISITION"|"CONSIGNMENT"|"TECHNICAL_ISSUE"|"SERVICE";refNo:string;createdAt:string;status:string;total:number|null;currency:string;settled:boolean;cancelled:boolean;direction?:"IN"|"OUT";href:string;title:string};
-export type VendorTransactionPage = {transactionCounts?:VendorTransactionCounts;items:VendorTransaction[];total:number;page:number;pageSize:number;totalsByCurrency:{currency:string;value:number|null}[]};
+export type VendorTransaction = {id:string;kind:"ACQUISITION"|"CONSIGNMENT"|"TECHNICAL_ISSUE"|"SERVICE";refNo:string;createdAt:string;status:string;total:number|null;currency:string;settled:boolean;cancelled:boolean;paidAmount?:number|null;remainingAmount?:number|null;paymentCount?:number;lastPaymentAt?:string|null;direction?:"IN"|"OUT";href:string;title:string};
+export type VendorTransactionPage = {allowedSources?:VendorTransaction["kind"][];directionSummaries?:VendorDirectionSummary[];transactionCounts?:VendorTransactionCounts;items:VendorTransaction[];total:number;page:number;pageSize:number;totalsByCurrency:{currency:string;value:number|null}[]};
 const optionalText = (max: number) => z.string().trim().max(max);
 export const contactInput = z.object({
   kind: z.enum(["customers", "vendors"]),

@@ -74,3 +74,23 @@ source counts, totals and paid/unpaid views. No vendor-related schema or writes
 are added. The existing disposable contacts SQL fixture covers the added sources,
 directions, unknown/zero values, source de-duplication and restricted scopes; the
 customer/vendor browser fixture checks their rendering on desktop and mobile.
+
+### Vendor preview and detail
+
+Preview and detail use the same scoped transaction DTO and payment-state renderer.
+Preview is a compact three-column table (identity, payment, value). Detail uses a
+natural page-flow ledger with source, payment-state, direction and text filters,
+25 rows per page, and separate value/paid/remaining columns. Acquisition item
+title snapshots identify the subject without repeating generic source labels.
+Paid-count and last-payment metadata describe the matched completed payments.
+
+A direction/currency summary spans all filtered rows, not just the current page.
+The completed-payment sum preserves the existing owner/direction/currency/vendor
+match and excludes refunded payments. Remaining is max(total minus paid, 0),
+with cancelled/returned rows at zero and draft/unpriced/mixed-currency rows
+unresolved; draft/unpriced counts are explicit. IN and OUT are never netted, and
+currencies are never converted or summed together. These are read compositions,
+not payment commands, write-side reconciliation or a replacement for the ledger.
+Source query SQL lives in vendor-transactions.repo.ts under the existing
+repeatable-read service transaction; URL filter parsing lives at the API boundary.
+Financial scopes still apply before every filter, aggregate and page operation.

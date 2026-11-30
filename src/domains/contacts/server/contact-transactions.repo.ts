@@ -10,6 +10,7 @@ export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope
   const excludedType=scope.acquisitions==="watch"?Prisma.sql`ai."productType"<>'WATCH'`:scope.acquisitions==="inventory"?Prisma.sql`ai."productType" NOT IN ('WATCH','WATCH_STRAP','WATCH_CLASP')`:Prisma.sql`ai."productType" NOT IN ('WATCH_STRAP','WATCH_CLASP')`;
   const acqScope=scope.acquisitions==="all"?Prisma.sql`TRUE`:scope.acquisitions==="none"?Prisma.sql`FALSE`:Prisma.sql`EXISTS (SELECT 1 FROM "AcquisitionItem" ai WHERE ai."acquisitionId"=a.id) AND NOT EXISTS (SELECT 1 FROM "AcquisitionItem" ai WHERE ai."acquisitionId"=a.id AND ${excludedType})`;
   const document=Prisma.sql`COALESCE((a.consignment->>'version'='1' AND a.consignment->>'direction' IN ('IN','OUT') AND a.consignment->>'status' IN ('DRAFT','ACTIVE','SOLD','RETURNED','SETTLED','CANCELLED')),FALSE)`;
+  const itemTitles=Prisma.sql`(SELECT string_agg(i."productTitle", ' · ' ORDER BY i.id) FROM (SELECT ai.id,ai."productTitle" FROM "AcquisitionItem" ai WHERE ai."acquisitionId"=a.id ORDER BY ai.id LIMIT 3) i)`;
   const consignment=Prisma.sql`COALESCE((a.type::text='CONSIGNMENT' OR ${document}),FALSE)`;
   return Prisma.sql`WITH sources AS (
     SELECT a.id,a."vendorId" AS "contactId",CASE WHEN ${consignment} THEN 'CONSIGNMENT' ELSE 'ACQUISITION' END AS kind,COALESCE(a."refNo",a.id) AS "refNo",a."acquiredAt" AS "createdAt",
@@ -17,7 +18,7 @@ export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope
       CASE WHEN ${document} AND a.consignment->>'status' IN ('RETURNED','CANCELLED') THEN 0 WHEN ${document} AND COALESCE(a.consignment->>'status','') NOT IN ('SOLD','SETTLED') THEN NULL ELSE a."totalAmount" END AS total,
       COALESCE(a.currency,'VND') AS currency,
       (a."accquisitionStt"::text='CANCELED' OR (${document} AND COALESCE(a.consignment->>'status' IN ('CANCELLED','RETURNED'),FALSE))) AS cancelled,
-      CASE WHEN ${consignment} THEN CASE WHEN a.consignment->>'direction'='OUT' THEN 'Gửi đối tác' ELSE 'Nhận ký gửi' END ELSE 'Phiếu nhập' END AS title,
+      COALESCE(NULLIF(${itemTitles},''),CASE WHEN ${consignment} THEN CASE WHEN a.consignment->>'direction'='OUT' THEN 'Gửi đối tác' ELSE 'Nhận ký gửi' END ELSE 'Phiếu nhập' END) AS title,
       a.id AS "targetId",CASE WHEN ${document} AND a.consignment->>'direction'='OUT' THEN 'IN' ELSE 'OUT' END AS direction
       FROM "Acquisition" a WHERE a."vendorId" IS NOT NULL AND ${acqScope}
     UNION ALL
@@ -31,8 +32,12 @@ export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope
       LEFT JOIN LATERAL (SELECT SUM(p.amount) AS total,CASE WHEN COUNT(DISTINCT p.currency)>1 THEN 'MIXED' ELSE MIN(p.currency) END AS currency FROM "Payment" p WHERE p.service_request_id=s.id AND p.technical_issue_id IS NULL AND p.type='SERVICE' AND p.status IN ('UNPAID','PAID','COLLECTED') AND p.direction='OUT' AND (p.vendor_id IS NULL OR p.vendor_id=s."vendorId")) lp ON TRUE
       LEFT JOIN LATERAL (SELECT SUM(m."totalCost") AS total,CASE WHEN COUNT(DISTINCT m.currency)>1 THEN 'MIXED' ELSE MIN(m.currency) END AS currency FROM "MaintenanceRecord" m WHERE m."serviceRequestId"=s.id AND m."technicalIssueId" IS NULL AND (m."vendorId"=s."vendorId" OR m."vendorId" IS NULL)) lm ON TRUE
       WHERE ${scope.services} AND s."vendorId" IS NOT NULL AND (NOT EXISTS (SELECT 1 FROM "TechnicalIssue" t WHERE t."serviceRequestId"=s.id) OR lm.total IS NOT NULL OR lp.total IS NOT NULL)
-  ) SELECT x.*,COALESCE((x.kind='CONSIGNMENT' AND x.status='SETTLED' AND x.total=0) OR (x.total>0 AND COALESCE(p.paid,0)>=x.total),FALSE) AS settled FROM sources x LEFT JOIN LATERAL (
-    SELECT SUM(p.amount) AS paid FROM "Payment" p WHERE p.status IN ('PAID','COLLECTED') AND p.direction::text=x.direction AND (
+  ) SELECT x.*,
+    CASE WHEN x.currency='MIXED' THEN NULL ELSE COALESCE(p.paid,0) END AS "paidAmount",
+    CASE WHEN x.cancelled THEN 0 WHEN x.status='DRAFT' OR x.total IS NULL OR x.currency='MIXED' THEN NULL ELSE GREATEST(x.total-COALESCE(p.paid,0),0) END AS "remainingAmount",
+    COALESCE(p.count,0)::int AS "paymentCount", p.latest AS "lastPaymentAt",
+    COALESCE((x.kind='CONSIGNMENT' AND x.status='SETTLED' AND x.total=0) OR (x.total>0 AND COALESCE(p.paid,0)>=x.total),FALSE) AS settled FROM sources x LEFT JOIN LATERAL (
+    SELECT SUM(p.amount) AS paid, COUNT(*) AS count, MAX(p."paidAt") AS latest FROM "Payment" p WHERE p.status IN ('PAID','COLLECTED') AND p.direction::text=x.direction AND (
       (x.kind IN ('ACQUISITION','CONSIGNMENT') AND p.acquisition_id=x.id AND p.type='ACQUISITION') OR
       (x.kind='TECHNICAL_ISSUE' AND p.technical_issue_id=x.id AND p.type='SERVICE') OR
       (x.kind='SERVICE' AND p.service_request_id=x.id AND p.technical_issue_id IS NULL AND p.type='SERVICE'))
