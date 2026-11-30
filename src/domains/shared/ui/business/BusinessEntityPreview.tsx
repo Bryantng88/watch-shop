@@ -954,7 +954,7 @@ export function BusinessEntityPreviewModal({
 
                             )}
 
-                            {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={preview.id} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery images={preview.images} title={preview.title} />)}
+                            {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={`watch-media:${preview.id}`} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery key={`watch-gallery:${preview.id}`} images={preview.images} title={preview.title} />)}
                             {preview.type !== "WATCH" && preview.activityLoading && <Loader2 aria-label="Đang tải trao đổi" className="h-4 w-4 animate-spin text-slate-400" />}
                             {preview.type !== "WATCH" && preview.activityError && <p role="alert" className="text-xs text-rose-600">{preview.activityError}</p>}
                             <WatchDecisionPanel preview={preview} reviewContext={reviewContext} onDecisionChanged={() => onActivityChanged?.()} />
@@ -1085,7 +1085,7 @@ export function BusinessEntityPreviewModal({
                                 </div>
                             ) : null}
 
-                            {preview.type === "WATCH" ? <WatchPreviewWork key={preview.id} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} onActivityChanged={onActivityChanged} />}
+                            {preview.type === "WATCH" ? <WatchPreviewWork key={`watch-work:${preview.id}`} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} onActivityChanged={onActivityChanged} />}
 
 
                             {preview.actions?.length ? (
