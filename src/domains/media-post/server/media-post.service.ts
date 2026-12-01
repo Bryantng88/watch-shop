@@ -339,8 +339,10 @@ export async function createMediaPostWithGallerySelections(
       await hooks.afterCreate?.(tx, post);
       return { post, media: { copied, errors: [] } };
     }, {
-      timeout: hooks.beforeCreate ? 45000 : undefined,
-      maxWait: hooks.beforeCreate ? 10000 : undefined,
+      // Gallery copies and metadata reads use NAS I/O. The default 5s database
+      // transaction budget is insufficient for a multi-watch post in production.
+      timeout: 45000,
+      maxWait: 10000,
       deferConsumers(work) {
         drainConsumers = work;
       },
