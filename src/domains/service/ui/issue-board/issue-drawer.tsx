@@ -1,3 +1,4 @@
+import { ServiceFollowUpPanel } from "@/domains/order/ui/service-follow-up/ServiceFollowUpPanel";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import * as React from "react";
 import { Plus, X } from "lucide-react";
@@ -438,6 +439,7 @@ export function IssueDrawer({
         </div>
 
         <div className="space-y-5 p-5">
+          <ServiceFollowUpPanel key={issue.id} issueId={issue.id} />
           <section className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <InfoLine label="Khu vực" value={areaLabel(issue.area)} />

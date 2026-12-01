@@ -7,7 +7,7 @@ import { getAuthUserId } from "@/server/auth/auth-user-id";
 import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
 import { recomputePersonalChecklistSchedule, createPersonalWorkItem } from "./personal-work.service";
 import { mediaChecklistContext } from "../shared/media-daily";
-import { MediaMergeError, mediaMergeCommand, mediaMergeSelection, validateMediaMerge, type MediaMergePreview } from "../shared/media-merge";
+import { MediaMergeError, mediaMergeChecklistSchedule, mediaMergeCommand, mediaMergeSelection, validateMediaMerge, type MediaMergePreview } from "../shared/media-merge";
 const hash=(value:unknown)=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const include = {personalShares:{orderBy:{id:"asc" as const}},checklists:{orderBy:{id:"asc" as const},include:{personalShares:{orderBy:{id:"asc" as const}}}},calendarLinks:true,codexRuns:true,activities:{orderBy:{id:"asc" as const},select:{id:true,updatedAt:true}},executions:{orderBy:{id:"asc" as const}}} satisfies Prisma.TaskItemInclude;
 async function load(db:DB,ids:string[],userId:string){
@@ -24,7 +24,8 @@ async function load(db:DB,ids:string[],userId:string){
   const revision=hash({rows,images,tags:tagged.map(row=>({id:row.id,tags:row.tags.map(tag=>tag.name).sort()}))});
   const total=rows.reduce((n,r)=>n+r.checklists.length,0),done=rows.reduce((n,r)=>n+r.checklists.filter(e=>e.isDone).length,0);
   const products=new Set(rows.flatMap(r=>r.checklists.map(e=>mediaChecklistContext(e.note)!.productId)));
-  const preview:MediaMergePreview={revision,suggestedTitle:`Xử lý media · ${products.size} đồng hồ`,sources:rows.map(r=>({id:r.id,title:r.title,total:r.checklists.length,done:r.checklists.filter(e=>e.isDone).length})),total,done,warnings:["Việc nguồn sẽ ẩn khỏi mọi danh sách và lịch; chỉ việc chung được tính trong báo cáo công việc.","Giữ toàn bộ đầu việc đã xong/chưa xong, người được chia sẻ, lịch sử và ảnh; không loại các đầu việc trùng tên hoặc cùng Watch.","Không thể tự tách lại sau khi gộp. Liên kết cũ sẽ mở việc chung.",...(new Set(rows.map(r=>r.dueAt?.toISOString()||"")).size>1?["Việc chung tổng hợp từ mốc sớm nhất đến hạn trễ nhất của tất cả đầu việc."]:[])]};
+  const hasChecklistSchedule=rows.some(row=>row.checklists.some(entry=>entry.startAt||entry.deadlineAt));
+  const preview:MediaMergePreview={revision,hasChecklistSchedule,suggestedTitle:`Xử lý media · ${products.size} đồng hồ`,sources:rows.map(r=>({id:r.id,title:r.title,total:r.checklists.length,done:r.checklists.filter(e=>e.isDone).length})),total,done,warnings:["Việc nguồn sẽ ẩn khỏi mọi danh sách và lịch; chỉ việc chung được tính trong báo cáo công việc.","Giữ toàn bộ đầu việc đã xong/chưa xong, người được chia sẻ, lịch sử và ảnh; không loại các đầu việc trùng tên hoặc cùng Watch.","Không thể tự tách lại sau khi gộp. Liên kết cũ sẽ mở việc chung.",hasChecklistSchedule?"Lịch tổng giữ mốc sớm nhất và trễ nhất của các đầu việc, kể cả đã xong. Không thay deadline từng đầu việc.":"Các đầu việc chưa có lịch: dùng ngày chọn hoặc hôm nay làm hạn mặc định. Lịch tổng được tính từ các đầu việc; lịch nguồn giữ trong dấu vết gộp."]};
   return {rows,images,preview};
 }
 export async function previewMediaMerge(raw:unknown,auth:unknown){
@@ -44,15 +45,15 @@ export async function mergeMediaWork(raw:unknown,auth:unknown){
     await tx.$queryRaw(Prisma.sql`SELECT id FROM "TaskItem" WHERE id IN (${Prisma.join([...input.ids].sort())}) ORDER BY id FOR UPDATE`);
     const {rows,images,preview}=await load(tx,input.ids,userId);
     if(input.revision!==preview.revision)throw new MediaMergeError("Dữ liệu hoặc quyền đã thay đổi sau khi xem trước. Hãy tải lại bản xem trước và xác nhận lại.");
-    const dates=rows.flatMap(r=>r.dueAt?[r.dueAt]:[]).sort((a,b)=>a.getTime()-b.getTime());
+    const schedule=mediaMergeChecklistSchedule(rows.flatMap(row=>row.checklists),input.date);
     const first=rows[0];
     const rank=["LOW","MEDIUM","HIGH","URGENT"];
     const priority=rows.reduce((value,row)=>rank.indexOf(row.priority)>rank.indexOf(value)?row.priority:value,first.priority);
-    const target=await createPersonalWorkItem({title:input.title,domain:"WATCHSHOP",priority,workType:first.workTypeId||"GENERAL_TASK",dueAt:dates[0]?.toISOString(),reminderMinutes:null},auth,tx,{systemId:id,onEvent:event=>delivery.track(event)});
-    await tx.taskItem.update({where:{id},data:{personalCategoryId:first.personalCategoryId,workTypeId:first.workTypeId,assignedToUserId:userId,progressMode:"CHECKLIST",progressPercent:Math.round(preview.done/preview.total*100),status:rows.some(r=>r.status==="IN_PROGRESS")?"IN_PROGRESS":"TODO",mergeReceipt:{commandHash,actorUserId:userId,mergedAt:new Date().toISOString(),sources:rows.map(r=>({id:r.id,title:r.title,number:r.personalWorkNumber,dueAt:r.dueAt?.toISOString()??null,priority:r.priority,checklistIds:r.checklists.map(e=>e.id)}))}}});
+    const target=await createPersonalWorkItem({title:input.title,domain:"WATCHSHOP",priority,workType:first.workTypeId||"GENERAL_TASK",dueAt:schedule.dueAt,scheduledEndAt:schedule.scheduledEndAt,reminderMinutes:null},auth,tx,{systemId:id,onEvent:event=>delivery.track(event)});
+    await tx.taskItem.update({where:{id},data:{personalCategoryId:first.personalCategoryId,workTypeId:first.workTypeId,assignedToUserId:userId,progressMode:"CHECKLIST",progressPercent:Math.round(preview.done/preview.total*100),status:rows.some(r=>r.status==="IN_PROGRESS")?"IN_PROGRESS":"TODO",mergeReceipt:{commandHash,actorUserId:userId,mergedAt:new Date().toISOString(),sources:rows.map(r=>({id:r.id,title:r.title,number:r.personalWorkNumber,dueAt:r.dueAt?.toISOString()??null,priority:r.priority,checklistIds:r.checklists.map(e=>e.id),checklistSchedules:r.checklists.map(e=>({id:e.id,startAt:e.startAt?.toISOString()??null,deadlineAt:e.deadlineAt?.toISOString()??null}))}))}}});
     let sortOrder=0;
     for(const source of rows){
-      for(const entry of [...source.checklists].sort((a,b)=>a.sortOrder-b.sortOrder||a.id.localeCompare(b.id)))await tx.taskItemChecklist.update({where:{id:entry.id},data:{taskItemId:id,mergedFromTaskItemId:entry.mergedFromTaskItemId||source.id,sortOrder:sortOrder++}});
+      for(const entry of [...source.checklists].sort((a,b)=>a.sortOrder-b.sortOrder||a.id.localeCompare(b.id)))await tx.taskItemChecklist.update({where:{id:entry.id},data:{taskItemId:id,mergedFromTaskItemId:entry.mergedFromTaskItemId||source.id,sortOrder:sortOrder++,...(schedule.applyDefault?{deadlineAt:new Date(schedule.dueAt!)}:{})}});
       await tx.taskItemActivity.updateMany({where:{taskItemId:source.id},data:{taskItemId:id}});
       await tx.taskExecution.updateMany({where:{taskItemId:source.id},data:{taskItemId:id}});
       await tx.personalCodexRun.updateMany({where:{taskItemId:source.id},data:{taskItemId:id}});

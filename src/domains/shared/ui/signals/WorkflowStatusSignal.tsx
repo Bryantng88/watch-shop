@@ -129,7 +129,7 @@ export function WorkflowStatusSignal({
 }) {
   const presentation = workflowStatusPresentation(status, label, completedIcon);
   if (compact) return <span className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium leading-4 text-slate-600" title={[presentation.label, presentation.detail].filter(Boolean).join(" · ")}>
-    {marker && <span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: F.badge.dotSize, height: F.badge.dotSize, backgroundColor: ({ slate: F.colors.neutralDot, blue: F.colors.focusLabel, emerald: F.colors.successDot, amber: F.colors.attentionDot, rose: F.colors.dangerDot, violet: F.colors.focusLabel })[presentation.tone] }} />}
+    {marker && <span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: F.badge.dotSize, height: F.badge.dotSize, backgroundColor: ({ slate: F.colors.neutralDot, blue: F.colors.focusLabel, emerald: F.colors.successDot, amber: F.colors.attentionDot, orange: F.colors.attentionDot, rose: F.colors.dangerDot, violet: F.colors.focusLabel })[presentation.tone] }} />}
     <span className="truncate">{presentation.label}</span>
   </span>;
 

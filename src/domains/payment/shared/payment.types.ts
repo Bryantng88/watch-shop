@@ -1,5 +1,10 @@
 import type { PaymentDirection, PaymentMethod, PaymentPurpose, PaymentStatus, PaymentType } from "@prisma/client";
 
+/** Read-only presentation state; never a persisted payment lifecycle status. */
+export type PaymentDisplayState =
+  | "paid" | "settled" | "partial" | "unpaid"
+  | "cancelled" | "returned" | "draft" | "unpriced" | "review" | "none";
+
 export type PaymentOwnerType = "ORDER" | "ACQUISITION" | "SHIPMENT" | "SERVICE" | "TECHNICAL_ISSUE";
 
 export type PaymentListItem = {

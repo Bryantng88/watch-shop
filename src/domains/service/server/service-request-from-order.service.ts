@@ -39,6 +39,8 @@ export async function createFromOrderTx(
   const items = (order.items ?? order.orderItem ?? []).filter(
     (item) => String(item.kind ?? "").toUpperCase() === "SERVICE",
   );
+  const sourceLines = items.length ? await tx.orderItem.findMany({where:{id:{in:items.map(item=>item.id)},sourceTechnicalIssueId:{not:null},linkedOrderItemId:{not:null}},select:{id:true}}) : [];
+  const sourcedIds = new Set(sourceLines.map(item=>item.id));
   const ids: string[] = [];
   const entries: OrderServiceIntakeEntry[] = [];
   let skipped = 0;
@@ -50,6 +52,7 @@ export async function createFromOrderTx(
   });
 
   for (const item of items) {
+    if(sourcedIds.has(item.id)){skipped += 1;continue;}
     const existing = await tx.serviceRequest.findFirst({
       where: { orderItemId: item.id },
       select: { id: true, refNo: true, technicianId: true, status: true },
@@ -123,7 +126,7 @@ export async function createFromOrderTx(
     const existingIssue = await tx.technicalIssue.findFirst({
       where: { serviceRequestId },
       orderBy: { createdAt: "asc" },
-      select: { id: true },
+      select: { id: true, summary: true, serviceCatalogId: true },
     });
     const issue = existingIssue ?? await tx.technicalIssue.create({
       data: {
@@ -141,6 +144,11 @@ export async function createFromOrderTx(
       },
       select: { id: true },
     });
+    // Keep the original billed line tied to its original TI. Additional charges
+    // carry their own source pointer and are skipped above, without new work.
+    if(!existingIssue || existingIssue.summary===item.title && existingIssue.serviceCatalogId===(item.serviceCatalogId??null)) {
+      await tx.orderItem.updateMany({where:{id:item.id,sourceTechnicalIssueId:null},data:{sourceTechnicalIssueId:issue.id}});
+    }
     if (!existingIssue && existing?.status !== ServiceRequestStatus.CANCELED && existing?.status !== ServiceRequestStatus.DELIVERED) {
       await tx.serviceRequest.update({
         where: { id: serviceRequestId },

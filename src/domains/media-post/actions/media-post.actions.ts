@@ -1,6 +1,7 @@
 "use server";
 
 import { MediaRole } from "@prisma/client";
+import { MediaPostCreationError } from "../server/media-post.service";
 import { revalidatePath } from "next/cache";
 import { createMediaPost, createMediaPostWithGallerySelections, listMediaPostThemeWatchCandidates, removeMediaFromPost, reorderMediaPostAssets, saveMediaPostWorkProgress, selectMediaForPost, updateMediaPostContent } from "@/domains/media-post/server";
 import { requirePermission } from "@/server/auth/requirePermission";
@@ -58,41 +59,59 @@ export async function createMediaPostAction(input: {
   theme?: MediaPostThemeDefinition | null;
 }) {
   const auth = await requirePermission("PRODUCT_UPDATE");
-  const watchIds = input.watchSelections?.length
-    ? input.watchSelections.map((selection) => selection.watchId)
-    : input.watchIds;
-  const createInput = {
-    ...input,
-    watchIds,
-    contentJson: input.theme ? {
-      hook: null,
-      body: null,
-      hashtags: null,
-      theme: input.theme,
-      watchSnapshot: input.watchSelections ?? [],
-    } : undefined,
-    scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
-    createdByUserId: auth.userId,
-  };
-  const created = input.watchSelections?.length
-    ? await createMediaPostWithGallerySelections({
-        ...createInput,
-        selections: input.watchSelections,
-      })
-    : { post: await createMediaPost(createInput), media: { copied: [], errors: [] } };
-  const { post, media } = created;
-  revalidatePath("/admin/coordination/media");
-  return {
-    ok: true as const,
-    postId: post.id,
-    refNo: post.refNo,
-    media,
-    coordination: {
-      flowKey: "media-production-flow" as const,
-      stageKey: "photography" as const,
-      href: `/admin/media-posts/${post.id}`,
-    },
-  };
+  try {
+    const watchIds = input.watchSelections?.length
+      ? input.watchSelections.map((selection) => selection.watchId)
+      : input.watchIds;
+    const createInput = {
+      ...input,
+      watchIds,
+      contentJson: input.theme
+        ? {
+            hook: null,
+            body: null,
+            hashtags: null,
+            theme: input.theme,
+            watchSnapshot: input.watchSelections ?? [],
+          }
+        : undefined,
+      scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
+      createdByUserId: auth.userId,
+    };
+    const created = input.watchSelections?.length
+      ? await createMediaPostWithGallerySelections({
+          ...createInput,
+          selections: input.watchSelections,
+        })
+      : {
+          post: await createMediaPost(createInput),
+          media: { copied: [], errors: [] },
+        };
+    const { post, media } = created;
+    revalidatePath("/admin/coordination/media");
+    return {
+      ok: true as const,
+      postId: post.id,
+      refNo: post.refNo,
+      media,
+      coordination: {
+        flowKey: "media-production-flow" as const,
+        stageKey: "photography" as const,
+        href: `/admin/media-posts/${post.id}`,
+      },
+    };
+  } catch (error) {
+    console.error("[media-post:create-failed]", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return {
+      ok: false as const,
+      error:
+        error instanceof MediaPostCreationError
+          ? error.message
+          : "Không thể tạo Media Post lúc này. Vui lòng thử lại; các ảnh đã chọn vẫn được giữ.",
+    };
+  }
 }
 
 export async function removeMediaFromPostAction(input: {
