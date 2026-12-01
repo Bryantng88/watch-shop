@@ -1,6 +1,11 @@
 # Media Post collage
 
-The Media Post image toolbar opens a 3×3 composer using the existing NAS picker.
+Only theme posts with at least two distinct live Watch links expose the 3×3 composer.
+The page and endpoint share the same eligibility rule based on contentJson.theme
+and MediaPostWatch, not the editable title or stale watchSnapshot. Non-theme and
+single-Watch posts cannot preview, download or save a collage; the endpoint
+rejects them before any storage access. The eligible Media Post image toolbar
+opens the composer using the existing NAS picker.
 Select nine JPEG/PNG/WebP sources, reorder, and adjust zoom and the crop position
 per tile. Portrait 1080×1350 and square 1080×1080 exports share fixed gutters,
 light/white backgrounds and the existing Vintic brand mark. Sharp auto-orients

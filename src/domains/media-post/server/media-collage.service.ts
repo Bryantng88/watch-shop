@@ -8,9 +8,11 @@ import { mediaPathPolicy } from "@/domains/media/core/media-path.policy";
 import { assertNotWorkMediaKey } from "@/domains/media/core/work-media-privacy";
 import { mediaStorage } from "@/domains/media/storage";
 import { mediaCollageSchema, type MediaCollage } from "@/domains/media/shared/media-collage";
+import { isMultiWatchThemePost } from "../shared/media-post-collage-eligibility";
 import { findCollagePost } from "./media-collage.repo";
 
 export class MediaCollageBusyError extends Error {}
+export class MediaCollageUnavailableError extends Error {}
 let activeRenders = 0;
 
 /** Reuses the post derivative workspace; inputs are never ingested, moved or overwritten. */
@@ -19,7 +21,9 @@ export async function createMediaPostCollage(postId: string, input: MediaCollage
   activeRenders++;
   try {
   const recipe = mediaCollageSchema.parse(input);
-  if (!await findCollagePost(postId)) throw new Error("Không tìm thấy bài post.");
+  const post = await findCollagePost(postId);
+  if (!post) throw new Error("Không tìm thấy bài post.");
+  if (!isMultiWatchThemePost(post.contentJson, post.watches)) throw new MediaCollageUnavailableError("Ghép ảnh chỉ dành cho bài theo chủ đề có nhiều đồng hồ.");
   const sources: Uint8Array[] = [];
   let totalBytes = 0;
   let actualBytes = 0;

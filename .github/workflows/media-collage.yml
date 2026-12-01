@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/domains/media-post/**'
+      - 'src/app/(admin)/admin/media-posts/**'
       - 'src/domains/media/application/render-media-collage*'
       - 'src/domains/media/shared/media-collage.ts'
       - 'src/app/api/admin/media-posts/**'
@@ -28,10 +29,10 @@ jobs:
       - run: npm ci
       - run: npx prisma generate --generator client
       - run: npx tsc --noEmit
-      - run: npx eslint src/domains/media-post/ui/MediaCollageDialog.tsx src/domains/media-post/ui/MediaPostEditor.tsx src/domains/media-post/server/media-collage* src/domains/media/shared/media-collage.ts src/domains/media/application/render-media-collage* 'src/app/api/admin/media-posts/[id]/images/collage/route.ts' scripts/check-media-collage*.cjs
+      - run: npx eslint src/domains/media-post/ui/MediaCollageDialog.tsx src/domains/media-post/ui/MediaPostEditor.tsx src/domains/media-post/server/media-collage* src/domains/media-post/shared/media-post-collage* 'src/app/(admin)/admin/media-posts/[id]/page.tsx' src/domains/media/shared/media-collage.ts src/domains/media/application/render-media-collage* 'src/app/api/admin/media-posts/[id]/images/collage/route.ts' scripts/check-media-collage*.cjs
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-media-collage-service.cjs
-      - run: npx tsx --test src/domains/media/application/render-media-collage.test.ts
+      - run: npx tsx --test src/domains/media/application/render-media-collage.test.ts src/domains/media-post/shared/media-post-collage-eligibility.test.ts
       - run: npm install --prefix /tmp/collage-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/collage-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-media-collage-ui.cjs

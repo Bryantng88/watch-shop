@@ -40,6 +40,7 @@ export default function MediaPostEditor({
   publishBindingId,
   initialProgress,
   postTargets,
+  canComposeCollage = false,
 }: {
   mediaPostId: string;
   initialAssets: PickedMediaItem[];
@@ -48,6 +49,7 @@ export default function MediaPostEditor({
   publishBindingId: string | null;
   initialProgress: { content: boolean; image: boolean };
   postTargets: PostTargetOption[];
+  canComposeCollage?: boolean;
 }) {
   const router = useRouter();
   const [content, setContent] = useState(initialContent);
@@ -226,7 +228,7 @@ export default function MediaPostEditor({
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <AdminButton variant="quiet" density="compact" onClick={() => setSharpOpen(true)} disabled={!chosen.length || mediaSaving}><Sparkles size={16}/>Xử lý ảnh bằng Sharp</AdminButton>
-          <AdminButton variant="quiet" density="compact" onClick={() => setCollageOpen(true)} disabled={mediaSaving}><Grid3X3 size={16}/>Ghép ảnh 3×3</AdminButton>
+          {canComposeCollage && <AdminButton variant="quiet" density="compact" onClick={() => setCollageOpen(true)} disabled={mediaSaving}><Grid3X3 size={16}/>Ghép ảnh 3×3</AdminButton>}
         </div>
         <MediaPickerMulti
           chosenValue={chosen}
@@ -243,7 +245,7 @@ export default function MediaPostEditor({
           browserPresentation="dialog"
         />
       </SectionCard>
-      {collageOpen && <MediaCollageDialog postId={mediaPostId} images={chosen} canAdd={selected.length < 20} onClose={() => setCollageOpen(false)} onAdd={item => {
+      {canComposeCollage && collageOpen && <MediaCollageDialog postId={mediaPostId} images={chosen} canAdd={selected.length < 20} onClose={() => setCollageOpen(false)} onAdd={item => {
         setChosen(current => current.some(image => image.key === item.key) ? current : [...current, item]);
         setSelected(current => current.some(image => image.key === item.key) ? current : [...current, item]);
         setMediaDirty(true); setMediaSaved(false); setCollageOpen(false);

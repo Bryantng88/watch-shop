@@ -4,10 +4,10 @@ const path = require('node:path');
 const sharp = require('sharp');
 const esbuild = require('esbuild');
 (async()=>{
-  const writes=[],registrations=[],reads=[],stored=new Set();let exists=true,sourceSize=200;
+  const writes=[],registrations=[],reads=[],stored=new Set();let exists=true,sourceSize=200,contentJson={theme:{label:"Seiko vintage"}},watches=[{watchId:"w1"},{watchId:"w2"}];
   const source=await sharp({create:{width:80,height:100,channels:3,background:'#85745b'}}).png().toBuffer();
   global.__collagePorts={
-    findCollagePost:async()=>exists?{id:'post-fixture'}:null,
+    findCollagePost:async()=>exists?{id:'post-fixture',contentJson,watches}:null,
     registerExistingMediaObject:async input=>{registrations.push(input);return {storageKey:input.storageKey}},
     mediaStorage:{
       stat:async key=>key.includes('/derivatives/')?(stored.has(key)?{sizeBytes:100}:null):{sizeBytes:sourceSize},
@@ -31,6 +31,13 @@ const esbuild = require('esbuild');
   const before=reads.length;exists=false;await assert.rejects(create('missing',recipe,'preview'));assert.equal(reads.length,before);
   exists=true;sourceSize=21*1024*1024;await assert.rejects(create('post-fixture',recipe,'preview'));assert.equal(reads.length,before);
   sourceSize=200;await assert.rejects(create('post-fixture',{...recipe,cells:recipe.cells.map(c=>({...c,key:'media/work/objects/private/image.webp'}))},'save'));assert.equal(writes.length,1);
+  const scopedReads=reads.length,scopedWrites=writes.length;
+  for(const mode of ['preview','download','save']) {
+    contentJson={};await assert.rejects(create('post-fixture',recipe,mode),{name:'Error',message:'Ghép ảnh chỉ dành cho bài theo chủ đề có nhiều đồng hồ.'});
+    contentJson={theme:{label:'Seiko vintage'}};watches=[{watchId:'w1'}];await assert.rejects(create('post-fixture',recipe,mode));
+    watches=[{watchId:'w1'},{watchId:'w2'}];
+  }
+  assert.equal(reads.length,scopedReads);assert.equal(writes.length,scopedWrites);
   const concurrent=await Promise.allSettled(Array.from({length:3},()=>create('post-fixture',recipe,'preview')));
   assert.equal(concurrent.filter(result=>result.status==='fulfilled').length,2);
   assert.equal(concurrent.find(result=>result.status==='rejected').reason.constructor.name,'MediaCollageBusyError');
