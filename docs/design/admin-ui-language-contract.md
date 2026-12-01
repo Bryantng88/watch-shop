@@ -1543,16 +1543,6 @@ không button/link, viền, nền hoặc bóng. PaymentAmountSummary inline dùn
 Chưa trả, không lặp số tiền. Thanh toán một phần giữ số Còn thu/Còn trả đầy đủ.
 Không thay số học, đơn vị, quyền xem hoặc trạng thái đã hủy.
 
-Trạng thái thanh toán trong bảng Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
-(xem nhanh lẫn chi tiết) dùng chung `PaymentStatusSignal` với `variant="inline"`:
-icon 14px và nhãn 12/20, không nền pill/viền riêng. Đã thanh toán dùng emerald,
-thanh toán một phần dùng violet và cùng nhãn `Đã trả N%`, chưa thanh toán dùng
-slate; đã hủy dùng rose. Domain cung cấp `displayState` khi đã có kết luận từ
-nguồn dữ liệu, shared component sở hữu nhãn/icon/màu. Nháp, chưa chốt giá trị,
-cần đối chiếu, chưa phát sinh và đã trả lại giữ nhãn riêng, màu trung tính;
-đã quyết toán dùng emerald. Không suy diễn số tiền chưa biết hoặc giá trị bằng
-không thành đã thanh toán; đây là quy tắc hiển thị, không cập nhật công nợ.
-
 Số tiền Thanh toán vận hành không còn kích hoạt đối soát. Icon cuối dòng mở đối
 soát nếu stage còn hiệu lực; stage xong vẫn xem nhanh. Chặn bubble để không mở
 đồng thời preview và đối soát. Mở form không tự xác nhận thu/chi.
@@ -1562,6 +1552,35 @@ Phiếu nhập tổng hợp ProjectionRecord cùng version, search/vendor/type/a
 scope quyền, bỏ riêng status/view và phân trang khi đếm. Không đếm từ trang đang
 hiển thị; thiếu counts không bịa số 0. Mobile select giữ số đếm trong nhãn option.
 
+
+
+### Badge trạng thái thanh toán — chuẩn dùng chung
+
+Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
+(xem nhanh lẫn chi tiết) dùng `PaymentStatusSignal variant="badge"`. Đây cũng là
+mặc định cho các consumer còn truyền `inline`/`default`: không duy trì hình thức
+icon–chữ hoặc vòng tiến độ riêng cho cùng trạng thái. Component dùng biến thể
+`badge` của `VisualStatusSignal`; không dựng badge và palette riêng tại trang.
+
+Badge chỉ có chữ, không icon/dot; chữ 12/16px weight 600, padding 4px 8px,
+min-height 24px, radius 6px. Nền nhạt, chữ đậm theo semantic; không pill,
+shadow, gradient, viền/ring hoặc animation. Giữ một dòng, bảng nhỏ cuộn ngang
+trong viewport của bảng thay vì giảm cỡ chữ hoặc cắt mất ý nghĩa trạng thái.
+
+- Đã thanh toán / Đã quyết toán: emerald-50 / emerald-700.
+- Thanh toán một phần: violet-50 / violet-700, nhãn `Đã trả N%` khi biết tỷ lệ;
+  chưa đủ dữ liệu tỷ lệ giữ `Thanh toán một phần`.
+- Chưa thanh toán: orange-50 / orange-700.
+- Đã hủy: rose-50 / rose-700.
+- Nháp, Chưa chốt giá trị, Cần đối chiếu, Chưa phát sinh, Đã trả lại:
+  slate-100 / slate-700, giữ nhãn phân biệt từng trường hợp.
+
+Domain cung cấp `displayState` khi đã có kết luận từ nguồn dữ liệu; shared
+component sở hữu nhãn, màu và kích thước. Không suy diễn số tiền chưa biết hoặc
+zero thành đã thanh toán; zero đã quyết toán chỉ hiển thị hoàn tất khi nguồn
+xác nhận. Không đổi số học, quyền xem, công nợ hay trạng thái nghiệp vụ. Trạng thái
+đơn hàng, giao hàng và vòng đời của một lệnh thanh toán (nháp/đang đối soát…)
+là khái niệm riêng, không đổi chúng thành paid/unpaid để đồng nhất hình thức.
 
 ### Thanh toán — Cần thu / Cần chi
 

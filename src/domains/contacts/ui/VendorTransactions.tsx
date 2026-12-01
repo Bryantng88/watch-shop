@@ -40,7 +40,7 @@ const date = (v: string) =>
 function PaymentState({ item }: { item: VendorTransaction }) {
   return (
     <PaymentStatusSignal
-      variant="inline"
+      variant="badge"
       displayState={vendorPaymentState(item)}
       totalAmount={item.total}
       paidAmount={item.paidAmount}

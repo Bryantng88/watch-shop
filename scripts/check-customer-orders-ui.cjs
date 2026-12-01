@@ -133,9 +133,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.equal(await vendorRegion.getByRole('link',{name:/GD-3/}).getAttribute('href'),'/admin/consignments?id=kg-3');
     const paymentCell=ref=>vendorRegion.getByRole('table').locator('tbody > tr').filter({has:page.getByRole('link',{name:new RegExp(ref+' · Mở giao dịch')})}).locator('td').nth(1);
     assert.match(await paymentCell('GD-2').innerText(),/Đã trả 25%/);
-    assert.equal(await paymentCell('GD-0').locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(5, 150, 105)','paid uses shared emerald inline icon');
-    assert.equal(await paymentCell('GD-2').locator('svg').evaluate(el=>getComputedStyle(el).color),'rgb(124, 58, 237)','partial uses shared violet inline icon');
-    for(const ref of ['GD-0','GD-2','GD-3','GD-4'])assert.equal(await paymentCell(ref).locator('.rounded-full, .ring-1').count(),0,'payment state is inline, not a page-local pill');
+    for(const [ref,color,background] of [['GD-0','rgb(4, 120, 87)','rgb(236, 253, 245)'],['GD-2','rgb(109, 40, 217)','rgb(245, 243, 255)'],['GD-3','rgb(194, 65, 12)','rgb(255, 247, 237)'],['GD-4','rgb(51, 65, 85)','rgb(241, 245, 249)']]){
+      const badge=paymentCell(ref).locator('span[title]').first();
+      const style=await badge.evaluate(el=>{const s=getComputedStyle(el);return {color:s.color,background:s.backgroundColor,weight:s.fontWeight,radius:s.borderRadius,height:el.getBoundingClientRect().height,shadow:s.boxShadow}});
+      assert.equal(style.color,color);assert.equal(style.background,background);assert.equal(style.weight,'600');assert.equal(style.radius,'6px');assert.ok(style.height>=24);assert.equal(style.shadow,'none');
+      assert.equal(await paymentCell(ref).locator('svg').count(),0,'payment badge has text without an icon');
+    }
     await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();
     for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();}
     await page.setViewportSize({width:1440,height:1000});
