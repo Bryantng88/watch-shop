@@ -61,6 +61,7 @@ export type BusinessEntityPreviewActivity = {
 
 export type BusinessPreviewImage = { id: string; url: string; alt: string; label: string; thumbnailUrl?: string; selected?: boolean };
 export type WatchPreviewMediaReview = {
+    productId?: string;
     pool: BusinessPreviewImage[];
     selected: BusinessPreviewImage[];
     unselectedCount: number;

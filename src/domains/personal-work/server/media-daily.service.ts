@@ -46,7 +46,7 @@ export async function addDailyMediaWork(userId:string,raw:unknown, options?:{def
       if(!watch)throw Error('Không tìm thấy Watch cần làm media.');
       let item=await tx.taskItem.findUnique({where:{id:parentId}});let created=false;
       if(!item){
-        item=await createPersonalWorkItem({title:'Media · '+input.day.split('-').reverse().join('/'),note:'Tổng hợp công việc media trong ngày. Mỗi yêu cầu là một đầu việc; mở Media từ đầu việc để xử lý đúng Watch.',domain:'WATCHSHOP',workType:'GENERAL_TASK',dueAt:input.day+'T23:59:00+07:00',reminderMinutes:null,tags:['Media']},{userId:input.assigneeUserId},tx,{systemId:parentId,actorUserId:userId,onEvent:event=>delivery.track(event)});created=true;
+        item=await createPersonalWorkItem({title:'Xử lý media · '+input.day.split('-').reverse().join('/'),note:'Tổng hợp công việc media trong ngày. Mỗi yêu cầu là một đầu việc; mở Media từ đầu việc để xử lý đúng Watch.',domain:'WATCHSHOP',workType:'GENERAL_TASK',dueAt:input.day+'T23:59:00+07:00',reminderMinutes:null},{userId:input.assigneeUserId},tx,{systemId:parentId,actorUserId:userId,onEvent:event=>delivery.track(event)});created=true;
       }
       if(item.personalOwnerUserId!==input.assigneeUserId)throw Error('Việc media của ngày này không còn thuộc người phụ trách đã chọn.');
       if(item.status==='CANCELLED')throw Error('Việc media ngày này đã bị hủy. Hãy khôi phục việc đó để bổ sung đầu việc.');
