@@ -42,6 +42,12 @@ const esbuild = require('esbuild');
   assert.equal(concurrent.filter(result=>result.status==='fulfilled').length,2);
   assert.equal(concurrent.find(result=>result.status==='rejected').reason.constructor.name,'MediaCollageBusyError');
   await create('post-fixture',recipe,'preview');
+  for(const count of [4,6]) {
+    const smaller={...recipe,cells:recipe.cells.slice(0,count)};
+    const result=await create('post-fixture',smaller,'preview');assert.equal((await sharp(result.bytes).metadata()).width,540);
+    const original=await create('post-fixture',smaller,'download');assert.equal((await sharp(original.bytes).metadata()).width,1080);
+    const savedSmaller=await create('post-fixture',smaller,'save');assert.ok(savedSmaller.storageKey);assert.notEqual(savedSmaller.storageKey,saved.storageKey);
+  }
   delete global.__collagePorts;
   console.log('PASS collage service: preview/download read-only, content-addressed save/retry, missing post/source limits/private-media rejection.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

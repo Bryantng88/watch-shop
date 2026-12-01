@@ -1,13 +1,16 @@
 # Media Post collage
 
-Only theme posts with at least two distinct live Watch links expose the 3×3 composer.
+Only theme posts with at least two distinct live Watch links expose the automatic collage composer.
 The page and endpoint share the same eligibility rule based on contentJson.theme
 and MediaPostWatch, not the editable title or stale watchSnapshot. Non-theme and
 single-Watch posts cannot preview, download or save a collage; the endpoint
 rejects them before any storage access. The eligible Media Post image toolbar
 opens the composer using the existing NAS picker.
-Select nine JPEG/PNG/WebP sources, reorder, and adjust zoom and the crop position
-per tile. Portrait 1080×1350 and square 1080×1080 exports share fixed gutters,
+Select 4, 6 or 9 JPEG/PNG/WebP sources: 4 uses 2 columns × 2 rows, 6 uses
+3 columns × 2 rows, and 9 uses 3 columns × 3 rows. Other counts show an explicit
+selection hint and cannot export. The source count selects the layout in both
+preview and export; there is no separate layout state. Reorder sources and
+adjust zoom and the crop position per tile. Portrait 1080×1350 and square 1080×1080 exports share fixed gutters,
 light/white backgrounds and the existing Vintic brand mark. Sharp auto-orients
 sources before applying deterministic crops; it does not retouch watch details.
 
