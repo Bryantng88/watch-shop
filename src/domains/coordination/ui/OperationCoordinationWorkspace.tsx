@@ -3208,7 +3208,8 @@ function MediaProductionBoardView({
             setCreatingPost(true);
             setError(null);
             void createMediaPostAction({ brief: createBrief })
-              .then(() => {
+              .then((result) => {
+                if (!result.ok) { setError(result.error); return; }
                 setCreateBrief("");
                 setCreateOpen(false);
                 onReloadRequested();

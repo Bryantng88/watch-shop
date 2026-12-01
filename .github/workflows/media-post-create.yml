@@ -1,0 +1,26 @@
+name: Media Post create
+on:
+  pull_request:
+    paths:
+      - 'src/domains/media-post/**'
+      - 'src/domains/coordination/ui/OperationCoordinationWorkspace.tsx'
+      - 'scripts/check-media-post-create-*.cjs'
+      - '.github/workflows/media-post-create.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-media-post-create-action.cjs
+      - run: node --import tsx --test src/domains/media-post/server/media-post.service.test.ts
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-media-post-create-feedback.cjs
