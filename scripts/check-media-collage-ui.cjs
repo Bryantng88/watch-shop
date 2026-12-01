@@ -14,13 +14,14 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
   const css = (await require('postcss')([require('tailwindcss')({...require(path.join(root,'tailwind.config.js')),content:[path.join(root,'src/**/*.{ts,tsx}')],corePlugins:{preflight:true}})]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css;
   const image = await sharp({create:{width:200,height:250,channels:3,background:'#b6a189'}}).jpeg().toBuffer();
   const calls=[];
-  let fail=false;
+  let fail=false,busy=0;
   const server=http.createServer((req,res)=>{
     if(req.url.startsWith('/api/media/browse')) {res.setHeader('content-type','application/json');return res.end(JSON.stringify({folders:[],files:keys.map(key=>({key,url:'/api/media/sign?key='+encodeURIComponent(key)})),truncated:false}));}
     if(req.url.startsWith('/api/media/sign')) {res.setHeader('content-type','image/jpeg');return res.end(image);}
     if(req.url.includes('/images/collage')) {
       let data='';req.on('data',chunk=>data+=chunk);req.on('end',()=>{
         const body=JSON.parse(data);calls.push(body);
+        if(busy>0&&body.mode==='preview'){busy--;res.statusCode=503;res.setHeader('retry-after','1');return res.end('{}');}
         if(fail){res.statusCode=422;res.setHeader('content-type','application/json');return res.end('{"error":"Missing source"}');}
         if(body.mode==='save'){res.setHeader('content-type','application/json');return setTimeout(()=>res.end('{"storageKey":"media/posts/post-fixture/objects/result/derivatives/collage.jpg"}'),100);}
         res.setHeader('content-type','image/jpeg');res.end(image);
@@ -54,7 +55,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await page.getByRole('img',{name:'Bản xem trước ảnh ghép 3×3'}).waitFor();
     fail=true;await page.getByRole('combobox',{name:'Nền ảnh',exact:true}).selectOption('white');await page.getByRole('alert').waitFor();
     assert.equal(await page.getByRole('button',{name:'Thêm vào bài',exact:true}).isDisabled(),true);
-    fail=false;await page.getByRole('button',{name:'Thử lại',exact:true}).click();await page.getByRole('img',{name:'Bản xem trước ảnh ghép 3×3'}).waitFor();
+    fail=false;busy=1;await page.getByRole('button',{name:'Thử lại',exact:true}).click();await page.getByRole('img',{name:'Bản xem trước ảnh ghép 3×3'}).waitFor();
     await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'detached'});assert.deepEqual(errors,[]);
     console.log('PASS collage UI: 320/390/1440, reorder, crop, format, download, add, failed preview/retry, Escape.');
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

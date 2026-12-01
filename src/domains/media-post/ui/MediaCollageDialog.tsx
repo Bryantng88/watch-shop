@@ -36,8 +36,14 @@ export default function MediaCollageDialog({ postId, images, canAdd, onAdd, onCl
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipe: JSON.parse(serialized), mode: "preview" }), signal: controller.signal });
-        if (!response.ok || !response.headers.get("content-type")?.includes("image/jpeg")) throw new Error("Không tải được bản xem trước. Kiểm tra ảnh nguồn rồi thử lại.");
+        let response: Response | undefined;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipe: JSON.parse(serialized), mode: "preview" }), signal: controller.signal });
+          if (response.status !== 503) break;
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          if (controller.signal.aborted) return;
+        }
+        if (!response?.ok || !response.headers.get("content-type")?.includes("image/jpeg")) throw new Error("Không tải được bản xem trước. Kiểm tra ảnh nguồn rồi thử lại.");
         const blob = await response.blob();
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob); setPreview(objectUrl);

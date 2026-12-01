@@ -10,11 +10,12 @@ import { mediaStorage } from "@/domains/media/storage";
 import { mediaCollageSchema, type MediaCollage } from "@/domains/media/shared/media-collage";
 import { findCollagePost } from "./media-collage.repo";
 
+export class MediaCollageBusyError extends Error {}
 let activeRenders = 0;
 
 /** Reuses the post derivative workspace; inputs are never ingested, moved or overwritten. */
 export async function createMediaPostCollage(postId: string, input: MediaCollage, mode: "preview" | "download" | "save") {
-  if (activeRenders >= 2) throw new Error("Đang xử lý ảnh. Vui lòng thử lại sau.");
+  if (activeRenders >= 2) throw new MediaCollageBusyError("Đang xử lý ảnh. Vui lòng thử lại sau.");
   activeRenders++;
   try {
   const recipe = mediaCollageSchema.parse(input);
