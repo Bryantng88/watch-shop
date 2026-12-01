@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateMediaMerge, mediaMergeSelection, mediaMergeSchedule, type MediaMergeCandidate } from "./media-merge";
+import { validateMediaMerge, mediaMergeSelection, mediaMergeSchedule, mediaMergeChecklistSchedule, type MediaMergeCandidate } from "./media-merge";
+
+test("merge derives earliest/latest dates from all entries without replacing deadlines",()=>{
+  const entries=[{startAt:"2026-11-20T01:00:00Z",deadlineAt:"2026-11-21T01:00:00Z"},{deadlineAt:"2026-12-10T10:00:00Z"},{}];
+  const before=JSON.stringify(entries), range=mediaMergeChecklistSchedule(entries);
+  assert.equal(range.dueAt,"2026-11-20T01:00:00.000Z");assert.equal(range.scheduledEndAt,"2026-12-10T10:00:00.000Z");assert.equal(range.applyDefault,false);assert.equal(JSON.stringify(entries),before);
+  assert.throws(()=>mediaMergeChecklistSchedule(entries,"2026-12-01"),/Lịch tổng/);
+  assert.equal(mediaMergeChecklistSchedule([{},{}],null,new Date("2026-11-30T18:00:00Z")).dueAt,"2026-12-01T16:59:59.999Z");
+  assert.equal(mediaMergeChecklistSchedule([{}],"2026-12-03").applyDefault,true);
+});
 test("merged work defaults to today's whole day in Vietnam, including UTC date boundaries",()=>{
   assert.equal(mediaMergeSchedule(undefined,new Date("2026-11-26T18:00:00Z")).dueAt,"2026-11-27T16:59:59.999Z");
   assert.equal(mediaMergeSchedule(null,new Date("2026-11-26T16:59:59Z")).dueAt,"2026-11-26T16:59:59.999Z");

@@ -28,7 +28,7 @@ import {
 } from "../shared/media-post-theme.options";
 import { complications } from "@/constants/constants";
 
-type CreateResult = Awaited<ReturnType<typeof createMediaPostAction>>;
+type CreateResult = Extract<Awaited<ReturnType<typeof createMediaPostAction>>, {ok:true}>;
 
 function money(value: string | null) {
   if (!value) return "Chưa có giá";
@@ -142,6 +142,10 @@ export default function MediaPostCreateForm({
             }
           : {}),
       });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       await onCreated(result);
     } catch (createError) {
       setError(uiFeedbackMessage(createError, "Không thể tạo Media Post. Vui lòng thử lại."));

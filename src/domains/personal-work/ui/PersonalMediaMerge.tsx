@@ -25,7 +25,7 @@ export function PersonalMediaMerge({items,onMerged}:{items:PersonalWorkItem[];on
         {!candidates.length&&<p className="py-4">Không có việc do bạn sở hữu đang mở.</p>}
       </div>:<div className="my-3 max-h-[55dvh] space-y-3 overflow-y-auto">
         <label className="block text-xs font-medium">Tên công việc chung<input disabled={pending} maxLength={300} value={title} onChange={event=>setTitle(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"/></label>
-        <label className="block text-xs font-medium">Ngày thực hiện<input type="date" disabled={pending} value={date} onChange={event=>setDate(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"/><span className="mt-1 block font-normal text-slate-500">Để trống: hôm nay (giờ Việt Nam).</span></label>
+        {!preview.hasChecklistSchedule&&<label className="block text-xs font-medium">Ngày thực hiện<input type="date" disabled={pending} value={date} onChange={event=>setDate(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"/><span className="mt-1 block font-normal text-slate-500">Để trống: hôm nay (giờ Việt Nam). Chỉ áp dụng khi mọi đầu việc chưa có lịch.</span></label>}
         <p className="font-medium">{preview.sources.length} việc → 1 việc · {preview.total} đầu việc ({preview.done} đã xong, {preview.total-preview.done} đang mở)</p>
         <ul className="space-y-1 text-xs text-slate-500">{preview.sources.map(source=><li key={source.id}>{source.title} · {source.done}/{source.total}</li>)}</ul>
         <ul className="space-y-2 rounded-md bg-amber-50 p-3 text-xs text-amber-900">{preview.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul>
@@ -37,7 +37,7 @@ export function PersonalMediaMerge({items,onMerged}:{items:PersonalWorkItem[];on
           if(pending)return;setPending(true);setError("");
           try{
             if(!preview){const result=await previewPersonalMediaMergeAction({ids});if(!result.ok){setError(result.error);return;}setPreview(result.preview);setTitle(result.preview.suggestedTitle);}
-            else{const result=await mergePersonalMediaWorkAction({ids,title,date:date||undefined,revision:preview.revision,requestKey:request.current});if(!result.ok){setError(result.error);return;}setOpen(false);onMerged(result.id);}
+            else{const result=await mergePersonalMediaWorkAction({ids,title,date:preview.hasChecklistSchedule?undefined:date||undefined,revision:preview.revision,requestKey:request.current});if(!result.ok){setError(result.error);return;}setOpen(false);onMerged(result.id);}
           }catch{setError("Không thể kết nối. Hãy thử lại; yêu cầu gộp được bảo vệ chống lặp.");}finally{setPending(false);}
         }}>{pending?"Đang xử lý…":preview?`Gộp ${preview.sources.length} việc thành 1`:"Xem trước"}</AdminButton>
       </div>

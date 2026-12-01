@@ -1,3 +1,4 @@
+import {checklistScheduleRange} from "../src/domains/personal-work/shared/checklist-schedule";
 import assert from "node:assert/strict";
 import { scheduleDate } from "../src/domains/personal-work/shared/personal-work-schedule";
 import { randomUUID } from "node:crypto";
@@ -25,6 +26,20 @@ async function main(){
     await prisma.taskItem.update({where:{id:row.id},data:{progressMode:"CHECKLIST",progressPercent:50}});
     return row;
   };
+  const datedA=await make(),datedB=await make();
+  await prisma.taskItemChecklist.updateMany({where:{taskItemId:datedA.id,isDone:true},data:{startAt:new Date("2026-10-01T01:00:00Z"),deadlineAt:new Date("2026-10-02T01:00:00Z")}});
+  await prisma.taskItemChecklist.updateMany({where:{taskItemId:datedB.id,isDone:false},data:{deadlineAt:new Date("2026-12-20T10:00:00Z")}});
+  const datedBefore=await prisma.taskItemChecklist.findMany({where:{taskItemId:{in:[datedA.id,datedB.id]}},orderBy:{id:"asc"},select:{id:true,startAt:true,deadlineAt:true}});
+  const datedPreview=await previewMediaMerge({ids:[datedA.id,datedB.id]},auth);assert.equal(datedPreview.hasChecklistSchedule,true);
+  await assert.rejects(mergeMediaWork({ids:[datedA.id,datedB.id],revision:datedPreview.revision,title:"No parent override",date:"2026-12-03",requestKey:randomUUID()},auth),/Lịch tổng/);
+  const datedResult=await mergeMediaWork({ids:[datedA.id,datedB.id],revision:datedPreview.revision,title:"Derived range",requestKey:randomUUID()},auth);
+  const dated=await prisma.taskItem.findUniqueOrThrow({where:{id:datedResult.id}});
+  assert.equal(dated.dueAt?.toISOString(),"2026-10-01T01:00:00.000Z");assert.equal(dated.scheduledEndAt?.toISOString(),"2026-12-20T10:00:00.000Z");
+  assert.deepEqual(await prisma.taskItemChecklist.findMany({where:{taskItemId:dated.id},orderBy:{id:"asc"},select:{id:true,startAt:true,deadlineAt:true}}),datedBefore);
+  const blankA=await make(),blankB=await make(),blankPreview=await previewMediaMerge({ids:[blankA.id,blankB.id]},auth);
+  const chosen=await mergeMediaWork({ids:[blankA.id,blankB.id],revision:blankPreview.revision,title:"Explicit unscheduled date",date:"2026-12-03",requestKey:randomUUID()},auth);
+  assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:chosen.id}})).dueAt?.toISOString(),"2026-12-03T16:59:59.999Z");
+  assert.equal(await prisma.taskItemChecklist.count({where:{taskItemId:chosen.id,deadlineAt:new Date("2026-12-03T16:59:59.999Z")}}),4);
   const a=await make(),b=await make();
   const sampleBinding=await prisma.mediaBinding.findFirst();
   const image=sampleBinding?await prisma.mediaBinding.create({data:{mediaObjectId:sampleBinding.mediaObjectId,ownerType:"TASK_ITEM",ownerId:a.id,role:sampleBinding.role,audienceSegment:sampleBinding.audienceSegment,lifecycle:"ATTACHED"}}):null;
@@ -124,8 +139,10 @@ async function main(){
   const appended=await addDailyMediaWork(owner.id,{...request,requestKey:randomUUID()});assert.equal(appended.taskItemId,daily.id);
   const summary=await dailyMediaWorkForProducts(prisma,owner.id,[watch.productId]);assert.equal(summary.get(watch.productId)?.count,3);
   const c=await make(),again=await previewMediaMerge({ids:[daily.id,c.id]},auth);
-  const nextMerge=await mergeMediaWork({ids:[daily.id,c.id],revision:again.revision,title:"Merged again",date:"2026-12-03",requestKey:randomUUID()},auth);
-  assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:nextMerge.id}})).dueAt?.toISOString(),"2026-12-03T16:59:59.999Z");
+  const nextMerge=await mergeMediaWork({ids:[daily.id,c.id],revision:again.revision,title:"Merged again",requestKey:randomUUID()},auth);
+  const mergedEntries=await prisma.taskItemChecklist.findMany({where:{taskItemId:nextMerge.id},select:{startAt:true,deadlineAt:true}});
+    const range=checklistScheduleRange(mergedEntries), finalMerge=await prisma.taskItem.findUniqueOrThrow({where:{id:nextMerge.id}});
+    assert.equal(finalMerge.dueAt?.toISOString(),range.dueAt); assert.equal(finalMerge.scheduledEndAt?.toISOString()??null,range.scheduledEndAt);
   assert.equal((await addDailyMediaWork(owner.id,request)).taskItemId,nextMerge.id);
   const after=await getPersonalWorkPageData(auth);assert.equal(after.mergedWorkRedirects?.[d1.taskItemId],nextMerge.id);
   console.log("PASS: media merge concurrency/history/access/reporting/chains; continuous lifecycle/DB guard/sharing/subtasks/summary/stop");

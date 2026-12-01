@@ -24,8 +24,11 @@ Checklist IDs, doneAt, shares, notes/Watch contexts remain. Activities and repli
 retain IDs, actors and occurredAt; work image bindings and executions follow the
 new parent. Original parents retain their state/note and merge pointer; an audit
 receipt records actor, time, sources, deadlines, priorities and entry membership.
-The new parent defaults to today in Vietnam when no date is selected; an explicit
-merge date takes precedence. Its date-only schedule lasts through end of that day.
+The parent always derives the earliest start/deadline and latest deadline from all entries,
+including completed entries. Existing entry dates are not shifted by merging. Only when
+every entry is unscheduled may the operator choose a date. Without a selection, today in Vietnam is
+assigned as the default end-of-day deadline to those entries. Their aggregate is recomputed.
+When entries already have dates, the date picker is hidden and the server refuses a parent-date override.
 Source deadlines remain in the audit receipt; the highest priority wins. Duplicate work image bindings,
 pending uploads and more than 20 work-level images block instead of dropping data.
 
