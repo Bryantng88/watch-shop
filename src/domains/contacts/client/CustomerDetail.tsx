@@ -6,6 +6,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { AdminDetailPage, AdminDetailSection, ADMIN_DETAIL as s } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
 import type { ContactKind, CustomerDetailContact, VendorDetailContact } from "../shared/contact-directory";
 import { ContactEditorForm, useContactEditor } from "./ContactEditor";
+import { VendorTransactions } from "../ui/VendorTransactions";
 import { CustomerOrders } from "./CustomerOrders";
 
 const date = (value: string) => new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone: "Asia/Ho_Chi_Minh"}).format(new Date(value));
@@ -21,6 +22,6 @@ export default function CustomerDetail({customer, canUpdate, canReadOrders,kind=
     <header className={s.recordHeader}><div className={s.identityText}><p className={s.metadata}>Danh bạ · {label}</p><h1 className={s.recordTitle}>{current.name}</h1><p className={s.metadata}>{current.phone || "Chưa có điện thoại"}{current.email ? ` · ${current.email}` : ""}</p></div><div className={s.headerActions}>{canUpdate && <AdminButton variant="quiet" iconOnly density="compact" aria-label={`Sửa ${label}`} title={`Sửa ${label}`} onClick={() => void editor.open(current)}><Pencil size={16}/></AdminButton>}</div></header>
     {editor.draft && <AdminDetailSection title={`Sửa thông tin ${label}`}><ContactEditorForm state={editor}/></AdminDetailSection>}
     <AdminDetailSection title={`Thông tin ${label}`}><dl className={s.facts}>{fields.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value || "—"}</dd></div>)}</dl></AdminDetailSection>
-    {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Phiếu nhập và dịch vụ / kỹ thuật"}><CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/></AdminDetailSection>}
+    {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Giao dịch & thanh toán"}>{kind==="vendors"?<VendorTransactions key={`${current.id}:${editor.reload}`} id={current.id} name={current.name} mode="detail"/>:<CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/>}</AdminDetailSection>}
   </AdminDetailPage>;
 }

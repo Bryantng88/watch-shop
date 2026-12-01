@@ -135,7 +135,7 @@ export default function OrderListRow({
 
       <td className="px-4 py-3">
         <div className="flex min-w-0 items-center">
-          <PaymentStatusSignal variant="inline"
+          <PaymentStatusSignal variant="badge"
             status={cancelled ? "CANCELED" : item.paymentStatus}
             totalAmount={item.totalAmount}
             remainingAmount={cancelled ? 0 : item.remainingAmount}

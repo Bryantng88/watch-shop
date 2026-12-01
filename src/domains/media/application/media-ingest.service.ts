@@ -8,6 +8,7 @@ import { mediaStorage } from "../storage";
 import { mediaPathPolicy } from "../core/media-path.policy";
 import { isLegacyWatchMediaSource } from "../core/media-source-path";
 import { executeMediaMove } from "./media-operation.service";
+import type { StoredMediaMetadata } from "../storage/media-storage.port";
 
 export function canonicalMediaObjectIdFromKey(storageKey: string) {
   const match = normalizeKey(storageKey).match(/^media\/objects\/([^/]+)\/original\//);
@@ -61,6 +62,21 @@ export async function registerExistingMediaObject(input: {
   assertNotWorkMediaKey(storageKey);
   const metadata = await mediaStorage.stat(storageKey);
   if (!metadata) throw new Error(`Media object does not exist on NAS: ${storageKey}`);
+
+  return registerVerifiedMediaObject(input, metadata, db);
+}
+
+/** Server-only: register metadata already verified by storage before opening a DB transaction. */
+export async function registerVerifiedMediaObject(input: {
+  storageKey: string;
+  originalFileName?: string | null;
+  sourceMediaObjectId?: string | null;
+  derivativeVariant?: string | null;
+  derivativeRecipeHash?: string | null;
+}, metadata: StoredMediaMetadata, db: DB = prisma) {
+  const storageKey = normalizeKey(input.storageKey);
+  assertNotWorkMediaKey(storageKey);
+  if (!storageKey || normalizeKey(metadata.key) !== storageKey) throw new Error("Verified media metadata does not match the storage key.");
 
   return db.mediaObject.upsert({
     where: { storageKey },

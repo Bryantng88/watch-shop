@@ -1,3 +1,4 @@
+import type { VendorDirectionSummary } from "./vendor-transactions";
 import { z } from "zod";
 
 export type ContactKind = "customers" | "vendors";
@@ -5,15 +6,18 @@ export type DirectoryView = "all" | "open" | "completed" | "unpaid" | "paid";
 export type DirectorySort = "nameAsc" | "ordersAsc" | "ordersDesc";
 export type VendorReadScope = {acquisitions: "all" | "watch" | "accessory" | "inventory" | "none"; services: boolean};
 export function validDirectoryView(kind: ContactKind, value: string): value is DirectoryView { return (kind === "customers" ? ["all","open","completed"] : ["all","unpaid","paid"]).includes(value); }
+export type VendorTransactionCounts = {acquisitions:number;technicalIssues:number;consignments:number;services:number};
+export function vendorSourceSummary(counts:VendorTransactionCounts){return [[counts.acquisitions,"phiếu nhập"],[counts.technicalIssues,"TI"],[counts.consignments,"ký gửi"],[counts.services,"dịch vụ"]].filter(([n])=>Number(n)>0).map(([n,label])=>`${Number(n).toLocaleString("vi-VN")} ${label}`).join(" · ");}
 export type DirectoryContact = {
+  transactionCounts?: VendorTransactionCounts;
   id: string; name: string; phone: string | null; email: string | null;
   address: string | null; updatedAt: string; role?: string; isActive?: boolean; orderCount?: number; totalOrderValue?: number | null; orderCurrency?: string | null;
 };
 export type CustomerDetailContact = DirectoryContact & {ward: string | null; district: string | null; city: string | null; createdAt: string};
 export type VendorDetailContact = DirectoryContact & {createdAt: string;isAuthorized:boolean;bankName?:string|null;bankAcc?:string|null;note?:string|null};
 export type ContactPage = { items: DirectoryContact[]; page: number; pageSize: number; total: number; viewCounts?: Partial<Record<DirectoryView,number>> };
-export type VendorTransaction = {id:string;kind:"ACQUISITION"|"TECHNICAL_ISSUE"|"SERVICE";refNo:string;createdAt:string;status:string;total:number|null;currency:string;settled:boolean;cancelled:boolean;href:string;title:string};
-export type VendorTransactionPage = {items:VendorTransaction[];total:number;page:number;pageSize:number;totalsByCurrency:{currency:string;value:number|null}[]};
+export type VendorTransaction = {id:string;kind:"ACQUISITION"|"CONSIGNMENT"|"TECHNICAL_ISSUE"|"SERVICE";refNo:string;createdAt:string;status:string;total:number|null;currency:string;settled:boolean;cancelled:boolean;paidAmount?:number|null;remainingAmount?:number|null;paymentCount?:number;lastPaymentAt?:string|null;direction?:"IN"|"OUT";href:string;title:string};
+export type VendorTransactionPage = {allowedSources?:VendorTransaction["kind"][];directionSummaries?:VendorDirectionSummary[];transactionCounts?:VendorTransactionCounts;items:VendorTransaction[];total:number;page:number;pageSize:number;totalsByCurrency:{currency:string;value:number|null}[]};
 const optionalText = (max: number) => z.string().trim().max(max);
 export const contactInput = z.object({
   kind: z.enum(["customers", "vendors"]),

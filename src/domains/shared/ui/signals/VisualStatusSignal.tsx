@@ -18,7 +18,7 @@ import {
 
 import { cn } from "@/lib/utils";
 
-export type VisualStatusTone = "slate" | "blue" | "emerald" | "amber" | "rose" | "violet";
+export type VisualStatusTone = "slate" | "blue" | "emerald" | "amber" | "orange" | "rose" | "violet";
 export type VisualStatusIcon =
     | "image"
     | "success"
@@ -36,13 +36,21 @@ const TONE_CLASSES: Record<VisualStatusTone, { icon: string; detail: string }> =
     blue: { icon: "border-blue-200 bg-blue-50 text-blue-600", detail: "text-blue-600" },
     emerald: { icon: "border-emerald-200 bg-emerald-50 text-emerald-600", detail: "text-emerald-600" },
     amber: { icon: "border-amber-200 bg-amber-50 text-amber-600", detail: "text-amber-600" },
+    orange: { icon: "border-orange-200 bg-orange-50 text-orange-600", detail: "text-orange-600" },
     rose: { icon: "border-rose-200 bg-rose-50 text-rose-600", detail: "text-rose-600" },
     violet: { icon: "border-violet-200 bg-violet-50 text-violet-600", detail: "text-violet-600" },
 };
 
 const EMPHASIZED_TEXT: Record<VisualStatusTone, string> = {
     slate: "text-slate-700", blue: "text-blue-700", emerald: "text-emerald-700",
-    amber: "text-amber-800", rose: "text-rose-700", violet: "text-violet-700",
+    amber: "text-amber-800", orange: "text-orange-700", rose: "text-rose-700", violet: "text-violet-700",
+};
+
+const BADGE_TONES: Record<VisualStatusTone, string> = {
+    slate: "bg-slate-100 text-slate-700", blue: "bg-blue-50 text-blue-700",
+    emerald: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-800",
+    orange: "bg-orange-50 text-orange-700", rose: "bg-rose-50 text-rose-700",
+    violet: "bg-violet-50 text-violet-700",
 };
 
 const ICONS = {
@@ -69,7 +77,7 @@ type Props = {
     detailClassName?: string;
     singleLine?: boolean;
     iconOnly?: boolean;
-    variant?: "default" | "inline" | "emphasized";
+    variant?: "default" | "inline" | "emphasized" | "badge";
     category?: string;
 };
 
@@ -89,6 +97,13 @@ export function VisualStatusSignal({
 }: Props) {
     const Icon = ICONS[icon];
     const styles = TONE_CLASSES[tone];
+    if (variant === "badge") {
+        const badgeClass = cn("inline-flex min-h-6 items-center whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold leading-4", BADGE_TONES[tone], className);
+        const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
+        return onClick
+            ? <AdminButton variant="contextual" type="button" onClick={onClick} title={titleText} className={badgeClass}>{label}</AdminButton>
+            : <span title={titleText} className={badgeClass}>{label}</span>;
+    }
     if (variant === "inline" || variant === "emphasized") {
         const emphasized = variant === "emphasized";
         const titleText = [category, label, detail].filter(Boolean).join(" · ");

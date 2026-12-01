@@ -16,10 +16,18 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/api/admin/contacts' && req.method === 'POST') {let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{const input=JSON.parse(raw);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({item:{...input,updatedAt:'2026-11-30T04:00:00Z'}}));});return;}
     if(url.pathname==='/api/admin/contacts'&&url.searchParams.get('kind')==='vendors'){
-      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({items:[{id:'v1',name:'Nhà cung cấp mẫu',phone:'0900123456',email:null,address:'TP HCM',updatedAt:'2026-11-30T00:00:00Z',role:'BOTH',isActive:true,orderCount:3,totalOrderValue:3000000,orderCurrency:'VND'}],total:1,page:1,pageSize:30,viewCounts:{all:1,unpaid:1,paid:1}}));
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({items:[{id:'v1',name:'Nhà cung cấp mẫu',phone:'0900123456',email:null,address:'TP HCM',updatedAt:'2026-11-30T00:00:00Z',role:'BOTH',isActive:true,orderCount:5,transactionCounts:{acquisitions:1,technicalIssues:1,consignments:2,services:1},totalOrderValue:null,orderCurrency:'VND'}],total:1,page:1,pageSize:30,viewCounts:{all:1,unpaid:1,paid:1}}));
     }
     if(url.pathname.includes('/contacts/vendors/')&&url.pathname.endsWith('/orders')){
-      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({total:3,page:1,pageSize:10,totalsByCurrency:[{currency:'VND',value:3000000}],items:['ACQUISITION','TECHNICAL_ISSUE','SERVICE'].map((kind,index)=>({id:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:'POSTED',total:1000000,currency:'VND',settled:index<2,cancelled:false,href:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:'Giao dịch mẫu'}))}));
+      historyCalls.push(url.pathname+url.search);
+      let items=['ACQUISITION','TECHNICAL_ISSUE','SERVICE','CONSIGNMENT','CONSIGNMENT'].map((kind,index)=>({id:kind==='CONSIGNMENT'?'kg-'+index:'same',kind,refNo:'GD-'+index,createdAt:'2026-11-30T00:00:00Z',status:kind==='CONSIGNMENT'?(index===4?'ACTIVE':'SOLD'):'POSTED',total:index===4?null:1000000,currency:'VND',settled:index<2,cancelled:false,direction:index===3?'IN':'OUT',paidAmount:index<2?1000000:index===2?250000:0,remainingAmount:index===4?null:index<2?0:index===2?750000:1000000,paymentCount:index<2?1:0,lastPaymentAt:index<2?'2026-11-30T00:00:00Z':null,href:kind==='CONSIGNMENT'?'/admin/consignments?id=kg-'+index:kind==='ACQUISITION'?'/admin/acquisitions?focus=a':'/admin/services/s/technical',title:kind==='CONSIGNMENT'?(index===3?'Gửi đối tác':'Nhận ký gửi'):kind==='TECHNICAL_ISSUE'?'Sửa khóa đồng hồ':'Seiko khách A'}));
+      if(url.searchParams.get('source')&&url.searchParams.get('source')!=='all')items=items.filter(i=>i.kind===url.searchParams.get('source'));
+      if(url.searchParams.get('direction')&&url.searchParams.get('direction')!=='all')items=items.filter(i=>i.direction===url.searchParams.get('direction'));
+      if(url.searchParams.get('view')==='paid')items=items.filter(i=>i.settled);if(url.searchParams.get('view')==='unpaid')items=items.filter(i=>!i.settled);
+      if(url.searchParams.get('q'))items=items.filter(i=>(i.title+' '+i.refNo).toLowerCase().includes(url.searchParams.get('q').toLowerCase()));
+      const directionSummaries=['OUT','IN'].flatMap(direction=>{const rows=items.filter(i=>i.direction===direction);return rows.length?[{direction,currency:'VND',count:rows.length,total:rows.some(i=>i.total===null)?null:rows.reduce((n,i)=>n+i.total,0),paid:rows.reduce((n,i)=>n+i.paidAmount,0),remaining:rows.reduce((n,i)=>n+(i.remainingAmount||0),0),unpriced:rows.filter(i=>i.total===null).length,drafts:0}]:[];});
+      const transactionCounts={acquisitions:items.filter(i=>i.kind==='ACQUISITION').length,technicalIssues:items.filter(i=>i.kind==='TECHNICAL_ISSUE').length,consignments:items.filter(i=>i.kind==='CONSIGNMENT').length,services:items.filter(i=>i.kind==='SERVICE').length};
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({total:items.length,page:1,pageSize:url.searchParams.get('mode')==='detail'?25:10,transactionCounts,directionSummaries,totalsByCurrency:[{currency:'VND',value:items.some(i=>i.total===null)?null:items.reduce((n,i)=>n+i.total,0)}],items}));
     }
     if (url.pathname === '/api/admin/contacts') {
       res.setHeader('Content-Type', 'application/json');
@@ -40,7 +48,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
   await new Promise(resolve => server.listen(process.env.CUSTOMER_ORDERS_LOCAL ? 4193 : 0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   if (process.env.CUSTOMER_ORDERS_LOCAL) {console.log(`Customer orders local: ${origin}`); return;}
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
   try {
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -115,17 +123,40 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.equal(await page.getByRole('region',{name:'Đơn hàng của Nguyễn Văn An',exact:true}).count(),0);
 
     await page.goto(origin+'/admin/vendors');
-    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).click();
-    await page.getByRole('link',{name:/GD-0 · Mở chi tiết đơn/,exact:true}).waitFor();
-    assert.equal(await page.getByRole('list',{name:'Đơn hàng của khách',exact:true}).locator(':scope > li').count(),3,'different owner kinds keep distinct keys');
-    assert.match(await page.getByRole('region',{name:'Đơn hàng của Nhà cung cấp mẫu',exact:true}).innerText(),/Chưa thanh toán đủ/);
+    await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();
+    await page.getByRole('link',{name:/GD-0 · Mở giao dịch/,exact:true}).waitFor();
+    assert.equal(await page.getByRole('table',{name:'Giao dịch nhà cung cấp',exact:true}).locator('tbody > tr').count(),5,'different owner kinds keep distinct keys');
+    assert.match(await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).innerText(),/Chưa thanh toán/);
+    const vendorRegion=page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true});
+    assert.match(await vendorRegion.innerText(),/1 phiếu nhập · 1 TI · 2 ký gửi · 1 dịch vụ/);
+    assert.match(await vendorRegion.innerText(),/Thu từ đối tác/);assert.match(await vendorRegion.innerText(),/Chưa chốt giá trị/);
+    assert.equal(await vendorRegion.getByRole('link',{name:/GD-3/}).getAttribute('href'),'/admin/consignments?id=kg-3');
+    const paymentCell=ref=>vendorRegion.getByRole('table').locator('tbody > tr').filter({has:page.getByRole('link',{name:new RegExp(ref+' · Mở giao dịch')})}).locator('td').nth(1);
+    assert.match(await paymentCell('GD-2').innerText(),/Đã trả 25%/);
+    for(const [ref,color,background] of [['GD-0','rgb(4, 120, 87)','rgb(236, 253, 245)'],['GD-2','rgb(109, 40, 217)','rgb(245, 243, 255)'],['GD-3','rgb(194, 65, 12)','rgb(255, 247, 237)'],['GD-4','rgb(51, 65, 85)','rgb(241, 245, 249)']]){
+      const badge=paymentCell(ref).locator('span[title]').first();
+      const style=await badge.evaluate(el=>{const s=getComputedStyle(el);return {color:s.color,background:s.backgroundColor,weight:s.fontWeight,radius:s.borderRadius,height:el.getBoundingClientRect().height,shadow:s.boxShadow}});
+      assert.equal(style.color,color);assert.equal(style.background,background);assert.equal(style.weight,'600');assert.equal(style.radius,'6px');assert.ok(style.height>=24);assert.equal(style.shadow,'none');
+      assert.equal(await paymentCell(ref).locator('svg').count(),0,'payment badge has text without an icon');
+    }
     await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();
+    for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).click();await page.getByRole('region',{name:'Giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();}
+    await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'Chưa thanh toán',exact:false}).filter({visible:true}).click();
-    await page.getByRole('button',{name:'Xem 3 đơn hàng của Nhà cung cấp mẫu',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Xem 5 giao dịch của Nhà cung cấp mẫu',exact:true}).waitFor();
     await page.getByRole('button',{name:'Thao tác với Nhà cung cấp mẫu',exact:true}).click();
     await page.getByRole('menuitem',{name:'Xem chi tiết',exact:true}).click();
     await page.getByRole('heading',{name:'Thông tin nhà cung cấp',exact:true}).waitFor();
     assert.match(await page.locator('main').innerText(),/Ngân hàng mẫu/);
+    await page.getByRole('search',{name:'Lọc giao dịch nhà cung cấp',exact:true}).waitFor();
+    const ledger=page.getByRole('table',{name:'Giao dịch nhà cung cấp',exact:true});await ledger.getByRole('columnheader',{name:'Còn lại',exact:true}).waitFor();
+    assert.equal(await ledger.getByRole('columnheader').count(),6);assert.equal(await page.getByRole('region',{name:'Khoản trả nhà cung cấp',exact:true}).count(),1);assert.equal(await page.getByRole('region',{name:'Khoản thu từ đối tác',exact:true}).count(),1);
+    assert.equal(await ledger.locator('..').evaluate(el=>getComputedStyle(el).maxHeight),'none','detail ledger uses natural page flow instead of the quick-view scroll box');
+    await page.getByRole('combobox',{name:'Loại giao dịch',exact:true}).selectOption('TECHNICAL_ISSUE');await page.waitForFunction(()=>document.querySelector('table tbody')?.rows.length===1);
+    assert.match(historyCalls.at(-1),/mode=detail/);assert.match(historyCalls.at(-1),/source=TECHNICAL_ISSUE/);assert.match(await ledger.innerText(),/Sửa khóa đồng hồ/);
+    for(const width of [320,390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.getByRole('combobox',{name:'Loại giao dịch',exact:true}).selectOption('all');await page.waitForFunction(()=>document.querySelector('table tbody')?.rows.length===5);
+
     await page.getByRole('button',{name:'Sửa nhà cung cấp',exact:true}).click();
     await page.getByRole('form',{name:'Sửa liên hệ',exact:true}).getByLabel('Số điện thoại').fill('');
     await page.getByRole('button',{name:'Lưu liên hệ',exact:true}).click();

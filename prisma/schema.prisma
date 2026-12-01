@@ -776,6 +776,8 @@ model OrderItem {
   kind              OrderItemKind
   serviceCatalogId  String?
   serviceScope      ServiceScope?
+  sourceTechnicalIssueId String? @unique
+  sourceTechnicalIssue TechnicalIssue? @relation("OrderServiceSourceIssue", fields: [sourceTechnicalIssueId], references: [id], onDelete: Restrict)
   linkedOrderItemId String?
   customerItemNote  String?
   createdFromFlow   OrderFlowType @default(STANDARD)
@@ -1531,6 +1533,7 @@ model TechnicalAssessment {
 }
 
 model TechnicalIssue {
+  customerOrderItem OrderItem? @relation("OrderServiceSourceIssue")
   id                       String                        @id @default(dbgenerated("gen_random_uuid()"))
   assessmentId             String
   area                     String?

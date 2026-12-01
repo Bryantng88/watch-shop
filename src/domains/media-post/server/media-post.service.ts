@@ -19,7 +19,8 @@ import { prisma, type DB } from "@/server/db/client";
 import { normalizeKey } from "@/server/lib/storage-key";
 import { mediaStorage } from "@/domains/media/storage";
 import { mediaPathPolicy } from "@/domains/media/core/media-path.policy";
-import { registerExistingMediaObject } from "@/domains/media/application/media-ingest.service";
+import { registerVerifiedMediaObject } from "@/domains/media/application/media-ingest.service";
+import type { StoredMediaMetadata } from "@/domains/media/storage/media-storage.port";
 import type {
   MediaPostThemeFilters,
   MediaPostThemeSelection,
@@ -155,7 +156,7 @@ export type CreateMediaPostInput = {
   watchIds?: string[];
 };
 
-async function createMediaPostRecord(tx: Prisma.TransactionClient, input: CreateMediaPostInput) {
+async function createMediaPostRecord(tx: Prisma.TransactionClient, input: CreateMediaPostInput, id?: string) {
   const createdAt = new Date();
   const postDay = mediaPostDay(createdAt);
   await tx.$queryRaw<Array<{ locked: number }>>`
@@ -170,6 +171,7 @@ async function createMediaPostRecord(tx: Prisma.TransactionClient, input: Create
   const title = mediaPostAutoTitle(postsCreatedToday + 1, createdAt);
   return tx.mediaPost.create({
     data: {
+        ...(id ? { id } : {}),
         refNo: newRefNo(),
         title,
         createdAt,
@@ -205,6 +207,8 @@ export async function createMediaPost(input: CreateMediaPostInput) {
   });
 }
 
+export class MediaPostCreationError extends Error {}
+
 function optionValues(options: ReadonlyArray<readonly [string, string]>) {
   return new Set(options.map(([value]) => value));
 }
@@ -224,13 +228,13 @@ export function normalizeMediaPostThemeSelections(selections: MediaPostThemeSele
     sourceGalleryKey: normalizeKey(selection.sourceGalleryKey),
   }));
   if (normalized.some((selection) => !selection.watchId || !selection.sourceGalleryKey)) {
-    throw new Error("Watch và ảnh Gallery là bắt buộc.");
+    throw new MediaPostCreationError("Watch và ảnh Gallery là bắt buộc.");
   }
   if (new Set(normalized.map((selection) => selection.watchId)).size !== normalized.length) {
-    throw new Error("Không được chọn trùng watch trong một Media Post.");
+    throw new MediaPostCreationError("Không được chọn trùng watch trong một Media Post.");
   }
   if (new Set(normalized.map((selection) => selection.sourceGalleryKey)).size !== normalized.length) {
-    throw new Error("Không được chọn trùng ảnh Gallery trong một Media Post.");
+    throw new MediaPostCreationError("Không được chọn trùng ảnh Gallery trong một Media Post.");
   }
   return normalized;
 }
@@ -243,118 +247,216 @@ export async function cleanupCopiedMediaPostFiles(
   return results.filter((result) => result.status === "rejected").length;
 }
 
+async function assertMediaPostGallerySelections(
+  selections: MediaPostThemeSelection[],
+  db: DB,
+) {
+  const watches = await db.watch.findMany({
+    where: { id: { in: selections.map((selection) => selection.watchId) } },
+    select: {
+      id: true,
+      product: {
+        select: {
+          productImage: {
+            where: { role: "GALLERY" },
+            select: { fileKey: true },
+          },
+        },
+      },
+    },
+  });
+  const allowedByWatch = new Map(
+    watches.map((watch) => [
+      watch.id,
+      new Set(
+        watch.product.productImage.map((image) => normalizeKey(image.fileKey)),
+      ),
+    ]),
+  );
+  for (const selection of selections) {
+    if (
+      !allowedByWatch.get(selection.watchId)?.has(selection.sourceGalleryKey)
+    ) {
+      throw new MediaPostCreationError(
+        "Ảnh Gallery đã thay đổi hoặc không còn thuộc watch đã chọn. Hãy tìm lại watch và chọn lại ảnh.",
+      );
+    }
+  }
+}
+
 export async function createMediaPostWithGallerySelections(
   input: CreateMediaPostInput & { selections: MediaPostThemeSelection[] },
   hooks: {
     beforeCreate?: (tx: Prisma.TransactionClient) => Promise<void>;
-    afterCreate?: (tx: Prisma.TransactionClient, post: {id:string;refNo:string}) => Promise<void>;
+    afterCreate?: (
+      tx: Prisma.TransactionClient,
+      post: { id: string; refNo: string },
+    ) => Promise<void>;
   } = {},
 ) {
   const selections = normalizeMediaPostThemeSelections(input.selections);
-  if (!selections.length) throw new Error("Cần chọn ít nhất một watch cho bài theo chủ đề.");
+  if (!selections.length)
+    throw new MediaPostCreationError(
+      "Cần chọn ít nhất một watch cho bài theo chủ đề.",
+    );
 
+  const postId = randomUUID();
   const copiedKeys: string[] = [];
+  const prepared: Array<{
+    selection: MediaPostThemeSelection;
+    filename: string;
+    destinationKey: string;
+    source: StoredMediaMetadata;
+    destination: StoredMediaMetadata;
+  }> = [];
   let drainConsumers: (() => Promise<void>) | null = null;
-  let committed: { post: Awaited<ReturnType<typeof createMediaPostRecord>>; media: {
-    copied: Array<{ watchId: string; sourceGalleryKey: string; mediaPostKey: string }>;
-    errors: Array<{ watchId: string; message: string }>;
-  } };
+  let committed: {
+    post: Awaited<ReturnType<typeof createMediaPostRecord>>;
+    media: {
+      copied: Array<{
+        watchId: string;
+        sourceGalleryKey: string;
+        mediaPostKey: string;
+      }>;
+      errors: Array<{ watchId: string; message: string }>;
+    };
+  };
 
   try {
-    committed = await runBusinessEventTransaction(async (tx, delivery) => {
-      await hooks.beforeCreate?.(tx);
-      const watches = await tx.watch.findMany({
-        where: { id: { in: selections.map((selection) => selection.watchId) } },
-        select: {
-          id: true,
-          product: { select: { productImage: { where: { role: "GALLERY" }, select: { fileKey: true } } } },
-        },
+    // NAS I/O must finish before opening the short, atomic database transaction.
+    await assertMediaPostGallerySelections(selections, prisma);
+    for (const selection of selections) {
+      const filename =
+        selection.sourceGalleryKey.split("/").pop() || "watch.jpg";
+      const destinationKey = mediaPathPolicy.postOriginal({
+        postId,
+        mediaObjectId: randomUUID(),
+        filename,
       });
-      const allowedByWatch = new Map(watches.map((watch) => [
-        watch.id,
-        new Set(watch.product.productImage.map((image) => normalizeKey(image.fileKey))),
-      ]));
-      for (const selection of selections) {
-        if (!allowedByWatch.get(selection.watchId)?.has(selection.sourceGalleryKey)) {
-          throw new Error(`Ảnh đã chọn không thuộc Gallery của watch ${selection.watchId}.`);
-        }
+      const source = await mediaStorage.stat(selection.sourceGalleryKey);
+      if (!source)
+        throw new MediaPostCreationError(
+          "Một ảnh Gallery không còn trên kho ảnh. Hãy chọn lại ảnh và thử lại.",
+        );
+      // Track the unique destination before copy: a verification failure may leave bytes behind.
+      copiedKeys.push(destinationKey);
+      try {
+        const destination = await mediaStorage.copy(
+          selection.sourceGalleryKey,
+          destinationKey,
+        );
+        prepared.push({
+          selection,
+          filename,
+          destinationKey,
+          source,
+          destination,
+        });
+      } catch {
+        throw new MediaPostCreationError(
+          `Không sao chép được ảnh Gallery thứ ${prepared.length + 1}. Chưa tạo bài; vui lòng thử lại.`,
+        );
       }
-
-      const post = await createMediaPostRecord(tx, {
-        ...input,
-        watchIds: selections.map((selection) => selection.watchId),
-      });
-      const copied = [] as Array<{ watchId: string; sourceGalleryKey: string; mediaPostKey: string }>;
-      for (let sortOrder = 0; sortOrder < selections.length; sortOrder += 1) {
-        const selection = selections[sortOrder];
-        try {
-          const sourceObject = await registerExistingMediaObject(
+    }
+    committed = await runBusinessEventTransaction(
+      async (tx, delivery) => {
+        await hooks.beforeCreate?.(tx);
+        await assertMediaPostGallerySelections(selections, tx);
+        const post = await createMediaPostRecord(
+          tx,
+          {
+            ...input,
+            watchIds: selections.map((selection) => selection.watchId),
+          },
+          postId,
+        );
+        const copied = [] as Array<{
+          watchId: string;
+          sourceGalleryKey: string;
+          mediaPostKey: string;
+        }>;
+        for (let sortOrder = 0; sortOrder < prepared.length; sortOrder += 1) {
+          const { selection, filename, destinationKey, source, destination } =
+            prepared[sortOrder];
+          const sourceObject = await registerVerifiedMediaObject(
             { storageKey: selection.sourceGalleryKey },
+            source,
             tx,
           );
-          const filename = selection.sourceGalleryKey.split("/").pop() || `watch-${sortOrder + 1}.jpg`;
-          const destinationKey = mediaPathPolicy.postOriginal({
-            postId: post.id,
-            mediaObjectId: randomUUID(),
-            filename,
-          });
-          await mediaStorage.copy(selection.sourceGalleryKey, destinationKey);
-          copiedKeys.push(destinationKey);
-          const copiedObject = await registerExistingMediaObject({
-            storageKey: destinationKey,
-            originalFileName: filename,
-            sourceMediaObjectId: sourceObject.id,
-          }, tx);
-          await bindMedia({
-            mediaObjectId: copiedObject.id,
-            ownerType: MediaOwnerType.MEDIA_POST,
-            ownerId: post.id,
-            role: MediaRole.SOCIAL,
-            sortOrder,
-            audienceSegment: AudienceSegment.UNISEX,
-            pipelineKey: null,
-            lifecycle: MediaBindingLifecycle.SELECTED,
-          }, tx);
+          const copiedObject = await registerVerifiedMediaObject(
+            {
+              storageKey: destinationKey,
+              originalFileName: filename,
+              sourceMediaObjectId: sourceObject.id,
+            },
+            destination,
+            tx,
+          );
+          await bindMedia(
+            {
+              mediaObjectId: copiedObject.id,
+              ownerType: MediaOwnerType.MEDIA_POST,
+              ownerId: post.id,
+              role: MediaRole.SOCIAL,
+              sortOrder,
+              audienceSegment: AudienceSegment.UNISEX,
+              pipelineKey: null,
+              lifecycle: MediaBindingLifecycle.SELECTED,
+            },
+            tx,
+          );
           copied.push({ ...selection, mediaPostKey: destinationKey });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "Không thể sao chép ảnh Gallery.";
-          throw new Error(`Watch ${selection.watchId}: ${message}`, { cause: error });
         }
-      }
-
-      await delivery.emit({
-        eventKey: "media.post.created",
-        targetType: "MEDIA_POST",
-        targetId: post.id,
-        actorUserId: input.createdByUserId ?? null,
-        payload: { refNo: post.refNo, title: post.title, targetIds: post.targets.map((item) => item.postTargetId) },
-      });
-      await delivery.emit({
-        eventKey: "media.post.watch.gallery.copied",
-        targetType: "MEDIA_POST",
-        targetId: post.id,
-        actorUserId: input.createdByUserId ?? null,
-        payload: { copied, errors: [] },
-      });
-      await hooks.afterCreate?.(tx, post);
-      return { post, media: { copied, errors: [] } };
-    }, {
-      timeout: hooks.beforeCreate ? 45000 : undefined,
-      maxWait: hooks.beforeCreate ? 10000 : undefined,
-      deferConsumers(work) {
-        drainConsumers = work;
+        await delivery.emit({
+          eventKey: "media.post.created",
+          targetType: "MEDIA_POST",
+          targetId: post.id,
+          actorUserId: input.createdByUserId ?? null,
+          payload: {
+            refNo: post.refNo,
+            title: post.title,
+            targetIds: post.targets.map((item) => item.postTargetId),
+          },
+        });
+        await delivery.emit({
+          eventKey: "media.post.watch.gallery.copied",
+          targetType: "MEDIA_POST",
+          targetId: post.id,
+          actorUserId: input.createdByUserId ?? null,
+          payload: { copied, errors: [] },
+        });
+        await hooks.afterCreate?.(tx, post);
+        return { post, media: { copied, errors: [] } };
       },
-    });
+      {
+        timeout: hooks.beforeCreate ? 45000 : 30000,
+        maxWait: 10000,
+        deferConsumers(work) {
+          drainConsumers = work;
+        },
+      },
+    );
   } catch (error) {
     const cleanupFailures = await cleanupCopiedMediaPostFiles(copiedKeys);
     if (cleanupFailures && error instanceof Error) {
-      error.message = `${error.message} Cleanup thất bại với ${cleanupFailures} file.`;
+      console.error("[media-post:cleanup]", {
+        postId,
+        failedFiles: cleanupFailures,
+      });
     }
     throw error;
   }
 
   const drain = drainConsumers as (() => Promise<void>) | null;
-  if (drain) await drain();
+  if (drain) {
+    try {
+      await drain();
+    } catch {
+      console.error("[media-post:delivery-pending]", {
+        postId: committed.post.id,
+      });
+    }
+  }
   return committed;
 }
 

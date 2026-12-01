@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Private owner-checked images must bypass optimizer caches. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, X, RefreshCw } from "lucide-react";
-import { WorkAttachmentIcon } from "@/domains/shared/ui/icons/MediaIcons";
+import { WorkAttachmentIcon, WorkImageAttachmentIcon } from "@/domains/shared/ui/icons/MediaIcons";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useAppDialog } from "@/domains/shared/feedback";
 import { readUiResponse, uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
@@ -23,7 +23,7 @@ async function readWorkImages(response:Response):Promise<WorkImages>{
  return result as unknown as WorkImages;
 }
 /** URLs point only at the owner-authorized endpoint, never at NAS/sign links. */
-export function WorkImageAttachments({workId,entryId,compact=false,inline=false,label="Ảnh công việc",triggerLabel}:WorkMediaTarget&{compact?:boolean;inline?:boolean;label?:string;triggerLabel?:string}){
+export function WorkImageAttachments({workId,entryId,compact=false,inline=false,grouped=false,label="Ảnh công việc",triggerLabel}:WorkMediaTarget&{compact?:boolean;inline?:boolean;grouped?:boolean;label?:string;triggerLabel?:string}){
  const dialog=useAppDialog(),input=useRef<HTMLInputElement>(null),version=useRef(0);
  const [open,setOpen]=useState(!compact),[data,setData]=useState<WorkImages|null>(null),[loading,setLoading]=useState(false),[pending,setPending]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState<Upload[]|null>(null);
  const [previewId,setPreviewId]=useState<string|null>(null);
@@ -55,12 +55,12 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
   if(!await dialog.confirm({title:"Gỡ ảnh khỏi công việc?",message:"Ảnh được gỡ khỏi công việc này và giữ trong thời gian lưu trữ trước khi dọn file.",confirmText:"Gỡ ảnh",cancelText:"Giữ lại",tone:"danger"}))return;
   setPending(true);try{const response=await fetch(`/api/admin/personal-work/images/${id}`,{method:"DELETE"});await readUiResponse(response,responseMessage(response,"Không gỡ được ảnh. Vui lòng thử lại."));await load();}catch(failure){setError(uiFeedbackMessage(failure,"Không gỡ được ảnh. Vui lòng thử lại."));}finally{setPending(false);}
  }
- return <section aria-label={label} className={inline?"contents":compact?"basis-full w-full min-w-0":"mt-4 min-w-0 border-t border-slate-100 pt-4"}>
-  <div className={inline?"contents":"flex flex-wrap items-center justify-between gap-2"}>
-   {compact?<AdminButton variant="quiet" density="compact" iconOnly={inline} type="button" title={label} className="min-w-0 max-w-full text-left" aria-label={`${label}${data?` (${data.items.length})`:""}`} aria-expanded={open} disabled={pending} onClick={()=>setOpen(value=>!value)}><WorkAttachmentIcon className="h-4 w-4 shrink-0"/>{!inline&&<span className="min-w-0 break-words">{triggerLabel || label}</span>}{data&&<span className="shrink-0">({data.items.length})</span>}</AdminButton>:<h3 className="text-sm font-semibold">{label}{data?` · ${data.items.length}/${data.limit}`:""}</h3>}
-   {!inline&&open&&data?.canEdit&&<AdminButton variant="quiet" density="compact" type="button" disabled={pending||data.items.length>=data.limit} onClick={()=>input.current?.click()}>{pending?<Loader2 className="h-4 w-4 animate-spin"/>:<WorkAttachmentIcon className="h-4 w-4"/>}Thêm ảnh</AdminButton>}
+ return <section aria-label={label} className={grouped||inline?"contents":compact?"basis-full w-full min-w-0":"mt-4 min-w-0 border-t border-slate-100 pt-4"}>
+  <div className={grouped||inline?"contents":"flex flex-wrap items-center justify-between gap-2"}>
+   {grouped?((!data||data.canEdit)&&<AdminButton variant="quiet" density="compact" iconOnly type="button" className="col-start-2 row-start-1" aria-label="Thêm ảnh" title={`Thêm ảnh · ${data?`${data.items.length}/${data.limit}`:"Đang tải"} · JPEG/PNG/WebP, tối đa 10 MB/ảnh`} aria-busy={pending||loading} disabled={!data||pending||data.items.length>=data.limit} onClick={()=>input.current?.click()}>{pending||loading?<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true"/>:<WorkImageAttachmentIcon className="h-4 w-4" aria-hidden="true"/>}</AdminButton>):compact?<AdminButton variant="quiet" density="compact" iconOnly={inline} type="button" title={label} className="min-w-0 max-w-full text-left" aria-label={`${label}${data?` (${data.items.length})`:""}`} aria-expanded={open} disabled={pending} onClick={()=>setOpen(value=>!value)}><WorkAttachmentIcon className="h-4 w-4 shrink-0"/>{!inline&&<span className="min-w-0 break-words">{triggerLabel || label}</span>}{data&&<span className="shrink-0">({data.items.length})</span>}</AdminButton>:<h3 className="text-sm font-semibold">{label}{data?` · ${data.items.length}/${data.limit}`:""}</h3>}
+   {!grouped&&!inline&&open&&data?.canEdit&&<AdminButton variant="quiet" density="compact" type="button" disabled={pending||data.items.length>=data.limit} onClick={()=>input.current?.click()}>{pending?<Loader2 className="h-4 w-4 animate-spin"/>:<WorkAttachmentIcon className="h-4 w-4"/>}Thêm ảnh</AdminButton>}
   </div>
-  {open&&<div className={inline?"col-start-2 -col-end-1 min-w-0 space-y-2 py-2":"mt-2 space-y-2"}>
+  {open&&<div className={grouped?(error||data?.items.length?"col-span-full row-start-2 mt-2 min-w-0 space-y-2":"hidden"):inline?"col-start-2 -col-end-1 min-w-0 space-y-2 py-2":"mt-2 space-y-2"}>
    {inline&&data?.canEdit&&<AdminButton variant="quiet" density="compact" type="button" disabled={pending||data.items.length>=data.limit} onClick={()=>input.current?.click()}><WorkAttachmentIcon className="h-4 w-4"/>Thêm ảnh</AdminButton>}
    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" aria-label={`Thêm ${label}`} disabled={pending||!data?.canEdit} onChange={event=>{
     const files=Array.from(event.target.files||[]);event.target.value="";
@@ -71,7 +71,7 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
    }}/>
    {loading&&!data&&<p role="status" className="text-xs text-slate-500">Đang tải ảnh…</p>}
    {error&&<div role="alert" className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-rose-700"><span className="min-w-0 break-words">{error}</span><AdminButton variant="quiet" density="compact" type="button" disabled={pending} onClick={()=>retry?void upload(retry):void load()}><RefreshCw className="h-3.5 w-3.5"/>Thử lại</AdminButton></div>}
-   {data?.items.length===0&&<p className="text-xs text-slate-500">Chưa có ảnh đính kèm.</p>}
+   {!grouped&&data?.items.length===0&&<p className="text-xs text-slate-500">Chưa có ảnh đính kèm.</p>}
    {data&&<ul className="flex flex-wrap gap-3">{data.items.map(item=><li key={item.id} className="w-24 min-w-0">
     <div className="relative h-24 w-24">
     {item.url?<AdminButton variant="contextual" type="button" aria-label={`Xem ${item.name}`} title={`Xem ${item.name}`} className="block h-24 w-24 overflow-hidden rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={()=>setPreviewId(item.id)}><img src={`${item.url}?size=thumb`} alt={item.name} className="h-24 w-24 rounded-lg bg-slate-50 object-cover" loading="lazy" onError={event=>{event.currentTarget.alt="Ảnh không còn khả dụng; tải lại danh sách.";}}/></AdminButton>:<div className="grid h-24 place-items-center rounded-lg bg-slate-50 p-2 text-center text-xs text-slate-500">{item.state==="FAILED"?"Tải ảnh chưa hoàn tất":"Đang tải ảnh…"}</div>}
@@ -79,7 +79,7 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
     </div>
     <p className="mt-1 truncate text-xs text-slate-500" title={item.name}>{item.name}</p>
    </li>)}</ul>}
-   {data?.canEdit&&<p className="text-xs text-slate-400">Bấm Thêm ảnh để chọn ảnh trên điện thoại hoặc máy tính. Ảnh được lưu ngay, không cần bấm Lưu thay đổi. JPEG/PNG/WebP, tối đa 10 MB/ảnh.</p>}
+   {!grouped&&data?.canEdit&&<p className="text-xs text-slate-400">Bấm Thêm ảnh để chọn ảnh trên điện thoại hoặc máy tính. Ảnh được lưu ngay, không cần bấm Lưu thay đổi. JPEG/PNG/WebP, tối đa 10 MB/ảnh.</p>}
   </div>}
   {preview?.url&&<AdminImagePreviewDialog key={`${endpoint}:${preview.id}`} src={preview.url} name={preview.name} onClose={()=>setPreviewId(null)}/> }
  </section>;

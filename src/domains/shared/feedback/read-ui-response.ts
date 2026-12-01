@@ -14,6 +14,6 @@ export async function readUiResponse(response: Response, fallback = "Kh√¥ng th·ª
 
 export function uiFeedbackMessage(error: unknown, fallback: string) {
   const message = error instanceof Error ? error.message : "";
-  return message && !/unexpected|syntaxerror|failed to|fetch failed|networkerror|json|<html/i.test(message) ? message : fallback;
+  return message && !/unexpected|syntaxerror|failed to|fetch failed|networkerror|json|<html|server components render|specific message is omitted|digest property/i.test(message) ? message : fallback;
 }
 

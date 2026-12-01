@@ -518,6 +518,20 @@ Không đóng hộp từng field group bằng card. Không dùng underline-only 
 hứng: chỉ read-only key-value dùng divider. Input chỉnh sửa dùng viền chuẩn.
 Chi tiết quyền chia sẻ nằm trong modal/detail đang mở, không tạo modal lồng ngắn.
 
+### Editor mở tại chỗ trong danh sách
+
+Khi mở một vùng sửa nhiều field ngay dưới row, gom toàn bộ editor vào một bề mặt
+nhóm trung tính bằng `ADMIN_UI.toolbar`: nền slate-50/60, viền slate-200/80,
+radius 12px, padding 8px. Dùng `ADMIN_UI.input` cho các ô nhập nền trắng và focus
+chuẩn. Giữ label, khoảng cách field và cụm Lưu/Bỏ qua trong cùng khung; giữ grid
+responsive hiện có, mobile một cột.
+
+Bề mặt này chỉ xuất hiện cùng editor đang mở; danh sách và các field group bên
+ngoài vẫn theo bố cục phẳng. Giữ nền nhẹ, không shadow, không tạo màu/gradient
+riêng hoặc thêm card lồng nhau. Giữ nguyên phạm vi quyền, validation, trạng thái
+pending/lỗi, dữ liệu chưa lưu và hành vi Lưu/Bỏ qua. Reference:
+`src/domains/personal-work/ui/PersonalChecklistEditor.tsx`.
+
 ## 13. Trang chi tiết
 
 Header giữ ảnh nhận diện, tên đầy đủ, mã/SKU, badge trạng thái/quyền, actions.
@@ -1539,6 +1553,35 @@ scope quyền, bỏ riêng status/view và phân trang khi đếm. Không đếm
 hiển thị; thiếu counts không bịa số 0. Mobile select giữ số đếm trong nhãn option.
 
 
+
+### Badge trạng thái thanh toán — chuẩn dùng chung
+
+Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
+(xem nhanh lẫn chi tiết) dùng `PaymentStatusSignal variant="badge"`. Đây cũng là
+mặc định cho các consumer còn truyền `inline`/`default`: không duy trì hình thức
+icon–chữ hoặc vòng tiến độ riêng cho cùng trạng thái. Component dùng biến thể
+`badge` của `VisualStatusSignal`; không dựng badge và palette riêng tại trang.
+
+Badge chỉ có chữ, không icon/dot; chữ 12/16px weight 600, padding 4px 8px,
+min-height 24px, radius 6px. Nền nhạt, chữ đậm theo semantic; không pill,
+shadow, gradient, viền/ring hoặc animation. Giữ một dòng, bảng nhỏ cuộn ngang
+trong viewport của bảng thay vì giảm cỡ chữ hoặc cắt mất ý nghĩa trạng thái.
+
+- Đã thanh toán / Đã quyết toán: emerald-50 / emerald-700.
+- Thanh toán một phần: violet-50 / violet-700, nhãn `Đã trả N%` khi biết tỷ lệ;
+  chưa đủ dữ liệu tỷ lệ giữ `Thanh toán một phần`.
+- Chưa thanh toán: orange-50 / orange-700.
+- Đã hủy: rose-50 / rose-700.
+- Nháp, Chưa chốt giá trị, Cần đối chiếu, Chưa phát sinh, Đã trả lại:
+  slate-100 / slate-700, giữ nhãn phân biệt từng trường hợp.
+
+Domain cung cấp `displayState` khi đã có kết luận từ nguồn dữ liệu; shared
+component sở hữu nhãn, màu và kích thước. Không suy diễn số tiền chưa biết hoặc
+zero thành đã thanh toán; zero đã quyết toán chỉ hiển thị hoàn tất khi nguồn
+xác nhận. Không đổi số học, quyền xem, công nợ hay trạng thái nghiệp vụ. Trạng thái
+đơn hàng, giao hàng và vòng đời của một lệnh thanh toán (nháp/đang đối soát…)
+là khái niệm riêng, không đổi chúng thành paid/unpaid để đồng nhất hình thức.
+
 ### Thanh toán — Cần thu / Cần chi
 
 Menu tách Cần thu (UNPAID + direction IN), Cần chi (UNPAID + OUT) và Đã đối soát.
@@ -1985,3 +2028,14 @@ Không điều hướng sang NAS/Office bên ngoài, không thêm nút sửa ho�
 Giữ bản nháp công việc, focus/scroll khi đóng; quyền xem/tải/gỡ theo owner/share hiện có.
 Lỗi hoặc file có mật khẩu hiện thông báo có thể hiểu, không hiện lỗi parser kỹ thuật.
 Ảnh công việc tiếp tục dùng thumbnail và image viewer hiện tại.
+
+
+### Một dòng đính kèm trong công việc
+
+Dùng WorkAttachments cho công việc đầy đủ: một hàng “Đính kèm” với hai action
+quiet icon-only thêm ảnh / thêm tài liệu. Icon lấy từ MediaIcons; mỗi nút có
+accessible name, tooltip gồm loại file và giới hạn, target theo AdminButton.
+Không lặp hai heading, trạng thái rỗng hoặc hướng dẫn dài. Chỉ hiện thumbnail,
+danh sách tài liệu và lỗi/thử lại bên dưới khi có nội dung. Giữ nguyên các
+profile ảnh/tài liệu, quyền, upload độc lập với Lưu thay đổi, gỡ và viewer.
+Checklist-only tiếp tục theo phạm vi đính kèm hiện tại.
