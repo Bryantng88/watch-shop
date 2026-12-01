@@ -16,6 +16,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
   const calls=[];
   let fail=false;
   const server=http.createServer((req,res)=>{
+    if(req.url.startsWith('/api/media/browse')) {res.setHeader('content-type','application/json');return res.end(JSON.stringify({folders:[],files:keys.map(key=>({key,url:'/api/media/sign?key='+encodeURIComponent(key)})),truncated:false}));}
     if(req.url.startsWith('/api/media/sign')) {res.setHeader('content-type','image/jpeg');return res.end(image);}
     if(req.url.includes('/images/collage')) {
       let data='';req.on('data',chunk=>data+=chunk);req.on('end',()=>{
@@ -36,6 +37,9 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
       await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();
       const dialog=page.getByRole('dialog',{name:'Ghép ảnh 3×3'});await dialog.getByRole('img',{name:'Bản xem trước ảnh ghép 3×3'}).waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await dialog.getByRole('button',{name:'Chọn ảnh từ kho · 9/9',exact:true}).click();
+      await page.getByRole('button',{name:'Dùng 9 ảnh này',exact:true}).click();
+      await dialog.getByRole('img',{name:'Bản xem trước ảnh ghép 3×3'}).waitFor();
       await dialog.getByRole('button',{name:'Căn ảnh 2',exact:true}).click();
       await dialog.getByRole('button',{name:'Đưa ảnh về trước',exact:true}).click();
       await page.waitForFunction(()=>document.querySelector('button[aria-label="Căn ảnh 1"]')?.getAttribute('aria-pressed')==='true');
