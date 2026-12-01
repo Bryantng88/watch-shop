@@ -22,9 +22,28 @@ work-private and traversal keys. Sources are limited to 20 MB each, 90 MB total
 and 25 million decoded pixels per image; rendering is sequential per collage
 with at most two active compositions per process. No remote URL fetching.
 
-Preview and download only read source files. Preview is a 540px downsample of
-the export, uses private/no-store and creates no NAS files or DB records. A
-superseded preview request is aborted and its browser object URL released.
+The browser preview loads originals once per selection, one at a time, applies
+browser EXIF orientation, flattens transparency to white and keeps bounded 768px
+JPEG object URLs. Original oriented dimensions remain in memory for the exact
+shared collageCrop calculation. Source images are not reloaded on reorder,
+zoom, pan, format or background edits. Removed images and dialog close release
+object URLs; failed sources have an explicit retry without discarding healthy
+previews. Only initial source loads can show loading, inside their own tiles.
+
+The visible preview uses the shared pixel geometry scaled to CSS coordinates.
+The existing dnd-kit stack handles mouse sorting and delayed touch sorting directly on preview tiles.
+Quiet arrow buttons retain explicit keyboard sorting, with matching screen
+reader instructions. Normal touch swipes can scroll.
+Crop mode disables sorting and enables pointer-captured pan within the selected
+image; zoom and position sliders remain available. Arrow actions remain a
+keyboard-friendly fallback. No repeated thumbnail strip or server-render wait.
+
+Sharp only runs from this UI for Download or Add to post. Download remains
+read-only. The old preview endpoint mode remains compatible but is no longer
+called by the interactive editor. The server still applies the same crop,
+geometry, logo, source limits and eligibility checks to final output. Browser
+fixtures compare image interiors against actual Sharp exports, including EXIF,
+and check no server render or source reload during edits at phone/desktop sizes.
 
 Add to post writes a content-addressed JPEG using existing postDerivative path
 policy under media/posts/{postId}/objects/.../derivatives/. It registers the

@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate --generator client
       - run: npx tsc --noEmit
-      - run: npx eslint src/domains/media-post/ui/MediaCollageDialog.tsx src/domains/media-post/ui/MediaPostEditor.tsx src/domains/media-post/server/media-collage* src/domains/media-post/shared/media-post-collage* 'src/app/(admin)/admin/media-posts/[id]/page.tsx' src/domains/media/shared/media-collage.ts src/domains/media/application/render-media-collage* 'src/app/api/admin/media-posts/[id]/images/collage/route.ts' scripts/check-media-collage*.cjs
+      - run: npx eslint src/domains/media-post/ui/MediaCollageDialog.tsx src/domains/media-post/ui/CollagePreview.tsx src/domains/media-post/ui/useCollageImages.ts src/domains/media-post/ui/MediaPostEditor.tsx src/domains/media-post/server/media-collage* src/domains/media-post/shared/media-post-collage* 'src/app/(admin)/admin/media-posts/[id]/page.tsx' src/domains/media/shared/media-collage.ts src/domains/media/application/render-media-collage* 'src/app/api/admin/media-posts/[id]/images/collage/route.ts' scripts/check-media-collage*.cjs
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-media-collage-service.cjs
       - run: npx tsx --test src/domains/media/application/render-media-collage.test.ts src/domains/media-post/shared/media-post-collage-eligibility.test.ts
