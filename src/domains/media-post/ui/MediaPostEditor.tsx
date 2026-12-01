@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Check, Grid3X3, ImageIcon, LoaderCircle, Save, Sparkles } from "lucide-react";
 import MediaPickerMulti, { type PickedMediaItem } from "@/components/media/MediaPickerMulti";
 import SectionCard from "@/components/_shared/SectionCard";
+import { canAddCollageSources, collagePostSelection } from "../shared/collage-post-selection";
 import MediaCollageDialog from "./MediaCollageDialog";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
 import {
@@ -245,11 +246,12 @@ export default function MediaPostEditor({
           browserPresentation="dialog"
         />
       </SectionCard>
-      {canComposeCollage && collageOpen && <MediaCollageDialog postId={mediaPostId} images={chosen} canAdd={selected.length < 20} onClose={() => setCollageOpen(false)} onAdd={item => {
-        setChosen(current => current.some(image => image.key === item.key) ? current : [...current, item]);
-        setSelected(current => current.some(image => image.key === item.key) ? current : [...current, item]);
+      {canComposeCollage && collageOpen && <MediaCollageDialog postId={mediaPostId} images={chosen} canAdd={keys => canAddCollageSources(selected.map(image => image.key), keys)} onClose={() => setCollageOpen(false)} onAdd={(item, sources) => {
+        const next = collagePostSelection(item, sources, selected);
+        setChosen(current => [...new Map([...current, ...sources, item].map(image => [image.key, image])).values()]);
+        setSelected(next);
         setMediaDirty(true); setMediaSaved(false); setCollageOpen(false);
-        setMessage("Đã tạo ảnh ghép. Bấm Lưu hình ảnh để xác nhận vào bài post.");
+        setMessage("Đã xếp ảnh tổng hợp ở đầu, tiếp theo là từng ảnh gốc. Bấm Lưu hình ảnh để xác nhận vào bài post.");
       }}/ >}
       <SharpMediaDialog
         open={sharpOpen}

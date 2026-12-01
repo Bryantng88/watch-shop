@@ -11,7 +11,9 @@ Select 4, 6 or 9 JPEG/PNG/WebP sources: 4 uses 2 columns × 2 rows, 6 uses
 selection hint and cannot export. The source count selects the layout in both
 preview and export; there is no separate layout state. Reorder sources and
 adjust zoom and the crop position per tile. Portrait 1080×1350 and square 1080×1080 exports share fixed gutters,
-light/white backgrounds and the existing Vintic brand mark. At 1080px width,
+light/white backgrounds and the Vintic wordmark. The wordmark is shared outlined SVG data, embedded
+directly in the browser and rasterized from the same bytes by Sharp. It requires
+no public URL, font file or external resource. At 1080px width,
 the outer margin is 56px and the gap between tiles is 32px, leaving slightly
 smaller photos and more breathing room across all layouts. Sharp auto-orients
 sources before applying deterministic crops; it does not retouch watch details.
@@ -50,7 +52,11 @@ policy under media/posts/{postId}/objects/.../derivatives/. It registers the
 result through Media Core, leaving originals and their bindings untouched.
 Multiple inputs are not misrepresented as one sourceMediaObjectId. Repeated
 creation reuses identical bytes/path. The result enters the editor selection;
-the existing Save images action alone selects/binds/reorders it for the post.
+the existing Save images action selects/binds/reorders the composite and its
+individual source photos for the post. The composite leads the carousel; source
+photos follow in tile order, then any other previously selected assets. Keys are
+deduplicated. Selection reserves space under the existing 20-photo limit,
+including new source photos, and never silently drops current assets.
 Leaving without saving follows the existing unbound Media Object lifecycle;
 there is no custom move/delete/cleanup policy or automatic publishing.
 

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import sharp from "sharp";
+import { COLLAGE_WORDMARK_SVG } from "@/domains/media/shared/collage-brand";
 import { registerExistingMediaObject } from "@/domains/media/application/media-ingest.service";
 import { renderMediaCollage } from "@/domains/media/application/render-media-collage";
 import { mediaPathPolicy } from "@/domains/media/core/media-path.policy";
@@ -39,7 +38,7 @@ export async function createMediaPostCollage(postId: string, input: MediaCollage
     if (actualBytes > 90 * 1024 * 1024) throw new Error("Tổng ảnh nguồn vượt quá 90 MB.");
     sources.push(source.bytes);
   }
-  const logo = await readFile(join(process.cwd(), "public", "vintic-v.svg"));
+  const logo = Buffer.from(COLLAGE_WORDMARK_SVG);
   const bytes = await renderMediaCollage(recipe, sources, logo);
   if (mode === "preview") return { bytes: await sharp(bytes).resize(540).jpeg({ quality: 85 }).toBuffer() };
   if (mode === "download") return { bytes };

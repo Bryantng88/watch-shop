@@ -6,6 +6,7 @@ import { SortableContext, useSortable, rectSortingStrategy, arrayMove } from "@d
 import { CSS } from "@dnd-kit/utilities";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { collageCrop, collageGeometry, type CollageCell, type MediaCollage } from "@/domains/media/shared/media-collage";
+import { COLLAGE_WORDMARK_SRC } from "@/domains/media/shared/collage-brand";
 import type { CollagePreviewImage } from "./useCollageImages";
 
 type Geometry = ReturnType<typeof collageGeometry>;
@@ -59,7 +60,7 @@ export function CollagePreview({ recipe, images, errors, active, cropping, disab
     <SortableContext items={recipe.cells.map(cell => cell.key)} strategy={rectSortingStrategy}>
       <div role="group" aria-label="Bản xem trước ảnh ghép" className="relative mx-auto w-full max-w-sm" style={{ aspectRatio: `${geometry.width} / ${geometry.height}`, background: recipe.background === "light" ? "#eeeeec" : "#ffffff" }}>
         {recipe.cells.map((cell, index) => <Tile key={cell.key} cell={cell} index={index} image={images.get(cell.key)} error={errors.get(cell.key)} geometry={geometry} active={index === active} cropping={cropping} disabled={disabled} onSelect={() => onActive(index)} onPan={(x, y) => onCells(recipe.cells.map((item, i) => i === index ? { ...item, x, y } : item))}/>)}
-        <img src="/vintic-v.svg" alt="Vintic" draggable={false} className="pointer-events-none absolute" style={{ left: `${(geometry.width - 40) / 2 / geometry.width * 100}%`, top: `${(geometry.height - geometry.margin - 40) / geometry.height * 100}%`, width: `${40 / geometry.width * 100}%`, height: `${40 / geometry.height * 100}%` }}/>
+        <img src={COLLAGE_WORDMARK_SRC} alt="Vintic" draggable={false} className="pointer-events-none absolute" style={{ left: `${(geometry.width - geometry.logoWidth) / 2 / geometry.width * 100}%`, top: `${(geometry.height - geometry.margin - geometry.logoHeight) / geometry.height * 100}%`, width: `${geometry.logoWidth / geometry.width * 100}%`, height: `${geometry.logoHeight / geometry.height * 100}%` }}/>
       </div>
     </SortableContext>
   </DndContext>;

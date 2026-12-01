@@ -26,7 +26,7 @@ export function collageGeometry(format: MediaCollage["format"], count = 9) {
   if (!layout) throw new Error("Chọn 4, 6 hoặc 9 ảnh để ghép.");
   const width = 1080, height = format === "portrait" ? 1350 : 1080;
   const margin = 56, gap = 32, footer = 64;
-  return { ...layout, width, height, margin, gap, footer, cellWidth: Math.floor((width - margin * 2 - gap * (layout.columns - 1)) / layout.columns), cellHeight: Math.floor((height - margin * 2 - footer - gap * (layout.rows - 1)) / layout.rows) };
+  return { ...layout, width, height, margin, gap, footer, logoWidth: 160, logoHeight: 48, cellWidth: Math.floor((width - margin * 2 - gap * (layout.columns - 1)) / layout.columns), cellHeight: Math.floor((height - margin * 2 - footer - gap * (layout.rows - 1)) / layout.rows) };
 }
 
 export function collageCrop(width: number, height: number, targetWidth: number, targetHeight: number, cell: Pick<CollageCell, "zoom" | "x" | "y">) {

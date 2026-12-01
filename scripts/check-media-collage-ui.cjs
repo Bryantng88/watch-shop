@@ -9,16 +9,16 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 (async () => {
   const root = path.resolve(__dirname, '..');
   const keys = Array.from({length:9}, (_, i) => `media/objects/${i}/original/image.jpg`);
-  const entry = `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import Collage from './src/domains/media-post/ui/MediaCollageDialog';import Editor from './src/domains/media-post/ui/MediaPostEditor';import {isMultiWatchThemePost} from './src/domains/media-post/shared/media-post-collage-eligibility';const count=Number(new URLSearchParams(location.search).get('count')||9);const images=${JSON.stringify(keys)}.slice(0,count).map(key=>({key}));function App(){const[open,setOpen]=useState(false),[added,setAdded]=useState('');return <main className="p-4"><button onClick={()=>setOpen(true)}>Ghép ảnh</button><p>{added}</p>{open&&<Collage postId="post-fixture" images={images} canAdd onClose={()=>setOpen(false)} onAdd={item=>{setAdded(item.key);setOpen(false)}}/>}</main>}const kind=new URLSearchParams(location.search).get('kind');const thematic=kind==='theme'||kind==='single';const watches=kind==='single'?[{watchId:'w1'}]:[{watchId:'w1'},{watchId:'w2'}];createRoot(document.getElementById('root')).render(location.pathname==='/editor'?<Editor mediaPostId='post-fixture' initialAssets={images} initialContent={{title:'Fixture',hook:'',brief:'',caption:'',body:'',hashtags:'',postTargetIds:[]}} bindingId={null} publishBindingId={null} initialProgress={{content:false,image:true}} postTargets={[]} canComposeCollage={isMultiWatchThemePost(thematic?{theme:{label:'Seiko'}}:{},watches)}/>:<App/>);`;
+  const entry = `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import Collage from './src/domains/media-post/ui/MediaCollageDialog';import Editor from './src/domains/media-post/ui/MediaPostEditor';import {isMultiWatchThemePost} from './src/domains/media-post/shared/media-post-collage-eligibility';const count=Number(new URLSearchParams(location.search).get('count')||9);const images=${JSON.stringify(keys)}.slice(0,count).map(key=>({key}));function App(){const[open,setOpen]=useState(false),[added,setAdded]=useState('');return <main className="p-4"><button onClick={()=>setOpen(true)}>Ghép ảnh</button><p>{added}</p>{open&&<Collage postId="post-fixture" images={images} canAdd onClose={()=>setOpen(false)} onAdd={item=>{setAdded(item.key);setOpen(false)}}/>}</main>}const kind=new URLSearchParams(location.search).get('kind');const thematic=kind==='theme'||kind==='single';const watches=kind==='single'?[{watchId:'w1'}]:[{watchId:'w1'},{watchId:'w2'}];createRoot(document.getElementById('root')).render(location.pathname==='/editor'?<Editor mediaPostId='post-fixture' initialAssets={location.search.includes("withCollage=1")?[{key:"media/posts/p/objects/id/derivatives/collage-v1-abcdef.jpg"},...images]:images} initialContent={{title:'Fixture',hook:'',brief:'',caption:'',body:'',hashtags:'',postTargetIds:[]}} bindingId={null} publishBindingId={null} initialProgress={{content:false,image:true}} postTargets={[]} canComposeCollage={isMultiWatchThemePost(thematic?{theme:{label:'Seiko'}}:{},watches)}/>:<App/>);`;
   const bundle = await esbuild.build({stdin:{contents:entry,loader:'tsx',resolveDir:root},bundle:true,write:false,format:'iife',jsx:'automatic',plugins:[{name:'action-ports',setup(build){
     build.onResolve({filter:/^next\/navigation$|^@\/domains\/media-post\/actions$|^@\/domains\/task\/actions\/task.actions$/},args=>({path:args.path,namespace:'action-ports'}));
-    build.onLoad({filter:/.*/,namespace:'action-ports'},args=>({loader:'js',contents:args.path==='next/navigation'?'export const useRouter=()=>({refresh(){}});':'export const removeMediaFromPostAction=async()=>{},reorderMediaPostAssetsAction=async()=>{},selectMediaForPostAction=async()=>{},updateMediaPostContentAction=async()=>{},applyQueueItemManualTransitionAction=async()=>({});'}));
+    build.onLoad({filter:/.*/,namespace:'action-ports'},args=>({loader:'js',contents:args.path==='next/navigation'?'export const useRouter=()=>({refresh(){}});':'const record=(type,input)=>(window.__postCalls??=[]).push({type,...input});export const removeMediaFromPostAction=async input=>record("remove",input),reorderMediaPostAssetsAction=async input=>record("reorder",input),selectMediaForPostAction=async input=>record("select",input),updateMediaPostContentAction=async()=>{},applyQueueItemManualTransitionAction=async()=>({});'}));
   }}]});
   const css = (await require('postcss')([require('tailwindcss')({...require(path.join(root,'tailwind.config.js')),content:[path.join(root,'src/**/*.{ts,tsx}')],corePlugins:{preflight:true}})]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css;
-  const rendererBundle=await esbuild.build({entryPoints:[path.join(root,'src/domains/media/application/render-media-collage.ts')],bundle:true,platform:'node',format:'cjs',packages:'external',write:false});
+  const rendererBundle=await esbuild.build({stdin:{contents:"export {renderMediaCollage} from './src/domains/media/application/render-media-collage';export {COLLAGE_WORDMARK_SVG} from './src/domains/media/shared/collage-brand';",resolveDir:root,loader:'ts'},bundle:true,platform:'node',format:'cjs',packages:'external',write:false});
   const rendererModule={exports:{}};new Function('require','module','exports',rendererBundle.outputFiles[0].text)(require,rendererModule,rendererModule.exports);
   const {renderMediaCollage}=rendererModule.exports;
-  const logo=await fs.readFile(path.join(root,'public/vintic-v.svg'));
+  const logo=Buffer.from(rendererModule.exports.COLLAGE_WORDMARK_SVG);
   const pixels=Buffer.alloc(600*400*3);
   for(let y=0;y<400;y++)for(let x=0;x<600;x++){const i=(y*600+x)*3;pixels[i]=Math.round(x/599*255);pixels[i+1]=Math.round(y/399*255);pixels[i+2]=100;}
   const ordinary=await sharp(pixels,{raw:{width:600,height:400,channels:3}}).jpeg({quality:98}).toBuffer();
@@ -56,6 +56,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
       await page.setViewportSize({width,height:1000});await page.goto(`${origin}/?count=${count}`);
       await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await ready(page);
       const dialog=page.getByRole('dialog',{name:'Ghép ảnh'}),group=page.getByRole('group',{name:'Bản xem trước ảnh ghép'});
+      assert.match(await group.getByRole('img',{name:'Vintic',exact:true}).getAttribute('src'),/^data:image\/svg\+xml/);
       const originalLoads=sourceCalls.length,oldCalls=calls.length;
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await group.scrollIntoViewIfNeeded();
@@ -94,6 +95,22 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     for(const kind of ['regular','single','theme']){
       await page.goto(`${origin}/editor?kind=${kind}`);await page.getByRole('button',{name:'Lưu hình ảnh',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Ghép ảnh',exact:true}).count(),kind==='theme'?1:0);
     }
+    await page.goto(`${origin}/editor?kind=theme&count=6&withCollage=1`);await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await ready(page);
+    await page.getByRole('button',{name:'Chọn ảnh từ kho · 6 ảnh',exact:true}).waitFor();
+    assert.deepEqual(await order(page),keys.slice(0,6),'reopened posts exclude the previous composite from source defaults');
+    // Add includes every original, including newly selected library photos, through normal Save images.
+    await page.goto(`${origin}/editor?kind=theme&count=4`);await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await ready(page);
+    await page.getByRole('button',{name:'Chọn ảnh từ kho · 4 ảnh',exact:true}).click();
+    for(const key of keys.slice(4,6))await page.getByRole('button').filter({has:page.getByRole('img',{name:key,exact:true})}).click();
+    await page.getByRole('button',{name:'Dùng ảnh đã chọn',exact:true}).click();await ready(page);
+    await page.getByRole('button',{name:'Ảnh 2',exact:true}).click();await page.getByRole('button',{name:'Đưa ảnh về trước',exact:true}).click();
+    await page.getByRole('button',{name:'Thêm vào bài',exact:true}).click();
+    await page.getByText('Đã xếp ảnh tổng hợp ở đầu, tiếp theo là từng ảnh gốc. Bấm Lưu hình ảnh để xác nhận vào bài post.',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Lưu hình ảnh',exact:true}).click();await page.getByText('Đã lưu media vào workspace riêng của bài post.',{exact:true}).waitFor();
+    const postCalls=await page.evaluate(()=>window.__postCalls);
+    assert.deepEqual(postCalls.find(call=>call.type==='reorder').storageKeys,['media/posts/post-fixture/objects/result/derivatives/collage.jpg',keys[1],keys[0],...keys.slice(2,6)]);
+    assert.deepEqual(postCalls.filter(call=>call.type==='select').map(call=>call.storageKey),['media/posts/post-fixture/objects/result/derivatives/collage.jpg',keys[4],keys[5]]);
+    assert.equal(postCalls.filter(call=>call.type==='remove').length,0,'existing originals remain attached');
     await page.goto(`${origin}/?count=5`);await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await page.getByText('Chọn 4, 6 hoặc 9 ảnh để xem trước.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Tải ảnh',exact:true}).isDisabled(),true);await page.keyboard.press('Escape');
     failSource=true;await page.goto(`${origin}/?count=4`);await page.getByRole('button',{name:'Ghép ảnh',exact:true}).click();await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('button',{name:'Tải ảnh',exact:true}).isDisabled(),true);
     failSource=false;await page.getByRole('button',{name:'Thử tải ảnh lại',exact:true}).click();await ready(page);
