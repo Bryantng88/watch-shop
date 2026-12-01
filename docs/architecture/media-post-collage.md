@@ -11,7 +11,9 @@ Select 4, 6 or 9 JPEG/PNG/WebP sources: 4 uses 2 columns × 2 rows, 6 uses
 selection hint and cannot export. The source count selects the layout in both
 preview and export; there is no separate layout state. Reorder sources and
 adjust zoom and the crop position per tile. Portrait 1080×1350 and square 1080×1080 exports share fixed gutters,
-light/white backgrounds and the existing Vintic brand mark. Sharp auto-orients
+light/white backgrounds and the existing Vintic brand mark. At 1080px width,
+the outer margin is 56px and the gap between tiles is 32px, leaving slightly
+smaller photos and more breathing room across all layouts. Sharp auto-orients
 sources before applying deterministic crops; it does not retouch watch details.
 
 The authenticated endpoint requires the same PRODUCT_UPDATE capability as the

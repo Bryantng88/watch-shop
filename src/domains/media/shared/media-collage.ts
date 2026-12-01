@@ -25,7 +25,7 @@ export function collageGeometry(format: MediaCollage["format"], count = 9) {
   const layout = collageLayout(count);
   if (!layout) throw new Error("Chọn 4, 6 hoặc 9 ảnh để ghép.");
   const width = 1080, height = format === "portrait" ? 1350 : 1080;
-  const margin = 48, gap = 20, footer = 64;
+  const margin = 56, gap = 32, footer = 64;
   return { ...layout, width, height, margin, gap, footer, cellWidth: Math.floor((width - margin * 2 - gap * (layout.columns - 1)) / layout.columns), cellHeight: Math.floor((height - margin * 2 - footer - gap * (layout.rows - 1)) / layout.rows) };
 }
 
