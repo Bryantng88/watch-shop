@@ -18,6 +18,7 @@ test("classification uses source codes and metadata, never message or title",()=
  assert.equal(inboxClassification({type:"SYSTEM_JOB",priority:"URGENT",metadata:{taskItemId:"x"}}).kind,"system");
  assert.equal(inboxClassification({type:"UNKNOWN",metadata:{taskItemId:"x"}}).kind,"activity");
  assert.equal(inboxClassification({type:"UNKNOWN"}).kind,"other");
+ const technicalWork=inboxClassification({type:"TASK_TECHNICAL",taskId:"task",metadata:{technicalIssueId:"issue"}});assert.equal(technicalWork.kind,"activity");assert.equal(technicalWork.group,"technical");
  assert.equal(inboxClassification({type:"PAYMENT_RECEIVED",metadata:{targetType:"ORDER"}}).group,"payments");
  assert.equal(inboxClassification({type:"ACQUISITION_CREATED"}).group,"stock");
  assert.equal(inboxClassification({type:"WORK_UPDATED",priority:"URGENT"}).severity,"attention");

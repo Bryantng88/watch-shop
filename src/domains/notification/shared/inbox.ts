@@ -1,5 +1,5 @@
 import {GROUP_RULES,inboxClassification,type SourceRow} from "./inbox-classification";
-export const INBOX_GROUPS = [{value:"all",label:"Tất cả nhóm nghiệp vụ"},...GROUP_RULES.map(({value,label})=>({value,label})),{value:"other",label:"Khác"}] as const;
+export const INBOX_GROUPS = [{value:"all",label:"Tất cả nhóm nghiệp vụ"},...GROUP_RULES.filter(group=>group.value==="work").map(({value,label})=>({value,label})),...GROUP_RULES.filter(group=>group.value!=="work").map(({value,label})=>({value,label})),{value:"other",label:"Khác"}] as const;
 export type InboxGroup = typeof INBOX_GROUPS[number]["value"];
 export type InboxItem = {id:string;type:string;title:string;message:string;priority:string;isRead:boolean;createdAt:string;updatedAt:string;group:string;destination:string|null;unavailableReason:string|null;detailBody?:string;actor?:string;activityAt?:string;kindLabel?:string;severityLabel?:string};
 export type InboxPage = {items:InboxItem[];nextCursor:string|null;unreadCount:number};
@@ -17,7 +17,7 @@ export function inboxDisplay(row:{title:string;message:string;metadata:unknown})
 }
 export function parseInboxItem(value:unknown):InboxItem{
  const item=record(value);
- if(!["id","type","title","message","priority","createdAt","updatedAt","group"].every(key=>typeof item[key]==="string")||typeof item.isRead!=="boolean"||![item.createdAt,item.updatedAt].every(date=>Number.isFinite(Date.parse(String(date))))||["detailBody","actor","activityAt"].some(key=>item[key]!==undefined&&typeof item[key]!=="string")||item.destination!==null&&safeNotificationRoute(item.destination)===null||item.unavailableReason!==null&&typeof item.unavailableReason!=="string")throw new Error("Dữ liệu thông báo chưa hợp lệ. Vui lòng tải lại.");
+ if(!["id","type","title","message","priority","createdAt","updatedAt","group"].every(key=>typeof item[key]==="string")||typeof item.isRead!=="boolean"||![item.createdAt,item.updatedAt].every(date=>Number.isFinite(Date.parse(String(date))))||["detailBody","actor","activityAt","kindLabel","severityLabel"].some(key=>item[key]!==undefined&&typeof item[key]!=="string")||item.destination!==null&&safeNotificationRoute(item.destination)===null||item.unavailableReason!==null&&typeof item.unavailableReason!=="string")throw new Error("Dữ liệu thông báo chưa hợp lệ. Vui lòng tải lại.");
  return item as unknown as InboxItem;
 }
 export function parseInboxPage(value:unknown):InboxPage{

@@ -4,14 +4,14 @@ export type SourceRow={type:string;priority?:string;metadata?:unknown;taskId?:st
 export const SYSTEM_SOURCE:SourceRule={prefixes:["SYSTEM_","JOB_","BEN_PERMISSION_"]};
 export const ACTIVITY_SOURCE:SourceRule={prefixes:["WORK_","TASK_","task.","SUBTASK_","BEN_","PERSONAL_","SALES_CODEX_"],fields:["taskItemId"],task:true};
 export const GROUP_RULES=[
- {value:"work",label:"Công việc",rule:ACTIVITY_SOURCE},
  {value:"payments",label:"Thanh toán",rule:{prefixes:["PAYMENT_","payment."],targets:["PAYMENT"],fields:["paymentId"]}},
  {value:"orders",label:"Đơn hàng",rule:{prefixes:["ORDER_","order.","SHIPMENT_","shipment."],targets:["ORDER","SHIPMENT"],fields:["orderId","shipmentId"]}},
  {value:"stock",label:"Kho hàng",rule:{prefixes:["ACQUISITION_","acquisition.","PURCHASE_","purchase.","PRODUCT_","product."],types:["WATCH_PRICE_UPDATED"],targets:["ACQUISITION","PRODUCT"],fields:["acquisitionId"]}},
  {value:"technical",label:"Kỹ thuật",rule:{prefixes:["TECHNICAL_","technical_","technical.","SERVICE_","service.","CUSTOMER_AI_"],targets:["TECHNICAL_ISSUE","SERVICE_REQUEST"],fields:["technicalIssueId","serviceRequestId"]}},
  {value:"media",label:"Media",rule:{prefixes:["WATCH_","watch.","MEDIA_","media.","CONTENT_","content.","PUBLISH_","publish."],targets:["WATCH","MEDIA_POST","CONTENT","IMAGE"],fields:["watchId","productId"]}},
+ {value:"work",label:"Công việc",rule:ACTIVITY_SOURCE},
 ] as const satisfies readonly {value:string;label:string;rule:SourceRule}[];
-export const BUSINESS_SOURCE:SourceRule={prefixes:GROUP_RULES.slice(1).flatMap(group=>[...((group.rule as SourceRule).prefixes||[])]),targets:GROUP_RULES.slice(1).flatMap(group=>[...((group.rule as SourceRule).targets||[])]),fields:["businessEventLogId",...GROUP_RULES.slice(1).flatMap(group=>[...((group.rule as SourceRule).fields||[])])]};
+export const BUSINESS_SOURCE:SourceRule={prefixes:GROUP_RULES.filter(group=>group.value!=="work").flatMap(group=>[...((group.rule as SourceRule).prefixes||[])]),targets:GROUP_RULES.filter(group=>group.value!=="work").flatMap(group=>[...((group.rule as SourceRule).targets||[])]),fields:["businessEventLogId",...GROUP_RULES.filter(group=>group.value!=="work").flatMap(group=>[...((group.rule as SourceRule).fields||[])])]};
 export const FAILURE_SOURCE:SourceRule={suffixes:["_FAILED",".failed","_ERROR",".error"]};
 export const INBOX_KINDS=[{value:"all",label:"Tất cả loại"},{value:"activity",label:"Công việc & hoạt động"},{value:"business",label:"Nghiệp vụ"},{value:"system",label:"Hệ thống"},{value:"other",label:"Chưa phân loại"}] as const;
 export const INBOX_SEVERITIES=[{value:"all",label:"Tất cả mức độ"},{value:"attention",label:"Cần chú ý"},{value:"error",label:"Lỗi"}] as const;
