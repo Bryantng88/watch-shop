@@ -1,9 +1,11 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {CheckCheck,RefreshCw,ArrowUpRight,Mail,MailOpen} from "lucide-react";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import {AdminViewTabs} from "@/domains/shared/ui/admin-design-contract/AdminViewTabs";
+import {AdminWorkspaceViewNavigation} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
+import {ADMIN_SPLIT_WORKSPACE as split,ADMIN_SPLIT_WORKSPACE_STYLE,useAdminSplitWorkspace} from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
+import {ADMIN_SPLIT_RESIZE as resize,useAdminSplitResize} from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
 import {AdminManagementPage,AdminManagementSection,ADMIN_MANAGEMENT as s} from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import {AdminContentDialog} from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import {readUiResponse,uiFeedbackMessage} from "@/domains/shared/feedback/read-ui-response";
@@ -13,6 +15,9 @@ import {inboxChanged,writeRead} from "./inbox-client";
 function dateLabel(value:string){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));}
 export default function NotificationCenter({userId}:{userId:string}){
  const router=useRouter();
+ const workspace=useAdminSplitWorkspace<HTMLDivElement>();
+ const menu=useAdminSplitResize(workspace,"admin:notifications:menu-width:v1");
+ const menuId=useId();
  const [page,setPage]=useState<InboxPage|null>(null),[view,setView]=useState("all"),[group,setGroup]=useState("all"),[period,setPeriod]=useState("all");
  const [newAvailable,setNewAvailable]=useState(false);
  const [search,setSearch]=useState(""),[query,setQuery]=useState(""),[version,setVersion]=useState(0);
@@ -64,8 +69,12 @@ export default function NotificationCenter({userId}:{userId:string}){
   finally{setDetailBusy(false);}
  }
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
- return <AdminManagementPage title="Thông báo"><AdminManagementSection title="Thông báo" description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc`:"Đang tải…"}</span><AdminButton variant="quiet" density="compact" iconOnly aria-label="Tải lại thông báo" disabled={loading||pending||detailBusy} onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></AdminButton><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
-  <AdminViewTabs label="Trạng thái thông báo" value={view} onValueChange={setView} disabled={pending||detailBusy} items={[{value:"all",label:"Tất cả"},{value:"unread",label:"Chưa đọc",count:page?.unreadCount},{value:"read",label:"Đã đọc"}]}/>
+ const views=[{value:"all",label:"Tất cả"},{value:"unread",label:"Chưa đọc",count:page?.unreadCount},{value:"read",label:"Đã đọc"}];
+ return <AdminManagementPage title="Thông báo">
+  <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
+   <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Hiển thị thông báo" items={views} value={view} onChange={value=>{if(!pending&&!detailBusy)setView(value);}}/></aside>
+   <div {...menu.separatorProps} aria-label="Điều chỉnh độ rộng menu thông báo" aria-controls={menuId} className={resize.separator}/>
+   <div data-admin-pane="content"><AdminManagementSection title={views.find(item=>item.value===view)?.label||"Tất cả"} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc`:"Đang tải…"}</span><AdminButton variant="quiet" density="compact" iconOnly aria-label="Tải lại thông báo" disabled={loading||pending||detailBusy} onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></AdminButton><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
   <form className="flex min-w-0 flex-wrap items-end gap-3 border-b border-slate-100 pb-4" onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
    <label className="min-w-0 flex-1 basis-60 text-xs text-slate-600">Tìm thông báo<input aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input+" mt-1"} placeholder="Tên việc hoặc nội dung…"/></label>
    <label className="text-xs text-slate-600">Nhóm<select aria-label="Nhóm thông báo" disabled={pending||detailBusy} value={group} onChange={event=>setGroup(event.target.value)} className={s.input+" mt-1"}>{INBOX_GROUPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
@@ -92,5 +101,7 @@ export default function NotificationCenter({userId}:{userId:string}){
    {selected.unavailableReason&&<p className="text-sm text-slate-500">{selected.unavailableReason}</p>}
    {notice&&<p role="status" className="text-sm text-slate-600">{notice}</p>}
   </AdminContentDialog>}
- </AdminManagementSection></AdminManagementPage>;
+ </AdminManagementSection></div>
+  </div>
+ </AdminManagementPage>;
 }
