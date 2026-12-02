@@ -61,6 +61,20 @@ test('Ben shows a private generic message for work content updates', async () =>
  assert.ok(!JSON.stringify(shown).includes('PRIVATE_UPDATE_BODY'));
 });
 
+test('detailed updates identify the work and group successive updates without replay inflation',async()=>{
+ let pending;const shown=[];let current;
+ const events=worker(undefined,{registration:{getNotifications:async()=>current?[current]:[],showNotification:async(title,options)=>{current={title,...options};shown.push(current);}}});
+ const push=async(tag,actor,group='work-update:u:cv50:full')=>{events.push({data:{json:()=>({type:'work',kind:'UPDATED',tag,group,route:'/admin/personal-work?item=cv50&entry=step1',presentation:{version:1,title:'CV-50 · CàLab',body:actor+' cập nhật “Lắp Camera”: Đã xong',actor}})},waitUntil(p){pending=p;}});await pending;};
+ await push('a','Vi');assert.equal(shown[0].title,'Ben · CV-50 · CàLab');assert.match(shown[0].body,/Vi cập nhật/);assert.equal(shown[0].data.route,'/admin/personal-work?view=list&item=cv50&entry=step1');
+ await push('b','Long');assert.equal(shown[1].body,'Vi và Long có 2 cập nhật mới');assert.equal(shown[1].tag,shown[0].tag);
+ await push('b','Long');assert.equal(shown.length,2,'replaying the latest activity does not increment the count');
+});
+
+for(const route of ['/admin/personal-work?entry=e','/admin/personal-work?item=a&entry=../secret','/admin/personal-work?item=a&entry=e&entry=f'])test('invalid entry destination is rejected: '+route,async()=>{
+ let pending;const shown=[];const events=worker(undefined,{registration:{showNotification:async(_title,options)=>shown.push(options)}});
+ events.push({data:{json:()=>({type:'work',kind:'UPDATED',route})},waitUntil(p){pending=p;}});await pending;assert.equal(shown[0].data.route,'/admin/ben');
+});
+
 for (const [route,expected] of [["/admin/personal-work?item=fixture","/admin/personal-work?view=list&item=fixture"],["https://evil.invalid","/admin/ben"],["/admin/ben/work/fixture","/admin/ben/work/fixture"]]) test(`push click validates ${route}`,async()=>{
  let work;const opened=[];const shown=[];
  const events=worker(undefined,{registration:{showNotification:async(t,o)=>shown.push(o)},clients:{matchAll:async()=>[],openWindow:async p=>opened.push(p)}});

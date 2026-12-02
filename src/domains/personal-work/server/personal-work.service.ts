@@ -897,13 +897,15 @@ export async function setPersonalWorkChecklistItemDone(
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${taskItemId} FOR UPDATE`;
     const current = await assertPersonalChecklistEdit(taskItemId,checklistItemId,auth,tx);
     assertChecklistOpen(current);
+    if(current.checklists[0].isDone===isDone)return updateChecklistProgress(tx,taskItemId);
     const result = await tx.taskItemChecklist.updateMany({
       where: { id: checklistItemId, taskItemId },
       data: { isDone, doneAt: isDone ? new Date() : null },
     });
     if (!result.count) throw new Error("Không tìm thấy đầu việc");
     const entry = await tx.taskItemChecklist.findUniqueOrThrow({where:{id:checklistItemId}});
-    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
+    const activity=await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
+    await queuePersonalUpdate(tx,{taskItemId,checklistItemId:entry.id,actorId:current.userId,activityId:activity.id});
     return updateChecklistProgress(tx, taskItemId);
   });
 }

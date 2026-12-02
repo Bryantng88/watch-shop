@@ -16,10 +16,12 @@ function workNotificationRoute(value) {
   if (/^\/admin\/personal-work(?:\?[^#]*)?$/.test(value)) {
     const url = new URL(value, self.location.origin);
     const params = url.searchParams;
-    if ([...params.keys()].some(key => key !== "view" && key !== "item") || params.getAll("view").length > 1 || params.getAll("item").length > 1 || (params.has("view") && params.get("view") !== "list")) return "/admin/ben";
+    if ([...params.keys()].some(key => !["view","item","entry"].includes(key)) || ["view","item","entry"].some(key=>params.getAll(key).length>1) || (params.has("view") && params.get("view") !== "list")) return "/admin/ben";
     const id = params.get("item");
     if (params.has("item") && (!id || !/^[\w-]{1,160}$/.test(id))) return "/admin/ben";
-    return "/admin/personal-work?view=list" + (id ? "&item=" + encodeURIComponent(id) : "");
+    const entry=params.get("entry");
+    if(params.has("entry")&&(!id||!entry||!/^[\w-]{1,160}$/.test(entry)))return "/admin/ben";
+    return "/admin/personal-work?view=list" + (id ? "&item=" + encodeURIComponent(id) : "") + (entry?"&entry="+encodeURIComponent(entry):"");
   }
   const match = value.match(/^\/admin\/ben\/work\/([^/?#]+)$/);
   if (match) {
@@ -37,17 +39,36 @@ function benWindowPath(client) {
   } catch {}
   return null;
 }
+let pushChain=Promise.resolve();
+function pushText(value,limit){return typeof value==="string"?Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim()).slice(0,limit).join(""):"";}
 self.addEventListener("push", event => {
   let payload = {};
   try { const data = event.data?.json(); if (data && typeof data === "object" && !Array.isArray(data)) payload = data; } catch {}
   const labels = { ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
   const label = Object.prototype.hasOwnProperty.call(labels, payload.kind) ? labels[payload.kind] : undefined;
   const isWork = payload.type === "assignment" || payload.type === "work" || Boolean(label);
-  event.waitUntil(self.registration.showNotification("Ben", {
-    body: label || "Bạn có công việc mới",
+  event.waitUntil(pushChain=pushChain.catch(()=>{}).then(async()=>{
+  const p=payload.presentation;
+  const detailed=payload.type==="work"&&label&&p?.version===1&&typeof p.title==="string"&&typeof p.body==="string";
+  const group=detailed&&payload.kind==="UPDATED"&&typeof payload.group==="string"&&/^work-update:[\w-]+:[\w-]+:(?:full|[\w-]+)$/.test(payload.group)?payload.group:null;
+  let body=detailed?pushText(p.body,220):label||"Bạn có công việc mới";
+  const key=pushText(payload.tag,250),actor=detailed?pushText(p.actor,40):"";
+  let grouped={at:Date.now(),count:1,keys:[key],actors:actor?[actor]:[]};
+  if(group&&self.registration.getNotifications){
+    const previous=(await self.registration.getNotifications({tag:group}).catch(()=>[]))[0]?.data?.grouped;
+    if(previous&&Date.now()-previous.at<120000&&Array.isArray(previous.keys)&&Array.isArray(previous.actors)){
+      if(previous.keys.includes(key))return;
+      const actors=[...new Set([...previous.actors,actor].filter(Boolean))].slice(-3).map(a=>pushText(a,40));
+      grouped={at:Date.now(),count:Math.min(99,(Number(previous.count)||1)+1),keys:[...previous.keys,key].slice(-20),actors};
+      body=`${actors.slice(0,2).join(" và ")||"Công việc"} có ${grouped.count} cập nhật mới`;
+    }
+  }
+  await self.registration.showNotification(detailed?"Ben · "+pushText(p.title,110):"Ben", {
+    body,
     icon: "/ben/icon-192.png", badge: "/ben/icon-192.png",
-    tag: typeof payload.tag === "string" ? payload.tag.slice(0,250) : "ben-assignment",
-    data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)) },
+    tag: group||key||"ben-assignment",
+    data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },
+  });
   }));
 });
 self.addEventListener("notificationclick", event => {
