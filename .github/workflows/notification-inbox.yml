@@ -8,6 +8,9 @@ on:
       - 'src/app/(admin)/admin/__hooks/useNotifications.ts'
       - 'src/app/(admin)/admin/_client/AdminTopBar.tsx'
       - 'scripts/check-notification-inbox*'
+      - 'src/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation.tsx'
+      - 'src/domains/shared/ui/admin-design-contract/AdminSplitWorkspace.module.css'
+      - 'src/domains/shared/ui/admin-design-contract/AdminToolbarControls.tsx'
       - '.github/workflows/notification-inbox.yml'
 permissions:
   contents: read

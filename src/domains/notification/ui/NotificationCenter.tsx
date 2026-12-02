@@ -1,18 +1,19 @@
 "use client";
 import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
-import {CheckCheck,RefreshCw,ArrowUpRight,Mail,MailOpen} from "lucide-react";
+import {CheckCheck,ArrowUpRight,Mail,MailOpen,Search,SlidersHorizontal,CalendarDays} from "lucide-react";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {AdminWorkspaceViewNavigation} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
 import {ADMIN_SPLIT_WORKSPACE as split,ADMIN_SPLIT_WORKSPACE_STYLE,useAdminSplitWorkspace} from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
 import {ADMIN_SPLIT_RESIZE as resize,useAdminSplitResize} from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
 import {AdminManagementPage,AdminManagementSection,ADMIN_MANAGEMENT as s} from "@/domains/shared/ui/admin-design-contract/AdminManagement";
+import {AdminIconSelect,AdminRefreshAction} from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
 import {AdminContentDialog} from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import {readUiResponse,uiFeedbackMessage} from "@/domains/shared/feedback/read-ui-response";
-import {INBOX_GROUPS,INBOX_SUMMARY,INBOX_CHANGED,parseInboxPage,parseInboxItem,type InboxItem,type InboxPage} from "../shared/inbox";
+import {INBOX_SUMMARY,INBOX_CHANGED,parseInboxPage,parseInboxItem,type InboxItem,type InboxPage} from "../shared/inbox";
 import {inboxChanged,writeRead} from "./inbox-client";
 
-import {INBOX_KINDS,INBOX_SEVERITIES} from "../shared/inbox-classification";
+import {INBOX_NAVIGATION,INBOX_SEVERITIES} from "../shared/inbox-classification";
 
 function dateLabel(value:string){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));}
 export default function NotificationCenter({userId}:{userId:string}){
@@ -20,8 +21,10 @@ export default function NotificationCenter({userId}:{userId:string}){
  const workspace=useAdminSplitWorkspace<HTMLDivElement>();
  const menu=useAdminSplitResize(workspace,"admin:notifications:menu-width:v1");
  const menuId=useId();
- const [page,setPage]=useState<InboxPage|null>(null),[view,setView]=useState("all"),[group,setGroup]=useState("all"),[period,setPeriod]=useState("all");
- const [kind,setKind]=useState("all"),[severity,setSeverity]=useState("all");
+ const [page,setPage]=useState<InboxPage|null>(null),[view,setView]=useState("all"),[period,setPeriod]=useState("all");
+ const [category,setCategory]=useState("all"),[severity,setSeverity]=useState("all");
+ const activeCategory=INBOX_NAVIGATION.find(item=>item.value===category)||INBOX_NAVIGATION[0];
+ const {kind,group}=activeCategory;
  const [newAvailable,setNewAvailable]=useState(false);
  const [search,setSearch]=useState(""),[query,setQuery]=useState(""),[version,setVersion]=useState(0);
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState(""),[moreError,setMoreError]=useState("");
@@ -72,20 +75,20 @@ export default function NotificationCenter({userId}:{userId:string}){
   finally{setDetailBusy(false);}
  }
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
- const views=[{value:"all",label:"Tất cả"},{value:"unread",label:"Chưa đọc",count:page?.unreadCount},{value:"read",label:"Đã đọc"}];
+ const views=[{value:"all",label:"Tất cả"},{value:"unread",label:"Chưa đọc",count:category==="all"?page?.unreadCount:undefined},{value:"read",label:"Đã đọc"}];
  return <AdminManagementPage title="Thông báo">
   <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
-   <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Hiển thị thông báo" items={views} value={view} onChange={value=>{if(!pending&&!detailBusy)setView(value);}}/></aside>
+   <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
    <div {...menu.separatorProps} aria-label="Điều chỉnh độ rộng menu thông báo" aria-controls={menuId} className={resize.separator}/>
-   <div data-admin-pane="content"><AdminManagementSection title={views.find(item=>item.value===view)?.label||"Tất cả"} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc`:"Đang tải…"}</span><AdminButton variant="quiet" density="compact" iconOnly aria-label="Tải lại thông báo" disabled={loading||pending||detailBusy} onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></AdminButton><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
-  <form className="flex min-w-0 flex-wrap items-end gap-3 border-b border-slate-100 pb-4" onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
-   <label className="min-w-0 flex-1 basis-60 text-xs text-slate-600">Tìm thông báo<input aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input+" mt-1"} placeholder="Tên việc hoặc nội dung…"/></label>
-   <label className="text-xs text-slate-600">Loại<select aria-label="Loại thông báo" disabled={pending||detailBusy} value={kind} onChange={event=>setKind(event.target.value)} className={s.input+" mt-1"}>{INBOX_KINDS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-   <label className="text-xs text-slate-600">Mức độ<select aria-label="Mức độ thông báo" disabled={pending||detailBusy} value={severity} onChange={event=>setSeverity(event.target.value)} className={s.input+" mt-1"}>{INBOX_SEVERITIES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-   <label className="text-xs text-slate-600">Nhóm nghiệp vụ<select aria-label="Nhóm thông báo" disabled={pending||detailBusy} value={group} onChange={event=>setGroup(event.target.value)} className={s.input+" mt-1"}>{INBOX_GROUPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-   <label className="text-xs text-slate-600">Thời gian<select aria-label="Thời gian thông báo" disabled={pending||detailBusy} value={period} onChange={event=>setPeriod(event.target.value)} className={s.input+" mt-1"}><option value="all">Tất cả thời gian</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option></select></label>
-   <AdminButton type="submit" variant="secondary" disabled={pending}>Tìm</AdminButton>
+   <div data-admin-pane="content"><AdminManagementSection title={view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
+  <form role="search" data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
+   <label className={s.searchField}><span className="sr-only">Tìm thông báo</span><input type="search" aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input} placeholder="Tìm công việc hoặc nội dung thông báo…"/></label>
+   <AdminButton type="submit" variant="secondary" disabled={pending||detailBusy}><Search size={16} aria-hidden="true"/>Tìm</AdminButton>
+   <AdminIconSelect label="Mức độ thông báo" value={severity} options={[...INBOX_SEVERITIES]} icon={<SlidersHorizontal size={16}/>} onChange={setSeverity} disabled={pending||detailBusy}/>
+   <AdminIconSelect label="Thời gian thông báo" value={period} options={[{value:"all",label:"Tất cả thời gian"},{value:"7",label:"7 ngày"},{value:"30",label:"30 ngày"},{value:"90",label:"90 ngày"}]} icon={<CalendarDays size={16}/>} onChange={setPeriod} disabled={pending||detailBusy}/>
+   {(search||query||severity!=="all"||period!=="all")&&<AdminButton variant="quiet" density="compact" disabled={pending||detailBusy} onClick={()=>{setSearch("");setQuery("");setSeverity("all");setPeriod("all");}}>Xóa bộ lọc</AdminButton>}
   </form>
+  {(severity!=="all"||period!=="all")&&<p className={s.metadata}>{[severity!=="all"?`Mức độ: ${INBOX_SEVERITIES.find(item=>item.value===severity)?.label}`:null,period!=="all"?`Thời gian: ${period} ngày`:null].filter(Boolean).join(" · ")}</p>}
   {newAvailable&&<AdminButton variant="quiet" disabled={pending} onClick={()=>setVersion(v=>v+1)}>Hộp thư có cập nhật · Tải lại danh sách</AdminButton>}{notice&&!selected&&<p role="status" className="text-sm text-slate-700">{notice}</p>}
   <div ref={scroll} data-notification-list tabIndex={0} aria-label="Danh sách thông báo" aria-busy={loading||loadingMore} className="max-h-[min(65dvh,680px)] min-h-48 overflow-y-auto overscroll-contain">
    {loading?<p role="status" className="py-10 text-center text-sm text-slate-500">Đang tải thông báo…</p>:error?<div role="alert" className="py-8 text-sm text-rose-700">{error}<AdminButton variant="quiet" density="compact" onClick={()=>setVersion(v=>v+1)}>Thử lại</AdminButton></div>:!page?.items.length?<p className="py-10 text-center text-sm text-slate-500">{view==="unread"?"Bạn đã đọc hết thông báo trong bộ lọc này.":"Không có thông báo trong bộ lọc này."}</p>:<ul className="divide-y divide-slate-100">{page.items.map(item=><li key={item.id} className={`flex items-start gap-3 px-2 py-3 ${item.isRead?"":"bg-blue-50/40"}`}>

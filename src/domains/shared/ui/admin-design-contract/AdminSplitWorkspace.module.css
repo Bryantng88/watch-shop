@@ -35,6 +35,6 @@ button.navigationLink:disabled { opacity: .5; cursor: default; }
 
 .navigationLinks > div + div { margin-top: 4px; }
 
-.navigationLink[aria-current="page"][data-has-navigation="true"] { background: transparent; }
+.navigationLink[aria-current="page"][data-has-navigation="true"], .navigationLink[aria-pressed="true"][data-has-navigation="true"] { background: transparent; }
 
 .navigationCount { margin-left: auto; flex-shrink: 0; font-size: 12px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--am-muted); }

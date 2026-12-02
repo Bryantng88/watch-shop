@@ -31,9 +31,17 @@ business-status mutation is part of this UI. No new schema is required.
 
 ## Source filters
 
-Read-state views stay in the shared secondary navigation. The toolbar independently
-filters notification kind (work/activity, business, system, unclassified), business
-group (work, orders, payment, stock, technical, media, other), severity and time.
+Notification kinds and business groups are workspace destinations in the shared
+secondary navigation: all, work/activity, orders, payment, stock, technical, media,
+system, other business and unclassified. Only the selected destination expands the
+read-state submenu (all/unread/read), using the same nested presentation as the
+product/contact workspaces. Selecting a destination resets read-state to all while
+preserving search, severity and time. Narrow containers show labeled category and
+status selects. The flat toolbar reuses the Contact Directory search recipe and
+shared icon-select/refresh controls; it contains no duplicate category dropdowns.
+Active severity/time values are shown as metadata with a clear-filters action.
+The optional unread submenu count is global only under the all destination; header
+counts explicitly say they cover the whole inbox.
 Source descriptors are shared by database predicates and DTO labels. Reserved
 system types take precedence, then work/task sources, then business sources;
 unknown historical types remain unclassified. Titles and error prose never determine

@@ -26,3 +26,17 @@ export function inboxClassification(row:SourceRow){
  const severity=sourceMatches(row,FAILURE_SOURCE)||system&&row.priority==="URGENT"?"error":["HIGH","URGENT"].includes(row.priority||"")?"attention":"normal";
  return {kind,kindLabel:INBOX_KINDS.find(item=>item.value===kind)!.label,group:group?.value||"other",groupLabel:group?.label||"Khác",severity,severityLabel:severity==="error"?"Lỗi":severity==="attention"?"Cần chú ý":"Thông thường"};
 }
+
+/** Workspace destinations; status is a separate child view, not a second category filter. */
+export const INBOX_NAVIGATION=[
+ {value:"all",label:"Tất cả",kind:"all",group:"all"},
+ {value:"work",label:"Công việc & hoạt động",kind:"activity",group:"all"},
+ {value:"orders",label:"Đơn hàng",kind:"all",group:"orders"},
+ {value:"payments",label:"Thanh toán",kind:"all",group:"payments"},
+ {value:"stock",label:"Kho hàng",kind:"all",group:"stock"},
+ {value:"technical",label:"Kỹ thuật",kind:"all",group:"technical"},
+ {value:"media",label:"Media",kind:"all",group:"media"},
+ {value:"system",label:"Hệ thống",kind:"system",group:"all"},
+ {value:"business-other",label:"Nghiệp vụ khác",kind:"business",group:"other"},
+ {value:"unclassified",label:"Chưa phân loại",kind:"other",group:"all"},
+] as const;
