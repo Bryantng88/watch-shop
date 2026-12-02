@@ -7,10 +7,11 @@ import {PersonalWorkFloatingPanel} from "./PersonalWorkFloatingPanel";
 import {checklistMomentLabel} from "../shared/checklist-schedule";
 import type {PersonalWorkActivity,PersonalWorkChecklistItem} from "../shared/personal-work.types";
 
-export function PersonalChecklistUpdates({taskItemId,entry}:{taskItemId:string;entry:PersonalWorkChecklistItem}) {
-  const [open,setOpen]=useState(false),[rows,setRows]=useState<PersonalWorkActivity[]|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
+export function PersonalChecklistUpdates({taskItemId,entry,initiallyOpen=false}:{taskItemId:string;entry:PersonalWorkChecklistItem;initiallyOpen?:boolean}) {
+  const [open,setOpen]=useState(initiallyOpen&&Boolean(entry.latestUpdate)),[rows,setRows]=useState<PersonalWorkActivity[]|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
   const trigger=useRef<HTMLButtonElement>(null),id=useId();
   const close=useCallback(()=>setOpen(false),[]);
+  useEffect(()=>{if(initiallyOpen)trigger.current?.scrollIntoView({block:"center"});},[initiallyOpen]);
   useEffect(()=>{
     if(!open)return;
     let active=true;setRows(null);setError(false);

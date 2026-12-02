@@ -47,5 +47,5 @@ jobs:
       - run: timeout 90s node --import tsx scripts/check-checklist-schedule-db.ts
       - run: node --import tsx --test src/domains/personal-work/shared/checklist-schedule.test.ts
       - run: timeout 90s node --import tsx scripts/smoke-work-push.ts
-      - run: node --import tsx --test src/domains/notification/server/work-push-policy.test.ts
+      - run: node --import tsx --test src/domains/notification/server/work-push-policy.test.ts src/domains/notification/server/work-push-presentation.test.ts
       - run: node --test tests/pwa/ben-service-worker.test.mjs

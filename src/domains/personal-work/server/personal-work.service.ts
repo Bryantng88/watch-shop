@@ -8,7 +8,7 @@ import { recordPersonalWorkCreated, recordPersonalChecklistCreated } from "./per
 import { hydratePersonalWorkObjects } from "./personal-work-objects";
 import { mediaChecklistContext, mediaDayToday } from "../shared/media-daily";
 import {checklistOnlyWork} from "../shared/checklist-share-projection";
-import { queueWorkNotification, queuePersonalChange } from "@/domains/notification/server/work-push.service";
+import { queueWorkNotification, queuePersonalChange, queuePersonalUpdate } from "@/domains/notification/server/work-push.service";
 import { workRoute, newShareRecipients } from "@/domains/notification/server/work-push-policy";
 import {isPersonalEvent} from "../shared/personal-event";
 import { publicRunSelect } from "./codex/personal-codex.service";
@@ -76,6 +76,7 @@ export async function assertPersonalWorkAccess(
       personalOwnerUserId: true,
       status: true,
       progressMode: true,
+      progressPercent: true,
       startedAt: true,
       personalCategoryId: true,
       checklistLockedAt: true,
@@ -660,7 +661,7 @@ export async function updatePersonalWorkItem(
       const running=await tx.personalCodexRun.count({where:{taskItemId:input.id,status:"RUNNING"}});
       if(running&&!input.confirmRunning)throw new Error("Có tác vụ Codex đang chạy. Xác nhận dừng tác vụ trước khi hủy việc.");
       await tx.personalCodexRun.updateMany({where:{taskItemId:input.id,status:{in:["QUEUED","RUNNING"]}},data:{status:"CANCELLED",activeTaskItemId:null,leaseToken:null,leaseExpiresAt:null,finishedAt:new Date(),errorCode:"TASK_CANCELLED"}});
-      await tx.workPushDelivery.updateMany({where:{taskItemId:input.id,deliveredAt:null,kind:{in:["REMINDER","ASSIGNED","SHARED","CHANGED"]}},data:{deliveredAt:new Date(),leaseUntil:null}});
+      await tx.workPushDelivery.updateMany({where:{taskItemId:input.id,deliveredAt:null,kind:{in:["REMINDER","ASSIGNED","SHARED","CHANGED","UPDATED"]}},data:{deliveredAt:new Date(),leaseUntil:null}});
     }
     let updateEntry: { id: string; title: string } | null = null;
     if (input.updateChecklistItemId) {
@@ -695,8 +696,9 @@ export async function updatePersonalWorkItem(
         : {}),
       },
     });
+    let updateNotified = false;
     if (input.updateBody?.trim() || status || progressPercent !== undefined) {
-      await tx.taskItemActivity.create({
+      const activity = await tx.taskItemActivity.create({
         data: {
           taskItemId: input.id,
           sourceType: "DISCUSSION",
@@ -710,6 +712,10 @@ export async function updatePersonalWorkItem(
           },
         },
       });
+      if (!transition.cancelling && !transition.restoring && (input.updateBody?.trim() || status !== undefined && status !== locked.status || progressPercent !== undefined && progressPercent !== locked.progressPercent)) {
+        await queuePersonalUpdate(tx,{taskItemId:input.id,checklistItemId:updateEntry?.id,actorId:current.userId,activityId:activity.id});
+        updateNotified = true;
+      }
     }
     if (resolvedTargets) {
       const existingBindings = await tx.taskExecution.findMany({
@@ -756,7 +762,7 @@ export async function updatePersonalWorkItem(
         });
       }
     }
-    if (transition.cancelling||transition.restoring||scheduleChanged) await queuePersonalChange(tx,input.id,current.userId,transition.cancelling?"CANCELLED":transition.restoring?"RESTORED":"CHANGED",input.updateBody?.trim());
+    if (transition.cancelling||transition.restoring||scheduleChanged && !updateNotified) await queuePersonalChange(tx,input.id,current.userId,transition.cancelling?"CANCELLED":transition.restoring?"RESTORED":"CHANGED",input.updateBody?.trim());
     if (input.domain || input.tags || category) {
       await setTargetTagsRepo(tx, {
         ...personalWorkTagOwner(current),
@@ -891,13 +897,15 @@ export async function setPersonalWorkChecklistItemDone(
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${taskItemId} FOR UPDATE`;
     const current = await assertPersonalChecklistEdit(taskItemId,checklistItemId,auth,tx);
     assertChecklistOpen(current);
+    if(current.checklists[0].isDone===isDone)return updateChecklistProgress(tx,taskItemId);
     const result = await tx.taskItemChecklist.updateMany({
       where: { id: checklistItemId, taskItemId },
       data: { isDone, doneAt: isDone ? new Date() : null },
     });
     if (!result.count) throw new Error("Không tìm thấy đầu việc");
     const entry = await tx.taskItemChecklist.findUniqueOrThrow({where:{id:checklistItemId}});
-    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
+    const activity=await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
+    await queuePersonalUpdate(tx,{taskItemId,checklistItemId:entry.id,actorId:current.userId,activityId:activity.id});
     return updateChecklistProgress(tx, taskItemId);
   });
 }
@@ -1012,10 +1020,12 @@ export async function editPersonalChecklist(input:{taskItemId:string;checklistIt
     const changed=entry.title!==title||entry.startAt?.toISOString()!==schedule.startAt?.toISOString()||entry.deadlineAt?.toISOString()!==schedule.deadlineAt?.toISOString();
     if(!changed&&!body)return;
     await tx.taskItemChecklist.update({where:{id:entry.id},data:{title,...schedule}});
-    if(changed)await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Sửa đầu việc · ${title}`,body:[entry.title!==title?`${entry.title} → ${title}`:null,`Bắt đầu: ${checklistMomentLabel(entry.startAt)} → ${checklistMomentLabel(schedule.startAt)}`,`Hạn chót: ${checklistMomentLabel(entry.deadlineAt)} → ${checklistMomentLabel(schedule.deadlineAt)}`].filter(Boolean).join("\n"),
-      metadataJson:{checklistItemId:entry.id,previousStartAt:entry.startAt?.toISOString()??null,previousDeadlineAt:entry.deadlineAt?.toISOString()??null,startAt:input.startAt,deadlineAt:input.deadlineAt}}});
-    if(body)await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Cập nhật đầu việc · ${title}`,body,metadataJson:{checklistItemId:entry.id,checklistTitle:title}}});
+    let activityId: string | undefined;
+    if(changed)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Sửa đầu việc · ${title}`,body:[entry.title!==title?`${entry.title} → ${title}`:null,`Bắt đầu: ${checklistMomentLabel(entry.startAt)} → ${checklistMomentLabel(schedule.startAt)}`,`Hạn chót: ${checklistMomentLabel(entry.deadlineAt)} → ${checklistMomentLabel(schedule.deadlineAt)}`].filter(Boolean).join("\n"),
+      metadataJson:{checklistItemId:entry.id,previousStartAt:entry.startAt?.toISOString()??null,previousDeadlineAt:entry.deadlineAt?.toISOString()??null,startAt:input.startAt,deadlineAt:input.deadlineAt}}})).id;
+    if(body)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Cập nhật đầu việc · ${title}`,body,metadataJson:{checklistItemId:entry.id,checklistTitle:title}}})).id;
     await recomputePersonalChecklistSchedule(tx,current.id);
+    if(activityId)await queuePersonalUpdate(tx,{taskItemId:current.id,checklistItemId:entry.id,actorId:current.userId,activityId});
   });
 }
 export async function personalChecklistHistory(taskItemId:string,checklistItemId:string,auth:unknown,updatesOnly=false) {
