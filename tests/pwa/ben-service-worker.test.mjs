@@ -52,6 +52,15 @@ test('Ben push ignores malformed payload and opens only a validated internal des
  assert.deepEqual(opened,['https://example.test/admin/ben']);
 });
 
+test('Ben shows a private generic message for work content updates', async () => {
+ let pending;const shown=[];
+ const events=worker(undefined,{registration:{showNotification:async(title,options)=>shown.push({title,...options})}});
+ events.push({data:{json:()=>({type:'work',kind:'UPDATED',route:'/admin/personal-work?item=updated-work',tag:'update-id',body:'PRIVATE_UPDATE_BODY'})},waitUntil(p){pending=p;}});
+ await pending;
+ assert.equal(shown[0].body,'Công việc có cập nhật mới');assert.equal(shown[0].tag,'update-id');
+ assert.ok(!JSON.stringify(shown).includes('PRIVATE_UPDATE_BODY'));
+});
+
 for (const [route,expected] of [["/admin/personal-work?item=fixture","/admin/personal-work?view=list&item=fixture"],["https://evil.invalid","/admin/ben"],["/admin/ben/work/fixture","/admin/ben/work/fixture"]]) test(`push click validates ${route}`,async()=>{
  let work;const opened=[];const shown=[];
  const events=worker(undefined,{registration:{showNotification:async(t,o)=>shown.push(o)},clients:{matchAll:async()=>[],openWindow:async p=>opened.push(p)}});

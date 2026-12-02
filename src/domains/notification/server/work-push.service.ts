@@ -8,13 +8,13 @@ import { workRoute, reminderKey } from "./work-push-policy";
 // Call with the same transaction as the business mutation. No network before commit.
 export async function queueWorkNotification(db: DB, input: {
   key: string; userId: string; actorId?: string | null; taskItemId?: string; checklistItemId?:string;
-  kind: "ASSIGNED" | "SHARED" | "CHANGED" | "CANCELLED" | "RESTORED" | "REMINDER";
+  kind: "ASSIGNED" | "SHARED" | "CHANGED" | "UPDATED" | "CANCELLED" | "RESTORED" | "REMINDER";
   title: string; route: string;
 }) {
   if (input.userId === input.actorId) return;
   const user = await db.user.findFirst({ where: { id: input.userId, isActive: true }, select: { id: true } });
   if (!user) return;
-  const labels = { ASSIGNED: "Bạn được giao công việc", SHARED: "Công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", CANCELLED: "Công việc đã hủy", RESTORED:"Công việc được mở lại", REMINDER: "Nhắc lịch công việc" };
+  const labels = { ASSIGNED: "Bạn được giao công việc", SHARED: "Công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật", CANCELLED: "Công việc đã hủy", RESTORED:"Công việc được mở lại", REMINDER: "Nhắc lịch công việc" };
   await db.notification.upsert({
     where: { dedupeKey: input.key }, update: {},
     create: { dedupeKey: input.key, userId: input.userId, type: `WORK_${input.kind}`, title: labels[input.kind], message: input.title,
@@ -23,6 +23,19 @@ export async function queueWorkNotification(db: DB, input: {
   const subscriptions = await db.benPushSubscription.findMany({ where: { userId: input.userId } });
   await db.workPushDelivery.createMany({ data: subscriptions.map(s => ({ notificationKey: input.key, userId: input.userId,
     taskItemId: input.taskItemId, checklistItemId:input.checklistItemId, kind: input.kind, route: input.route, endpoint: s.endpoint, subscriptionVersion: s.updatedAt })), skipDuplicates: true });
+}
+
+// The activity ID makes repeated enqueue idempotent without coalescing distinct updates.
+export async function queuePersonalUpdate(db: DB, input: {taskItemId:string;checklistItemId?:string;actorId:string;activityId:string}) {
+  const item = await db.taskItem.findUnique({where:{id:input.taskItemId},include:{personalShares:true,task:true}});
+  if (!item) return;
+  const entry = input.checklistItemId ? await db.taskItemChecklist.findFirst({where:{id:input.checklistItemId,taskItemId:item.id},include:{personalShares:true}}) : null;
+  if (input.checklistItemId && !entry) throw new Error("Không tìm thấy đầu việc vừa cập nhật.");
+  const recipients = new Set([item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null,...item.personalShares.map(share=>share.userId),...(entry?.personalShares.map(share=>share.userId)??[])]);
+  for (const userId of recipients) if (userId && userId !== input.actorId) await queueWorkNotification(db, {
+    key:`work:UPDATED:${input.activityId}:${userId}`,userId,actorId:input.actorId,taskItemId:item.id,checklistItemId:entry?.id,kind:"UPDATED",
+    title:entry ? entry.title : item.title,route:workRoute(item.id,true),
+  });
 }
 
 export async function queuePersonalChange(db: DB, id: string, actorId: string, kind: "CHANGED" | "CANCELLED" | "RESTORED", reason?:string|null) {
@@ -86,7 +99,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId)));
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
-      const staleAssignment=item?.status==="CANCELLED"&&["ASSIGNED","SHARED","CHANGED"].includes(row.kind);
+      const staleAssignment=item?.status==="CANCELLED"&&["ASSIGNED","SHARED","CHANGED","UPDATED"].includes(row.kind);
       const staleReminder = row.kind === "REMINDER" && (!item?.dueAt || item.reminderMinutes===null || ["DONE","CANCELLED"].includes(item.status) || reminderKey(item.id,row.userId,item.dueAt,item.reminderMinutes??0) !== row.notificationKey || item.dueAt.getTime()-(item.reminderMinutes??0)*60000 < Date.now()-15*60000);
       if (subscription && notification && (!row.taskItemId || canRead) && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
