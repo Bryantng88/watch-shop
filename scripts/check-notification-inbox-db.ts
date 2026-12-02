@@ -46,7 +46,7 @@ async function main(){
   const technicalWork=await listInbox(user,new URLSearchParams({kind:"activity",group:"technical"}));assert.deepEqual(technicalWork.items.map(item=>item.id),[fixtures[6].id]);
   const combined=await listInbox(user,new URLSearchParams({kind:"business",group:"orders",severity:"attention"}));assert.deepEqual(combined.items.map(item=>item.id),[fixtures[1].id]);
   const errors=await listInbox(user,new URLSearchParams({kind:"system",severity:"error"}));assert.ok(errors.items.some(item=>item.id===fixtures[0].id));assert.ok(!errors.items.find(item=>item.id===fixtures[0].id)!.message.includes("Transaction API"));assert.match((await inboxDetail(user,fixtures[0].id)).detailBody!,/complete diagnostic/);
-  for(const key of ["kind","group","severity"])await assert.rejects(listInbox(user,new URLSearchParams({[key]:"invalid"})),/không hợp lệ/);
+  for(const key of ["kind","group","severity"])for(const value of ["invalid","__proto__","constructor"])await assert.rejects(listInbox(user,new URLSearchParams({[key]:value})),/không hợp lệ/);
   await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),1);
   await prisma.taskItem.delete({where:{id:task.id}});await prisma.product.delete({where:{id:product.id}});
   console.log("PASS notification inbox: bounded cursor pagination, global unread count, scoped read/unread/all, foreign cursor/detail isolation, rich case-insensitive search, full detail, read semantics, scope downgrade/revocation, Watch-to-product resolution and unsafe route rejection. Fixture DB only.");

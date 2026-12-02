@@ -5,7 +5,7 @@ function source(rule:SourceRule):Where{return {OR:[...(rule.prefixes||[]).map(va
 const system=source(SYSTEM_SOURCE),activity={AND:[{NOT:system},source(ACTIVITY_SOURCE)]},business={AND:[{NOT:{OR:[system,activity]}},source(BUSINESS_SOURCE)]};
 const kinds:Record<string,Where>={system,activity,business,other:{NOT:{OR:[system,activity,business]}}};
 const error:Where={OR:[source(FAILURE_SOURCE),{AND:[system,{priority:"URGENT"}]}]};
-export function kindFilter(value:string){return kinds[value];}
+export function kindFilter(value:string){return Object.prototype.hasOwnProperty.call(kinds,value)?kinds[value]:undefined;}
 export function severityFilter(value:string):Where|undefined{return value==="error"?error:value==="attention"?{AND:[{NOT:error},{priority:{in:["HIGH","URGENT"]}}]}:undefined;}
 export function groupFilter(value:string):Where|undefined{
  const index=GROUP_RULES.findIndex(group=>group.value===value);
