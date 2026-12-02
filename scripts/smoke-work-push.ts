@@ -101,6 +101,8 @@ async function main(){
   const updates=(userId?:string)=>prisma.notification.findMany({where:{type:'WORK_UPDATED',...(userId?{userId}:{}),metadata:{path:['taskItemId'],equals:updateItem.id}}});
   await updatePersonalWorkItem({id:updateItem.id,updateBody:'PRIVATE_BODY',dueAt:new Date().toISOString()},{userId:owner.id});
   assert.equal((await updates(recipient.id)).length,1);assert.equal((await updates(partial.id)).length,0);assert.equal((await updates(owner.id)).length,0);
+  await updatePersonalWorkItem({id:updateItem.id,status:'TODO',progressPercent:0},{userId:owner.id});
+  assert.equal((await updates(recipient.id)).length,1,'saving unchanged progress/status must not notify');
   assert.equal(await prisma.notification.count({where:{type:'WORK_CHANGED',metadata:{path:['taskItemId'],equals:updateItem.id}}}),0,'one update with a schedule change must not enqueue twice');
   await editPersonalChecklist({taskItemId:updateItem.id,checklistItemId:updateEntry.id,title:updateEntry.title,startAt:null,deadlineAt:null,updateBody:'PRIVATE_ENTRY_BODY'},{userId:partial.id});
   assert.equal((await updates(owner.id)).length,1);assert.equal((await updates(recipient.id)).length,2);assert.equal((await updates(partial.id)).length,0,'never notify the actor');

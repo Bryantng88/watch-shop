@@ -695,6 +695,7 @@ export async function updatePersonalWorkItem(
         : {}),
       },
     });
+    let updateNotified = false;
     if (input.updateBody?.trim() || status || progressPercent !== undefined) {
       const activity = await tx.taskItemActivity.create({
         data: {
@@ -710,7 +711,10 @@ export async function updatePersonalWorkItem(
           },
         },
       });
-      if (!transition.cancelling && !transition.restoring) await queuePersonalUpdate(tx,{taskItemId:input.id,checklistItemId:updateEntry?.id,actorId:current.userId,activityId:activity.id});
+      if (!transition.cancelling && !transition.restoring && (input.updateBody?.trim() || status !== undefined && status !== locked.status || progressPercent !== undefined && progressPercent !== locked.progressPercent)) {
+        await queuePersonalUpdate(tx,{taskItemId:input.id,checklistItemId:updateEntry?.id,actorId:current.userId,activityId:activity.id});
+        updateNotified = true;
+      }
     }
     if (resolvedTargets) {
       const existingBindings = await tx.taskExecution.findMany({
@@ -757,7 +761,7 @@ export async function updatePersonalWorkItem(
         });
       }
     }
-    if (transition.cancelling||transition.restoring||scheduleChanged && !input.updateBody?.trim() && !status && progressPercent === undefined) await queuePersonalChange(tx,input.id,current.userId,transition.cancelling?"CANCELLED":transition.restoring?"RESTORED":"CHANGED",input.updateBody?.trim());
+    if (transition.cancelling||transition.restoring||scheduleChanged && !updateNotified) await queuePersonalChange(tx,input.id,current.userId,transition.cancelling?"CANCELLED":transition.restoring?"RESTORED":"CHANGED",input.updateBody?.trim());
     if (input.domain || input.tags || category) {
       await setTargetTagsRepo(tx, {
         ...personalWorkTagOwner(current),
