@@ -1,6 +1,8 @@
+import {inboxClassification} from "../shared/inbox-classification";
+import {kindFilter,groupFilter,severityFilter} from "./inbox-filters";
 import {Prisma} from "@prisma/client";
 import {prisma} from "@/server/db/client";
-import {inboxDisplay,inboxGroup,record,safeNotificationRoute,type InboxItem,type InboxPage} from "../shared/inbox";
+import {inboxDisplay,inboxListDisplay,record,safeNotificationRoute,type InboxItem,type InboxPage} from "../shared/inbox";
 
 export class InboxError extends Error {constructor(message:string,public status=400){super(message);}}
 type User={id:string;roles?:string[];permissions?:string[]};
@@ -12,14 +14,9 @@ export function inboxWhere(userId:string,params:URLSearchParams):Prisma.Notifica
  if(view!=="all")AND.push({isRead:view==="read"});
  const q=(params.get("q")||"").trim();if(q.length>200)throw new InboxError("Nội dung tìm kiếm tối đa 200 ký tự.");
  if(q)AND.push({OR:[{title:{contains:q,mode:"insensitive"}},{message:{contains:q,mode:"insensitive"}},{metadata:{path:["presentation","title"],string_contains:q,mode:"insensitive"}},{metadata:{path:["presentation","body"],string_contains:q,mode:"insensitive"}}]});
- const group=params.get("group")||"all";
- const patterns:Record<string,string[]>={work:["WORK_","TASK_","task.","BEN_","personal_"],orders:["order","payment","acquisition","shipment","purchase"],technical:["technical","service"],media:["watch","media","content","publish"]};
- const matches=(values:string[],prefix=false)=>values.map(value=>({type:{[prefix?"startsWith":"contains"]:value,mode:"insensitive" as const}}));
- const work={OR:matches(patterns.work,true)};
- const keys=Object.keys(patterns),index=keys.indexOf(group);
- if(index>=0)AND.push({AND:[...(index>0?[{NOT:{OR:[work,...keys.slice(1,index).map(key=>({OR:matches(patterns[key])}))]}}]:[]),group==="work"?work:{OR:matches(patterns[group])}]});
- else if(group==="system")AND.push({NOT:{OR:[work,...keys.slice(1).map(key=>({OR:matches(patterns[key])}))]}});
- else if(group!=="all")throw new InboxError("Nhóm thông báo không hợp lệ.");
+ for(const [key,build,label] of [["group",groupFilter,"Nhóm nghiệp vụ"],["kind",kindFilter,"Loại thông báo"],["severity",severityFilter,"Mức độ"]] as const){
+  const value=params.get(key)||"all";if(value!=="all"){const filter=build(value);if(!filter)throw new InboxError(`${label} không hợp lệ.`);AND.push(filter);}
+ }
  const period=params.get("period")||"all";if(!["all","7","30","90"].includes(period))throw new InboxError("Khoảng thời gian không hợp lệ.");
  if(period!=="all")AND.push({updatedAt:{gte:new Date(Date.now()-Number(period)*86400000)}});
  return {AND};
@@ -62,8 +59,8 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
    else if(row.taskId)destination=`/admin/tasks/${encodeURIComponent(row.taskId)}`;
   }
   if(!destination&&!unavailableReason)unavailableReason="Thông báo cũ chưa có liên kết nghiệp vụ cụ thể.";
-  const display=unavailableReason?.startsWith("Bạn không còn")||unavailableReason==="Công việc không còn tồn tại."?{title:"Thông báo không còn khả dụng",message:unavailableReason}:inboxDisplay(row);
-  return {id:row.id,type:row.type,...display,priority:row.priority,isRead:row.isRead,createdAt:(row.createdAt||row.updatedAt).toISOString(),updatedAt:row.updatedAt.toISOString(),group:inboxGroup(row.type),destination:unavailableReason?null:destination,unavailableReason};
+  const display=unavailableReason?.startsWith("Bạn không còn")||unavailableReason==="Công việc không còn tồn tại."?{title:"Thông báo không còn khả dụng",message:unavailableReason}:inboxListDisplay(row);
+  return {id:row.id,type:row.type,...display,priority:row.priority,isRead:row.isRead,createdAt:(row.createdAt||row.updatedAt).toISOString(),updatedAt:row.updatedAt.toISOString(),group:inboxClassification(row).groupLabel,kindLabel:inboxClassification(row).kindLabel,severityLabel:inboxClassification(row).severityLabel,destination:unavailableReason?null:destination,unavailableReason};
  });
 }
 export async function listInbox(user:User,params:URLSearchParams):Promise<InboxPage>{
@@ -74,7 +71,10 @@ export async function listInbox(user:User,params:URLSearchParams):Promise<InboxP
 }
 export async function inboxDetail(user:User,id:string){
  const row=await prisma.notification.findFirst({where:{id,userId:user.id},select});if(!row)throw new InboxError("Không tìm thấy thông báo.",404);
- const result=(await presentRows([row],user))[0];if(result.unavailableReason)return result;
+ let result=(await presentRows([row],user))[0];
+ if(result.title==="Thông báo không còn khả dụng")return result;
+ if(inboxClassification(row).kind==="system"&&inboxClassification(row).severity==="error")result={...result,detailBody:inboxDisplay(row).message};
+ if(result.unavailableReason)return result;
  const m=record(row.metadata),activityId=typeof m.activityId==="string"?m.activityId:row.dedupeKey?.match(/^work:UPDATED:([^:]+):[^:]+$/)?.[1];
  if(activityId&&typeof m.taskItemId==="string"){
   const activity=await prisma.taskItemActivity.findFirst({where:{id:activityId,taskItemId:m.taskItemId},include:{actorUser:{select:{name:true}}}});

@@ -42,7 +42,7 @@ jobs:
       - run: node scripts/check-domain-layering.mjs
       - run: node --import tsx --test src/domains/notification/shared/inbox.test.ts
       - run: timeout 90s node --import tsx scripts/check-notification-inbox-db.ts
-      - run: npx eslint src/domains/notification/shared src/domains/notification/ui src/domains/notification/server/inbox.service.ts src/app/api/admin/notifications 'src/app/(admin)/admin/notifications/page.tsx' 'src/app/(admin)/admin/__hooks/useNotifications.ts' 'src/app/(admin)/admin/_client/AdminTopBar.tsx' scripts/check-notification-inbox*
+      - run: npx eslint src/domains/notification/shared src/domains/notification/ui src/domains/notification/server/inbox*.ts src/app/api/admin/notifications 'src/app/(admin)/admin/notifications/page.tsx' 'src/app/(admin)/admin/__hooks/useNotifications.ts' 'src/app/(admin)/admin/_client/AdminTopBar.tsx' scripts/check-notification-inbox*
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/notification-inbox.css --minify
       - run: npm install --prefix /tmp/inbox-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/inbox-browser/node_modules/.bin/playwright install --with-deps chromium

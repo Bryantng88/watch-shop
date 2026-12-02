@@ -28,3 +28,17 @@ have an explanation and no business action, rather than an unrelated fallback.
 
 No production data backfill, notification replay, push permission change or
 business-status mutation is part of this UI. No new schema is required.
+
+## Source filters
+
+Read-state views stay in the shared secondary navigation. The toolbar independently
+filters notification kind (work/activity, business, system, unclassified), business
+group (work, orders, payment, stock, technical, media, other), severity and time.
+Source descriptors are shared by database predicates and DTO labels. Reserved
+system types take precedence, then work/task sources, then business sources;
+unknown historical types remain unclassified. Titles and error prose never determine
+classification. Error severity uses failure event codes and legacy urgent system-job
+notifications; an urgent work assignment remains attention, not a system error.
+Unread count remains global. Filters execute before cursor pagination. System-error
+rows show a concise explanation; their full original diagnostic is returned only
+by the detail endpoint, after recipient/access checks. No historical data is rewritten.

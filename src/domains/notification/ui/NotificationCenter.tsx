@@ -12,6 +12,8 @@ import {readUiResponse,uiFeedbackMessage} from "@/domains/shared/feedback/read-u
 import {INBOX_GROUPS,INBOX_SUMMARY,INBOX_CHANGED,parseInboxPage,parseInboxItem,type InboxItem,type InboxPage} from "../shared/inbox";
 import {inboxChanged,writeRead} from "./inbox-client";
 
+import {INBOX_KINDS,INBOX_SEVERITIES} from "../shared/inbox-classification";
+
 function dateLabel(value:string){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));}
 export default function NotificationCenter({userId}:{userId:string}){
  const router=useRouter();
@@ -19,12 +21,13 @@ export default function NotificationCenter({userId}:{userId:string}){
  const menu=useAdminSplitResize(workspace,"admin:notifications:menu-width:v1");
  const menuId=useId();
  const [page,setPage]=useState<InboxPage|null>(null),[view,setView]=useState("all"),[group,setGroup]=useState("all"),[period,setPeriod]=useState("all");
+ const [kind,setKind]=useState("all"),[severity,setSeverity]=useState("all");
  const [newAvailable,setNewAvailable]=useState(false);
  const [search,setSearch]=useState(""),[query,setQuery]=useState(""),[version,setVersion]=useState(0);
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState(""),[moreError,setMoreError]=useState("");
  const [selected,setSelected]=useState<InboxItem|null>(null),[detailBusy,setDetailBusy]=useState(false),[pending,setPending]=useState(false),[notice,setNotice]=useState("");
  const request=useRef<AbortController|null>(null),detailRequest=useRef<AbortController|null>(null),scroll=useRef<HTMLDivElement>(null),tail=useRef<HTMLDivElement>(null),moreLock=useRef(false);
- const queryToken=new URLSearchParams({view,group,period,q:query,take:"20"}).toString();
+ const queryToken=new URLSearchParams({view,group,kind,severity,period,q:query,take:"20"}).toString();
  const currentToken=useRef(queryToken);currentToken.current=queryToken;
  useEffect(()=>{
   request.current?.abort();const controller=new AbortController();request.current=controller;moreLock.current=false;setLoading(true);setNewAvailable(false);setLoadingMore(false);setError("");setMoreError("");setPage(null);scroll.current?.scrollTo({top:0});
@@ -77,7 +80,9 @@ export default function NotificationCenter({userId}:{userId:string}){
    <div data-admin-pane="content"><AdminManagementSection title={views.find(item=>item.value===view)?.label||"Tất cả"} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc`:"Đang tải…"}</span><AdminButton variant="quiet" density="compact" iconOnly aria-label="Tải lại thông báo" disabled={loading||pending||detailBusy} onClick={()=>setVersion(v=>v+1)}><RefreshCw size={16}/></AdminButton><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
   <form className="flex min-w-0 flex-wrap items-end gap-3 border-b border-slate-100 pb-4" onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
    <label className="min-w-0 flex-1 basis-60 text-xs text-slate-600">Tìm thông báo<input aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input+" mt-1"} placeholder="Tên việc hoặc nội dung…"/></label>
-   <label className="text-xs text-slate-600">Nhóm<select aria-label="Nhóm thông báo" disabled={pending||detailBusy} value={group} onChange={event=>setGroup(event.target.value)} className={s.input+" mt-1"}>{INBOX_GROUPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+   <label className="text-xs text-slate-600">Loại<select aria-label="Loại thông báo" disabled={pending||detailBusy} value={kind} onChange={event=>setKind(event.target.value)} className={s.input+" mt-1"}>{INBOX_KINDS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+   <label className="text-xs text-slate-600">Mức độ<select aria-label="Mức độ thông báo" disabled={pending||detailBusy} value={severity} onChange={event=>setSeverity(event.target.value)} className={s.input+" mt-1"}>{INBOX_SEVERITIES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+   <label className="text-xs text-slate-600">Nhóm nghiệp vụ<select aria-label="Nhóm thông báo" disabled={pending||detailBusy} value={group} onChange={event=>setGroup(event.target.value)} className={s.input+" mt-1"}>{INBOX_GROUPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
    <label className="text-xs text-slate-600">Thời gian<select aria-label="Thời gian thông báo" disabled={pending||detailBusy} value={period} onChange={event=>setPeriod(event.target.value)} className={s.input+" mt-1"}><option value="all">Tất cả thời gian</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option></select></label>
    <AdminButton type="submit" variant="secondary" disabled={pending}>Tìm</AdminButton>
   </form>
@@ -88,14 +93,14 @@ export default function NotificationCenter({userId}:{userId:string}){
     <AdminButton variant="contextual" type="button" disabled={detailBusy||pending} onClick={()=>void openItem(item.id)} className="min-w-0 flex-1 text-left">
      <span className={`block break-words text-sm text-slate-900 ${item.isRead?"font-normal":"font-semibold"}`}>{item.title}</span>
      <span className="mt-1 block line-clamp-2 break-words text-sm text-slate-600">{item.message}</span>
-     <span className="mt-2 block text-xs text-slate-500">{item.group} · {dateLabel(item.updatedAt)} · {item.isRead?"Đã đọc":"Chưa đọc"}{item.priority==="HIGH"?" · Ưu tiên cao":""}</span>
+     <span className="mt-2 block text-xs text-slate-500">{item.kindLabel&&`${item.kindLabel} · `}{item.group} · {dateLabel(item.updatedAt)} · {item.isRead?"Đã đọc":"Chưa đọc"}{item.severityLabel&&item.severityLabel!=="Thông thường"?` · ${item.severityLabel}`:""}</span>
     </AdminButton>
     <AdminButton variant="quiet" density="compact" iconOnly disabled={pending||detailBusy} onClick={()=>void changeRead(item,!item.isRead)} aria-label={`${item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}: ${item.title}`} title={item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"} className="shrink-0">{item.isRead?<Mail size={16}/>:<MailOpen size={16}/>}</AdminButton>
    </li>)}</ul>}
    {!loading&&page?.nextCursor&&<div ref={tail} className="py-4 text-center">{moreError?<><p role="alert" className="text-sm text-rose-700">{moreError}</p><AdminButton variant="quiet" onClick={()=>setMoreError("")}>Thử tải thêm</AdminButton></>:<AdminButton variant="quiet" density="compact" disabled={loadingMore||pending} onClick={()=>void loadMore()}>{loadingMore?"Đang tải thêm…":"Tải thêm thông báo"}</AdminButton>}</div>}
   </div>
   {selected&&<AdminContentDialog title="Chi tiết thông báo" onClose={()=>{detailRequest.current?.abort();setSelected(null);}} footer={<><AdminButton variant="secondary" disabled={pending} onClick={()=>void changeRead(selected,!selected.isRead)}>{selected.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}</AdminButton>{selected.destination&&<AdminButton variant="primary" disabled={pending} onClick={()=>router.push(selected.destination!)}>Mở xử lý<ArrowUpRight size={16}/></AdminButton>}</>}>
-   <p className="text-xs text-slate-500">{selected.group} · {selected.isRead?"Đã đọc":"Chưa đọc"} · {dateLabel(selected.updatedAt)}</p>
+   <p className="text-xs text-slate-500">{selected.kindLabel&&`${selected.kindLabel} · `}{selected.group} · {selected.isRead?"Đã đọc":"Chưa đọc"} · {dateLabel(selected.updatedAt)}</p>
    <h3 className="break-words text-base font-semibold text-slate-950">{selected.title}</h3>
    <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{selected.detailBody||selected.message}</p>{selected.actor&&<p className="text-xs text-slate-500">{selected.actor} · {dateLabel(selected.activityAt||selected.updatedAt)}</p>}
    {selected.unavailableReason&&<p className="text-sm text-slate-500">{selected.unavailableReason}</p>}

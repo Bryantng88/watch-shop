@@ -33,6 +33,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   await page.locator('button[aria-label="Thông báo · 35 chưa đọc"]').waitFor();assert.equal(readCalls,0);
   await page.locator('button[aria-label="Thông báo · 35 chưa đọc"]').click();assert.equal(await page.evaluate(()=>window.routed),'/admin/notifications');assert.equal(readCalls,0,'opening the center does not mark notifications read');
   rows[34].isRead=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.locator('button[aria-label="Thông báo · 34 chưa đọc"]').waitFor();rows[34].isRead=false;await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage',{key:'admin-notifications-changed'})));await page.locator('button[aria-label="Thông báo · 35 chưa đọc"]').waitFor();
+  for(const [label,key,value] of [['Loại thông báo','kind','activity'],['Nhóm thông báo','group','work'],['Mức độ thông báo','severity','attention']]){
+   for(const selection of [value,'all'])await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/admin/notifications'&&new URL(r.url()).searchParams.get(key)===selection),page.getByRole('combobox',{name:label,exact:true}).selectOption(selection)]);
+  }
   const list=page.locator('[data-notification-list]');await list.locator('li').first().waitFor();assert.equal(await list.locator('li').count(),20);
   await list.evaluate(node=>node.scrollTop=node.scrollHeight);await page.waitForFunction(()=>document.querySelectorAll('[data-notification-list] li').length===35);
   failRead=true;await list.getByText('CV-50 · Setup quán cà phê CàLab',{exact:true}).click();await page.getByRole('dialog').waitFor();await page.getByText(/Đã mở nội dung nhưng chưa lưu/).waitFor();assert.match(await page.getByRole('dialog').innerText(),/Nội dung đầy đủ/);assert.equal(rows[0].isRead,false);

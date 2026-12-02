@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {prisma} from "../src/server/db/client";
+import {inboxClassification} from "../src/domains/notification/shared/inbox-classification";
 import {listInbox,inboxDetail,inboxUnreadCount,setInboxRead,readAllInbox} from "../src/domains/notification/server/inbox.service";
 async function main(){
  const url=new URL(process.env.DATABASE_URL||"");assert.equal(url.hostname,"127.0.0.1");assert.equal(url.pathname,"/notification_inbox_test");
@@ -37,6 +38,14 @@ async function main(){
   const legacy=await prisma.notification.create({data:{userId:owner.id,type:"watch.media.ready_for_publish",title:"Watch",message:"Ready",metadata:{targetType:"WATCH",targetId:watch.id}}});
   assert.equal((await inboxDetail(user,legacy.id)).destination,`/admin/watches/${product.id}`);
   const unsafe=await prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:"Unknown",message:"No route",metadata:{route:"javascript:alert(1)"}}});assert.equal((await inboxDetail(user,unsafe.id)).destination,null);
+  const types=[{type:"SYSTEM_JOB",priority:"URGENT",metadata:null},{type:"ORDER_CREATED",priority:"HIGH",metadata:null},{type:"PAYMENT_RECEIVED",metadata:{targetType:"ORDER"}},{type:"ACQUISITION_CREATED",metadata:null},{type:"LEGACY_UNKNOWN",metadata:null},{type:"CUSTOMER_AI_test",metadata:{technicalIssueId:"x"}}];
+  const fixtures=[];for(const item of types)fixtures.push(await prisma.notification.create({data:{...item,metadata:item.metadata??undefined,userId:owner.id,title:"Filter fixture",message:"Transaction API error: complete diagnostic"}}));
+  const all=await prisma.notification.findMany({where:{userId:owner.id}});
+  for(const key of ["kind","group","severity"] as const){const values=key==="kind"?["system","activity","business","other"]:key==="group"?["work","orders","payments","stock","technical","media","other"]:["error","attention"];
+   for(const value of values){const expected=all.filter(row=>inboxClassification(row)[key]===value).map(row=>row.id).sort();let cursor:string|null=null;const actual:string[]=[];do{const page=await listInbox(user,new URLSearchParams({[key]:value,...(cursor?{cursor}:{})}));actual.push(...page.items.map(row=>row.id));cursor=page.nextCursor;}while(cursor);assert.deepEqual(actual.sort(),expected,`${key}=${value} matches DTO classification including missing JSON`);}}
+  const combined=await listInbox(user,new URLSearchParams({kind:"business",group:"orders",severity:"attention"}));assert.deepEqual(combined.items.map(item=>item.id),[fixtures[1].id]);
+  const errors=await listInbox(user,new URLSearchParams({kind:"system",severity:"error"}));assert.ok(errors.items.some(item=>item.id===fixtures[0].id));assert.ok(!errors.items.find(item=>item.id===fixtures[0].id)!.message.includes("Transaction API"));assert.match((await inboxDetail(user,fixtures[0].id)).detailBody!,/complete diagnostic/);
+  for(const key of ["kind","group","severity"])await assert.rejects(listInbox(user,new URLSearchParams({[key]:"invalid"})),/không hợp lệ/);
   await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),1);
   await prisma.taskItem.delete({where:{id:task.id}});await prisma.product.delete({where:{id:product.id}});
   console.log("PASS notification inbox: bounded cursor pagination, global unread count, scoped read/unread/all, foreign cursor/detail isolation, rich case-insensitive search, full detail, read semantics, scope downgrade/revocation, Watch-to-product resolution and unsafe route rejection. Fixture DB only.");
