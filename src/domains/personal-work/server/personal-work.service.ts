@@ -76,6 +76,7 @@ export async function assertPersonalWorkAccess(
       personalOwnerUserId: true,
       status: true,
       progressMode: true,
+      progressPercent: true,
       startedAt: true,
       personalCategoryId: true,
       checklistLockedAt: true,
