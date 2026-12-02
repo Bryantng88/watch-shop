@@ -109,6 +109,7 @@ export type PersonalWorkItem = {
   cancelledBy?: PersonalWorkUser | null;
   cancellationReason?: string | null;
   domain: PersonalWorkDomain;
+  mediaWork?: boolean;
   category: PersonalWorkCategory;
   workType: string | null;
   targets: PersonalWorkTarget[];

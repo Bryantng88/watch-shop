@@ -75,9 +75,9 @@ export function mergePersonalCategories(
     color: globalColors.find((r) => r.key === c.key)?.color ?? c.color,
   }));
   return [
-    ...defaults,
+    ...defaults.filter(category => category.key !== "MEDIA"),
     ...rows
-      .filter((r) => !defaults.some((c) => c.key === r.key))
+      .filter((r) => r.key !== "MEDIA" && !defaults.some((c) => c.key === r.key))
       .map(categoryFromRow),
   ];
 }

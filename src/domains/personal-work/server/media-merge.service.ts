@@ -49,7 +49,7 @@ export async function mergeMediaWork(raw:unknown,auth:unknown){
     const first=rows[0];
     const rank=["LOW","MEDIUM","HIGH","URGENT"];
     const priority=rows.reduce((value,row)=>rank.indexOf(row.priority)>rank.indexOf(value)?row.priority:value,first.priority);
-    const target=await createPersonalWorkItem({title:input.title,domain:"WATCHSHOP",priority,workType:first.workTypeId||"GENERAL_TASK",dueAt:schedule.dueAt,scheduledEndAt:schedule.scheduledEndAt,reminderMinutes:null,tags:["Media"]},auth,tx,{systemId:id,onEvent:event=>delivery.track(event)});
+    const target=await createPersonalWorkItem({title:input.title,domain:"WATCHSHOP",priority,workType:first.workTypeId||"GENERAL_TASK",dueAt:schedule.dueAt,scheduledEndAt:schedule.scheduledEndAt,reminderMinutes:null},auth,tx,{systemId:id,onEvent:event=>delivery.track(event)});
     await tx.taskItem.update({where:{id},data:{personalCategoryId:first.personalCategoryId,workTypeId:first.workTypeId,assignedToUserId:userId,progressMode:"CHECKLIST",progressPercent:Math.round(preview.done/preview.total*100),status:rows.some(r=>r.status==="IN_PROGRESS")?"IN_PROGRESS":"TODO",mergeReceipt:{commandHash,actorUserId:userId,mergedAt:new Date().toISOString(),sources:rows.map(r=>({id:r.id,title:r.title,number:r.personalWorkNumber,dueAt:r.dueAt?.toISOString()??null,priority:r.priority,checklistIds:r.checklists.map(e=>e.id),checklistSchedules:r.checklists.map(e=>({id:e.id,startAt:e.startAt?.toISOString()??null,deadlineAt:e.deadlineAt?.toISOString()??null}))}))}}});
     let sortOrder=0;
     for(const source of rows){

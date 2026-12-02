@@ -11,7 +11,7 @@ import { AdminButton, ADMIN_UI } from "@/domains/shared/ui/admin-design-contract
 export function WatchPreviewWork({ preview, onCreated }: {preview: BusinessEntityPreview; onCreated: () => void}) {
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
-  const [domain, setDomain] = useState<"MEDIA" | "TECHNICAL" | "SALES">("MEDIA");
+  const [domain, setDomain] = useState<"TECHNICAL" | "SALES">("TECHNICAL");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +37,7 @@ export function WatchPreviewWork({ preview, onCreated }: {preview: BusinessEntit
     }}>
       <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
         <label className="min-w-0 text-xs text-slate-600">Việc cần làm<input autoFocus required maxLength={500} value={title} disabled={saving} onChange={event=>setTitle(event.target.value)} className={`${ADMIN_UI.input} mt-1 w-full px-3 py-2 text-sm`} placeholder="Nhập tên công việc"/></label>
-        <label className="text-xs text-slate-600">Nhóm công việc<select aria-label="Nhóm công việc" value={domain} disabled={saving} onChange={event=>setDomain(event.target.value as typeof domain)} className={`${ADMIN_UI.input} mt-1 w-full px-3 py-2 text-sm`}><option value="MEDIA">Media</option><option value="TECHNICAL">Kỹ thuật</option><option value="SALES">Bán hàng</option></select></label>
+        <label className="text-xs text-slate-600">Nhóm công việc<select aria-label="Nhóm công việc" value={domain} disabled={saving} onChange={event=>setDomain(event.target.value as typeof domain)} className={`${ADMIN_UI.input} mt-1 w-full px-3 py-2 text-sm`}><option value="TECHNICAL">Kỹ thuật</option><option value="SALES">Bán hàng</option></select></label>
       </div>
       <label className="block text-xs text-slate-600">Mô tả<textarea rows={2} maxLength={2000} value={note} disabled={saving} onChange={event=>setNote(event.target.value)} className={`${ADMIN_UI.input} mt-1 w-full p-3 text-sm`} placeholder="Yêu cầu hoặc kết quả cần đạt (tùy chọn)"/></label>
       <p className={ADMIN_UI.metadata}>Tự liên kết đồng hồ này. Bạn là người xử lý mặc định; có thể bổ sung lịch và chia sẻ trong Công việc.</p>

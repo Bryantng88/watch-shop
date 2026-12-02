@@ -156,9 +156,12 @@ async function main(){
  assert.equal(await prisma.businessEventLog.count({where:{eventKey:'task.item.created',targetId:second.taskItemId}}),1);
  const entryDeliveries=await prisma.projectionEventDelivery.findMany({where:{eventKey:'task.item.checklist.created',targetId:second.taskItemId}});assert.equal(entryDeliveries.length,2);assert.equal(new Set(entryDeliveries.map(row=>row.eventInstanceId)).size,2);
  assert.equal((await dailyMediaWorkForProducts(prisma,user.id,[product.id])).get(product.id)?.count,1);assert.equal((await dailyMediaWorkForProducts(prisma,staff.id,[product.id])).get(product.id)?.count,2);assert.equal((await dailyMediaWorkForProducts(prisma,other.id,[product.id])).get(product.id)?.count,0);
- const parent=await createPersonalWorkItem({title:'Linked watch '+suffix,domain:'MEDIA',targets:[{type:'WATCH',id:watch.id,label:'untrusted',secondary:null,href:'https://untrusted.invalid'}]},{userId:staff.id});
+ await assert.rejects(createPersonalWorkItem({title:'Retired Media '+suffix,domain:'MEDIA'},{userId:staff.id}),/Xử lý Media/);
+ // Seed an existing legacy marker through the fixture DB, never the retired creation command.
+ const parent=await createPersonalWorkItem({title:'Linked watch '+suffix,domain:'SALES',targets:[{type:'WATCH',id:watch.id,label:'untrusted',secondary:null,href:'https://untrusted.invalid'}]},{userId:staff.id});
+ await prisma.taskItem.update({where:{id:parent.id},data:{workTypeId:'PHOTOGRAPHY'}});
  const step=await addPersonalWorkChecklistItem(parent.id,'Generic entry',{userId:staff.id});assert.ok(await prisma.businessEventLog.findFirst({where:{eventKey:'task.item.checklist.created',targetId:parent.id}}));assert.ok(step.id);
- const linked=(await getPersonalWorkPageData({userId:staff.id})).items.find(item=>item.id===parent.id);assert.equal(linked?.targets[0].imageUrl,'synthetic-inline.jpg');assert.equal(linked?.targets[0].href,`/admin/watches/${product.id}`);
+ const linked=(await getPersonalWorkPageData({userId:staff.id})).items.find(item=>item.id===parent.id);assert.equal(linked?.targets[0].imageUrl,'synthetic-inline.jpg');assert.equal(linked?.targets[0].href,`/admin/watches/${product.id}/edit?mode=media&focus=image`);assert.equal(linked?.mediaWork,true);assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:parent.id}})).workTypeId,'PHOTOGRAPHY');
  let rolledBackId='';await assert.rejects(prisma.$transaction(async tx=>{const task=await createPersonalWorkItem({title:'Rollback '+suffix},{userId:staff.id},tx);rolledBackId=task.id;throw Error('intentional rollback');}));assert.equal(await prisma.taskItem.count({where:{id:rolledBackId}}),0);assert.equal(await prisma.businessEventLog.count({where:{targetId:rolledBackId}}),0);assert.equal(await prisma.projectionEventDelivery.count({where:{targetId:rolledBackId}}),0);
 
  const otherDay=await addDailyMediaWork(user.id,{...input,requestKey:randomUUID(),day:'2026-11-14'});assert.notEqual(otherDay.taskItemId,second.taskItemId);

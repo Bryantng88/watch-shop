@@ -116,6 +116,7 @@ export async function hydratePersonalWorkObjects(
       void _ignored;
       return {
         ...plain,
+        ...(item.mediaWork && target.type === "WATCH" ? { href: byWatch.has(target.id) ? `/admin/watches/${encodeURIComponent(byWatch.get(target.id)!.productId)}/edit?mode=media&focus=image` : "#" } : {}),
         imageUrl:
           target.type === "WATCH"
             ? previewImage(byWatch.get(target.id)?.product)

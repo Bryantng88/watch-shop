@@ -1,3 +1,4 @@
+import {mediaWorkPresentation, legacyMediaWorkType} from "../shared/media-work-policy";
 import {checklistMomentLabel, checklistScheduleRange, validateChecklistSchedule} from "../shared/checklist-schedule";
 import { personalWorkTransition } from "../shared/personal-work-lifecycle";
 import { isContinuousWork, assertContinuousSchedule, assertContinuousUpdate } from "../shared/continuous-work";
@@ -320,7 +321,8 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
     categories,
     items: tagged.map((item) => {
       const names = item.tags.map((tag) => tag.name);
-      const domain = item.personalCategory ? categoryFromRow(item.personalCategory).domain : normalizePersonalDomain(names.find((name) => domainKeys.has(name.toUpperCase())));
+      const storedDomain = item.personalCategory ? categoryFromRow(item.personalCategory).domain : normalizePersonalDomain(names.find((name) => domainKeys.has(name.toUpperCase())));
+      const {mediaWork, domain, workType} = mediaWorkPresentation(storedDomain, item.workTypeId);
       const calendar = item.calendarLinks[0];
       const owned = isPersonalWorkOwner(item, userId);
       const share = item.personalShares.find((entry) => entry.userId === userId);
@@ -350,8 +352,9 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
         cancelledBy:item.status==="CANCELLED"?item.activities.find(a=>(a.metadataJson as Prisma.JsonObject|null)?.status==="CANCELLED")?.actorUser??null:null,
         cancellationReason:item.status==="CANCELLED"?item.activities.find(a=>(a.metadataJson as Prisma.JsonObject|null)?.status==="CANCELLED")?.body??null:null,
         domain,
-        category: item.personalCategory ? categoryFromRow(item.personalCategory) : (ownerCategories.get(owner.id)?.find(c => c.key === domain) ?? defaultPersonalCategories().find(c => c.key === domain)!),
-        workType: item.workTypeId,
+        mediaWork,
+        category: item.personalCategory && storedDomain !== "MEDIA" ? categoryFromRow(item.personalCategory) : (ownerCategories.get(owner.id)?.find(c => c.key === domain) ?? defaultPersonalCategories().find(c => c.key === domain)!),
+        workType,
         targets: item.executions
           .map(targetFromExecution)
           .filter((target): target is PersonalWorkTarget => Boolean(target)),
@@ -423,9 +426,10 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
 }
 
 export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unknown, db: DB = prisma, identity?: { systemId?: string; actorUserId?: string; assignedToUserId?: string; eventTargets?: PersonalWorkTarget[]; onEvent?: (event:RecordedBusinessEvent)=>void; deferConsumers?: (work:()=>Promise<void>)=>void }): Promise<import("@prisma/client").TaskItem> {
-  if(db===prisma)return runBusinessEventTransaction((tx,delivery)=>createPersonalWorkItem(input,auth,tx,{...identity,deferConsumers:undefined,onEvent:event=>delivery.track(event)}),{deferConsumers:identity?.deferConsumers});
   const userId = getAuthUserId(auth);
   if (!userId) throw new Error("Không xác định được người dùng");
+  if ((input.categoryKey || input.domain) === "MEDIA") throw new Error("Hãy tạo yêu cầu từ Xử lý Media của đồng hồ để dùng chung luồng WatchShop.");
+  if(db===prisma)return runBusinessEventTransaction((tx,delivery)=>createPersonalWorkItem(input,auth,tx,{...identity,deferConsumers:undefined,onEvent:event=>delivery.track(event)}),{deferConsumers:identity?.deferConsumers});
   const title = input.title.trim();
   if (!title) throw new Error("Vui lòng nhập nội dung công việc");
   if (input.reminderMinutes !== undefined && ![null,0,10,15,30,60].includes(input.reminderMinutes)) throw new Error("Thời gian nhắc không hợp lệ");
@@ -608,6 +612,7 @@ export async function updatePersonalWorkItem(
   const needsContext = input.categoryKey !== undefined || input.domain !== undefined || input.tags !== undefined || input.targets !== undefined || input.workType !== undefined;
   const [tagged] = needsContext ? await hydrateTaskItemsWithTagsRepo(db, [current]) : [];
   const currentDomain = current.personalCategoryId ? "GENERAL" : normalizePersonalDomain(tagged?.tags.find(tag => domainKeys.has(tag.name.toUpperCase()))?.name);
+  const legacyMediaWork = legacyMediaWorkType(currentDomain, current.workTypeId);
   const retainedTags = tagged?.tags.filter(tag => !domainKeys.has(tag.name.toUpperCase())).map(tag => tag.name) ?? [];
   const scheduleChanged = input.dueAt !== undefined || input.scheduledEndAt !== undefined;
   const nextStart = input.dueAt === undefined ? current.dueAt : input.dueAt;
@@ -636,7 +641,7 @@ export async function updatePersonalWorkItem(
     ? [
         ...new Map(
           (await Promise.all(
-            input.targets.map((target) => resolvePersonalWorkTarget(category?.domain ?? currentDomain, target)),
+            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target)),
           ))
             .filter((target): target is PersonalWorkTarget => Boolean(target))
             .map((target) => [`${target.type}:${target.id}`, target]),
@@ -672,7 +677,7 @@ export async function updatePersonalWorkItem(
       ...(input.reminderMinutes !== undefined ? {reminderMinutes:input.reminderMinutes} : {}),
       ...(scheduleChanged && !lockedHasChecklist ? { dueAt: schedule.dueAt, scheduledEndAt: schedule.scheduledEndAt } : {}),
       ...(category ? { personalCategoryId: category.id } : {}),
-      ...(category || input.workType !== undefined ? { workTypeId: event ? "EVENT" : isContinuousWork(current.workTypeId) ? "CONTINUOUS" : (category ? category.id : current.personalCategoryId) ? null : normalizeWorkType(input.workType ?? current.workTypeId, category?.domain ?? currentDomain) } : {}),
+      ...(category || input.workType !== undefined ? { workTypeId: event ? "EVENT" : isContinuousWork(current.workTypeId) ? "CONTINUOUS" : (category ? category.id : current.personalCategoryId) ? null : (legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? legacyMediaWork : normalizeWorkType(input.workType ?? current.workTypeId, category?.domain ?? currentDomain)) } : {}),
       ...(input.title !== undefined ? { title: input.title.trim() } : {}),
       ...(input.note !== undefined ? { note: input.note?.trim() || null } : {}),
       ...(estimatedDays !== undefined && !lockedHasChecklist ? { estimatedDays } : {}),

@@ -19,6 +19,9 @@ on:
       - 'src/domains/shared/ui/business/**'
       - 'src/domains/shared/business/watch-preview-labels*'
       - 'scripts/check-watch-quick-preview-ui.cjs'
+      - 'src/domains/personal-work/shared/media-work-policy*'
+      - 'src/domains/personal-work/server/personal-work-objects.ts'
+      - 'src/domains/watch/ui/edit/WatchMediaDailyWorkButton.tsx'
       - 'src/domains/shared/ui/icons/MediaIcons.ts'
       - 'scripts/check-admin-detail-ui.cjs'
       - '.github/workflows/admin-detail-contract.yml'
@@ -70,6 +73,7 @@ jobs:
           src/domains/acquisition/ui/edit/AcquisitionEditModal.tsx
       - run: npx tsc --noEmit
       - run: npx tsx --test src/domains/watch/server/detail/watch-operational-overview.service.test.ts src/domains/shared/business/watch-preview-labels.test.ts
+      - run: node --import tsx --test src/domains/personal-work/shared/media-work-policy.test.ts src/domains/personal-work/shared/media-daily.test.ts src/domains/personal-work/shared/work-list-query.test.ts
       - run: npm install --prefix /tmp/detail-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/detail-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-admin-detail-ui.cjs
