@@ -17,12 +17,14 @@ type SimpleOption = {
 };
 
 type Props = {
+    compact?: boolean;
     values: WatchFormValues;
     brands?: SimpleOption[];
     onDone?: (result: { title: string; sku?: string | null }) => void;
 };
 
 export default function RegenerateTitleSkuButton({
+    compact = false,
     values,
     brands = [],
     onDone,
@@ -37,10 +39,9 @@ export default function RegenerateTitleSkuButton({
     }
 
     return (
-        <AdminButton variant="quiet"
+        <AdminButton variant="quiet" density={compact ? "compact" : undefined}
             type="button"
             onClick={handleClick}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             title="Tạo lại tên theo thông số; chỉ đổi SKU nếu đang trống hoặc là mã UNK/tạm."
         >
             <WandSparkles className="h-4 w-4" />
