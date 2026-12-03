@@ -97,5 +97,5 @@ export async function inboxCounts(user:User,params:URLSearchParams){
  const result=await prisma.$transaction(requests,{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
  const totals=result.map(rows=>{const unread=rows.find(row=>!row.isRead)?._count._all||0,read=rows.find(row=>row.isRead)?._count._all||0;return {all:unread+read,read,unread};});
  const states=totals[current],view=params.get("view")||"all";
- return {navigation:Object.fromEntries(INBOX_NAVIGATION.map((item,index)=>[item.value,totals[index].all])),states,total:view==="unread"?states.unread:view==="read"?states.read:states.all};
+ return {navigation:Object.fromEntries(INBOX_NAVIGATION.map((item,index)=>[item.value,totals[index].all])),categoryStates:Object.fromEntries(INBOX_NAVIGATION.map((item,index)=>[item.value,totals[index]])),states,total:view==="unread"?states.unread:view==="read"?states.read:states.all};
 }

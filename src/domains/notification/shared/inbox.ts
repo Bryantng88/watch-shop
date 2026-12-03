@@ -27,10 +27,11 @@ export function parseInboxPage(value:unknown):InboxPage{
 
 export function inboxListDisplay(row:SourceRow&{title:string;message:string;metadata:unknown}){const display=inboxDisplay(row),classification=inboxClassification(row);return classification.kind==="system"&&classification.severity==="error"?{...display,message:"Xử lý hệ thống chưa thành công. Mở chi tiết để xem lỗi."}:display;}
 
-export type InboxCounts={navigation:Record<string,number>;states:{all:number;unread:number;read:number};total:number};
+export type InboxReadCounts={all:number;unread:number;read:number};
+export type InboxCounts={navigation:Record<string,number>;categoryStates:Record<string,InboxReadCounts>;states:InboxReadCounts;total:number};
 export function parseInboxCounts(value:unknown):InboxCounts{
- const data=record(value),navigation=record(data.navigation),states=record(data.states);
+ const data=record(value),navigation=record(data.navigation),states=record(data.states),categories=record(data.categoryStates);
  const valid=(value:unknown)=>Number.isSafeInteger(value)&&Number(value)>=0;
- if(!INBOX_NAVIGATION.every(item=>valid(navigation[item.value]))||![states.all,states.read,states.unread,data.total].every(valid)||Number(states.all)!==Number(states.read)+Number(states.unread))throw new Error("Chưa xác nhận được số lượng thông báo.");
+ if(!INBOX_NAVIGATION.every(item=>{const counts=record(categories[item.value]);return valid(navigation[item.value])&&[counts.all,counts.read,counts.unread].every(valid)&&counts.all===navigation[item.value]&&Number(counts.all)===Number(counts.read)+Number(counts.unread);})||![states.all,states.read,states.unread,data.total].every(valid)||Number(states.all)!==Number(states.read)+Number(states.unread))throw new Error("Chưa xác nhận được số lượng thông báo.");
  return data as unknown as InboxCounts;
 }

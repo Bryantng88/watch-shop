@@ -34,17 +34,20 @@ export default function NotificationCenter({userId}:{userId:string}){
  const [selected,setSelected]=useState<InboxItem|null>(null),[detailBusy,setDetailBusy]=useState(false),[pending,setPending]=useState(false),[notice,setNotice]=useState("");
  const request=useRef<AbortController|null>(null),detailRequest=useRef<AbortController|null>(null),scroll=useRef<HTMLDivElement>(null),tail=useRef<HTMLDivElement>(null),moreLock=useRef(false);
  const queryToken=new URLSearchParams({view,group,kind,severity,period,q:query,take:"20"}).toString();
+ const countToken=new URLSearchParams({q:query,severity,period}).toString();
+ const activeCounts=counts?.categoryStates[category];
+ const resultTotal=activeCounts?.[view as "all"|"read"|"unread"];
  const currentToken=useRef(queryToken);currentToken.current=queryToken;
  useEffect(()=>{
   request.current?.abort();const controller=new AbortController();request.current=controller;moreLock.current=false;setLoading(true);setNewAvailable(false);setLoadingMore(false);setError("");setMoreError("");setPage(null);scroll.current?.scrollTo({top:0});
   void fetch(`/api/admin/notifications?${queryToken}`,{cache:"no-store",signal:controller.signal}).then(r=>readUiResponse(r,"Chưa tải được thông báo.")).then(data=>{if(!controller.signal.aborted)setPage(parseInboxPage(data));}).catch(failure=>{if(!controller.signal.aborted)setError(uiFeedbackMessage(failure,"Chưa tải được thông báo. Vui lòng thử lại."));}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
- },[queryToken,version]);
+ },[queryToken,version,userId]);
  useEffect(()=>{
   const controller=new AbortController();setCounts(null);setCountError("");
-  void fetch(`/api/admin/notifications?counts=1&${queryToken}`,{cache:"no-store",signal:controller.signal}).then(r=>readUiResponse(r,"Chưa tải được số đếm thông báo.")).then(data=>{if(!controller.signal.aborted)setCounts(parseInboxCounts(data));}).catch(error=>{if(!controller.signal.aborted)setCountError(uiFeedbackMessage(error,"Chưa tải được số đếm thông báo."));});
+  void fetch(`/api/admin/notifications?counts=1&${countToken}`,{cache:"no-store",signal:controller.signal}).then(r=>readUiResponse(r,"Chưa tải được số đếm thông báo.")).then(data=>{if(!controller.signal.aborted)setCounts(parseInboxCounts(data));}).catch(error=>{if(!controller.signal.aborted)setCountError(uiFeedbackMessage(error,"Chưa tải được số đếm thông báo."));});
   return()=>controller.abort();
- },[queryToken,version,countVersion]);
+ },[countToken,version,countVersion,userId]);
  useEffect(()=>()=>detailRequest.current?.abort(),[]);
  const pageRef=useRef(page);pageRef.current=page;
  useEffect(()=>{const update=(event:Event)=>{const count=(event as CustomEvent<{userId:string;unreadCount:number}>).detail?.unreadCount;if((event as CustomEvent).detail?.userId===userId&&Number.isSafeInteger(count)){if(pageRef.current&&count!==pageRef.current.unreadCount)setCountVersion(v=>v+1);if(pageRef.current&&count>pageRef.current.unreadCount)setNewAvailable(true);setPage(previous=>previous?{...previous,unreadCount:count}:previous);}};window.addEventListener(INBOX_SUMMARY,update);return()=>window.removeEventListener(INBOX_SUMMARY,update);},[userId]);
@@ -84,7 +87,7 @@ export default function NotificationCenter({userId}:{userId:string}){
   finally{setDetailBusy(false);}
  }
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
- const views=[{value:"all",label:"Tất cả",count:counts?.states.all},{value:"unread",label:"Chưa đọc",count:counts?.states.unread},{value:"read",label:"Đã đọc",count:counts?.states.read}];
+ const views=[{value:"all",label:"Tất cả",count:activeCounts?.all},{value:"unread",label:"Chưa đọc",count:activeCounts?.unread},{value:"read",label:"Đã đọc",count:activeCounts?.read}];
  return <AdminManagementPage title="Thông báo">
   <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
    <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION.map(item=>({...item,count:counts?.navigation[item.value]}))} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
@@ -99,7 +102,7 @@ export default function NotificationCenter({userId}:{userId:string}){
   </form>
   {(severity!=="all"||period!=="all")&&<p className={s.metadata}>{[severity!=="all"?`Mức độ: ${INBOX_SEVERITIES.find(item=>item.value===severity)?.label}`:null,period!=="all"?`Thời gian: ${period} ngày`:null].filter(Boolean).join(" · ")}</p>}
   {newAvailable&&<AdminButton variant="quiet" disabled={pending} onClick={()=>setVersion(v=>v+1)}>Hộp thư có cập nhật · Tải lại danh sách</AdminButton>}{notice&&!selected&&<p role="status" className="text-sm text-slate-700">{notice}</p>}
-  <div className={s.metadata} aria-live="polite" data-notification-count>{counts?`${(page?.items.length||0).toLocaleString("vi-VN")} / ${counts.total.toLocaleString("vi-VN")} thông báo`:countError?null:"Đang đếm thông báo…"}</div>
+  <div className={s.metadata} aria-live="polite" data-notification-count>{resultTotal!==undefined?`${(page?.items.length||0).toLocaleString("vi-VN")} / ${resultTotal.toLocaleString("vi-VN")} thông báo`:countError?null:"Đang đếm thông báo…"}</div>
   {countError&&<div role="status" className={s.metadata}>{countError}<AdminButton variant="quiet" density="compact" onClick={()=>setCountVersion(v=>v+1)}>Thử lại số đếm</AdminButton></div>}
   <div ref={scroll} data-notification-list tabIndex={0} aria-label="Danh sách thông báo" aria-busy={loading||loadingMore} style={ADMIN_OPERATION_LIST_STYLE} className={`${tableUi.mediaScroll} max-h-[min(65dvh,680px)] min-h-48 overflow-y-auto overscroll-contain`}>
    {loading?<p role="status" className="py-10 text-center text-sm text-slate-500">Đang tải thông báo…</p>:error?<div role="alert" className="py-8 text-sm text-rose-700">{error}<AdminButton variant="quiet" density="compact" onClick={()=>setVersion(v=>v+1)}>Thử lại</AdminButton></div>:!page?.items.length?<p className="py-10 text-center text-sm text-slate-500">{view==="unread"?"Bạn đã đọc hết thông báo trong bộ lọc này.":"Không có thông báo trong bộ lọc này."}</p>:<table className={tableUi.mediaTable} aria-label="Bảng thông báo">

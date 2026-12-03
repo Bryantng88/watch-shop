@@ -11,7 +11,7 @@ async function main(){
   const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,updatedAt:new Date(1700000000000+i)}})));
   const foreign=await prisma.notification.create({data:{userId:other.id,type:"SYSTEM_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
   assert.equal(await inboxUnreadCount(owner.id),61);
-  const initialCounts=await inboxCounts(user,new URLSearchParams());assert.deepEqual(initialCounts.states,{all:61,read:0,unread:61});assert.equal(initialCounts.navigation.all,61);assert.equal(initialCounts.navigation.system,61);assert.equal(initialCounts.navigation.business,0);
+  const initialCounts=await inboxCounts(user,new URLSearchParams());assert.deepEqual(initialCounts.states,{all:61,read:0,unread:61});assert.equal(initialCounts.navigation.all,61);assert.equal(initialCounts.navigation.system,61);assert.equal(initialCounts.navigation.business,0);assert.deepEqual(initialCounts.categoryStates.system,initialCounts.states);
   const searched=await inboxCounts(user,new URLSearchParams({q:"Thông báo 1",kind:"system"}));assert.equal(searched.total,11);assert.equal(searched.navigation.all,11);assert.equal(searched.navigation.work,0);
   const seen:string[]=[];let cursor:string|null=null;
   do{const result=await listInbox(user,new URLSearchParams({take:"20",...(cursor?{cursor}:{})}));assert.ok(result.items.length<=20);seen.push(...result.items.map(item=>item.id));cursor=result.nextCursor;}while(cursor);
@@ -20,7 +20,7 @@ async function main(){
   await assert.rejects(listInbox(user,new URLSearchParams({cursor:foreign.id})),/Mốc tải/);
   await assert.rejects(inboxDetail(user,foreign.id),/Không tìm thấy/);await assert.rejects(setInboxRead(owner.id,foreign.id,true),/Không tìm thấy/);
   await setInboxRead(owner.id,created[0].id,true);await setInboxRead(owner.id,created[0].id,true);assert.equal(await inboxUnreadCount(owner.id),60);
-  assert.equal((await listInbox(user,new URLSearchParams({view:"read"}))).items.length,1);const readCounts=await inboxCounts(user,new URLSearchParams({view:"read"}));assert.deepEqual(readCounts.states,{all:61,read:1,unread:60});assert.equal(readCounts.total,1);
+  assert.equal((await listInbox(user,new URLSearchParams({view:"read"}))).items.length,1);const readCounts=await inboxCounts(user,new URLSearchParams({view:"read"}));assert.deepEqual(readCounts.states,{all:61,read:1,unread:60});assert.equal(readCounts.total,1);assert.deepEqual(readCounts.categoryStates.system,readCounts.states);
   await setInboxRead(owner.id,created[0].id,false);assert.equal(await inboxUnreadCount(owner.id),61);
   const task=await prisma.taskItem.create({data:{title:"Private parent",personalOwnerUserId:other.id,personalWorkNumber:500001}});
   const entry=await prisma.taskItemChecklist.create({data:{taskItemId:task.id,title:"Shared entry"}});
@@ -47,7 +47,7 @@ async function main(){
    for(const value of values){const expected=all.filter(row=>inboxClassification(row)[key]===value).map(row=>row.id).sort();let cursor:string|null=null;const actual:string[]=[];do{const page=await listInbox(user,new URLSearchParams({[key]:value,...(cursor?{cursor}:{})}));actual.push(...page.items.map(row=>row.id));cursor=page.nextCursor;}while(cursor);assert.deepEqual(actual.sort(),expected,`${key}=${value} matches DTO classification including missing JSON`);}}
   const businessExpected=all.filter(row=>{const c=inboxClassification(row);return c.kind==="business"||!["work","other"].includes(c.group);}).map(row=>row.id).sort();
   const businessActual:string[]=[];let businessCursor:string|null=null;do{const page=await listInbox(user,new URLSearchParams({group:"business",...(businessCursor?{cursor:businessCursor}:{})}));businessActual.push(...page.items.map(row=>row.id));businessCursor=page.nextCursor;}while(businessCursor);assert.deepEqual(businessActual.sort(),businessExpected,"merged business category retains business-linked work activity");
-  const groupedCounts=await inboxCounts(user,new URLSearchParams({group:"business"}));assert.equal(groupedCounts.navigation.business,businessExpected.length);assert.equal(groupedCounts.states.all,businessExpected.length);
+  const groupedCounts=await inboxCounts(user,new URLSearchParams({group:"business"}));assert.equal(groupedCounts.navigation.business,businessExpected.length);assert.equal(groupedCounts.states.all,businessExpected.length);assert.equal(groupedCounts.categoryStates.business.all,businessExpected.length);
   const technicalWork=await listInbox(user,new URLSearchParams({kind:"activity",group:"technical"}));assert.deepEqual(technicalWork.items.map(item=>item.id),[fixtures[6].id]);
   const combined=await listInbox(user,new URLSearchParams({kind:"business",group:"orders",severity:"attention"}));assert.deepEqual(combined.items.map(item=>item.id),[fixtures[1].id]);
   const errors=await listInbox(user,new URLSearchParams({kind:"system",severity:"error"}));assert.ok(errors.items.some(item=>item.id===fixtures[0].id));assert.ok(!errors.items.find(item=>item.id===fixtures[0].id)!.message.includes("Transaction API"));assert.match((await inboxDetail(user,fixtures[0].id)).detailBody!,/complete diagnostic/);

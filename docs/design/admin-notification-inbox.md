@@ -63,6 +63,7 @@ category, and the exact filtered result total. Search, severity and time apply t
 these counts; read state only selects the result total. Categories can overlap when
 work activity is linked to business, so category totals are not additive. Aggregates
 run as a repeatable-read database snapshot, load no notification bodies and are not
-repeated by cursor loading. Counts refresh after filter changes, read writes and
-cross-tab changes without resetting the list scroll. Count failures offer retry and
+repeated by cursor loading. All category/read-state counts are returned together. Switching category or read
+state reuses that snapshot; search/severity/time changes, read writes, refresh and
+cross-tab changes invalidate it without resetting the list scroll. Count failures offer retry and
 never masquerade as zero. The header bell retains the global unread count.
