@@ -1,1 +1,0 @@
-export * from "./technical.catalog.service"
