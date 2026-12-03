@@ -5,11 +5,11 @@ import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/Admin
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminRefreshAction } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
-import { ArrowDownWideNarrow, MoreHorizontal, Plus, Search } from "lucide-react";
+import { ArrowDownWideNarrow, Plus, Search } from "lucide-react";
 import { AdminIconSelect } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
 import { DirectoryViewContext } from "./DirectoryViewContext";
 import { AdminManagementSection, AdminManagementButton as Button, ADMIN_MANAGEMENT as s } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
-import { vendorSourceSummary } from "../shared/contact-directory";
+import { ContactDirectoryTable } from "../ui/ContactDirectoryTable";
 import type { ContactKind, ContactPage, DirectoryContact, DirectoryView, DirectorySort } from "../shared/contact-directory";
 
 import { PageNotice } from "@/domains/shared/feedback/PageFeedback";
@@ -18,11 +18,8 @@ import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
 import { CustomerOrders } from "./CustomerOrders";
 import { ContactEditorForm, useContactEditor } from "./ContactEditor";
 import { AdminContentDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
-import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract";
 
-const roleNames: Record<string,string> = { SUPPLIER: "Nhà cung cấp", SERVICE: "Dịch vụ", BOTH: "Cung cấp & dịch vụ", PRIVATE_SELLER: "Người bán cá nhân" };
 export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTransactions=false }: { kind: ContactKind; canCreate: boolean; canUpdate: boolean; canReadTransactions?:boolean }) {
   const title = kind === "customers" ? "Khách hàng" : "Nhà cung cấp";
   const router = useRouter();
@@ -69,21 +66,7 @@ export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTr
     {error && <PageNotice title="Không tải được danh bạ" action={<Button onClick={() => setReload(v => v + 1)}>Thử lại</Button>}>{error}</PageNotice>}
     {loading && !data && <AdminContentSkeleton variant="list" label="Đang tải danh bạ…"/>}
     {!error && data && <>
-      <div className={s.customerScroll}>
-      <div className={`${s.columnHeader} ${s.customerColumns}`} aria-hidden="true"><span>Liên hệ</span><span className={s.numeric}>{kind==="customers"?"Số đơn":"Giao dịch"}</span><span className={s.numeric}>{kind==="customers"?"Tổng giá trị":"Giá trị giao dịch"}</span><span>Điện thoại / Email</span><span>Địa chỉ</span><span>Thao tác</span></div>
-      {!data.items.length ? <p className={s.metadata}>{query ? "Không có liên hệ phù hợp." : "Chưa có liên hệ trong danh bạ."}</p> : <ul className={s.list} aria-label="Danh sách liên hệ" aria-busy={loading}>
-        {data.items.map(item => <li key={item.id}><div className={`${s.row} ${s.customerColumns}`}>
-          <div><h3 className={s.rowTitle}><a href={`/admin/${kind}/${encodeURIComponent(item.id)}`}>{item.name}</a></h3>{kind==="vendors" && item.transactionCounts && vendorSourceSummary(item.transactionCounts) && <p className={s.metadata}>{vendorSourceSummary(item.transactionCounts)}</p>}{item.role && <p className={s.metadata}>{roleNames[item.role] || item.role}{item.isActive === false ? " · Ngừng hoạt động" : ""}</p>}</div>
-          {<><div className={s.numeric}>{item.orderCount !== undefined ? <AdminButton variant="quiet" density="compact" aria-haspopup="dialog" aria-label={`Xem ${item.orderCount} ${kind==="customers"?"đơn hàng":"giao dịch"} của ${item.name}`} onClick={() => setPreviewCustomer(item)}>{item.orderCount.toLocaleString("vi-VN")}</AdminButton> : <span aria-label="Không có quyền xem đơn hàng">—</span>}</div><div className={s.numeric}>{item.totalOrderValue === undefined ? "—" : item.totalOrderValue===null?(item.orderCurrency?"Chưa xác định đủ":"Nhiều loại tiền"):`${item.totalOrderValue.toLocaleString("vi-VN")} ${item.orderCurrency||"₫"}`}</div></>}
-          <div>{item.phone ? <a href={`tel:${item.phone}`} className="text-sm">{item.phone}</a> : <p className={s.metadata}>Chưa có điện thoại</p>}<p className={s.metadata}>{item.email || "—"}</p></div>
-          <div className={s.metadata}>{item.address || "—"}</div>
-          {<div className={s.rowAction}><AdminRowActionMenu label={`Thao tác với ${item.name}`} status={null} iconOnly triggerIcon={<MoreHorizontal size={16}/>} disabled={saving} actions={[
-            ...(canUpdate ? [{key:"edit",label:"Sửa",onSelect:()=>void open(item)}] : []),
-            {key:"detail",label:"Xem chi tiết",onSelect:()=>void (async()=>{if(await canLeave()) router.push(`/admin/${kind}/${encodeURIComponent(item.id)}`);})()},
-          ]}/></div>}
-        </div></li>)}
-      </ul>}
-      </div>
+      {!data.items.length?<p className={s.metadata}>{query?"Không có liên hệ phù hợp.":"Chưa có liên hệ trong danh bạ."}</p>:<ContactDirectoryTable kind={kind} items={data.items} canReadTransactions={canReadTransactions} canUpdate={canUpdate} pending={saving} onPreview={setPreviewCustomer} onEdit={item=>void open(item)} onDetail={item=>void (async()=>{if(await canLeave())router.push(`/admin/${kind}/${encodeURIComponent(item.id)}`);})()}/>}
       {previewCustomer && <AdminContentDialog title={`${kind==="customers"?"Đơn hàng":"Giao dịch"} · ${previewCustomer.name}`} onClose={() => setPreviewCustomer(null)} footer={<AdminLinkAction variant="secondary" density="compact" href={`/admin/${kind}/${encodeURIComponent(previewCustomer.id)}`}>Xem chi tiết {kind==="customers"?"khách hàng":"nhà cung cấp"}</AdminLinkAction>}><CustomerOrders key={`${kind}:${previewCustomer.id}:${view}`} id={previewCustomer.id} name={previewCustomer.name} kind={kind} view={view}/></AdminContentDialog>}
       <AdminListFooter total={data.total} unit="liên hệ" page={page} totalPages={Math.max(1,Math.ceil(data.total/data.pageSize))} pending={loading} onPrevious={() => { setData(null); setPage(p => p - 1); }} onNext={() => { setData(null); setPage(p => p + 1); }} />
     </>}

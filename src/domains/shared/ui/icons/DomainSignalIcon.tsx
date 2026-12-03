@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { VisualStatusSignal } from "../signals/VisualStatusSignal";
 import type { ReactNode } from "react";
 import {
     Ban,
@@ -206,8 +207,12 @@ export function WatchReadinessSignalIcon({ state }: { state?: string | null }) {
     );
 }
 
-export function ShipmentStatusSignalIcon({ status }: { status?: string | null }) {
+export function ShipmentStatusSignalIcon({ status, variant }: { status?: string | null; variant?: "dot" }) {
     const value = String(status ?? "").toUpperCase();
+    if (variant === "dot") {
+        const label = ({ RETURNING: "Đang hoàn", DELIVERED: "Đã giao", SHIPPED: "Đang giao", RETURNED: "Hoàn trả", CANCELLED: "Đã huỷ" } as Record<string, string>)[value] ?? "Chờ giao";
+        return <VisualStatusSignal variant="dot" label={label} tone={value === "DELIVERED" ? "emerald" : ["RETURNING", "SHIPPED", "RETURNED"].includes(value) ? "amber" : value === "CANCELLED" ? "slate" : "blue"} indicator={value !== "CANCELLED"} />;
+    }
 
     if (value === "RETURNING") {
         return (

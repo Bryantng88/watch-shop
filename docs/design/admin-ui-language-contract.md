@@ -2039,3 +2039,46 @@ Không lặp hai heading, trạng thái rỗng hoặc hướng dẫn dài. Chỉ
 danh sách tài liệu và lỗi/thử lại bên dưới khi có nội dung. Giữ nguyên các
 profile ảnh/tài liệu, quyền, upload độc lập với Lưu thay đổi, gỡ và viewer.
 Checklist-only tiếp tục theo phạm vi đính kèm hiện tại.
+
+
+### Plain status signals and contact directory tables (local first pass, 2026-12-03)
+
+Use VisualStatusSignal variant="dot" for a compact status column: the shared
+foundation dot size, semantic tone and a visible text label, without a colored
+background, icon box or border. indicator=false retains the alignment slot for
+quiet states such as already read or no activity. The dot is aria-hidden; the
+label carries meaning. Existing badge/inline/emphasized variants remain intact.
+Do not use read/unread as a substitute for business completion or payment.
+Severity badges, meaningful multi-step progress, category labels and the
+approved Personal Work pulse retain their separate presentation.
+
+Customer/vendor directory rows use the shared flat Operations table with native
+headers/cells and contained horizontal scrolling. Keep name, count and money
+adjacent; fix count/money/status/contact/action widths and let address absorb
+remaining space. Align numeric headers and values right. Do not render an empty
+email line, stretch names across the whole workspace or shrink body text to fit.
+Customer order state and vendor financial state occupy their own column; vendor
+activity is separate identity metadata. Hide transaction columns without the
+existing transaction read capability.
+
+Directory status counts follow the same authorized sources and active filter as
+row count/value. Unfinished orders take precedence over completed ones. Unknown
+amounts, mixed currencies, drafts, partial payments, cancellations and no
+transactions must not be rendered as paid. Totals remain transaction values,
+not net debt. Status writes, payment writes and access rules are unchanged.
+
+### Plain status rollout: trade and operations lists (local review, 2026-12-03)
+
+List status cells use the shared VisualStatusSignal dot variant, with a visible
+label and a quiet gray label/transparent alignment slot for draft, canceled,
+returned or no-activity records. PaymentStatusSignal and AcquisitionStatusSignal
+expose an explicit dot variant for list callers; their existing detail variants
+remain available. Shipment list status adds visible text while retaining its
+existing stage labels. Keep the multi-step ShipmentLiveRouteSignal in orders.
+Consignment sold means waiting for settlement, not settled; only SETTLED is green.
+TI keeps TECHNICAL_LIST_STAGES labels and the operational stage tone mapping.
+Workflow list compact markers use the same shared primitive, including Media.
+No status transition, payment calculation, filter, permission or action changes.
+Severity badges, categories, numerical progress and the Personal Work orange
+pulse remain separate, intentional presentations. The local status-review page
+is a synthetic component gallery, not a replacement for the live business pages.

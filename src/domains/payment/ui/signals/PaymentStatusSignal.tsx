@@ -5,8 +5,8 @@ import {
 import type { PaymentDisplayState } from "../../shared/payment.types";
 
 type Props = {
-  /** Legacy variants remain accepted; all payment states use the shared badge. */
-  variant?: "default" | "inline" | "badge";
+  /** Lists opt into the shared dot; existing detail presentations stay unchanged. */
+  variant?: "default" | "inline" | "badge" | "dot";
   status?: string | null;
   displayState?: PaymentDisplayState;
   totalAmount?: number | string | null;
@@ -68,9 +68,11 @@ export default function PaymentStatusSignal(props: Props) {
   };
   return (
     <VisualStatusSignal
-      variant="badge"
+      variant={props.variant === "dot" ? "dot" : "badge"}
+      indicator={!["none", "draft", "cancelled", "returned"].includes(state)}
       className={props.className}
       {...presentation[state]}
+      {...(props.variant === "dot" && ["none", "draft", "cancelled", "returned"].includes(state) ? { tone: "slate" as const } : {})}
     />
   );
 }

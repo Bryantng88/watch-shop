@@ -1209,7 +1209,7 @@ export default function FlowItemListView({
                   {showStatusColumn ? (
                     <td className="px-4 py-3">
                       <WorkflowStatusSignal
-                        compact={isCompact}
+                        compact marker
                         status={item.currentWorkflowState || item.status}
                         label={item.currentWorkflowStateLabel || item.preview.status}
                         completedIcon={completedIcon}
@@ -2327,3 +2327,4 @@ export default function FlowItemListView({
     </div>
   );
 }
+

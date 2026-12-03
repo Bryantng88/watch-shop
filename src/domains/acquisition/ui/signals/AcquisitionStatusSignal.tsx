@@ -4,7 +4,7 @@ import { Ban, Check, FilePenLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  variant?: "default" | "inline";
+  variant?: "default" | "inline" | "dot";
   status?: string | null;
   className?: string;
 };
@@ -12,6 +12,11 @@ type Props = {
 export default function AcquisitionStatusSignal({ status, className, variant }: Props) {
   const key = String(status ?? "").toUpperCase();
 
+  if (variant === "dot") {
+    const posted = key === "POSTED" || key === "APPROVED";
+    const cancelled = key === "CANCELLED" || key === "CANCELED";
+    return <VisualStatusSignal variant="dot" className={className} tone={posted ? "emerald" : "slate"} indicator={posted} label={posted ? "Đã nhập kho" : cancelled ? "Đã hủy" : "Bản nháp"} />;
+  }
   if (variant === "inline") {
     const posted = key === "POSTED" || key === "APPROVED";
     const cancelled = key === "CANCELLED" || key === "CANCELED";
@@ -48,3 +53,4 @@ export default function AcquisitionStatusSignal({ status, className, variant }: 
     </span>
   );
 }
+
