@@ -2075,7 +2075,13 @@ returned or no-activity records. PaymentStatusSignal and AcquisitionStatusSignal
 expose an explicit dot variant for list callers; their existing detail variants
 remain available. Shipment list status adds visible text while retaining its
 existing stage labels. Keep the multi-step ShipmentLiveRouteSignal in orders.
-Consignment sold means waiting for settlement, not settled; only SETTLED is green.
+Consignment sold means waiting for settlement, not settled; it remains emphasized.
+Completed/success list signals (emerald semantic tone) render as neutral gray
+text with no visible dot. This applies to completed customer orders, settled
+vendor balances, paid payments, posted receipts, delivered shipments and finished
+technical/service/workflow stages. Retain the transparent alignment slot; draw
+attention only to outstanding work. Detail variants and severity badges retain
+their own presentation.
 TI keeps TECHNICAL_LIST_STAGES labels and the operational stage tone mapping.
 Workflow list compact markers use the same shared primitive, including Media.
 No status transition, payment calculation, filter, permission or action changes.

@@ -30,7 +30,7 @@ export default function StatusRolloutReview() {
     <nav className="my-6 flex flex-wrap gap-2" aria-label="Nhóm trạng thái">{["Tất cả", ...groups].map(group => <AdminButton key={group} variant={active === group ? "secondary" : "quiet"} aria-pressed={active === group} onClick={() => setActive(group)}>{group}</AdminButton>)}</nav>
     <div className="space-y-8">{sections.filter(section => active === "Tất cả" || section.title === active).map(section => <section key={section.title} aria-label={section.title}>
       <h2 className="mb-3 text-sm font-semibold text-slate-950">{section.title}</h2>
-      <div className={S.mediaScroll}><table className={S.mediaTable} style={{ minWidth: 0, tableLayout: "fixed" }} aria-label={`Mẫu ${section.title}`}><thead><tr><th scope="col">Bản ghi mẫu</th><th scope="col">Trạng thái</th></tr></thead><tbody>{section.values.map((value, index) => <tr key={value}><td><span className={S.title}>{section.title} · {String(index + 1).padStart(2, "0")}</span></td><td>{section.render(value)}</td></tr>)}</tbody></table></div>
+      <div className={S.mediaScroll}><table className={S.mediaTable} style={{ minWidth: 0, tableLayout: "fixed" }} aria-label={`Mẫu ${section.title}`}><thead><tr><th scope="col">Bản ghi mẫu</th><th scope="col">Trạng thái</th></tr></thead><tbody>{section.values.map((value, index) => <tr key={value} data-status={value}><td><span className={S.title}>{section.title} · {String(index + 1).padStart(2, "0")}</span></td><td>{section.render(value)}</td></tr>)}</tbody></table></div>
     </section>)}</div>
   </main>;
 }

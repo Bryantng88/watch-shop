@@ -102,9 +102,11 @@ export function VisualStatusSignal({
     const styles = TONE_CLASSES[tone];
     if (variant === "dot") {
         const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
+        // List success is deliberately quiet; only outstanding work draws attention.
+        const completed = tone === "emerald";
         const dotColor = ({ slate: F.colors.neutralDot, blue: F.colors.focusLabel, emerald: F.colors.successDot, amber: F.colors.attentionDot, orange: F.colors.attentionDot, rose: F.colors.dangerDot, violet: F.colors.focusLabel })[tone];
-        const line = <><span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: F.badge.dotSize, height: F.badge.dotSize, backgroundColor: indicator ? dotColor : "transparent" }}/><span>{label}</span></>;
-        const lineClass = cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-5", tone === "slate" ? "text-slate-500" : EMPHASIZED_TEXT[tone], className);
+        const line = <><span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: F.badge.dotSize, height: F.badge.dotSize, backgroundColor: indicator && !completed ? dotColor : "transparent" }}/><span>{label}</span></>;
+        const lineClass = cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-5", tone === "slate" || completed ? "text-slate-500" : EMPHASIZED_TEXT[tone], className);
         return onClick ? <AdminButton variant="contextual" onClick={onClick} title={titleText} className={cn(lineClass, "focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400")}>{line}</AdminButton> : <span title={titleText} className={lineClass}>{line}</span>;
     }
     if (variant === "badge") {

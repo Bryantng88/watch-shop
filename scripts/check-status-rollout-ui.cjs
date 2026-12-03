@@ -22,6 +22,14 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
    const signals=page.locator('tbody td:nth-child(2) > span');
    assert.ok(await signals.count()>30);
    for(const signal of await signals.all())assert.equal(await signal.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','no badge background');
+   for(const [group,state] of [['Thanh toán','paid'],['Thanh toán','settled'],['Phiếu nhập','POSTED'],['Ký gửi','SETTLED'],['Giao hàng','DELIVERED'],['TI','DONE'],['Vận hành','DONE'],['Service','COMPLETED']]){
+    const row=page.getByRole('table',{name:'Mẫu '+group,exact:true}).locator('tbody tr[data-status="'+state+'"]');
+    const signal=row.locator('td').nth(1).locator(':scope > span');
+    assert.equal(await signal.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)',`${group} completed text is neutral`);
+    assert.equal(await signal.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)',`${group} completed state has no visible dot`);
+   }
+   const unpaid=payment.locator('tbody tr[data-status="unpaid"]').locator('td').nth(1).locator(':scope > span');
+   assert.notEqual(await unpaid.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','outstanding payments retain attention');
    await page.screenshot({path:path.join(screenshots,`status-rollout-${width}.png`),fullPage:true});
    await page.getByRole('button',{name:'Ký gửi',exact:true}).click();assert.equal(await page.getByRole('table').count(),1);
    await page.getByRole('button',{name:'Tất cả',exact:true}).click();assert.equal(await page.getByRole('table').count(),7);
