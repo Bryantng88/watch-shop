@@ -1,7 +1,9 @@
 "use client";
 import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
-import {CheckCheck,ArrowUpRight,Mail,MailOpen,Search,SlidersHorizontal,CalendarDays} from "lucide-react";
+import {CheckCheck,ArrowUpRight,Mail,MailOpen,Eye,MoreHorizontal,Search,SlidersHorizontal,CalendarDays} from "lucide-react";
+import {AdminRowActionMenu} from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
+import {VisualStatusSignal} from "@/domains/shared/ui/signals/VisualStatusSignal";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {AdminWorkspaceViewNavigation} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
 import {ADMIN_SPLIT_WORKSPACE as split,ADMIN_SPLIT_WORKSPACE_STYLE,useAdminSplitWorkspace} from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
@@ -92,7 +94,7 @@ export default function NotificationCenter({userId}:{userId:string}){
   <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
    <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION.map(item=>({...item,count:counts?.navigation[item.value]}))} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
    <div {...menu.separatorProps} aria-label="Điều chỉnh độ rộng menu thông báo" aria-controls={menuId} className={resize.separator}/>
-   <div data-admin-pane="content"><AdminManagementSection title={view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
+   <div data-admin-pane="content"><AdminManagementSection title={view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Đã đọc chỉ ghi nhận bạn đã xem thông báo, không hoàn tất công việc hay xử lý nghiệp vụ. Có thể đánh dấu chưa đọc để theo dõi lại." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
   <form role="search" data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
    <label className={s.searchField}><span className="sr-only">Tìm thông báo</span><input type="search" aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input} placeholder="Tìm công việc hoặc nội dung thông báo…"/></label>
    <AdminButton type="submit" variant="secondary" disabled={pending||detailBusy}><Search size={16} aria-hidden="true"/>Tìm</AdminButton>
@@ -109,12 +111,16 @@ export default function NotificationCenter({userId}:{userId:string}){
     <caption className="sr-only">Thông báo theo phân loại và tình trạng đang chọn</caption>
     <thead className="sticky top-0 z-10"><tr><th scope="col" className="text-left">Thông báo</th><th scope="col" className={`${tableUi.channelColumn} text-left`}>Phân loại</th><th scope="col" className={`${tableUi.channelColumn} text-left`}>Mức độ</th><th scope="col" className={`${tableUi.statusColumn} text-left`}>Tình trạng</th><th scope="col" className={`${tableUi.updatedColumn} text-left`}>Cập nhật</th><th scope="col" className={`${tableUi.statusColumn} text-center`}>Thao tác</th></tr></thead>
     <tbody>{page.items.map(item=><tr key={item.id} className={`border-b border-slate-100 ${item.isRead?"":"bg-blue-50/40"}`}>
-     <td><div className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.isRead?"bg-transparent":"bg-blue-600"}`} data-unread-dot={!item.isRead||undefined}/>
+     <td><div className="min-w-0">
       <AdminButton variant="contextual" disabled={detailBusy||pending} onClick={()=>void openItem(item.id)} className="min-w-0 flex-1 text-left"><span className={`${tableUi.title} ${item.isRead?"!font-normal":""}`}>{item.title}</span><span className="mt-1 block line-clamp-2 break-words text-sm text-slate-600">{item.message}</span></AdminButton></div></td>
      <td><span className="block text-sm">{item.group}</span>{item.kindLabel&&<span className="text-xs text-slate-500">{item.kindLabel}</span>}</td>
-     <td>{item.severityLabel||"Thông thường"}</td><td>{item.isRead?"Đã đọc":"Chưa đọc"}</td>
+     <td><VisualStatusSignal variant="badge" label={item.severityLabel||"Thông thường"} tone={item.severityLabel==="Lỗi"?"rose":item.severityLabel==="Cần chú ý"?"amber":"slate"}/></td>
+     <td><span className={`inline-flex items-center gap-2 whitespace-nowrap text-xs ${item.isRead?"text-slate-500":"font-medium text-blue-700"}`}><span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${item.isRead?"bg-transparent":"bg-blue-600"}`} data-unread-dot={!item.isRead||undefined}/>{item.isRead?"Đã đọc":"Chưa đọc"}</span></td>
      <td><AdminListDateTime value={item.updatedAt}/></td>
-     <td className="text-center"><AdminButton variant="quiet" density="compact" iconOnly disabled={pending||detailBusy} onClick={()=>void changeRead(item,!item.isRead)} aria-label={`${item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}: ${item.title}`} title={item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}>{item.isRead?<Mail size={16}/>:<MailOpen size={16}/>}</AdminButton></td>
+     <td className="text-center"><AdminRowActionMenu iconOnly triggerIcon={<MoreHorizontal size={16}/>} label={`Thao tác thông báo: ${item.title}`} status="Thao tác" disabled={pending||detailBusy} actions={[
+      {key:"detail",label:"Xem chi tiết",icon:<Eye size={16}/>,onSelect:()=>void openItem(item.id)},
+      {key:"read",label:item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc",icon:item.isRead?<Mail size={16}/>:<MailOpen size={16}/>,onSelect:()=>void changeRead(item,!item.isRead)},
+     ]}/></td>
     </tr>)}</tbody>
    </table>}
    {!loading&&page?.nextCursor&&<div ref={tail} className="py-4 text-center">{moreError?<><p role="alert" className="text-sm text-rose-700">{moreError}</p><AdminButton variant="quiet" onClick={()=>setMoreError("")}>Thử tải thêm</AdminButton></>:<AdminButton variant="quiet" density="compact" disabled={loadingMore||pending} onClick={()=>void loadMore()}>{loadingMore?"Đang tải thêm…":"Tải thêm thông báo"}</AdminButton>}</div>}
