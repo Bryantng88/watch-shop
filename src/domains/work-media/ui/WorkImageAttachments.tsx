@@ -1,4 +1,5 @@
 "use client";
+import { workAttachmentsChanged } from "./attachment-events";
 /* eslint-disable @next/next/no-img-element -- Private owner-checked images must bypass optimizer caches. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, X, RefreshCw } from "lucide-react";
@@ -46,14 +47,14 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
   for(let i=0;i<batch.length;i++){
    const item=batch[i];try{
     const form=new FormData();form.set("file",item.file);form.set("uploadId",item.id);
-    const response=await fetch(endpoint,{method:"POST",body:form});await readUiResponse(response,responseMessage(response,"Không tải ảnh lên được. Vui lòng thử lại."));if(activeEndpoint.current!==endpoint)return;
+    const response=await fetch(endpoint,{method:"POST",body:form});await readUiResponse(response,responseMessage(response,"Không tải ảnh lên được. Vui lòng thử lại."));if(activeEndpoint.current!==endpoint)return;workAttachmentsChanged(workId);
    }catch(failure){if(activeEndpoint.current!==endpoint)return;setRetry(batch.slice(i));await load();setError(uiFeedbackMessage(failure,"Không tải ảnh lên được. Vui lòng thử lại."));setPending(false);return;}
   }
   if(activeEndpoint.current===endpoint){await load();setPending(false);}
  }
  async function remove(id:string){
   if(!await dialog.confirm({title:"Gỡ ảnh khỏi công việc?",message:"Ảnh được gỡ khỏi công việc này và giữ trong thời gian lưu trữ trước khi dọn file.",confirmText:"Gỡ ảnh",cancelText:"Giữ lại",tone:"danger"}))return;
-  setPending(true);try{const response=await fetch(`/api/admin/personal-work/images/${id}`,{method:"DELETE"});await readUiResponse(response,responseMessage(response,"Không gỡ được ảnh. Vui lòng thử lại."));await load();}catch(failure){setError(uiFeedbackMessage(failure,"Không gỡ được ảnh. Vui lòng thử lại."));}finally{setPending(false);}
+  setPending(true);try{const response=await fetch(`/api/admin/personal-work/images/${id}`,{method:"DELETE"});await readUiResponse(response,responseMessage(response,"Không gỡ được ảnh. Vui lòng thử lại."));workAttachmentsChanged(workId);await load();}catch(failure){setError(uiFeedbackMessage(failure,"Không gỡ được ảnh. Vui lòng thử lại."));}finally{setPending(false);}
  }
  return <section aria-label={label} className={grouped||inline?"contents":compact?"basis-full w-full min-w-0":"mt-4 min-w-0 border-t border-slate-100 pt-4"}>
   <div className={grouped||inline?"contents":"flex flex-wrap items-center justify-between gap-2"}>

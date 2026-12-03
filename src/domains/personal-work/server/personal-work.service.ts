@@ -1,3 +1,4 @@
+import { visibleWorkAttachmentCounts } from "@/domains/work-media/server/work-attachment-summary";
 import {mediaWorkPresentation, legacyMediaWorkType} from "../shared/media-work-policy";
 import {checklistMomentLabel, checklistScheduleRange, validateChecklistSchedule} from "../shared/checklist-schedule";
 import { personalWorkTransition } from "../shared/personal-work-lifecycle";
@@ -313,6 +314,10 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
   const partialParents=options.summary||options.row?[]:items.filter(item=>!isPersonalWorkOwner(item,userId)&&!item.personalShares.some(share=>share.userId===userId));
   const partialEntryIds=partialParents.flatMap(item=>item.checklists.filter(entry=>entry.personalShares.some(share=>share.userId===userId)).map(entry=>entry.id));
   const partialHistory=partialEntryIds.length?await prisma.taskItemActivity.findMany({where:{taskItemId:{in:partialParents.map(item=>item.id)},OR:partialEntryIds.map(id=>({metadataJson:{path:["checklistItemId"],equals:id}}))},orderBy:[{occurredAt:"desc"},{id:"desc"}],take:30,include:{actorUser:{select:{id:true,name:true,email:true,avatarUrl:true}}}}):[];
+  const attachmentCounts = options.summary ? new Map<string, number>() : await visibleWorkAttachmentCounts(prisma, items.map(item => {
+    const parentVisible = isPersonalWorkOwner(item, userId) || item.personalShares.some(share => share.userId === userId);
+    return {workId: item.id, parentVisible, entryIds: item.checklists.filter(entry => parentVisible || entry.personalShares.some(share => share.userId === userId)).map(entry => entry.id)};
+  }));
   const tagged = await hydrateTaskItemsWithTagsRepo(prisma, items);
   const ownerIds = [...new Set(items.map(item => item.personalOwnerUserId || item.task?.createdByUserId || item.task?.assignedToUserId).filter((id): id is string => Boolean(id)))];
   const ownerCategoryRows = await prisma.personalWorkCategory.findMany({ where: { userId: { in: ownerIds } } });
@@ -331,6 +336,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
       if (!owner) throw new Error("Công việc cá nhân chưa có chủ sở hữu");
       const result: PersonalWorkItem = {
         detailsLoaded: !options.summary && !options.row,
+        attachmentCount: attachmentCounts.get(item.id),
         mergeSources:item.mergedSources,
         id: item.id,
         personalWorkNumber: item.personalWorkNumber,
@@ -371,7 +377,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
         })),
         checklist: item.checklists.map((entry) => ({ id: entry.id, title: entry.title, isDone: entry.isDone, updatedAt:entry.updatedAt.toISOString(), latestUpdate:entryUpdateMap.get(entry.id)??null, startAt:entry.startAt?.toISOString()??null, deadlineAt:entry.deadlineAt?.toISOString()??null, mediaContext: options.row ? undefined : mediaChecklistContext(entry.note),
           access:owned?"OWNER":share?.accessLevel === "EDITOR"?"EDITOR":entry.personalShares.find(s=>s.userId===userId)?.accessLevel??"VIEWER",
-          sharedWith:owned?entry.personalShares.map(s=>({user:s.user,accessLevel:s.accessLevel})):[],
+          sharedWith:owned?entry.personalShares.map(s=>({user:s.user,accessLevel:s.accessLevel,firstViewedAt:s.firstViewedAt?.toISOString()??null})):[],
         })),
         tags: names.filter((name) => !domainKeys.has(name.toUpperCase())),
         calendar: {
@@ -385,7 +391,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
             ? ("EDITOR" as const)
             : ("VIEWER" as const),
         owner,
-        sharedWith: item.personalShares.map((entry) => ({ user: entry.user, accessLevel: entry.accessLevel })),
+        sharedWith: item.personalShares.map((entry) => ({ user: entry.user, accessLevel: entry.accessLevel, ...(owned ? {firstViewedAt:entry.firstViewedAt?.toISOString()??null} : {}) })),
       };
       if (!owned && !share) {
         const visibleIds=new Set(item.checklists.filter(e=>e.personalShares.some(s=>s.userId===userId)).map(e=>e.id));
@@ -980,17 +986,12 @@ export async function replacePersonalWorkShares(taskItemId: string, shares: Shar
     await assertPersonalWorkAccess(taskItemId, auth, "OWNER", tx);
     const previous = await tx.personalTaskShare.findMany({where:{taskItemId},select:{userId:true}});
     const item = await tx.taskItem.findUniqueOrThrow({where:{id:taskItemId}});
-    await tx.personalTaskShare.deleteMany({ where: { taskItemId } });
-    if (unique.size) {
-      await tx.personalTaskShare.createMany({
-        data: [...unique].map(([userId, accessLevel]) => ({
-          taskItemId,
-          userId,
-          accessLevel,
-          sharedByUserId: current.userId,
-        })),
-      });
-    }
+    await tx.personalTaskShare.deleteMany({ where: { taskItemId, userId: {notIn:[...unique.keys()]} } });
+    for (const [userId, accessLevel] of unique) await tx.personalTaskShare.upsert({
+      where: {taskItemId_userId:{taskItemId,userId}},
+      create: {taskItemId,userId,accessLevel,sharedByUserId:current.userId},
+      update: {accessLevel},
+    });
     for (const userId of newShareRecipients(previous.map(s=>s.userId), [...unique.keys()], current.userId)) {
       await queueWorkNotification(tx, {key:`work:share:${taskItemId}:${userId}:${crypto.randomUUID()}`, userId, actorId:current.userId,
         taskItemId,kind:"SHARED",title:item.title,route:workRoute(taskItemId,true)});

@@ -1,4 +1,5 @@
 "use client";
+import { workAttachmentsChanged } from "./attachment-events";
 import {
   lazy,
   Suspense,
@@ -141,6 +142,7 @@ export function WorkDocumentAttachments({
             : "Không đính kèm được tài liệu.",
         );
         if (active.current !== endpoint) return;
+        workAttachmentsChanged(workId);
       } catch (failure) {
         if (active.current !== endpoint) return;
         setRetry(batch.slice(i));
@@ -174,6 +176,7 @@ export function WorkDocumentAttachments({
         }),
         "Không gỡ được tài liệu.",
       );
+      workAttachmentsChanged(workId);
       await load();
     } catch (failure) {
       setError(uiFeedbackMessage(failure, "Không gỡ được tài liệu."));

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { Share2, X } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
@@ -51,6 +52,7 @@ export function PersonalWorkShareEditor({ users, shares, onChange, disabled }: P
               <AdminUserAvatar user={share.user} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-slate-900">{share.user.name || share.user.email}</p>
+                <PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>
                 {share.user.name && <p className="truncate text-xs text-slate-500">{share.user.email}</p>}
               </div>
               <select

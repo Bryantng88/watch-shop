@@ -2911,6 +2911,7 @@ model PersonalTaskShare {
   userId         String
   accessLevel    PersonalTaskShareAccess @default(VIEWER)
   sharedByUserId String?
+  firstViewedAt  DateTime? @db.Timestamptz(6)
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 
@@ -4149,6 +4150,7 @@ model PersonalChecklistShare {
   userId String
   accessLevel PersonalTaskShareAccess @default(VIEWER)
   sharedByUserId String
+  firstViewedAt DateTime? @db.Timestamptz(6)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   checklist TaskItemChecklist @relation(fields:[checklistItemId],references:[id],onDelete:Cascade)
