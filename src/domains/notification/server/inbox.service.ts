@@ -90,9 +90,10 @@ export async function readAllInbox(userId:string){await prisma.notification.upda
 export async function inboxCounts(user:User,params:URLSearchParams){
  inboxWhere(user.id,params); // Validate requested state before removing it from count scopes.
  const base=new URLSearchParams(params);base.set("view","all");
- const requests=INBOX_NAVIGATION.map(item=>{const scoped=new URLSearchParams(base);scoped.set("kind",item.kind);scoped.set("group",item.group);return prisma.notification.groupBy({by:["isRead"],where:inboxWhere(user.id,scoped),_count:{_all:true}});});
+ const scopes=INBOX_NAVIGATION.map(item=>{const scoped=new URLSearchParams(base);scoped.set("kind",item.kind);scoped.set("group",item.group);return inboxWhere(user.id,scoped);});
  let current=INBOX_NAVIGATION.findIndex(item=>item.kind===(params.get("kind")||"all")&&item.group===(params.get("group")||"all"));
- if(current<0){current=requests.length;requests.push(prisma.notification.groupBy({by:["isRead"],where:inboxWhere(user.id,base),_count:{_all:true}}));}
+ if(current<0){current=scopes.length;scopes.push(inboxWhere(user.id,base));}
+ const requests=scopes.map(where=>prisma.notification.groupBy({by:["isRead"],where,_count:{_all:true}}));
  const result=await prisma.$transaction(requests,{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
  const totals=result.map(rows=>{const unread=rows.find(row=>!row.isRead)?._count._all||0,read=rows.find(row=>row.isRead)?._count._all||0;return {all:unread+read,read,unread};});
  const states=totals[current],view=params.get("view")||"all";
