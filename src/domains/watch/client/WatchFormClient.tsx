@@ -1,4 +1,5 @@
 "use client";
+import { Save, Camera, RotateCcw, MoreHorizontal } from "lucide-react";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -142,12 +143,12 @@ function missingRequiredMediaWorkPartLabels(doneState: Record<MediaWorkPart, boo
 function MediaWorkDoneButton({ label, done, dirty, ready, statusUnknown, onRecheck, disabled, onSaveDraft, onComplete }: {
   label: string; done: boolean; dirty: boolean; ready: boolean; statusUnknown: boolean; onRecheck: () => void; disabled?: boolean; onSaveDraft: () => void; onComplete: () => void;
 }) {
-  if (statusUnknown) return <div className="flex items-center gap-2 text-xs text-amber-700"><span role="status">Chưa xác nhận được trạng thái</span><AdminButton variant="quiet" type="button" disabled={disabled} onClick={onRecheck} className="h-8 rounded-lg px-3 text-slate-700">Kiểm tra lại</AdminButton></div>;
+  if (statusUnknown) return <div className="flex items-center gap-2 text-xs text-amber-700"><span role="status">Chưa xác nhận được trạng thái</span><AdminButton variant="quiet" type="button" disabled={disabled} onClick={onRecheck} density="compact" iconOnly aria-label="Kiểm tra lại" title="Kiểm tra lại"><RotateCcw size={16}/></AdminButton></div>;
   if (!ready) return <span role="status" className="text-xs text-slate-500">Đang tải kho ảnh…</span>;
   return <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-    <span role="status" className={done?"w-full text-xs font-medium text-emerald-700 sm:w-auto":"w-full text-xs text-slate-500 sm:w-auto"}>{done?(dirty?"Đã hoàn tất · chưa lưu":"Đã hoàn tất"):dirty?"Có thay đổi chưa lưu":"Đã lưu · chưa hoàn tất"}</span>
-    <AdminButton variant="quiet" density="compact" type="button" disabled={disabled || (done && !dirty)} onClick={onSaveDraft} title={`Lưu tạm ${label}; chưa đánh dấu xong`} className="h-8 rounded-lg px-3 text-xs font-medium text-slate-700 disabled:opacity-40">Lưu tạm</AdminButton>
-    <AdminButton variant="secondary" density="compact" type="button" disabled={disabled || done} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`} className="h-8 px-3 text-xs font-semibold disabled:opacity-40">Hoàn tất mục</AdminButton>
+    <span role="status" className={done?"text-xs font-medium text-emerald-700":"text-xs text-slate-500"}>{done?(dirty?"Đã hoàn tất · chưa lưu":"Đã hoàn tất"):dirty?"Có thay đổi chưa lưu":"Đã lưu · chưa hoàn tất"}</span>
+    <AdminButton variant="quiet" density="compact" type="button" disabled={disabled || (done && !dirty)} onClick={onSaveDraft} title={`Lưu tạm ${label}; chưa đánh dấu xong`} iconOnly aria-label="Lưu tạm"><Save size={16}/></AdminButton>
+    <AdminButton variant="primary" density="compact" type="button" disabled={disabled || done} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`}>Hoàn tất mục</AdminButton>
   </div>;
 }
 
@@ -1662,13 +1663,12 @@ export default function WatchFormClient({
   const mediaImageActions = isMediaProgressContext ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {workspaceBindingId && !isMediaWorkspaceDone ? (
-        <AdminButton variant="secondary" density="compact"
+        <AdminButton variant="quiet" density="compact" iconOnly aria-label="Yêu cầu chụp lại" title="Yêu cầu chụp lại"
           type="button"
           disabled={mediaSubmitPending || isMediaWorkspaceReturned}
           onClick={() => setReshootNoteOpen(true)}
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-amber-200 bg-white px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Yêu cầu chụp lại
+          <Camera size={16}/>
         </AdminButton>
       ) : null}
       {reshootNoteOpen ? (
@@ -1775,27 +1775,26 @@ export default function WatchFormClient({
 
   const mediaHeaderActions = isMediaProgressContext ? (
     <>
-      <AdminRowActionMenu label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
+      <AdminRowActionMenu iconOnly triggerIcon={<MoreHorizontal size={16}/>} label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
         ...(canReturnMediaWorkspace && !isMediaWorkspaceDone ? [{key:"return",label:"Trả về",onSelect:()=>{void returnMediaWorkspaceFromModal();}}] : []),
         {key:"withdraw",label:"Bỏ khỏi quy trình media",disabled:!workspaceBindingId,onSelect:()=>{void withdrawFromMedia();}},
       ]}/>
       {isMediaWorkspaceDone ? (
         <>
-          <span className="inline-flex h-10 items-center rounded-xl bg-emerald-100 px-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
+          <span className="text-xs font-medium text-emerald-700">
             Đã hoàn tất
           </span>
-          <AdminButton variant="secondary"
+          <AdminButton variant="quiet" density="compact" iconOnly aria-label={mediaSubmitPending ? "Đang xử lý" : "Mở lại xử lý"} title="Mở lại xử lý"
             type="button"
             disabled={mediaSubmitPending}
             onClick={reopenMediaWorkspaceFromModal}
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-amber-200 bg-white px-4 text-sm font-semibold text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {mediaSubmitPending ? "Đang xử lý" : "Mở lại xử lý"}
+            <RotateCcw size={16}/>
           </AdminButton>
         </>
       ) : (
         <>
-          <AdminButton variant="primary"
+          <AdminButton variant="primary" density="compact"
             type="button"
             disabled={mediaSubmitPending || !canApproveMediaWorkspace}
             onClick={approveMediaWorkspaceFromModal}
@@ -1804,7 +1803,6 @@ export default function WatchFormClient({
                 ? "Item dang o trang thai Returned, can xu ly lai anh truoc khi duyet."
                 : undefined
             }
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {mediaSubmitPending ? "Đang duyệt" : "Duyệt xong"}
           </AdminButton>
