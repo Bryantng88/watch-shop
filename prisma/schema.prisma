@@ -1,0 +1,4158 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+generator zod {
+  provider         = "prisma-zod-generator"
+  output           = "../src/features/__generated__/zod"
+  aggregateTypes   = "false"
+  createInputTypes = "true"
+  modelSchema      = "true"
+  relationModel    = "true"
+  updateInputTypes = "true"
+  whereInputTypes  = "false"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Acquisition {
+  id              String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  consignment     Json?
+  vendorId        String?
+  customerId      String?
+  sourceOrderId   String?
+  type            AcquisitionType   @default(PURCHASE)
+  acquiredAt      DateTime
+  totalAmount     Decimal?          @db.Decimal(12, 2)
+  currency        String?
+  payoutStatus    String?
+  accquisitionStt AcquisitionStatus @default(DRAFT)
+  refNo           String?
+  notes           String?
+  condition       String?
+  warrantyUntil   DateTime?
+  audienceSegment AudienceSegment   @default(MEN)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  sentAt          DateTime?         @db.Timestamp(6)
+  returnedAt      DateTime?         @db.Timestamp(6)
+  customer        Customer?         @relation(fields: [customerId], references: [id])
+  sourceOrder     Order?            @relation("TradeInSourceOrder", fields: [sourceOrderId], references: [id])
+  vendor          Vendor?           @relation(fields: [vendorId], references: [id], onUpdate: NoAction)
+  acquisitionItem AcquisitionItem[]
+  Invoice         Invoice[]
+  Task            Task[]
+
+  @@index([customerId, acquiredAt])
+  @@index([sourceOrderId])
+  @@index([vendorId, acquiredAt])
+  @@index([returnedAt], map: "acquisition_returned_idx")
+  @@index([sentAt], map: "acquisition_sent_idx")
+  @@index([audienceSegment, acquiredAt])
+}
+
+model AcquisitionItem {
+  id                    String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  acquisitionId         String
+  productId             String?
+  variantId             String?
+  quantity              Int                    @default(1)
+  unitCost              Decimal?               @db.Decimal(12, 2)
+  currency              String?
+  notes                 String?
+  sourceOrderItemId     String?
+  createdAt             DateTime               @default(now())
+  kind                  AcquisitionItemKind?   @default(PRODUCT)
+  status                AcquisitionItemStatus? @default(DRAFT)
+  description           String?
+  expectedReturnAt      DateTime?              @db.Timestamp(6)
+  returnedAt            DateTime?              @db.Timestamp(6)
+  vendorRmaNo           String?
+  warrantyMonths        Int?
+  serviceRequestId      String?
+  capitalizeToProduct   Boolean?               @default(true)
+  productType           ProductType            @default(WATCH)
+  productTitle          String
+  audienceSegment       AudienceSegment        @default(MEN)
+  updatedAt             DateTime               @updatedAt
+  inventoryCycleId      String?
+  acquisition           Acquisition            @relation(fields: [acquisitionId], references: [id], onDelete: Cascade)
+  product               Product?               @relation(fields: [productId], references: [id])
+  orderItem             OrderItem?             @relation(fields: [sourceOrderItemId], references: [id])
+  ProductVariant        ProductVariant?        @relation(fields: [variantId], references: [id])
+  acquisitionSpecJob    AcquisitionSpecJob?
+  inventoryCycle        WatchInventoryCycle?   @relation("AcquisitionItemInventoryCycle", fields: [inventoryCycleId], references: [id], onDelete: SetNull)
+  sourcedInventoryCycle WatchInventoryCycle?   @relation("InventoryCycleSourceAcquisitionItem")
+
+  @@index([acquisitionId])
+  @@index([audienceSegment])
+  @@index([variantId])
+  @@index([serviceRequestId], map: "acqitem_serviceRequest_idx")
+  @@index([status], map: "acqitem_status_idx")
+  @@index([inventoryCycleId], map: "idx_acquisition_item_inventory_cycle")
+}
+
+model AcquisitionSpecJob {
+  id                String                  @id @default(dbgenerated("gen_random_uuid()"))
+  acquisitionItemId String                  @unique
+  productId         String
+  status            String                  @default("PENDING")
+  attempts          Int                     @default(0)
+  lastError         String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @default(now())
+  runAfter          DateTime?               @default(now()) @db.Timestamp(6)
+  priority          Int                     @default(100)
+  acquisitionItem   AcquisitionItem         @relation(fields: [acquisitionItemId], references: [id], onDelete: Cascade)
+  product           Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  logs              AcquisitionSpecJobLog[]
+
+  @@index([productId])
+  @@index([status, createdAt])
+  @@index([runAfter], map: "idx_acq_spec_job_run_after")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Bank {
+  id         BigInt   @id @default(autoincrement())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  bankName   String   @unique
+  Vendor     Vendor[]
+}
+
+model Brand {
+  id           String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name         String      @unique
+  slug         String      @unique
+  country      String?
+  foundedYear  Int?
+  website      String?
+  logoUrl      String?
+  isAuthorized Boolean     @default(false)
+  status       BrandStatus @default(ACTIVE)
+  description  String?
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  product      Product[]
+
+  @@index([country])
+  @@index([status, sortOrder])
+}
+
+model Complication {
+  id        String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name      String      @unique
+  WatchSpec WatchSpec[] @relation("ComplicationToWatchSpec")
+}
+
+model Customer {
+  id             String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name           String
+  email          String?          @unique
+  phone          String?          @db.VarChar(32)
+  ward           String?
+  city           String?
+  userId         String?          @unique
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  address        String?
+  district       String?
+  acquisition    Acquisition[]
+  user           User?            @relation(fields: [userId], references: [id])
+  Invoice        Invoice[]
+  order          Order[]
+  serviceRequest ServiceRequest[]
+
+  @@index([phone])
+}
+
+model Invoice {
+  id               String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code             String?         @unique
+  type             InvoiceType
+  status           InvoiceStatus   @default(DRAFT)
+  customerId       String?
+  vendorId         String?
+  orderId          String?
+  acquisitionId    String?
+  serviceRequestId String?
+  currency         String
+  subTotal         Decimal         @db.Decimal(12, 2)
+  taxTotal         Decimal         @default(0) @db.Decimal(12, 2)
+  discountTotal    Decimal         @default(0) @db.Decimal(12, 2)
+  grandTotal       Decimal         @db.Decimal(12, 2)
+  issuedAt         DateTime?
+  dueAt            DateTime?
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime
+  Acquisition      Acquisition?    @relation(fields: [acquisitionId], references: [id])
+  Customer         Customer?       @relation(fields: [customerId], references: [id])
+  Order            Order?          @relation(fields: [orderId], references: [id])
+  ServiceRequest   ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+  Vendor           Vendor?         @relation(fields: [vendorId], references: [id])
+  InvoiceItem      InvoiceItem[]
+
+  @@index([acquisitionId])
+  @@index([customerId])
+  @@index([issuedAt])
+  @@index([orderId])
+  @@index([serviceRequestId])
+  @@index([type, status])
+  @@index([vendorId])
+}
+
+model InvoiceItem {
+  id             String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  invoiceId      String
+  productId      String?
+  variantId      String?
+  title          String
+  description    String?
+  quantity       Decimal         @default(1) @db.Decimal(12, 2)
+  unitPrice      Decimal         @db.Decimal(12, 2)
+  discount       Decimal         @default(0) @db.Decimal(12, 2)
+  taxRate        Decimal         @default(0) @db.Decimal(5, 2)
+  lineTotal      Decimal         @db.Decimal(12, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime
+  Invoice        Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  Product        Product?        @relation(fields: [productId], references: [id])
+  ProductVariant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@index([invoiceId])
+  @@index([variantId])
+}
+
+model MaintenancePart {
+  id                String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  recordId          String
+  variantId         String?
+  name              String
+  quantity          Int               @default(1)
+  unitCost          Decimal?          @db.Decimal(12, 2)
+  notes             String?
+  MaintenanceRecord MaintenanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  ProductVariant    ProductVariant?   @relation(fields: [variantId], references: [id])
+}
+
+model MaintenanceRecord {
+  id                 String                    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  type               ServiceType               @default(PAID)
+  billable           Boolean                   @default(true)
+  serviceRequestId   String?
+  productId          String?
+  variantId          String?
+  brandSnapshot      String?
+  modelSnapshot      String?
+  refSnapshot        String?
+  serialSnapshot     String?
+  vendorId           String?
+  servicedByName     String?
+  vendorName         String?
+  servicedAt         DateTime?
+  notes              String?
+  totalCost          Decimal?                  @db.Decimal(12, 2)
+  billed             Boolean                   @default(false)
+  invoiceId          String?
+  revenueAmount      Decimal?                  @db.Decimal(12, 2)
+  currency           String                    @default("VND")
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @default(now())
+  eventType          MaintenanceEventType      @default(NOTE)
+  prevVendorId       String?
+  prevVendorName     String?
+  paymentId          String?
+  paidAmount         Decimal?                  @db.Decimal(12, 2)
+  paidAt             DateTime?                 @db.Timestamptz(6)
+  technicianId       String?
+  technicianNameSnap String?
+  diagnosis          String?
+  workSummary        String?
+  serviceCatalogId   String?
+  approvalStatus     MaintenanceApprovalStatus @default(NOT_REQUIRED)
+  approvedAt         DateTime?
+  approvedByUserId   String?
+  rejectedAt         DateTime?
+  rejectedByUserId   String?
+  rejectionReason    String?
+  processingMode     String?
+  imageFileKey       String?
+  technicalIssueId   String?
+  MaintenancePart    MaintenancePart[]
+  Payment            Payment?                  @relation(fields: [paymentId], references: [id])
+  Product            Product?                  @relation(fields: [productId], references: [id])
+  serviceCatalog     ServiceCatalog?           @relation(fields: [serviceCatalogId], references: [id])
+  ServiceRequest     ServiceRequest?           @relation(fields: [serviceRequestId], references: [id])
+  TechnicalIssue     TechnicalIssue?           @relation(fields: [technicalIssueId], references: [id])
+  User               User?                     @relation(fields: [technicianId], references: [id])
+  ProductVariant     ProductVariant?           @relation(fields: [variantId], references: [id])
+  Vendor             Vendor?                   @relation(fields: [vendorId], references: [id])
+
+  @@index([productId])
+  @@index([serviceCatalogId])
+  @@index([serviceRequestId])
+  @@index([technicalIssueId])
+  @@index([technicianId])
+  @@index([variantId])
+  @@index([vendorId])
+  @@index([eventType], map: "idx_maintenance_record_event_type")
+  @@index([paymentId], map: "idx_maintenance_record_payment_id")
+  @@index([technicianId], map: "idx_maintenance_record_technician_id")
+}
+
+model MarketSegment {
+  id        String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name      String      @unique
+  WatchSpec WatchSpec[] @relation("MarketSegmentToWatchSpec")
+}
+
+model MechanicalPartCatalog {
+  id             String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code           String              @unique
+  name           String
+  group          MechanicalPartGroup @default(OTHER)
+  defaultCost    Decimal?            @db.Decimal(12, 2)
+  note           String?
+  isActive       Boolean             @default(true)
+  sortOrder      Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @default(now())
+  TechnicalIssue TechnicalIssue[]
+
+  @@index([group, sortOrder])
+  @@index([isActive, sortOrder])
+}
+
+model Notification {
+  dedupeKey String? @unique
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  type      String
+  title     String
+  message   String
+  priority  String    @default("NORMAL")
+  isRead    Boolean   @default(false)
+  userId    String
+  taskId    String?
+  metadata  Json?
+  createdAt DateTime? @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user")
+  task Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, taskId, type], map: "notification_user_task_type_unique")
+  @@index([taskId])
+  @@index([createdAt])
+  @@index([userId, isRead])
+  @@index([createdAt], map: "idx_notification_created")
+  @@index([userId, isRead], map: "idx_notification_user_read")
+}
+
+model NotificationRule {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  name     String
+  eventKey String
+  enabled  Boolean @default(true)
+
+  channel           String // IN_APP | ZALO_OA
+  recipientGroupKey String
+  conditionJson     Json?
+  titleTemplate     String?
+  messageTemplate   String
+  priority          String  @default("NORMAL")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventKey])
+  @@index([enabled])
+  @@index([channel])
+  @@index([recipientGroupKey])
+}
+
+model NotificationDispatch {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  businessEventLogId String?
+  ruleId             String?
+
+  eventKey   String
+  targetType String
+  targetId   String
+
+  status       String  @default("PENDING") // PENDING | SENT | PARTIAL | FAILED
+  errorMessage String?
+  payloadJson  Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessEventLogId])
+  @@index([ruleId])
+  @@index([eventKey])
+  @@index([status])
+}
+
+model NotificationChannelDelivery {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  dispatchId String
+
+  channel           String // IN_APP | ZALO_OA
+  recipientGroupKey String
+
+  status       String  @default("PENDING")
+  errorMessage String?
+  payloadJson  Json?
+
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([dispatchId])
+  @@index([channel])
+  @@index([status])
+  @@index([recipientGroupKey])
+}
+
+model NotificationRecipientGroup {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  key     String  @unique // OPERATIONS | SALES | TECHNICAL
+  name    String
+  enabled Boolean @default(true)
+
+  roleNames Json? // ["ADMIN", "SALE"]
+  userIds   Json? // optional direct users
+
+  zaloGroupId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BusinessEventLog {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  eventKey   String
+  targetType String
+  targetId   String
+
+  actorUserId  String?
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+
+  workflowEvents       WorkflowExecutionEvent[]
+  projectionDeliveries ProjectionEventDelivery[]
+
+  @@unique([eventKey, targetType, targetId])
+  @@index([eventKey])
+  @@index([targetType, targetId])
+  @@index([actorUserId])
+  @@index([createdAt])
+}
+
+model BusinessEventConsumerDelivery {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  idempotencyKey     String  @unique
+  operationKey       String
+  businessEventLogId String?
+  consumerKey        String
+  eventKey           String
+  targetType         String
+  targetId           String
+  actorUserId        String?
+  effect             String  @default("ASSERT")
+  revokeEventKey     String?
+  targetAliasIds     Json?
+  eventInstanceId    String?
+  payloadJson        Json?
+
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lockedAt      DateTime?
+  completedAt   DateTime?
+  lastError     String?
+  resultJson    Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([operationKey, consumerKey])
+  @@index([status, nextAttemptAt])
+  @@index([businessEventLogId])
+  @@index([operationKey, status])
+  @@index([eventKey, consumerKey])
+  @@ignore
+}
+
+model ProjectionEventDelivery {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  idempotencyKey     String  @unique
+  businessEventLogId String?
+  eventKey           String
+  targetType         String
+  targetId           String
+  actorUserId        String?
+  effect             String  @default("ASSERT")
+  revokeEventKey     String?
+  targetAliasIds     Json?
+  eventInstanceId    String?
+  payloadJson        Json?
+
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lockedAt      DateTime?
+  completedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  businessEventLog BusinessEventLog? @relation(fields: [businessEventLogId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextAttemptAt])
+  @@index([businessEventLogId])
+  @@index([eventKey, targetType])
+  @@index([targetType, targetId])
+}
+
+model ProjectionRecord {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  projectionKey     String
+  projectionVersion Int
+  rowKey            String
+
+  workspaceId String?
+  spaceId     String?
+  entityType  String?
+  entityId    String?
+
+  status     String?
+  searchText String?
+  sortAt     DateTime?
+
+  dataJson        Json
+  sourceUpdatedAt DateTime?
+  projectedAt     DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([projectionKey, rowKey])
+  @@index([projectionKey, workspaceId, status, sortAt])
+  @@index([projectionKey, sortAt(sort: Desc), rowKey], map: "ProjectionRecord_watch_list_sort_idx")
+  @@index([projectionKey, entityType, entityId])
+  @@index([projectionKey, projectedAt])
+}
+
+model Order {
+  codexWorkflowProposals OrderCodexProposal[]
+  id                   String         @id @default(dbgenerated("(gen_random_uuid())::text"))
+  refNo                String?        @unique(map: "Order_orderCode_key")
+  customerId           String?
+  shipPhone            String
+  shipAddress          String
+  shipWard             String?
+  shipCity             String
+  subtotal             Decimal        @db.Decimal(12, 2)
+  shippingAmount       Decimal?       @db.Decimal(12, 2)
+  status               OrderStatus    @default(DRAFT)
+  paymentStatus        PaymentStatus  @default(UNPAID)
+  paymentMethod        PaymentMethod?
+  depositPaymentMethod PaymentMethod?
+
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  customerName          String?
+  notes                 String?
+  shipDistrict          String?
+  hasShipment           Boolean
+  reserveType           ReserveType?
+  reserveUntil          DateTime?               @db.Timestamptz(6)
+  depositRequired       Decimal?                @db.Decimal(12, 2)
+  depositPaid           Decimal?                @db.Decimal(12, 2)
+  source                OrderSource             @default(ADMIN)
+  verificationStatus    OrderVerificationStatus @default(VERIFIED)
+  quick_from_product_id String?
+  quickFromProductId    String?
+  quickFlowType         OrderFlowType           @default(STANDARD)
+  publicRequestKey      String?                 @unique
+  publicRequestHash     String?
+  publicRequestChannel  String?
+  publicExternalId      String?
+  publicFingerprintHash String?
+  Invoice               Invoice[]
+  customer              Customer?               @relation(fields: [customerId], references: [id])
+  orderItem             OrderItem[]
+  shipments             Shipment[]
+  task                  Task[]
+  workCase              WorkCase[]
+  purchaseRequest       PurchaseRequest?
+  tradeInAcquisitions   Acquisition[]           @relation("TradeInSourceOrder")
+
+  @@unique([publicRequestChannel, publicExternalId], map: "Order_public_channel_external_key")
+  @@index([createdAt])
+  @@index([customerId])
+  @@index([source])
+  @@index([status])
+  @@index([verificationStatus])
+  @@index([quickFlowType], map: "idx_order_quickFlowType")
+  @@index([quickFromProductId], map: "idx_order_quickFromProductId")
+  @@index([publicFingerprintHash, createdAt], map: "idx_order_public_fingerprint_created")
+}
+
+model PurchaseRequest {
+  id                               String                           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  reference                        String                           @unique
+  status                           PurchaseRequestStatus            @default(WAITING)
+  outcome                          PurchaseRequestOutcome?
+  channel                          String
+  externalRequestId                String?
+  requestKey                       String                           @unique
+  requestHash                      String
+  fingerprintHash                  String
+  customerName                     String
+  customerEmail                    String?
+  emailVerificationStatus          String                           @default("NOT_SENT")
+  emailVerificationTokenHash       String?                          @unique
+  emailVerificationExpiresAt       DateTime?                        @db.Timestamptz(6)
+  emailVerificationSentAt          DateTime?                        @db.Timestamptz(6)
+  emailVerifiedAt                  DateTime?                        @db.Timestamptz(6)
+  emailDeliveryFailedAt            DateTime?                        @db.Timestamptz(6)
+  emailVerificationAttemptedAt     DateTime?                        @db.Timestamptz(6)
+  emailVerificationSendCount       Int                              @default(0)
+  emailVerificationWindowStartedAt DateTime?                        @db.Timestamptz(6)
+  phone                            String
+  normalizedPhone                  String
+  contactPreference                PurchaseRequestContactPreference @default(PHONE)
+  contactHandle                    String?
+  address                          String?
+  city                             String?
+  district                         String?
+  ward                             String?
+  customerNote                     String?
+  processingNote                   String?
+  completionReason                 String?
+  assignedUserId                   String?
+  followUpAt                       DateTime?                        @db.Timestamptz(6)
+  processingStartedAt              DateTime?                        @db.Timestamptz(6)
+  completedAt                      DateTime?                        @db.Timestamptz(6)
+  convertedAt                      DateTime?                        @db.Timestamptz(6)
+  analyticsAnonymousIdHash         String?
+  analyticsSessionIdHash           String?
+  analyticsSource                  String?
+  analyticsMedium                  String?
+  analyticsCampaign                String?
+  analyticsLandingPath             String?
+  analyticsIsInternal              Boolean                          @default(false)
+  orderId                          String?                          @unique
+  createdAt                        DateTime                         @default(now())
+  updatedAt                        DateTime                         @updatedAt
+  items                            PurchaseRequestItem[]
+  activities                       PurchaseRequestActivity[]
+  ingressReceipts                  PurchaseRequestIngressReceipt[]
+  order                            Order?                           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  assignedUser                     User?                            @relation("PurchaseRequestAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  analyticsEvents                  StorefrontAnalyticsEvent[]
+
+  @@unique([channel, externalRequestId], map: "PurchaseRequest_channel_external_key")
+  @@index([status, createdAt(sort: Desc)])
+  @@index([fingerprintHash, createdAt])
+  @@index([assignedUserId, status])
+  @@index([normalizedPhone, status, updatedAt(sort: Desc)], map: "PurchaseRequest_normalizedPhone_status_updatedAt_idx")
+  @@index([analyticsSource, createdAt(sort: Desc)])
+  @@index([analyticsIsInternal, createdAt(sort: Desc)])
+  @@index([emailVerificationStatus, createdAt(sort: Desc)])
+}
+
+model StorefrontAnalyticsEvent {
+  id                     String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  eventId                String           @unique @db.VarChar(80)
+  eventName              String           @db.VarChar(40)
+  occurredAt             DateTime         @db.Timestamptz(6)
+  anonymousIdHash        String           @db.VarChar(64)
+  sessionIdHash          String           @db.VarChar(64)
+  productId              String?
+  purchaseRequestId      String?
+  path                   String           @db.VarChar(500)
+  source                 String?          @db.VarChar(100)
+  medium                 String?          @db.VarChar(100)
+  campaign               String?          @db.VarChar(150)
+  referrerHost           String?          @db.VarChar(255)
+  deviceType             String?          @db.VarChar(20)
+  requestFingerprintHash String?          @db.VarChar(64)
+  isInternal             Boolean          @default(false)
+  metadataJson           Json?
+  createdAt              DateTime         @default(now()) @db.Timestamptz(6)
+  product                Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  purchaseRequest        PurchaseRequest? @relation(fields: [purchaseRequestId], references: [id], onDelete: SetNull)
+
+  @@index([eventName, occurredAt(sort: Desc)])
+  @@index([productId, eventName, occurredAt(sort: Desc)])
+  @@index([anonymousIdHash, occurredAt(sort: Desc)])
+  @@index([sessionIdHash, occurredAt(sort: Desc)])
+  @@index([source, occurredAt(sort: Desc)])
+  @@index([isInternal, occurredAt(sort: Desc)])
+  @@index([purchaseRequestId])
+  @@index([requestFingerprintHash, createdAt(sort: Desc)])
+}
+
+model PurchaseRequestIngressReceipt {
+  id                String                            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  requestKey        String                            @unique
+  requestHash       String
+  purchaseRequestId String
+  disposition       PurchaseRequestIngressDisposition
+  addedItemCount    Int
+  createdAt         DateTime                          @default(now()) @db.Timestamptz(6)
+  purchaseRequest   PurchaseRequest                   @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseRequestId, createdAt(sort: Desc)])
+}
+
+model PurchaseRequestItem {
+  id                String                      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  purchaseRequestId String
+  productId         String
+  titleSnapshot     String
+  listPriceSnapshot Decimal                     @db.Decimal(12, 2)
+  quantity          Int                         @default(1)
+  decision          PurchaseRequestItemDecision @default(PENDING)
+  agreedPrice       Decimal?                    @db.Decimal(12, 2)
+  decisionReason    String?
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  purchaseRequest   PurchaseRequest             @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
+  product           Product                     @relation(fields: [productId], references: [id])
+
+  @@unique([purchaseRequestId, productId])
+  @@index([productId])
+}
+
+model PurchaseRequestActivity {
+  id                String                      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  purchaseRequestId String
+  type              PurchaseRequestActivityType
+  note              String?
+  actorUserId       String?
+  followUpAt        DateTime?                   @db.Timestamptz(6)
+  createdAt         DateTime                    @default(now())
+  purchaseRequest   PurchaseRequest             @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
+  actor             User?                       @relation("PurchaseRequestActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([purchaseRequestId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+model OrderItem {
+  id                String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  orderId           String
+  productId         String?
+  variantId         String?
+  title             String
+  listPrice         Decimal       @db.Decimal(12, 2)
+  discountType      DiscountType?
+  discountValue     Decimal?      @db.Decimal(12, 2)
+  unitPriceAgreed   Decimal       @db.Decimal(12, 2)
+  taxRate           Decimal?      @db.Decimal(12, 2)
+  quantity          Int
+  subtotal          Decimal       @db.Decimal(12, 2)
+  img               String?
+  createdAt         DateTime      @default(now())
+  productType       ProductType?
+  kind              OrderItemKind
+  serviceCatalogId  String?
+  serviceScope      ServiceScope?
+  sourceTechnicalIssueId String? @unique
+  sourceTechnicalIssue TechnicalIssue? @relation("OrderServiceSourceIssue", fields: [sourceTechnicalIssueId], references: [id], onDelete: Restrict)
+  linkedOrderItemId String?
+  customerItemNote  String?
+  createdFromFlow   OrderFlowType @default(STANDARD)
+  updatedAt         DateTime      @updatedAt
+  inventoryCycleId  String?
+
+  previousSaleStage     WatchSaleStage?
+  previousServiceStage  WatchServiceStage?
+  previousStockStage    WatchStockStage?
+  previousProductStatus ProductStatus?
+
+  acquisitionItem AcquisitionItem[]
+  linkedOrderItem OrderItem?           @relation("OrderItemToOrderItem", fields: [linkedOrderItemId], references: [id], onUpdate: NoAction)
+  childOrderItems OrderItem[]          @relation("OrderItemToOrderItem")
+  order           Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product?             @relation(fields: [productId], references: [id])
+  serviceCatalog  ServiceCatalog?      @relation(fields: [serviceCatalogId], references: [id], onUpdate: NoAction, map: "fk_order_items_service_catalog")
+  serviceRequest  ServiceRequest[]
+  inventoryCycle  WatchInventoryCycle? @relation(fields: [inventoryCycleId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([createdFromFlow], map: "idx_orderItem_createdFromFlow")
+  @@index([kind], map: "idx_order_item_kind")
+  @@index([serviceCatalogId], map: "idx_order_item_service_catalog_id")
+  @@index([linkedOrderItemId], map: "idx_orderitem_linked_order_item")
+  @@index([serviceScope], map: "idx_orderitem_service_scope")
+  @@index([inventoryCycleId], map: "idx_order_item_inventory_cycle")
+}
+
+model IntegrationIngressReceipt {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  channel      String
+  keyId        String
+  nonce        String
+  eventId      String
+  eventType    String
+  requestHash  String
+  status       String
+  responseJson Json?
+  lastError    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  expiresAt    DateTime @db.Timestamptz(6)
+
+  @@unique([channel, nonce], map: "IntegrationIngressReceipt_channel_nonce_key")
+  @@unique([channel, eventId], map: "IntegrationIngressReceipt_channel_event_key")
+  @@index([expiresAt])
+}
+
+model PartVariantSpec {
+  variantId      String         @id
+  partType       PartType
+  ProductVariant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                  String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  method              PaymentMethod
+  amount              Decimal             @db.Decimal(12, 2)
+  currency            String
+  paidAt              DateTime?           @default(now())
+  reference           String?
+  note                String?
+  createdAt           DateTime            @default(now())
+  direction           PaymentDirection?
+  order_id            String?
+  service_request_id  String?
+  vendor_id           String?
+  acquisition_id      String?
+  status              PaymentStatus       @default(UNPAID)
+  purpose             PaymentPurpose      @default(ORDER_FULL)
+  shipment_id         String?
+  type                PaymentType         @default(ORDER)
+  refNo               String?             @unique @db.VarChar(30)
+  updatedAt           DateTime            @default(now())
+  maintenanceRecord   MaintenanceRecord[]
+  task                Task[]
+  technical_issue_id  String?
+  technicalIssue      TechnicalIssue?     @relation(fields: [technical_issue_id], references: [id])
+  payee_user_id       String?
+  payeeUser           User?               @relation("PaymentPayeeUser", fields: [payee_user_id], references: [id])
+  payeeName           String?
+  expense_category_id String?
+  expenseCategory     ExpenseCategory?    @relation(fields: [expense_category_id], references: [id])
+  financeChannel      AudienceSegment?
+
+  @@index([acquisition_id], map: "idx_payment_acquisition")
+  @@index([direction], map: "idx_payment_direction")
+  @@index([order_id], map: "idx_payment_order")
+  @@index([paidAt], map: "idx_payment_paidat")
+  @@index([status, paidAt], map: "idx_payment_status_paidat")
+  @@index([service_request_id], map: "idx_payment_service_request")
+  @@index([type], map: "idx_payment_type")
+  @@index([vendor_id], map: "idx_payment_vendor")
+  @@index([payee_user_id], map: "idx_payment_payee_user")
+  @@index([expense_category_id], map: "idx_payment_expense_category")
+}
+
+model ExpenseCategory {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code        String    @unique @db.VarChar(50)
+  name        String
+  description String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  payments    Payment[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Product {
+  id                  String                     @id @default(cuid())
+  slug                String?                    @unique
+  title               String
+  primaryImageUrl     String?
+  type                ProductType
+  priceVisibility     PriceVisibility            @default(SHOW)
+  brandId             String?
+  seoTitle            String?
+  seoDescription      String?
+  isStockManaged      Boolean                    @default(true)
+  maxQtyPerOrder      Int                        @default(1)
+  publishedAt         DateTime?
+  vendorId            String?
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  tag                 Tag                        @default(PRE_OWNED)
+  status              ProductStatus              @default(AVAILABLE)
+  categoryId          String?
+  contentStatus       ContentStatus              @default(DRAFT)
+  postContent         String?
+  aiPromptUsed        String?
+  aiGeneratedAt       DateTime?
+  sku                 String?                    @unique
+  nickname            String?
+  specStatus          String                     @default("PENDING")
+  storefrontImageKey  String?
+  acquisitionItem     AcquisitionItem[]
+  acquisitionSpecJob  AcquisitionSpecJob[]
+  invoiceItem         InvoiceItem[]
+  maintenanceRecord   MaintenanceRecord[]
+  orderItem           OrderItem[]
+  purchaseRequestItem PurchaseRequestItem[]
+  analyticsEvents     StorefrontAnalyticsEvent[]
+  brand               Brand?                     @relation(fields: [brandId], references: [id])
+  productCategory     ProductCategory?           @relation(fields: [categoryId], references: [id])
+  vendor              Vendor?                    @relation(fields: [vendorId], references: [id])
+  productContent      ProductContent?
+  productImage        ProductImage[]
+  productVariant      ProductVariant[]
+  reservation         Reservation[]
+  serviceRequest      ServiceRequest[]
+  watch               Watch?
+  watchSpec           WatchSpec?
+
+  postTargets ProductPostTarget[]
+
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@index([specStatus])
+  @@index([type])
+  @@index([updatedAt])
+}
+
+model PostTarget {
+  id        String   @id @default(cuid())
+  name      String
+  platform  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products   ProductPostTarget[]
+  mediaPosts MediaPostTarget[]
+
+  @@index([isActive])
+  @@index([platform])
+  @@index([name])
+}
+
+/// A channel-agnostic social/editorial post that owns its own media workspace.
+/// Media files are linked through MediaBinding(ownerType = MEDIA_POST) so the
+/// physical media pipeline remains shared with Watch without coupling the two domains.
+model MediaPost {
+  id               String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  refNo            String          @unique
+  title            String
+  brief            String?
+  caption          String?
+  contentJson      Json?
+  status           MediaPostStatus @default(DRAFT)
+  priority         Int             @default(0)
+  scheduledAt      DateTime?       @db.Timestamptz(6)
+  createdByUserId  String?
+  assignedToUserId String?
+  createdAt        DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(6)
+
+  targets MediaPostTarget[]
+  watches MediaPostWatch[]
+
+  @@index([status, updatedAt])
+  @@index([scheduledAt])
+  @@index([assignedToUserId, status])
+}
+
+model MediaPostTarget {
+  mediaPostId  String
+  postTargetId String
+  status       MediaPostTargetStatus @default(PENDING)
+  caption      String?
+  scheduledAt  DateTime?             @db.Timestamptz(6)
+  publishedAt  DateTime?             @db.Timestamptz(6)
+  externalUrl  String?
+  externalRef  String?
+  createdAt    DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(6)
+
+  mediaPost  MediaPost  @relation(fields: [mediaPostId], references: [id], onDelete: Cascade)
+  postTarget PostTarget @relation(fields: [postTargetId], references: [id], onDelete: Restrict)
+
+  @@id([mediaPostId, postTargetId])
+  @@index([postTargetId, status])
+}
+
+model MediaPostWatch {
+  mediaPostId String
+  watchId     String
+  role        MediaPostWatchRole @default(FEATURED)
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(6)
+
+  mediaPost MediaPost @relation(fields: [mediaPostId], references: [id], onDelete: Cascade)
+  watch     Watch     @relation(fields: [watchId], references: [id], onDelete: Cascade)
+
+  @@id([mediaPostId, watchId])
+  @@index([watchId])
+}
+
+model ProductPostTarget {
+  productId    String
+  postTargetId String
+  createdAt    DateTime @default(now())
+
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  postTarget PostTarget @relation(fields: [postTargetId], references: [id], onDelete: Cascade)
+
+  @@id([productId, postTargetId])
+  @@index([postTargetId])
+}
+
+model ProductCategory {
+  id        String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code      String               @unique
+  name      String
+  scope     ProductCategoryScope @default(ALL)
+  isActive  Boolean              @default(true)
+  sortOrder Int                  @default(0)
+  createdAt DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime             @default(now()) @db.Timestamptz(6)
+  Product   Product[]
+
+  @@index([scope, isActive, sortOrder], map: "ProductCategory_scope_isActive_sort_idx")
+}
+
+model ProductContent {
+  productId          String    @id
+  titleSnapshot      String?
+  brandSnapshot      String?
+  refSnapshot        String?
+  sizeSnapshot       String?
+  movementSnapshot   String?
+  glassSnapshot      String?
+  strapClaspSnapshot String?
+  modelSnapshot      String?
+  yearSnapshot       String?
+  generatedContent   String?
+  promptNote         String?
+  generatedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now())
+  specBullets        String[]  @default([])
+  hashtags           String[]  @default([])
+  Product            Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([brandSnapshot])
+  @@index([modelSnapshot])
+  @@index([yearSnapshot])
+}
+
+model ProductImage {
+  id              String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  productId       String
+  fileKey         String
+  role            ImageRole @default(GALLERY)
+  alt             String?
+  width           Int?
+  height          Int?
+  mime            String?
+  sizeBytes       Int?
+  sortOrder       Int       @default(0)
+  dominantHex     String?
+  contentHash     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  isPrimary       Boolean   @default(false)
+  isForAdmin      Boolean   @default(true)
+  isForStorefront Boolean   @default(true)
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, role, sortOrder, createdAt])
+}
+
+model ProductVariant {
+  id                 String                   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  productId          String
+  sku                String?                  @unique
+  name               String?
+  price              Decimal?                 @db.Decimal(12, 2)
+  stockQty           Int                      @default(0)
+  isStockManaged     Boolean?                 @default(true)
+  maxQtyPerOrder     Int                      @default(99)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime
+  availabilityStatus AvailabilityStatus       @default(HIDDEN)
+  listPrice          Decimal?                 @db.Decimal(18, 2)
+  discountType       DiscountType?
+  discountValue      Decimal?                 @db.Decimal(18, 2)
+  salePrice          Decimal?                 @db.Decimal(18, 2)
+  saleStartsAt       DateTime?                @db.Timestamptz(6)
+  saleEndsAt         DateTime?                @db.Timestamptz(6)
+  costPrice          Decimal?                 @db.Decimal(18, 2)
+  AcquisitionItem    AcquisitionItem[]
+  InvoiceItem        InvoiceItem[]
+  MaintenancePart    MaintenancePart[]
+  MaintenanceRecord  MaintenanceRecord[]
+  PartVariantSpec    PartVariantSpec?
+  Product            Product                  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ServiceRequest     ServiceRequest[]
+  StrapVariantSpec   StrapVariantSpec?
+  ClaspVariantSpec   ClaspVariantSpec?
+  strapInstallations WatchStrapInstallation[]
+  strapMovements     StrapInventoryMovement[]
+
+  @@index([availabilityStatus])
+  @@index([productId])
+  @@index([saleStartsAt, saleEndsAt])
+}
+
+model Reservation {
+  id         String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  productId  String?
+  orderId    String?
+  status     ReservationStatus @default(ACTIVE)
+  depositAmt Decimal?          @db.Decimal(12, 2)
+  expiresAt  DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime
+  product    Product?          @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+}
+
+model ServiceCatalog {
+  id                String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code              String              @unique
+  name              String
+  description       String?
+  defaultPrice      Decimal?            @db.Decimal(12, 2)
+  durationMin       Int?
+  isActive          Boolean             @default(true)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime
+  detail            ServiceDetail
+  vendorPrice       Decimal?            @db.Decimal(12, 2)
+  customerPrice     Decimal?            @db.Decimal(12, 2)
+  internalCost      Decimal?            @db.Decimal(12, 2)
+  note              String?
+  categoryKey       String?
+  sortOrder         Int                 @default(0)
+  maintenanceRecord MaintenanceRecord[]
+  orderItem         OrderItem[]
+  serviceRequest    ServiceRequest[]
+  technicalIssue    TechnicalIssue[]
+
+  @@index([detail], map: "idx_service_catalog_detail")
+}
+
+model ServiceRequest {
+  id                      String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  type                    ServiceType          @default(PAID)
+  billable                Boolean              @default(true)
+  orderItemId             String?
+  customerId              String?
+  productId               String?
+  variantId               String?
+  brandSnapshot           String?
+  modelSnapshot           String?
+  refSnapshot             String?
+  serialSnapshot          String?
+  appointmentAt           DateTime?
+  status                  ServiceRequestStatus @default(DRAFT)
+  notes                   String?
+  warrantyUntil           DateTime?
+  warrantyPolicy          String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  servicecatalogid        String?
+  refNo                   String?
+  scope                   ServiceScope?
+  vendorId                String?
+  vendorNameSnap          String?
+  technicianId            String?
+  technicianNameSnap      String?
+  skuSnapshot             String?
+  primaryImageUrlSnapshot String?
+  dummy_technical_rel     String?
+  priority                String?              @default("NORMAL")
+  priority_reason         String?
+  priority_source         String?
+  priority_marked_at      DateTime?            @db.Timestamptz(6)
+  priorityReason          String?
+  prioritySource          String?
+  priorityMarkedAt        DateTime?            @db.Timestamptz(6)
+  invoice                 Invoice[]
+  maintenanceRecord       MaintenanceRecord[]
+  customer                Customer?            @relation(fields: [customerId], references: [id])
+  orderItem               OrderItem?           @relation(fields: [orderItemId], references: [id])
+  product                 Product?             @relation(fields: [productId], references: [id])
+  user                    User?                @relation(fields: [technicianId], references: [id])
+  productVariant          ProductVariant?      @relation(fields: [variantId], references: [id])
+  vendor                  Vendor?              @relation(fields: [vendorId], references: [id])
+  serviceCatalog          ServiceCatalog?      @relation(fields: [servicecatalogid], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_service_requests_service_catalog")
+  technicalAssessment     TechnicalAssessment?
+  technicalIssue          TechnicalIssue[]
+  task                    Task[]
+  workCase                WorkCase?            @relation(fields: [workCaseId], references: [id])
+  workCaseId              String?
+  TaskExecution           TaskExecution[]
+
+  @@index([customerId])
+  @@index([orderItemId])
+  @@index([productId])
+  @@index([status])
+  @@index([technicianId])
+  @@index([variantId])
+  @@index([priority, priorityMarkedAt(sort: Desc)], map: "idx_serviceRequest_priority")
+  @@index([orderItemId], map: "idx_service_request_order_item_id")
+  @@index([technicianId], map: "idx_service_request_technician_id")
+  @@index([vendorId], map: "idx_service_request_vendor_id")
+}
+
+model Shipment {
+  id                  String            @id(map: "shipment_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId             String
+  shipPhone           String?
+  shipAddress         String?
+  shipCity            String?
+  shipDistrict        String?
+  shipWard            String?
+  carrier             String?
+  trackingCode        String?
+  shippingAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  currency            String            @default("VND") @db.VarChar(10)
+  shippedAt           DateTime?         @db.Timestamp(6)
+  deliveredAt         DateTime?         @db.Timestamp(6)
+  notes               String?
+  createdAt           DateTime          @default(now()) @db.Timestamp(6)
+  updatedAt           DateTime          @default(now()) @db.Timestamp(6)
+  status              ShipmentStatus    @default(DRAFT)
+  shippingFeePayer    ShippingFeePayer? @default(CUSTOMER)
+  carrierCode         String?
+  carrierEnvironment  String?
+  externalOrderCode   String?
+  carrierStatus       String?
+  carrierStatusText   String?
+  carrierSyncedAt     DateTime?         @db.Timestamptz(6)
+  carrierCreatedAt    DateTime?         @db.Timestamptz(6)
+  estimatedDeliveryAt DateTime?         @db.Timestamptz(6)
+
+  refNo                String?
+  orderRefNo           String?
+  customerName         String?
+  order                Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_shipment_order")
+  task                 Task[]
+  workCase             WorkCase[]
+  packages             ShipmentPackage[]
+  carrierRequests      CarrierRequest[]
+  carrierStatusHistory CarrierStatusHistory[]
+  carrierCharges       CarrierCharge[]
+
+  @@unique([carrierCode, carrierEnvironment, externalOrderCode], map: "Shipment_carrier_external_order_key")
+  @@index([carrierCode, carrierStatus], map: "Shipment_carrier_status_idx")
+  @@index([carrierSyncedAt], map: "Shipment_carrier_synced_at_idx")
+}
+
+model ShipmentPackage {
+  id                 String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  shipmentId         String   @db.Uuid
+  weightGram         Int
+  lengthCm           Int?
+  widthCm            Int?
+  heightCm           Int?
+  itemCount          Int      @default(1)
+  declaredValue      Decimal? @db.Decimal(14, 2)
+  contentDescription String?
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @db.Timestamptz(6)
+  shipment           Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
+}
+
+model CarrierRequest {
+  id                String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  shipmentId        String               @db.Uuid
+  carrierCode       String
+  environment       String
+  operation         String
+  idempotencyKey    String               @unique
+  requestJson       Json
+  responseJson      Json?
+  status            CarrierRequestStatus @default(PENDING)
+  httpStatus        Int?
+  externalOrderCode String?
+  errorCode         String?
+  errorMessage      String?
+  attemptCount      Int                  @default(0)
+  requestedAt       DateTime             @default(now()) @db.Timestamptz(6)
+  completedAt       DateTime?            @db.Timestamptz(6)
+  shipment          Shipment             @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, requestedAt(sort: Desc)])
+  @@index([status, requestedAt])
+}
+
+model CarrierWebhookDelivery {
+  id                String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  carrierCode       String
+  environment       String
+  externalEventId   String?
+  externalOrderCode String?
+  payloadHash       String
+  payloadJson       Json
+  signatureValid    Boolean              @default(false)
+  status            CarrierWebhookStatus @default(RECEIVED)
+  receivedAt        DateTime             @default(now()) @db.Timestamptz(6)
+  processedAt       DateTime?            @db.Timestamptz(6)
+  errorMessage      String?
+
+  @@unique([carrierCode, environment, externalEventId], map: "CarrierWebhook_external_event_key")
+  @@unique([carrierCode, environment, payloadHash], map: "CarrierWebhook_payload_hash_key")
+  @@index([status, receivedAt])
+  @@index([externalOrderCode])
+}
+
+model CarrierStatusHistory {
+  id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  shipmentId       String   @db.Uuid
+  carrierCode      String
+  externalStatus   String
+  normalizedStatus String
+  description      String?
+  location         String?
+  occurredAt       DateTime @db.Timestamptz(6)
+  payloadJson      Json?
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  shipment         Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([shipmentId, carrierCode, externalStatus, occurredAt], map: "CarrierStatusHistory_event_key")
+  @@index([shipmentId, occurredAt(sort: Desc)])
+}
+
+model CarrierCharge {
+  id               String                  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  shipmentId       String                  @db.Uuid
+  kind             CarrierChargeKind
+  currency         String                  @default("VND") @db.VarChar(10)
+  estimatedAmount  Decimal?                @db.Decimal(14, 2)
+  chargedAmount    Decimal?                @db.Decimal(14, 2)
+  settlementStatus CarrierSettlementStatus @default(ESTIMATED)
+  settlementRef    String?
+  settledAt        DateTime?               @db.Timestamptz(6)
+  metadataJson     Json?
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @default(now()) @db.Timestamptz(6)
+  shipment         Shipment                @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([shipmentId, kind], map: "CarrierCharge_shipment_kind_key")
+  @@index([settlementStatus, updatedAt])
+}
+
+model StrapVariantSpec {
+  variantId         String               @id
+  color             String?
+  material          Strap                @default(LEATHER)
+  quickRelease      Boolean?             @default(true)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime
+  lugWidthMM        Int
+  buckleWidthMM     Int?
+  originType        StrapOriginType      @default(AFTERMARKET)
+  brandName         String?
+  leatherType       String?
+  surface           StrapSurface?
+  inventoryPolicy   StrapInventoryPolicy @default(STOCKED)
+  claspType         StrapClaspType?
+  claspWidthMM      Int?
+  claspOriginType   StrapOriginType?
+  finish            String?
+  lengthClass       StrapLengthClass?
+  minStockQty       Int                  @default(0)
+  targetStockQty    Int                  @default(0)
+  braceletReference String?
+  defaultFullLinks  Int?
+  defaultHalfLinks  Int?
+  defaultEndLinks   Int?
+  ProductVariant    ProductVariant       @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([buckleWidthMM])
+  @@index([lugWidthMM])
+  @@index([material])
+}
+
+model ClaspVariantSpec {
+  variantId      String          @id
+  claspType      StrapClaspType
+  widthMM        Int
+  originType     StrapOriginType @default(AFTERMARKET)
+  brandName      String?
+  color          String?
+  finish         String?
+  minStockQty    Int             @default(0)
+  targetStockQty Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  ProductVariant ProductVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([claspType])
+  @@index([widthMM])
+  @@index([originType])
+}
+
+model WatchStrapInstallation {
+  id                 String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  watchId            String
+  strapVariantId     String
+  ownershipMode      StrapOwnershipMode
+  installedFullLinks Int?
+  installedHalfLinks Int?
+  spareFullLinks     Int?
+  spareHalfLinks     Int?
+  endLinkCount       Int?
+  wristSizeMM        Int?
+  installedAt        DateTime           @default(now()) @db.Timestamptz(6)
+  removedAt          DateTime?          @db.Timestamptz(6)
+  installedByUserId  String?
+  removedByUserId    String?
+  sourceOrderId      String?
+  serviceRequestId   String?
+  note               String?
+  watch              Watch              @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  strapVariant       ProductVariant     @relation(fields: [strapVariantId], references: [id], onDelete: Restrict)
+
+  @@index([watchId, removedAt])
+  @@index([strapVariantId, removedAt])
+}
+
+model StrapInventoryMovement {
+  id               String                     @id @default(dbgenerated("(gen_random_uuid())::text"))
+  strapVariantId   String
+  movementType     StrapInventoryMovementType
+  quantity         Int
+  balanceAfter     Int?
+  watchId          String?
+  orderId          String?
+  serviceRequestId String?
+  actorUserId      String?
+  sourceType       String?
+  sourceId         String?
+  note             String?
+  createdAt        DateTime                   @default(now()) @db.Timestamptz(6)
+  strapVariant     ProductVariant             @relation(fields: [strapVariantId], references: [id], onDelete: Restrict)
+
+  @@index([strapVariantId, createdAt])
+  @@index([movementType, createdAt])
+  @@index([watchId])
+  @@index([orderId])
+}
+
+model StrapCatalogOption {
+  id        String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  kind      StrapCatalogOptionKind
+  code      String
+  name      String
+  colorHex  String?
+  isActive  Boolean                @default(true)
+  sortOrder Int                    @default(0)
+  createdAt DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([kind, code])
+  @@index([kind, isActive, sortOrder])
+}
+
+model SupplyCatalog {
+  id             String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code           String           @unique
+  name           String
+  category       String
+  unit           String?          @default("pcs")
+  defaultCost    Decimal?         @db.Decimal(12, 2)
+  note           String?
+  isActive       Boolean          @default(true)
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now()) @db.Timestamp(6)
+  updatedAt      DateTime         @default(now()) @db.Timestamp(6)
+  TechnicalIssue TechnicalIssue[]
+}
+
+model TechnicalAssessment {
+  id                  String                    @id @default(dbgenerated("gen_random_uuid()"))
+  serviceRequestId    String                    @unique
+  movementKind        TechnicalMovementKind     @default(UNKNOWN)
+  preRate             Int?
+  preAmplitude        Int?
+  preBeatError        Decimal?                  @db.Decimal(8, 2)
+  postRate            Int?
+  postAmplitude       Int?
+  postBeatError       Decimal?                  @db.Decimal(8, 2)
+  actionMode          TechnicalActionMode       @default(NONE)
+  vendorId            String?
+  vendorNameSnap      String?
+  conclusion          String?
+  imageFileKey        String?
+  status              TechnicalAssessmentStatus @default(DRAFT)
+  evaluatedById       String?
+  evaluatedByNameSnap String?
+  createdAt           DateTime                  @default(now()) @db.Timestamp(6)
+  updatedAt           DateTime                  @default(now()) @db.Timestamp(6)
+  movementStatus      TechnicalSectionStatus    @default(GOOD)
+  caseStatus          TechnicalSectionStatus    @default(GOOD)
+  crystalStatus       TechnicalSectionStatus    @default(GOOD)
+  crownStatus         TechnicalSectionStatus    @default(GOOD)
+  payloadJson         Json?
+  ServiceRequest      ServiceRequest            @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
+  Vendor              Vendor?                   @relation(fields: [vendorId], references: [id])
+  TechnicalIssue      TechnicalIssue[]
+}
+
+model TechnicalIssue {
+  customerOrderItem OrderItem? @relation("OrderServiceSourceIssue")
+  id                       String                        @id @default(dbgenerated("gen_random_uuid()"))
+  assessmentId             String
+  area                     String?
+  issueType                TechnicalIssueType            @default(CHECK)
+  actionMode               TechnicalActionMode           @default(INTERNAL)
+  serviceCatalogId         String?
+  supplyCatalogId          String?
+  note                     String?
+  estimatedCost            Decimal?                      @db.Decimal(12, 2)
+  sortOrder                Int                           @default(0)
+  createdAt                DateTime                      @default(now()) @db.Timestamp(6)
+  updatedAt                DateTime                      @default(now()) @db.Timestamp(6)
+  vendorId                 String?
+  vendorNameSnap           String?
+  mechanicalPartCatalogId  String?
+  serviceRequestId         String
+  executionStatus          TechnicalIssueExecutionStatus @default(OPEN)
+  openedAt                 DateTime
+  startedAt                DateTime?
+  completedAt              DateTime?
+  canceledAt               DateTime?
+  actualCost               Decimal?                      @db.Decimal(18, 2)
+  technicianId             String?
+  summary                  String?
+  priority                 String?
+  resolutionNote           String?
+  completedByNameSnap      String?
+  isConfirmed              Boolean                       @default(false)
+  confirmedAt              DateTime?                     @db.Timestamp(6)
+  confirmedById            String?
+  confirmedByNameSnap      String?
+  maintenanceRecord        MaintenanceRecord[]
+  technicalAssessment      TechnicalAssessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  MechanicalPartCatalog    MechanicalPartCatalog?        @relation(fields: [mechanicalPartCatalogId], references: [id])
+  serviceCatalog           ServiceCatalog?               @relation(fields: [serviceCatalogId], references: [id])
+  serviceRequest           ServiceRequest                @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
+  SupplyCatalog            SupplyCatalog?                @relation(fields: [supplyCatalogId], references: [id])
+  user                     User?                         @relation(fields: [technicianId], references: [id])
+  vendor                   Vendor?                       @relation(fields: [vendorId], references: [id])
+  technicalDetailCatalogId String?
+  expectedWorkingDays      Int?
+  expectedCompletionAt     DateTime?                     @db.Timestamp(6)
+  technicalDetailCatalog   TechnicalDetailCatalog?       @relation(fields: [technicalDetailCatalogId], references: [id])
+  task                     Task[]
+  payments                 Payment[]
+  TaskExecution            TaskExecution[]
+
+  @@index([technicalDetailCatalogId])
+  @@index([expectedCompletionAt])
+  @@index([assessmentId])
+  @@index([executionStatus])
+  @@index([isConfirmed])
+  @@index([mechanicalPartCatalogId])
+  @@index([serviceRequestId])
+  @@index([technicianId])
+  @@index([vendorId])
+}
+
+model TechnicalDetailCatalog {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  area        String
+  code        String   @unique
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  technicalIssues TechnicalIssue[]
+
+  @@index([area])
+  @@index([isActive])
+  @@index([area, sortOrder])
+}
+
+model User {
+  personalChecklistShares PersonalChecklistShare[]
+  benPushSubscriptions BenPushSubscription[]
+  customerAssistantConversations CustomerAssistantConversation[]
+  orderCodexProposals OrderCodexProposal[]
+  personalCodexRuns PersonalCodexRun[] @relation("PersonalCodexRequester")
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  email        String   @unique
+  passwordHash String?
+  name         String?
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  roleId       String?
+
+  customer          Customer?
+  maintenanceRecord MaintenanceRecord[]
+  notification      Notification[]
+  serviceRequest    ServiceRequest[]
+  technicalIssue    TechnicalIssue[]
+  roles             Role[]              @relation("UserRoles")
+  receivedPayments  Payment[]           @relation("PaymentPayeeUser")
+
+  createdTasks   Task[] @relation("TaskCreatedBy")
+  assignedTasks  Task[] @relation("TaskAssignedTo")
+  completedTasks Task[] @relation("TaskCompletedBy")
+  cancelledTasks Task[] @relation("TaskCancelledBy")
+
+  raisedWorkCases            WorkCase[]                 @relation("WorkCaseRaisedBy")
+  assignedWorkCases          WorkCase[]                 @relation("WorkCaseAssignedTo")
+  workCaseActivities         WorkCaseActivity[]
+  taskExecution              TaskExecution[]
+  assignedTaskItems          TaskItem[]                 @relation("TaskItemAssignedTo")
+  personalWorkItems          TaskItem[]                 @relation("PersonalWorkOwner")
+  taskItems                  TaskItem[]
+  taskItemActivities         TaskItemActivity[]         @relation("TaskItemActivityActor")
+  activityReplies            TaskItemActivityReply[]    @relation("TaskItemActivityReplyActor")
+  googleCalendarConnection   GoogleCalendarConnection?
+  personalWorkCategories     PersonalWorkCategory[]
+  personalCalendarLinks      PersonalTaskCalendarLink[]
+  receivedPersonalTaskShares PersonalTaskShare[]        @relation("PersonalTaskShareRecipient")
+  grantedPersonalTaskShares  PersonalTaskShare[]        @relation("PersonalTaskShareActor")
+  assignedPurchaseRequests   PurchaseRequest[]          @relation("PurchaseRequestAssignee")
+  purchaseRequestActivities  PurchaseRequestActivity[]  @relation("PurchaseRequestActivityActor")
+
+  @@index([isActive])
+}
+
+model Role {
+  id          String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name        String       @unique
+  description String?
+  permissions Permission[] @relation("RolePermissions")
+  users       User[]       @relation("UserRoles")
+}
+
+model Permission {
+  id          String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code        String  @unique
+  description String?
+  roles       Role[]  @relation("RolePermissions")
+}
+
+model Vendor {
+  id                  String                @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name                String                @unique
+  role                VendorRole            @default(SUPPLIER)
+  isAuthorized        Boolean               @default(false)
+  email               String?
+  phone               String?
+  address             String?
+  note                String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  bankName            String?
+  bankAcc             String?
+  isActive            Boolean               @default(true)
+  Acquisition         Acquisition[]
+  Invoice             Invoice[]
+  MaintenanceRecord   MaintenanceRecord[]
+  product             Product[]
+  serviceRequest      ServiceRequest[]
+  technicalAssessment TechnicalAssessment[]
+  technicalIssue      TechnicalIssue[]
+  bank                Bank?                 @relation(fields: [bankName], references: [bankName], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([name, role])
+  @@index([role])
+}
+
+model Watch {
+  id                          String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  productId                   String            @unique
+  legacyVariantId             String?           @unique
+  acquisitionId               String?
+  saleStage                   WatchSaleStage    @default(DRAFT)
+  serviceStage                WatchServiceStage @default(NOT_ASSESSED)
+  serviceExpectedWorkingDays  Int?
+  serviceExpectedCompletionAt DateTime?         @db.Timestamp(6)
+  stockStage                  WatchStockStage   @default(IN_STOCK)
+  siteChannel                 WatchSiteChannel  @default(AFFORDABLE)
+
+  gender           Gender           @default(MEN)
+  audienceSegment  AudienceSegment  @default(MEN)
+  mediaPipelineKey MediaPipelineKey @default(MEN_STANDARD)
+  conditionGrade   String?
+  movementType     MovementType?
+  movementCalibre  String?
+  serialNumber     String?
+  yearText         String?
+  style            WatchStyle?
+  isCollectible    Boolean          @default(false)
+  hasBox           Boolean          @default(false)
+  hasPapers        Boolean          @default(false)
+
+  specStatus                 WatchSpecStatus @default(PENDING)
+  isImageDownloaded          Boolean         @default(false)
+  isContentDownloaded        Boolean         @default(false)
+  notes                      String?
+  duplicateConfirmedAt       DateTime?       @db.Timestamptz(6)
+  duplicateConfirmedByUserId String?
+
+  createdAt               DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime @default(now()) @db.Timestamptz(6)
+  currentInventoryCycleId String?  @unique
+
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  watchContent WatchContent?
+
+  watchPrice            WatchPrice?
+  watchSpecV2           WatchSpecV2?
+  reviewStates          WatchReviewState[]
+  tasks                 Task[]
+  workCases             WorkCase[]
+  strapInstallations    WatchStrapInstallation[]
+  currentInventoryCycle WatchInventoryCycle?     @relation("WatchCurrentInventoryCycle", fields: [currentInventoryCycleId], references: [id], onDelete: SetNull)
+  inventoryCycles       WatchInventoryCycle[]    @relation("WatchInventoryCycles")
+  mediaPosts            MediaPostWatch[]
+
+  @@index([gender])
+  @@index([audienceSegment, updatedAt])
+  @@index([mediaPipelineKey, updatedAt])
+  @@index([saleStage])
+  @@index([saleStage, updatedAt])
+  @@index([serviceStage])
+  @@index([serviceExpectedCompletionAt])
+  @@index([siteChannel])
+  @@index([isCollectible, updatedAt])
+  @@index([style, updatedAt])
+  @@index([stockStage])
+  @@index([specStatus])
+  @@index([duplicateConfirmedAt])
+}
+
+model WatchInventoryCycle {
+  id                      String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  productId               String
+  sequence                Int
+  sourceAcquisitionItemId String?
+  openedAt                DateTime  @default(now()) @db.Timestamptz(6)
+  closedAt                DateTime? @db.Timestamptz(6)
+  closeReason             String?
+  createdAt               DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime  @updatedAt @db.Timestamptz(6)
+
+  watch                 Watch             @relation("WatchInventoryCycles", fields: [productId], references: [productId], onDelete: Cascade)
+  currentForWatch       Watch?            @relation("WatchCurrentInventoryCycle")
+  sourceAcquisitionItem AcquisitionItem?  @relation("InventoryCycleSourceAcquisitionItem", fields: [sourceAcquisitionItemId], references: [id], onDelete: SetNull)
+  acquisitionItems      AcquisitionItem[] @relation("AcquisitionItemInventoryCycle")
+  orderItems            OrderItem[]
+
+  @@unique([productId, sequence])
+  @@unique([sourceAcquisitionItemId])
+  @@index([productId, openedAt])
+  @@index([closedAt])
+}
+
+model WatchContent {
+  id             String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  watchId        String        @unique
+  titleOverride  String?
+  summary        String?
+  hookText       String?
+  body           String?
+  bulletSpecs    String[]      @default([])
+  seoTitle       String?
+  seoDescription String?
+  aiMetaJson     Json?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime      @default(now()) @db.Timestamptz(6)
+  watch          Watch         @relation(fields: [watchId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  contentStatus  ContentStatus @default(DRAFT)
+
+  submittedAt   DateTime? @db.Timestamptz(6)
+  submittedById String?
+
+  reviewedAt    DateTime? @db.Timestamptz(6)
+  reviewedById  String?
+  reviewNote    String?
+  hashTags      String?
+  publishedAt   DateTime? @db.Timestamptz(6)
+  publishedById String?
+}
+
+model WatchReviewState {
+  id String @id @default(cuid())
+
+  watchId   String
+  productId String
+
+  targetType WatchReviewTargetType
+  status     WatchReviewStatus     @default(DRAFT)
+
+  submittedAt   DateTime?
+  submittedById String?
+
+  reviewedAt   DateTime?
+  reviewedById String?
+
+  reviewNote String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  watch          Watch            @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  WatchReviewLog WatchReviewLog[]
+
+  @@unique([watchId, targetType])
+  @@index([productId])
+  @@index([targetType, status])
+  @@index([watchId, targetType, status], map: "WatchReviewState_watch_target_status_idx")
+  @@index([targetType, status, watchId], map: "WatchReviewState_target_status_watch_idx")
+}
+
+model WatchReviewLog {
+  id String @id @default(cuid())
+
+  reviewStateId String
+
+  action WatchReviewAction
+
+  fromStatus WatchReviewStatus?
+  toStatus   WatchReviewStatus
+
+  actorId String?
+  note    String?
+
+  createdAt DateTime @default(now())
+
+  reviewState WatchReviewState @relation(fields: [reviewStateId], references: [id], onDelete: Cascade)
+
+  @@index([reviewStateId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model WatchPrice {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  watchId     String   @unique
+  costPrice   Decimal? @db.Decimal(18, 2)
+  serviceCost Decimal? @db.Decimal(18, 2)
+  landedCost  Decimal? @db.Decimal(18, 2)
+  listPrice   Decimal? @db.Decimal(18, 2)
+  salePrice   Decimal? @db.Decimal(18, 2)
+  minPrice    Decimal? @db.Decimal(18, 2)
+  pricingNote String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @db.Timestamptz(6)
+  watch       Watch    @relation(fields: [watchId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([salePrice])
+}
+
+model WatchSpec {
+  productId       String          @id
+  model           String?
+  year            String?
+  caseType        CaseType?       @default(ROUND)
+  category        Category[]
+  gender          Gender?         @default(MEN)
+  length          Decimal?        @db.Decimal(12, 2)
+  width           Decimal?        @db.Decimal(12, 2)
+  thickness       Decimal?        @db.Decimal(12, 2)
+  movement        MovementType?   @default(AUTOMATIC)
+  caliber         String?
+  caseMaterial    CaseMaterial    @default(STAINLESS_STEEL)
+  goldKarat       Int?
+  goldColor       GoldColor?
+  caseSize        String?
+  dialColor       String?
+  marketSegmentId String?
+  strap           Strap?          @default(LEATHER)
+  glass           Glass?          @default(MINERAL)
+  boxIncluded     Boolean         @default(false)
+  bookletIncluded Boolean         @default(false)
+  cardIncluded    Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  sizeCategory    String?
+  ref             String?
+  hasStrap        Boolean         @default(false)
+  isServiced      Boolean         @default(false)
+  hasClasp        Boolean         @default(false)
+  Product         Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  Complication    Complication[]  @relation("ComplicationToWatchSpec")
+  MarketSegment   MarketSegment[] @relation("MarketSegmentToWatchSpec")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model WatchSpecV2 {
+  id      String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  watchId String @unique
+
+  // Identity / reference
+  brand           String?
+  model           String?
+  referenceNumber String?
+  nickname        String?
+
+  // Case dimensions / shape
+  caseShape   CaseType?
+  caseSizeMM  Decimal?  @db.Decimal(12, 2)
+  lugToLugMM  Decimal?  @db.Decimal(12, 2)
+  lugWidthMM  Decimal?  @db.Decimal(12, 2)
+  thicknessMM Decimal?  @db.Decimal(12, 2)
+
+  // Material
+  materialProfile       WatchMaterialProfile     @default(SINGLE_MATERIAL)
+  primaryCaseMaterial   WatchCaseMaterialFamily  @default(STAINLESS_STEEL)
+  secondaryCaseMaterial WatchCaseMaterialFamily?
+  goldTreatment         WatchGoldTreatment?
+  goldColors            WatchGoldColorV2[]       @default([])
+  goldKarat             Int?                     @db.SmallInt
+  goldWeightGrams       Decimal?                 @db.Decimal(12, 3)
+  materialNote          String?
+
+  // Dial / crystal / movement
+  dialColor       String?
+  dialFinish      String?
+  crystal         Glass?
+  movementType    MovementType?
+  calibre         String?
+  powerReserve    String?
+  waterResistance String?
+
+  // Strap / bracelet
+  braceletType      Strap?
+  strapMaterialText String?
+  buckleType        String?
+
+  // Accessories / papers detail
+  bookletIncluded      Boolean                    @default(false)
+  cardIncluded         Boolean                    @default(false)
+  boxIncluded          Boolean                    @default(false)
+  strapSetType         WatchStrapSetType?
+  strapComponentSource WatchStrapComponentSource?
+  // Flexible structured / raw data
+  featuresJson         Json?
+  rawSpecJson          Json?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  watch Watch @relation(fields: [watchId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([caseShape])
+  @@index([goldTreatment])
+  @@index([primaryCaseMaterial])
+  @@index([secondaryCaseMaterial])
+  @@index([movementType])
+  @@index([caseSizeMM])
+  @@index([braceletType])
+  @@index([referenceNumber])
+}
+
+model approvalRequests {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type                  String
+  sourceModule          String?
+  serviceRequestId      String?
+  technicalAssessmentId String?               @db.Uuid
+  title                 String
+  summary               String?
+  status                String                @default("PENDING")
+  autoApproved          Boolean               @default(false)
+  payloadJson           Json?
+  reviewNote            String?
+  createdAt             DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime              @default(now()) @db.Timestamptz(6)
+  technicalAssessments  technicalAssessments? @relation(fields: [technicalAssessmentId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_approvalrequests_ta")
+
+  @@index([serviceRequestId], map: "idx_approvalrequests_servicerequestid")
+  @@index([technicalAssessmentId], map: "idx_approvalrequests_taid")
+}
+
+model SystemJobControl {
+  key          String   @id
+  label        String
+  enabled      Boolean  @default(true)
+  batchSize    Int      @default(6)
+  pausedReason String?
+  metadata     Json?
+  updatedAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedBy    String?
+}
+
+model SystemJobRunLog {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  processorKey   String
+  triggerSource  String
+  status         String
+  processedCount Int       @default(0)
+  errorCount     Int       @default(0)
+  note           String?
+  detail         Json?
+  startedAt      DateTime  @default(now()) @db.Timestamptz(6)
+  finishedAt     DateTime? @db.Timestamptz(6)
+
+  @@index([processorKey], map: "idx_system_job_run_log_processor_key")
+  @@index([startedAt(sort: Desc)], map: "idx_system_job_run_log_started_at")
+}
+
+model technicalActionCatalog {
+  id                   String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code                 String   @unique
+  name                 String
+  appliesTo            String   @default("BOTH")
+  groupKey             String   @default("MOVEMENT")
+  requiresPart         Boolean  @default(false)
+  defaultExecutionMode String?
+  sortOrder            Int      @default(0)
+  isActive             Boolean  @default(true)
+  note                 String?
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([isActive, groupKey, appliesTo, sortOrder], map: "technicalActionCatalog_active_idx")
+}
+
+model technicalAppearanceIssueCatalog {
+  id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code           String   @unique
+  area           String
+  label          String
+  deductionScore Int      @default(0)
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  note           String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([isActive, area, sortOrder], map: "technicalAppearanceIssueCatalog_active_idx")
+}
+
+model technicalAssessments {
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  serviceRequestId     String             @unique
+  machineType          String?
+  movementStatus       String?
+  beforeRate           String?
+  beforeAmp            String?
+  beforeErr            String?
+  afterRate            String?
+  afterAmp             String?
+  afterErr             String?
+  appearanceScore      Int                @default(0)
+  caseScore            Int                @default(0)
+  glassScore           Int                @default(0)
+  dialScore            Int                @default(0)
+  caseIssues           Json?
+  glassIssues          Json?
+  dialIssues           Json?
+  caseManualDeduction  Int                @default(0)
+  glassManualDeduction Int                @default(0)
+  dialManualDeduction  Int                @default(0)
+  caseNote             String?
+  glassNote            String?
+  dialNote             String?
+  crownStatus          String?
+  crownAction          String?
+  crownExecution       String?
+  crownVendorId        String?
+  crownPartId          String?
+  crownCost            Int                @default(0)
+  crownNote            String?
+  movementCost         Int                @default(0)
+  crownCostTotal       Int                @default(0)
+  cosmeticProposalCost Int                @default(0)
+  totalCost            Int                @default(0)
+  conclusion           String?
+  createdAt            DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime           @default(now()) @db.Timestamptz(6)
+  approvalRequests     approvalRequests[]
+
+  @@index([serviceRequestId], map: "idx_technicalassessments_servicerequestid")
+}
+
+model technicalPartCatalog {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code      String   @unique
+  name      String
+  appliesTo String   @default("BOTH")
+  partGroup String   @default("MOVEMENT")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  note      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([isActive, partGroup, appliesTo, sortOrder], map: "technicalPartCatalog_active_idx")
+}
+
+model AcquisitionSpecJobLog {
+  id                   String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  acquisitionSpecJobId String
+  acquisitionItemId    String
+  acquisitionId        String?
+  productId            String?
+  stage                String
+  level                String   @default("INFO")
+  message              String
+  payload              Json?
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+
+  acquisitionSpecJob AcquisitionSpecJob @relation(fields: [acquisitionSpecJobId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([acquisitionSpecJobId, createdAt])
+  @@index([acquisitionItemId, createdAt])
+  @@index([acquisitionId, createdAt])
+  @@index([productId, createdAt])
+  @@index([stage, createdAt])
+}
+
+// Add near other enums
+
+enum MediaAssetStatus {
+  ACTIVE
+  CHOSEN
+  ATTACHED
+  ARCHIVED
+  MISSING
+}
+
+// Replace current model MediaAsset with this shape
+model MediaAsset {
+  id           String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  key          String    @unique
+  parentPrefix String
+  fileName     String
+  ext          String?
+  sizeBytes    Int?
+  etag         String?
+  lastModified DateTime?
+  profile      String?
+
+  status        MediaAssetStatus @default(ACTIVE)
+  productId     String?
+  acquisitionId String?
+  role          ImageRole?
+  sortOrder     Int              @default(0)
+
+  isMissing    Boolean   @default(false)
+  missingAt    DateTime?
+  lastSeenAt   DateTime?
+  movedFromKey String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentPrefix, lastModified])
+  @@index([profile, parentPrefix])
+  @@index([status, productId])
+  @@index([status, acquisitionId])
+  @@index([productId, role, sortOrder])
+  @@index([isMissing, parentPrefix])
+}
+
+model StorefrontHeroImage {
+  id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  storageKey       String   @unique
+  derivativeKey    String?
+  originalFileName String
+  altText          String?
+  mimeType         String
+  sizeBytes        Int
+  width            Int
+  height           Int
+  focalX           Int      @default(50)
+  focalY           Int      @default(50)
+  overlayOpacity   Int      @default(55)
+  isActive         Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive, updatedAt])
+}
+
+/// Canonical identity for one physical media object. Unlike legacy MediaAsset,
+/// this identity does not change when a file is selected, attached, or published.
+model MediaObject {
+  id                   String                  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  bucket               String
+  storageKey           String                  @unique
+  originalFileName     String?
+  mimeType             String?
+  sizeBytes            BigInt?
+  checksum             String?
+  etag                 String?
+  availability         MediaObjectAvailability @default(UNVERIFIED)
+  verifiedAt           DateTime?
+  missingAt            DateTime?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  sourceMediaObjectId  String?
+  derivativeVariant    String?
+  derivativeRecipeHash String?
+  bindings             MediaBinding[]
+  operations           MediaOperation[]
+  sourceMediaObject    MediaObject?            @relation("MediaObjectDerivatives", fields: [sourceMediaObjectId], references: [id], onDelete: Restrict)
+  derivatives          MediaObject[]           @relation("MediaObjectDerivatives")
+
+  @@unique([sourceMediaObjectId, derivativeVariant, derivativeRecipeHash])
+  @@index([availability, updatedAt])
+  @@index([checksum])
+  @@index([sourceMediaObjectId, availability])
+}
+
+/// Business usage of a media object. Segment, role, and lifecycle belong here,
+/// not in the physical NAS path.
+model MediaBinding {
+  id              String                @id @default(dbgenerated("(gen_random_uuid())::text"))
+  mediaObjectId   String
+  ownerType       MediaOwnerType
+  ownerId         String
+  role            MediaRole
+  sortOrder       Int                   @default(0)
+  audienceSegment AudienceSegment
+  lifecycle       MediaBindingLifecycle @default(DRAFT)
+  pipelineKey     MediaPipelineKey?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  mediaObject     MediaObject           @relation(fields: [mediaObjectId], references: [id], onDelete: Restrict)
+
+  @@unique([mediaObjectId, ownerType, ownerId, role])
+  @@index([mediaObjectId, lifecycle])
+  @@index([ownerType, ownerId, lifecycle])
+  @@index([audienceSegment, pipelineKey])
+}
+
+/// Durable journal for every storage mutation. idempotencyKey makes retries safe.
+model MediaOperation {
+  id                String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  idempotencyKey    String               @unique
+  mediaObjectId     String?
+  type              MediaOperationType
+  status            MediaOperationStatus @default(PENDING)
+  sourceKey         String?
+  destinationKey    String?
+  attempts          Int                  @default(0)
+  lastError         String?
+  requestedByUserId String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  mediaObject       MediaObject?         @relation(fields: [mediaObjectId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([mediaObjectId, createdAt])
+}
+
+/// Durable reconciliation decision for one legacy MediaAsset row.
+/// This table is append/update-only during migration and never drives runtime media.
+model MediaLegacyManifest {
+  id                 String                    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  legacyMediaAssetId String                    @unique
+  legacyKey          String
+  classification     MediaLegacyClassification
+  decision           MediaLegacyDecision       @default(PENDING)
+  physicalExists     Boolean
+  productImageId     String?
+  productId          String?
+  acquisitionId      String?
+  movedFromKey       String?
+  mediaObjectId      String?
+  note               String?
+  scannedAt          DateTime                  @default(now())
+  migratedAt         DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  @@index([classification, decision])
+  @@index([mediaObjectId])
+}
+
+enum WorkCaseScope {
+  BUSINESS
+  SERVICE
+  PAYMENT
+  LOGISTIC
+  OTHER
+}
+
+enum WorkCaseStatus {
+  NEW
+  TRIAGED
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TaskProgressMode {
+  MANUAL
+  CHECKLIST
+}
+
+enum ActivitySourceType {
+  BUSINESS_EVENT
+  DISCUSSION
+  SYSTEM
+}
+
+enum ActivityStatus {
+  OPEN
+  RESOLVED
+  ARCHIVED
+}
+
+enum AppTagScope {
+  GLOBAL
+  OWNER
+}
+
+enum AppTagOwnerType {
+  TASK
+  WATCH
+  ORDER
+  SERVICE_REQUEST
+  TECHNICAL_ISSUE
+  CUSTOMER
+  GENERAL
+}
+
+enum AppTagTargetType {
+  TASK_ITEM
+  WATCH
+  ORDER
+  SERVICE_REQUEST
+  TECHNICAL_ISSUE
+  CUSTOMER
+  GENERAL
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskSource {
+  MANUAL
+  SYSTEM
+}
+
+enum TaskPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum TaskKind {
+  BUSINESS
+  OPERATION
+  SERVICE
+  PERSONAL
+  FREE
+}
+
+enum TaskExecutionTargetType {
+  WATCH
+  MEDIA_POST
+  ORDER
+  PURCHASE_REQUEST
+  SHIPMENT
+  PAYMENT
+  SERVICE_REQUEST
+  TECHNICAL_ISSUE
+  ACQUISITION
+  WORK_CASE
+  STRAP
+}
+
+enum TaskExecutionActionType {
+  CREATED
+  LINKED
+  UPDATED
+  CANCELLED
+}
+
+enum TimelineContainerType {
+  TASK_ITEM
+}
+
+enum TimelineSourceType {
+  BUSINESS_EVENT
+  BUSINESS_FEEDBACK
+  USER_COMMENT
+  WORKFLOW_ACTION
+  NOTIFICATION
+  SYSTEM
+}
+
+model WorkCaseCategory {
+  id          String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code        String        @unique
+  name        String
+  description String?
+  scope       WorkCaseScope @default(BUSINESS)
+  isActive    Boolean       @default(true)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workCases WorkCase[]
+
+  @@index([scope])
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model WorkCase {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  refNo       String? @unique
+  title       String
+  description String?
+
+  scope    WorkCaseScope  @default(BUSINESS)
+  status   WorkCaseStatus @default(NEW)
+  priority TaskPriority   @default(MEDIUM)
+
+  watchId          String?
+  categoryId       String?
+  orderId          String?
+  shipmentId       String? @db.Uuid
+  raisedByUserId   String?
+  assignedToUserId String?
+
+  triagedAt   DateTime?
+  resolvedAt  DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  watch          Watch?            @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  order          Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  shipment       Shipment?         @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  category       WorkCaseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  raisedByUser   User?             @relation("WorkCaseRaisedBy", fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  assignedToUser User?             @relation("WorkCaseAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+
+  tasks           Task[]
+  serviceRequests ServiceRequest[]
+  activities      WorkCaseActivity[]
+
+  @@index([scope])
+  @@index([status])
+  @@index([priority])
+  @@index([watchId])
+  @@index([categoryId])
+  @@index([raisedByUserId])
+  @@index([assignedToUserId])
+  @@index([createdAt])
+  @@index([orderId])
+  @@index([shipmentId])
+}
+
+model WorkCaseActivity {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  workCaseId String
+  actorId    String?
+  action     String
+  note       String?
+  metadata   Json?
+
+  createdAt DateTime @default(now())
+
+  workCase WorkCase @relation(fields: [workCaseId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workCaseId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+// Add these enums/models to prisma/schema.prisma
+// IMPORTANT: do NOT keep the old TaskItemCompletionRule / AutomationRule draft models.
+
+// Generic workflow engine status.
+
+enum WorkflowTemplateStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum WorkflowConditionStrategy {
+  ALL
+  ANY
+}
+
+enum WorkflowActionType {
+  COMPLETE_TASK_ITEM
+  // SEND_NOTIFICATION
+  // CREATE_TASK
+  // CREATE_PAYMENT
+  // UPDATE_ORDER
+  // UPDATE_SHIPMENT
+}
+
+enum WorkflowExecutionStatus {
+  WAITING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// 2) Replace old WorkflowRule models with these models.
+
+model WorkflowTemplate {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  name        String
+  description String?
+  status      WorkflowTemplateStatus    @default(ACTIVE)
+  strategy    WorkflowConditionStrategy @default(ALL)
+
+  // Scope is optional. For task-owned tags, ownerType = TASK, ownerId = taskId.
+  // For reusable global workflow templates, leave ownerType/ownerId null.
+  ownerType String?
+  ownerId   String?
+
+  isSystem Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conditions WorkflowCondition[]
+  actions    WorkflowAction[]
+  executions WorkflowExecution[]
+  tags       AppTag[]
+
+  @@index([status])
+  @@index([ownerType, ownerId])
+  @@index([isSystem])
+  @@index([createdAt])
+}
+
+model WorkflowCondition {
+  id         String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  workflowId String
+
+  // String registry key. Example: watch.content.approved, shipment.delivered.
+  eventKey String
+
+  // Optional domain hint. Example: WATCH, ORDER, SHIPMENT, PAYMENT, SERVICE_REQUEST.
+  targetType String?
+
+  sortOrder  Int   @default(0)
+  configJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workflow WorkflowTemplate @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, eventKey])
+  @@index([workflowId, sortOrder])
+  @@index([eventKey])
+  @@index([targetType])
+}
+
+model WorkflowAction {
+  id         String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  workflowId String
+
+  actionType WorkflowActionType
+  sortOrder  Int                @default(0)
+  configJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workflow WorkflowTemplate @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, sortOrder])
+  @@index([actionType])
+}
+
+model WorkflowExecution {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  workflowId String
+
+  // Event target currently being evaluated. Example WATCH + watchId.
+
+  // Action target. First MVP: TASK_ITEM + taskItemId.
+  actionTargetType String
+  actionTargetId   String
+
+  status       WorkflowExecutionStatus @default(WAITING)
+  errorMessage String?
+  metadataJson Json?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workflow WorkflowTemplate         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  events   WorkflowExecutionEvent[]
+
+  @@unique([workflowId, actionTargetType, actionTargetId])
+  @@index([workflowId])
+  @@index([actionTargetType, actionTargetId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model WorkflowExecutionEvent {
+  id          String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  executionId String
+  targetType  String
+  targetId    String
+  eventKey    String
+
+  createdAt DateTime @default(now())
+
+  execution          WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  businessEventLog   BusinessEventLog? @relation(fields: [businessEventLogId], references: [id])
+  businessEventLogId String?
+
+  @@unique([executionId, targetType, targetId, eventKey])
+  @@index([executionId])
+  @@index([eventKey])
+  @@index([targetType, targetId])
+}
+
+// Add this field to model TaskItem:
+// workflowRuleId String?
+// workflowRule   WorkflowRule? @relation(fields: [workflowRuleId], references: [id], onDelete: SetNull)
+// @@index([workflowRuleId])
+model BusinessFeedback {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  targetType String
+  targetId   String
+
+  eventKey    String?
+  actorUserId String?
+
+  message    String
+  visibility String @default("INTERNAL")
+
+  metadataJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([targetType, targetId])
+  @@index([eventKey])
+  @@index([actorUserId])
+}
+
+model TimelineEntry {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  containerType TimelineContainerType
+  containerId   String
+
+  sourceType TimelineSourceType
+  sourceId   String
+
+  occurredAt  DateTime
+  actorUserId String?
+
+  title        String?
+  bodySnapshot String?
+  visibility   String  @default("INTERNAL")
+
+  metadataJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([containerType, containerId, sourceType, sourceId])
+  @@index([containerType, containerId, occurredAt])
+  @@index([sourceType, sourceId])
+  @@index([actorUserId])
+}
+
+model UserComment {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  targetType String
+  targetId   String
+
+  actorUserId String?
+  body        String
+  visibility  String  @default("INTERNAL")
+
+  metadataJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([targetType, targetId, createdAt])
+  @@index([actorUserId])
+}
+
+model Task {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  title       String
+  description String?
+
+  source      TaskSource   @default(MANUAL)
+  taskTypeId  String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  kind        TaskKind     @default(BUSINESS)
+  periodType  TaskPeriod?
+  periodKey   String?
+  dueAt       DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdByUserId   String?
+  assignedToUserId  String?
+  completedByUserId String?
+  cancelledByUserId String?
+
+  watchId          String?
+  orderId          String?
+  shipmentId       String? @db.Uuid
+  acquisitionId    String?
+  serviceRequestId String?
+  technicalIssueId String?
+  paymentId        String?
+  workCaseId       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdByUser   User?               @relation("TaskCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  assignedToUser  User?               @relation("TaskAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  completedByUser User?               @relation("TaskCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  cancelledByUser User?               @relation("TaskCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: SetNull)
+  checklistItems  TaskItemChecklist[]
+  taskItems       TaskItem[]
+  watch           Watch?              @relation(fields: [watchId], references: [id], onDelete: SetNull)
+  order           Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  shipment        Shipment?           @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+  acquisition     Acquisition?        @relation(fields: [acquisitionId], references: [id], onDelete: SetNull)
+  serviceRequest  ServiceRequest?     @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
+  technicalIssue  TechnicalIssue?     @relation(fields: [technicalIssueId], references: [id], onDelete: SetNull)
+  payment         Payment?            @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  workCase        WorkCase?           @relation(fields: [workCaseId], references: [id], onDelete: SetNull)
+  executions      TaskExecution[]
+  notifications   Notification[]
+  taskActionId    String?
+
+  @@index([source])
+  @@index([taskTypeId])
+  @@index([status])
+  @@index([priority])
+  @@index([dueAt])
+  @@index([createdAt])
+  @@index([assignedToUserId])
+  @@index([createdByUserId])
+  @@index([completedByUserId])
+  @@index([cancelledByUserId])
+  @@index([watchId])
+  @@index([orderId])
+  @@index([shipmentId])
+  @@index([acquisitionId])
+  @@index([serviceRequestId])
+  @@index([technicalIssueId])
+  @@index([paymentId])
+  @@index([workCaseId])
+  @@index([kind])
+}
+
+model TaskItem {
+  mergedIntoTaskItemId String?
+  mergedInto TaskItem? @relation("PersonalWorkMerge", fields:[mergedIntoTaskItemId],references:[id],onDelete:Restrict)
+  mergedSources TaskItem[] @relation("PersonalWorkMerge")
+  mergeReceipt Json?
+  @@index([mergedIntoTaskItemId])
+  reminderMinutes Int? @default(0)
+  personalWorkNumber Int? @unique
+  codexRuns PersonalCodexRun[]
+  id     String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  taskId String?
+  personalOwnerUserId String?
+  title  String
+  note   String?
+
+  status          TaskStatus       @default(TODO)
+  priority        TaskPriority     @default(MEDIUM)
+  workTypeId      String?
+  personalCategoryId String?
+  personalCategory PersonalWorkCategory? @relation(fields: [personalCategoryId], references: [id], onDelete: SetNull)
+  dueAt           DateTime?
+  scheduledEndAt  DateTime?
+  estimatedDays    Int             @default(1)
+  progressPercent Int              @default(0)
+  progressMode    TaskProgressMode @default(MANUAL)
+
+  assignedToUserId String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  checklistLockedAt DateTime?
+  cancelledAt      DateTime?
+
+  isDone    Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task           Task?                      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  personalOwner User?                       @relation("PersonalWorkOwner", fields: [personalOwnerUserId], references: [id], onDelete: Restrict)
+  assignedToUser User?                      @relation("TaskItemAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  executions     TaskExecution[]
+  checklists     TaskItemChecklist[]
+  activities     TaskItemActivity[]
+  calendarLinks  PersonalTaskCalendarLink[]
+  personalShares PersonalTaskShare[]
+
+  userId String?
+  User   User?   @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
+  @@index([taskId, status, sortOrder])
+  @@index([personalOwnerUserId, status, dueAt])
+  @@index([status])
+  @@index([priority])
+  @@index([workTypeId])
+  @@index([personalCategoryId])
+  @@index([assignedToUserId])
+  @@index([dueAt])
+}
+
+model PersonalWorkCategory {
+  id String @id @default(cuid())
+  userId String
+  key String
+  label String
+  color String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items TaskItem[]
+
+  @@unique([userId, key])
+}
+
+model PersonalWorkDefaultColor {
+  key String @id
+  color String
+  updatedByUserId String
+  updatedAt DateTime @updatedAt
+}
+
+enum PersonalTaskShareAccess {
+  VIEWER
+  EDITOR
+}
+
+model PersonalTaskShare {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  taskItemId     String
+  userId         String
+  accessLevel    PersonalTaskShareAccess @default(VIEWER)
+  sharedByUserId String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  taskItem     TaskItem @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
+  user         User     @relation("PersonalTaskShareRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  sharedByUser User?    @relation("PersonalTaskShareActor", fields: [sharedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([taskItemId, userId])
+  @@index([userId, accessLevel])
+  @@index([sharedByUserId])
+}
+
+model GoogleCalendarConnection {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  userId             String    @unique
+  googleAccountEmail String?
+  calendarId         String    @default("primary")
+  accessTokenCipher  String    @db.Text
+  refreshTokenCipher String?   @db.Text
+  tokenExpiresAt     DateTime?
+  scope              String?   @db.Text
+  connectedAt        DateTime  @default(now())
+  lastSyncedAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user  User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  links PersonalTaskCalendarLink[]
+
+  @@index([tokenExpiresAt])
+}
+
+model PersonalTaskCalendarLink {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  userId        String
+  taskItemId    String
+  connectionId  String
+  calendarId    String   @default("primary")
+  eventId       String
+  eventHtmlLink String?
+  lastSyncedAt  DateTime @default(now())
+  syncHash      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskItem   TaskItem                 @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
+  connection GoogleCalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, taskItemId])
+  @@unique([connectionId, calendarId, eventId])
+  @@index([taskItemId])
+}
+
+model TaskItemActivity {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  taskItemId String
+  sourceType ActivitySourceType
+  sourceId   String?
+
+  title String
+  body  String?
+
+  status       ActivityStatus @default(OPEN)
+  actorUserId  String?
+  metadataJson Json?
+
+  occurredAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  taskItem  TaskItem                @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
+  actorUser User?                   @relation("TaskItemActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  replies   TaskItemActivityReply[]
+
+  @@index([taskItemId, occurredAt])
+  @@index([sourceType, occurredAt(sort: Desc)])
+  @@index([sourceType, sourceId])
+  @@index([actorUserId])
+}
+
+model TaskItemActivityReply {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  activityId  String
+  actorUserId String?
+
+  body         String
+  metadataJson Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activity  TaskItemActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  actorUser User?            @relation("TaskItemActivityReplyActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([activityId, createdAt])
+  @@index([actorUserId])
+}
+
+model TaskItemChecklist {
+  startAt DateTime?
+  deadlineAt DateTime?
+  mergedFromTaskItemId String?
+  personalShares PersonalChecklistShare[]
+  id         String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  taskItemId String
+  title      String
+  note       String?
+
+  isDone    Boolean   @default(false)
+  sortOrder Int       @default(0)
+  doneAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  taskItem TaskItem @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
+  Task     Task?    @relation(fields: [taskId], references: [id])
+  taskId   String?
+
+  @@index([taskItemId])
+  @@index([isDone])
+}
+
+model TaskExecution {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  taskId String?
+
+  targetType      TaskExecutionTargetType
+  targetId        String
+  actionType      TaskExecutionActionType @default(CREATED)
+  metadataJson    Json?
+  note            String?
+  createdByUserId String?
+  createdAt       DateTime                @default(now())
+
+  serviceRequestId String?
+  technicalIssueId String?
+  taskItemId       String?
+  task             Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdByUser    User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  taskItem         TaskItem?       @relation(fields: [taskItemId], references: [id], onDelete: SetNull)
+  serviceRequest   ServiceRequest? @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
+  technicalIssue   TechnicalIssue? @relation(fields: [technicalIssueId], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+  @@index([taskId, targetType, taskItemId])
+  @@index([taskId, taskItemId, actionType])
+  @@index([targetType, targetId])
+  @@index([createdByUserId])
+  @@index([createdAt])
+  @@index([taskItemId])
+  @@index([serviceRequestId])
+  @@index([technicalIssueId])
+}
+
+// Add near Task enums/models in schema.prisma
+
+model AppTag {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  name  String
+  slug  String
+  color String?
+  scope AppTagScope @default(OWNER)
+
+  ownerType AppTagOwnerType?
+  ownerId   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  links              AppTagLink[]
+  workflowTemplate   WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
+  workflowTemplateId String?
+
+  @@unique([slug, scope, ownerType, ownerId])
+  @@index([scope])
+  @@index([ownerType, ownerId])
+  @@index([createdAt])
+}
+
+model AppTagLink {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+
+  tagId      String
+  targetType AppTagTargetType
+  targetId   String
+
+  createdAt DateTime @default(now())
+
+  tag AppTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tagId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@index([tagId])
+}
+
+enum AcquisitionItemKind {
+  PRODUCT
+  SERVICE
+  FEE
+}
+
+enum WatchStyle {
+  MILITARY
+  DRESS
+  SPORT
+  TOOL
+  CASUAL
+  CLASSIC
+  MINIMALIST
+  LUXURY
+  RETRO
+  FUTURISTIC
+  DIVER
+  PILOT
+  RACING
+}
+
+enum WatchStrapSetType {
+  BRAND_ORIGINAL
+  COMPONENT
+}
+
+enum WatchStrapComponentSource {
+  KEEP_CURRENT
+  FROM_STOCK
+}
+
+enum AcquisitionItemStatus {
+  DRAFT
+  SENT
+  IN_SERVICE
+  RETURNED
+  BILLED
+  CANCELLED
+}
+
+enum AcquisitionStatus {
+  DRAFT
+  POSTED
+  CANCELED
+}
+
+enum AcquisitionType {
+  PURCHASE
+  CONSIGNMENT
+  TRADE_IN
+  BUY_BACK
+}
+
+enum AvailabilityStatus {
+  INACTIVE
+  ACTIVE
+  HIDDEN
+  RESERVED
+  SOLD
+  HOLD
+  CONSIGNED
+}
+
+enum BrandStatus {
+  ACTIVE
+  INACTIVE
+  HIDDEN
+}
+
+enum CaseMaterial {
+  STAINLESS_STEEL
+  TITANIUM
+  TUNGSTEN
+  CERAMIC
+  CARBON
+  GOLD
+  PLATINUM
+  SILVER
+  BRASS
+  TWO_TONE
+  OTHER
+}
+
+enum CaseType {
+  ROUND
+  TANK
+  SQUARE
+  SPECIAL
+  OTHER
+  TONNEAU
+  CUSHION
+  OVAL
+  ASYMMETRICAL
+  OCTAGON
+  POLYGON
+  RECTANGULAR
+  TV
+}
+
+enum Category {
+  ENTRY
+  MID_RANGE
+  LUXURY
+}
+
+enum ContentStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+  PROCESSING
+}
+
+enum DiscountType {
+  PERCENT
+  AMOUNT
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  UNISEX
+}
+
+enum AudienceSegment {
+  MEN
+  WOMEN
+  UNISEX
+}
+
+enum MediaPipelineKey {
+  MEN_STANDARD
+  WOMEN_LITE
+  UNISEX_STANDARD
+}
+
+enum MediaPostStatus {
+  DRAFT
+  IN_PROGRESS
+  READY
+  PUBLISHED
+  CANCELLED
+}
+
+enum MediaPostTargetStatus {
+  PENDING
+  READY
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum MediaPostWatchRole {
+  FEATURED
+  MENTIONED
+}
+
+enum MediaObjectAvailability {
+  UNVERIFIED
+  AVAILABLE
+  MOVE_PENDING
+  MISSING
+  QUARANTINED
+  DELETED
+}
+
+enum MediaOwnerType {
+  TASK_ITEM
+  TASK_CHECKLIST
+  WATCH
+  MEDIA_POST
+  ACQUISITION
+  PRODUCT
+  LISTING
+}
+
+enum MediaRole {
+  COVER
+  GALLERY
+  INLINE
+  SOCIAL
+  THUMBNAIL
+}
+
+enum MediaBindingLifecycle {
+  DRAFT
+  SELECTED
+  ATTACHED
+  APPROVED
+  PUBLISHED
+  REMOVED
+}
+
+enum MediaOperationType {
+  COPY
+  MOVE
+  DELETE
+  VERIFY
+  INGEST
+  EXPORT
+}
+
+enum MediaOperationStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum MediaLegacyClassification {
+  DB_AND_NAS_OK
+  WATCH_POOL_SELECTED
+  LEGACY_SOURCE_MOVED
+  DB_PRESENT_NAS_MISSING
+  PRODUCT_REFERENCE_BROKEN
+  UNBOUND
+  NEEDS_REVIEW
+}
+
+enum MediaLegacyDecision {
+  PENDING
+  MIGRATE
+  MIGRATED
+  QUARANTINE
+  IGNORE
+}
+
+enum Glass {
+  SAPPHIRE
+  ACRYLIC
+  MINERAL
+  HARDLEX
+  AR_COATED
+}
+
+enum GoldColor {
+  YELLOW
+  WHITE
+  ROSE
+}
+
+enum ImageRole {
+  GALLERY
+  COVER
+  THUMB
+  INLINE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+  CANCELLED
+}
+
+enum InvoiceType {
+  SALE
+  PURCHASE
+  SERVICE
+  ADJUSTMENT
+  REFUND
+}
+
+enum LengthLabel {
+  L16
+  L17
+  L18
+  L19
+  L20
+}
+
+enum MaintenanceEventType {
+  ASSIGN_VENDOR
+  CHANGE_VENDOR
+  NOTE
+  COST
+  ESTIMATE
+  DELAY
+  EXTRA_ISSUE
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenanceApprovalStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MechanicalPartGroup {
+  POWER
+  ESCAPEMENT
+  BALANCE
+  GEAR_TRAIN
+  SETTING
+  CASE_LINK
+  OTHER
+}
+
+enum MovementType {
+  AUTOMATIC
+  HAND_WOUND
+  QUARTZ
+  SOLAR
+  KINETIC
+  MECHAQUARTZ
+  SPRING_DRIVE
+  HYBRID
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum NotificationType {
+  PRODUCT_PRICE_UPDATED
+  PRODUCT_IN_SERVICE
+  PRODUCT_SERVICE_DONE
+  PRODUCT_READY_FOR_POST
+}
+
+enum OrderItemKind {
+  PRODUCT
+  SERVICE
+  DISCOUNT
+}
+
+enum OrderSource {
+  WEB
+  ADMIN
+}
+
+enum OrderStatus {
+  DRAFT
+  PAID
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+  POSTED
+  RESERVED
+  RETURNING
+  RETURNED
+}
+
+enum OrderVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+enum PurchaseRequestStatus {
+  WAITING
+  PROCESSING
+  COMPLETED
+}
+
+enum PurchaseRequestOutcome {
+  CONVERTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  DUPLICATE
+}
+
+enum PurchaseRequestContactPreference {
+  PHONE
+  ZALO
+  WHATSAPP
+  INSTAGRAM
+}
+
+enum PurchaseRequestIngressDisposition {
+  CREATED
+  MERGED
+}
+
+enum PurchaseRequestItemDecision {
+  PENDING
+  SELECTED
+  DECLINED
+  UNAVAILABLE
+}
+
+enum PurchaseRequestActivityType {
+  ASSIGNED
+  CONTACT_ATTEMPT
+  NOTE
+  FOLLOW_UP
+  STATUS_CHANGED
+}
+
+enum PartType {
+  GLASS
+  RUBBER_GASKET
+  SRAP
+  BUCKLE
+  SPRING_BAR
+  BATTERY
+  MOVEMENT_PART
+  OTHER
+  BEZEL
+  INSERT
+}
+
+enum PaymentDirection {
+  IN
+  OUT
+}
+
+enum PaymentMethod {
+  COD
+  MOMO
+  CREDIT_CARD
+  BANK_TRANSFER
+  PAYPAL
+  CASH
+}
+
+enum PaymentPurpose {
+  ORDER_DEPOSIT
+  ORDER_REMAIN
+  ORDER_FULL
+  SERVICE_REQUEST
+  MAINTENANCE_COST
+  SERVICE_FEE
+  ACQUISITION_DEPOSIT
+  ACQUISITION_REMAIN
+  ACQUISITION_FULL
+  SHIPMENT_COST
+  SHIPMENT_RETURN_COST
+  SALARY
+  OPERATING_EXPENSE
+  OTHER_INCOME
+  OPENING_BALANCE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+  CANCELED
+  COLLECTED
+}
+
+enum PaymentType {
+  ORDER
+  SHIPMENT
+  INVOICE
+  ACQUISITION
+  SERVICE
+  OTHER
+}
+
+enum PriceVisibility {
+  SHOW
+  HIDE
+}
+
+enum ProductCategoryScope {
+  WATCH
+  WATCH_STRAP
+  ALL
+}
+
+enum ProductOpsStage {
+  NORMAL
+  IN_SERVICE
+  BLOCKED
+  SOLD
+}
+
+enum ProductPriorityLevel {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ProductSaleStage {
+  NOT_READY
+  READY_TO_POST
+  LIVE
+  HOLD
+  SOLD
+}
+
+enum ProductStatus {
+  AVAILABLE
+  IN_SERVICE
+  CONSIGNED_FROM
+  CONSIGNED_TO
+  HOLD
+  SOLD
+  NEED_SERVICE
+}
+
+enum ProductType {
+  WATCH_STRAP
+  WATCH_CLASP
+  BOX
+  ACCESSORIES
+  SERVICE
+  PARTS
+  WATCH
+}
+
+enum StrapOriginType {
+  OEM
+  AFTERMARKET
+  UNKNOWN
+}
+
+enum StrapSurface {
+  SMOOTH
+  GRAINED
+}
+
+enum StrapInventoryPolicy {
+  STOCKED
+  NON_STOCK
+  SERIALIZED
+}
+
+enum StrapOwnershipMode {
+  SHOP_INVENTORY
+  WATCH_ATTACHED
+  CUSTOMER_OWNED
+}
+
+enum StrapClaspType {
+  PIN_BUCKLE
+  DEPLOYANT
+  FOLDING
+  BRACELET_CLASP
+  NONE
+  OTHER
+}
+
+enum StrapLengthClass {
+  SHORT
+  STANDARD
+  LONG
+  CUSTOM
+}
+
+enum StrapInventoryMovementType {
+  RECEIPT
+  SALE
+  INSTALL
+  REMOVE
+  ADJUST
+  RETURN
+  TRANSFER
+}
+
+enum StrapCatalogOptionKind {
+  COLOR
+  MATERIAL
+  CLASP_TYPE
+  FINISH
+  LENGTH_CLASS
+  STORAGE_LOCATION
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED
+  CONVERTED
+  EXPIRED
+}
+
+enum ReserveType {
+  NONE
+  COD
+  DEPOSIT
+}
+
+enum ServiceDetail {
+  BASIC
+  OVERHAUL
+  SPA
+  PARTS_CHANGE
+  BATTERY_CHANGE
+}
+
+enum ServicePriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ServiceRequestStatus {
+  DRAFT
+  DIAGNOSING
+  WAIT_APPROVAL
+  IN_PROGRESS
+  COMPLETED
+  DELIVERED
+  CANCELED
+}
+
+enum ServiceScope {
+  WITH_PURCHASE
+  CUSTOMER_OWNED
+  INTERNAL
+}
+
+enum ServiceType {
+  WARRANTY
+  PAID
+}
+
+enum ShipmentStatus {
+  DRAFT
+  READY
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+  RETURNING
+}
+
+enum CarrierRequestStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum CarrierWebhookStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum CarrierChargeKind {
+  SHIPPING
+  INSURANCE
+  COD_FEE
+  RETURN_FEE
+  SURCHARGE
+}
+
+enum CarrierSettlementStatus {
+  ESTIMATED
+  ACCRUED
+  PAID
+  DEDUCTED
+  INVOICED
+  CANCELLED
+}
+
+enum Strap {
+  LEATHER
+  BRACELET
+  RUBBER
+  NATO
+  CANVASS
+  SPECIAL
+}
+
+enum Tag {
+  PRE_OWNED
+  VINTAGE
+  NEW
+}
+
+enum TechnicalActionMode {
+  NONE
+  INTERNAL
+  VENDOR
+}
+
+enum TechnicalAssessmentStatus {
+  DRAFT
+  COMPLETED
+  IN_PROGRESS
+  CANCELED
+}
+
+enum TechnicalIssueExecutionStatus {
+  CONFIRMED
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+enum TechnicalIssueType {
+  CHECK
+  SERVICE
+  REPAIR
+  REPLACE
+  OBSERVATION
+}
+
+enum TechnicalMovementKind {
+  UNKNOWN
+  BATTERY
+  MECHANICAL
+}
+
+enum TechnicalSectionStatus {
+  GOOD
+  ISSUE
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum VendorRole {
+  SUPPLIER
+  SERVICE
+  BOTH
+  PRIVATE_SELLER
+}
+
+enum VendorType {
+  IN_HOUSE
+  PARTNER
+  AUTHORIZED
+  OTHER
+}
+
+enum OrderFlowType {
+  STANDARD
+  QUICK_ORDER
+}
+
+enum ServiceRequestStatus_New {
+  DRAFT
+  DIAGNOSING
+  WAIT_APPROVAL
+  IN_PROGRESS
+  COMPLETED
+  DELIVERED
+  CANCELED
+}
+
+enum WatchCaseMaterialFamily {
+  STAINLESS_STEEL
+  TITANIUM
+  TUNGSTEN
+  CERAMIC
+  CARBON
+  GOLD
+  PLATINUM
+  SILVER
+  BRASS
+  OTHER
+}
+
+enum WatchGoldColorV2 {
+  YELLOW
+  WHITE
+  ROSE
+  MIXED
+}
+
+enum WatchGoldTreatment {
+  SOLID_GOLD
+  CAPPED_GOLD
+  GOLD_PLATED
+  GOLD_VERMEIL
+  GOLD_FILLED
+}
+
+enum WatchMaterialProfile {
+  SINGLE_MATERIAL
+  BIMETAL
+  COATED
+  OTHER
+}
+
+enum ServicePriorityLevel {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum WatchSiteChannel {
+  AFFORDABLE
+  LUXURY
+}
+
+enum WatchSpecStatus {
+  PENDING
+  PARTIAL
+  READY
+  FAILED
+}
+
+enum WatchReviewTargetType {
+  CONTENT
+  IMAGE
+}
+
+enum WatchReviewStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum WatchReviewAction {
+  SUBMIT
+  APPROVE
+  REJECT
+  RESET_DRAFT
+  AUTO_APPROVE
+}
+
+enum WatchSaleStage {
+  DRAFT
+  PROCESSING
+  READY
+  HOLD
+  SOLD
+  CONSIGNED_TO
+  IN_SERVICE
+}
+
+enum WatchServiceStage {
+  NOT_ASSESSED
+  NOT_REQUIRED
+  PENDING
+  IN_SERVICE
+  DONE
+}
+
+enum WatchStockStage {
+  IN_STOCK
+  OUT_OF_STOCK
+  RESERVED
+}
+
+enum WatchPostStage {
+  PREPARING
+  READY
+  POSTED
+}
+
+enum ShippingFeePayer {
+  BUSINESS
+  CUSTOMER
+}
+
+
+enum PersonalCodexRunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+}
+
+model PersonalCodexRun {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  taskItemId String
+  taskItem TaskItem @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
+  requestedByUserId String?
+  requestedBy User? @relation("PersonalCodexRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  status PersonalCodexRunStatus @default(QUEUED)
+  activeTaskItemId String? @unique
+  fingerprint String
+  prompt String
+  repository String
+  baseBranch String @default("main")
+  attempt Int @default(0)
+  leaseToken String?
+  workerId String?
+  leaseExpiresAt DateTime?
+  notBefore DateTime? @db.Timestamptz(6)
+  startedAt DateTime?
+  finishedAt DateTime?
+  summary String?
+  errorCode String?
+  resultUrl String?
+  commitSha String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, createdAt])
+  @@index([status, notBefore, createdAt])
+  @@index([taskItemId, createdAt])
+}
+
+model OrderCodexProposal {
+ id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+ orderId String
+ order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+ requestedByUserId String
+ requestedBy User @relation(fields:[requestedByUserId],references:[id],onDelete:Restrict)
+ requestKey String @unique
+ requestText String
+ contextJson Json
+ orderVersion DateTime
+ status String @default("QUEUED")
+ planJson Json?
+ createdTaskIds Json?
+ leaseToken String?
+ leaseExpiresAt DateTime?
+ errorCode String?
+ revision Int @default(0)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([orderId,requestedByUserId,createdAt])
+ @@index([status,createdAt])
+}
+
+// Staging sales intake: no order/customer/product mutation is permitted by this queue.
+model SalesCodexIntake {
+  id                String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  requestedByUserId String
+  requestKey        String   @unique
+  requestText       String
+  routingJson       Json
+  status            String   @default("QUEUED")
+  lookupsJson       Json     @default("[]")
+  planJson          Json?
+  resultJson        Json?
+  errorCode         String?
+  leaseToken        String?
+  leaseExpiresAt    DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([requestedByUserId, createdAt])
+  @@index([status, createdAt])
+}
+
+// One active follow-up per customer/watch/kind, shared across requests and users.
+model SalesCodexFollowup {
+  id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  businessKey  String   @unique
+  customerId   String
+  productId    String
+  kind         String
+  taskItemId   String   @unique
+  intakeId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([customerId, productId])
+}
+
+// Editorial content has separate draft and public snapshots. Product facts stay
+// in the catalog and are never copied into these snapshots.
+model CustomerAssistantConversation {
+  id              String   @id @default(uuid())
+  ownerId         String
+  owner           User @relation(fields: [ownerId], references: [id], onDelete: Restrict, map: "CustomerAssistantConversation_owner_fkey")
+  firstRequestKey String   @unique
+  status          String   @default("QUEUED")
+  revision        Int      @default(1)
+  approvedRevision Int?
+  approvedAt      DateTime?
+  state           Json
+  evidence        Json     @default("[]")
+  plan            Json?
+  leaseToken      String?
+  leaseExpiresAt  DateTime?
+  errorCode       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([status, createdAt])
+}
+
+model StorefrontDocument {
+  id          String   @id
+  kind        String
+  draft       Json
+  published   Json?
+  revision    Int      @default(1)
+  publishedAt DateTime?
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kind, publishedAt])
+}
+
+model BenPushSubscription {
+  endpoint  String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  p256dh    String
+  auth      String
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+// Transactional inbox and Web Push delivery. No business data is cached on device.
+model WorkPushDelivery {
+  checklistItemId String?
+  id String @id @default(cuid())
+  notificationKey String
+  userId String
+  taskItemId String?
+  kind String
+  route String
+  endpoint String
+  subscriptionVersion DateTime
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  leaseUntil DateTime?
+  deliveredAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([notificationKey, endpoint])
+  @@index([deliveredAt, availableAt, leaseUntil])
+}
+
+model PersonalChecklistShare {
+  id String @id @default(cuid())
+  checklistItemId String
+  userId String
+  accessLevel PersonalTaskShareAccess @default(VIEWER)
+  sharedByUserId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  checklist TaskItemChecklist @relation(fields:[checklistItemId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@unique([checklistItemId,userId])
+  @@index([userId,accessLevel])
+}

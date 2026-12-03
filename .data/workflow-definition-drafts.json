@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "drafts": [
+    {
+      "key": "payment-test",
+      "workspaceTemplateKey": null,
+      "workTypeKey": null,
+      "name": "Payment test",
+      "description": null,
+      "blueprintJson": {
+        "purpose": "Thiết kế một cách vận hành chuẩn cho Workspace trong tương lai.",
+        "businessContext": "DRAFT",
+        "typicalUsage": "Dùng khi admin cần định nghĩa Blueprint trước khi tạo Workspace.",
+        "expectedResult": "Một Blueprint draft có thể validate và dùng làm nền cho Workspace.",
+        "ownerLabel": "System Admin",
+        "operation": null,
+        "workspaceDefinition": {
+          "defaultName": "New Workflow Draft Workspace",
+          "defaultDescription": "Workspace được tạo từ Blueprint New Workflow Draft.",
+          "workspaceType": "New Workflow Draft Workspace",
+          "itemLabel": "New Workflow Draft Items",
+          "defaultView": "items",
+          "enabledCapabilities": {
+            "workflow": true,
+            "items": true,
+            "activity": true,
+            "discussion": true,
+            "attachments": false,
+            "checklist": false,
+            "dueDate": false,
+            "assignee": false,
+            "priority": true
+          },
+          "instantiationNotes": "Ở V1, Workspace lưu ý định định nghĩa này dưới dạng snapshot note."
+        }
+      },
+      "definitionJson": {
+        "key": "new-workflow-draft",
+        "title": "Payment test",
+        "description": null,
+        "initialState": "NEW",
+        "terminalStates": [
+          "DONE"
+        ],
+        "metadata": null,
+        "states": [
+          {
+            "key": "NEW",
+            "title": "New",
+            "description": null,
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 10
+          },
+          {
+            "key": "DONE",
+            "title": "Done",
+            "description": null,
+            "color": "zinc",
+            "icon": "check-circle",
+            "sortOrder": 20
+          }
+        ],
+        "transitions": []
+      },
+      "status": "VALIDATED",
+      "validationJson": {
+        "valid": true,
+        "issues": [],
+        "warnings": []
+      },
+      "sourceRegistryKey": null,
+      "createdByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "updatedByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "id": "c3e75f52-eb3c-4871-ba41-2bb878b190b1",
+      "createdAt": "2026-07-13T02:22:33.981Z",
+      "updatedAt": "2026-07-13T02:30:32.951Z"
+    },
+    {
+      "key": "new-workflow-draft",
+      "workspaceTemplateKey": null,
+      "workTypeKey": null,
+      "name": "New Workflow Draft",
+      "description": null,
+      "blueprintJson": {
+        "purpose": "Thiết kế một cách vận hành chuẩn cho Workspace trong tương lai.",
+        "businessContext": "DRAFT",
+        "typicalUsage": "Dùng khi admin cần định nghĩa Blueprint trước khi tạo Workspace.",
+        "expectedResult": "Một Blueprint draft có thể validate và dùng làm nền cho Workspace.",
+        "ownerLabel": "System Admin",
+        "operation": {
+          "key": "Payment Test",
+          "version": 1,
+          "context": "DRAFT",
+          "summary": "A minimal editable operation model shell for a new Blueprint draft.",
+          "objectTypes": [
+            {
+              "targetType": "PAYMENT",
+              "label": "Thanh toán",
+              "role": "ITEM",
+              "description": "Payment cần kiểm tra, xác nhận hoặc cập nhật trạng thái thanh toán."
+            }
+          ],
+          "workspaceRoles": [
+            {
+              "key": "WORKSPACE",
+              "label": "Workspace chính",
+              "cardinality": "SINGLE_PER_ACTIVE_CYCLE",
+              "identityTargetType": "PAYMENT",
+              "itemTargetTypes": [
+                "PAYMENT"
+              ],
+              "description": "The primary workspace where the operation receives and works on items."
+            }
+          ],
+          "coreFlows": [
+            {
+              "key": "main_flow",
+              "label": "Main flow",
+              "description": "A single-step flow through the main workspace.",
+              "steps": [
+                {
+                  "workspaceRole": "WORKSPACE",
+                  "label": "Workspace chính",
+                  "description": "Điểm bắt đầu và kết thúc của operation này.",
+                  "isEntry": true,
+                  "isTerminal": true
+                }
+              ]
+            }
+          ],
+          "eventRoutes": [
+            {
+              "eventKey": "payment.created",
+              "targetType": "PAYMENT",
+              "workspaceRole": "WORKSPACE",
+              "effect": "BIND_ITEM",
+              "description": "Bind the business object into the main workspace when the event arrives."
+            }
+          ],
+          "actions": [
+            {
+              "key": "review_payment",
+              "label": "Review item",
+              "workspaceRole": "WORKSPACE",
+              "targetType": "PAYMENT",
+              "command": "domain.reviewPayment",
+              "fields": [],
+              "emits": [
+                "payment.created"
+              ],
+              "description": "A manual action that delegates the real business command to the domain adapter."
+            }
+          ],
+          "workflows": [
+            {
+              "key": "main_workflow",
+              "workspaceRole": "WORKSPACE",
+              "states": [
+                "READY",
+                "DONE"
+              ],
+              "transitions": [
+                {
+                  "from": "READY",
+                  "to": "DONE",
+                  "actionKey": "review_payment",
+                  "eventKey": "payment.created"
+                }
+              ]
+            }
+          ],
+          "projectionSubscriptions": []
+        },
+        "workspaceDefinition": {
+          "defaultName": "New Workflow Draft Workspace",
+          "defaultDescription": "Workspace được tạo từ Blueprint New Workflow Draft.",
+          "workspaceType": "New Workflow Draft Workspace",
+          "itemLabel": "New Workflow Draft Items",
+          "defaultView": "items",
+          "enabledCapabilities": {
+            "workflow": true,
+            "items": true,
+            "activity": true,
+            "discussion": true,
+            "attachments": false,
+            "checklist": false,
+            "dueDate": false,
+            "assignee": false,
+            "priority": true
+          },
+          "instantiationNotes": "Ở V1, Workspace lưu ý định định nghĩa này dưới dạng snapshot note."
+        }
+      },
+      "definitionJson": {
+        "key": "new-workflow-draft",
+        "title": "New Workflow Draft",
+        "description": null,
+        "initialState": "NEW",
+        "terminalStates": [
+          "DONE"
+        ],
+        "metadata": null,
+        "states": [
+          {
+            "key": "NEW",
+            "title": "New",
+            "description": null,
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 10
+          },
+          {
+            "key": "DONE",
+            "title": "Done",
+            "description": null,
+            "color": "zinc",
+            "icon": "check-circle",
+            "sortOrder": 20
+          }
+        ],
+        "transitions": []
+      },
+      "status": "VALIDATED",
+      "validationJson": {
+        "valid": true,
+        "issues": [],
+        "warnings": []
+      },
+      "sourceRegistryKey": null,
+      "createdByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "updatedByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "id": "dc15b6f6-7334-4951-83d8-67d4f2193cbf",
+      "createdAt": "2026-07-10T09:53:51.420Z",
+      "updatedAt": "2026-07-13T02:14:36.240Z"
+    },
+    {
+      "key": "new-workflow-draft",
+      "workspaceTemplateKey": null,
+      "workTypeKey": null,
+      "name": "New Workflow Draft",
+      "description": null,
+      "blueprintJson": {
+        "purpose": "Thiết kế một cách vận hành chuẩn cho Workspace trong tương lai.",
+        "businessContext": "DRAFT",
+        "typicalUsage": "Dùng khi admin cần định nghĩa Blueprint trước khi tạo Workspace.",
+        "expectedResult": "Một Blueprint draft có thể validate và dùng làm nền cho Workspace.",
+        "ownerLabel": "System Admin",
+        "workspaceDefinition": {
+          "defaultName": "New Workflow Draft Workspace",
+          "defaultDescription": "Workspace được tạo từ Blueprint New Workflow Draft.",
+          "workspaceType": "New Workflow Draft Workspace",
+          "itemLabel": "New Workflow Draft Items",
+          "defaultView": "items",
+          "enabledCapabilities": {
+            "workflow": true,
+            "items": true,
+            "activity": true,
+            "discussion": true,
+            "attachments": false,
+            "checklist": false,
+            "dueDate": false,
+            "assignee": false,
+            "priority": true
+          },
+          "instantiationNotes": "Ở V1, Workspace lưu ý định định nghĩa này dưới dạng snapshot note."
+        }
+      },
+      "definitionJson": {
+        "key": "new-workflow-draft",
+        "title": "New Workflow Draft",
+        "description": null,
+        "initialState": "NEW",
+        "terminalStates": [
+          "DONE"
+        ],
+        "metadata": null,
+        "states": [
+          {
+            "key": "NEW",
+            "title": "New",
+            "description": null,
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 10
+          },
+          {
+            "key": "DONE",
+            "title": "Done",
+            "description": null,
+            "color": "zinc",
+            "icon": "check-circle",
+            "sortOrder": 20
+          }
+        ],
+        "transitions": []
+      },
+      "status": "VALIDATED",
+      "validationJson": {
+        "valid": true,
+        "issues": [],
+        "warnings": []
+      },
+      "sourceRegistryKey": null,
+      "createdByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "updatedByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "id": "f8519a08-e093-4560-a965-6c3db6537b56",
+      "createdAt": "2026-07-04T07:42:27.771Z",
+      "updatedAt": "2026-07-04T07:42:27.771Z"
+    },
+    {
+      "key": "test-2",
+      "workspaceTemplateKey": null,
+      "workTypeKey": null,
+      "name": "Test 2",
+      "description": null,
+      "definitionJson": {
+        "key": "new-workflow-draft",
+        "title": "Test 2",
+        "description": null,
+        "initialState": "NEW",
+        "terminalStates": [
+          "DONE"
+        ],
+        "metadata": null,
+        "states": [
+          {
+            "key": "NEW",
+            "title": "Bước 1",
+            "description": null,
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 10
+          },
+          {
+            "key": "DONE",
+            "title": "Bước 2",
+            "description": null,
+            "color": "zinc",
+            "icon": "check-circle",
+            "sortOrder": 20
+          },
+          {
+            "key": "B_C_M_I",
+            "title": "Bước mới",
+            "description": null,
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 30
+          }
+        ],
+        "transitions": [
+          {
+            "fromState": "NEW",
+            "toState": "DONE",
+            "triggerType": "MANUAL",
+            "triggerValue": "thao-t-c-m-i",
+            "manualActionLabel": "Thao tác mới",
+            "condition": null,
+            "metadata": null
+          }
+        ]
+      },
+      "status": "VALIDATED",
+      "validationJson": {
+        "valid": true,
+        "issues": [],
+        "warnings": []
+      },
+      "sourceRegistryKey": null,
+      "createdByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "updatedByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "id": "205890c2-e32f-4ed8-be62-0fc0903196ee",
+      "createdAt": "2026-07-03T03:32:54.251Z",
+      "updatedAt": "2026-07-03T12:33:20.609Z",
+      "blueprintJson": {
+        "purpose": "Thiết kế một cách vận hành chuẩn cho Workspace trong tương lai.",
+        "businessContext": "DRAFT",
+        "typicalUsage": "Dùng khi đang định nghĩa operating model trước khi Blueprint sẵn sàng để tạo Workspace.",
+        "expectedResult": "Một Blueprint draft đã validate, sau này có thể trở thành lựa chọn tạo Workspace.",
+        "ownerLabel": "System Admin",
+        "workspaceDefinition": {
+          "defaultName": "Test 2 Workspace",
+          "defaultDescription": "Workspace được tạo từ Blueprint draft Test 2.",
+          "workspaceType": "Test 2 Workspace",
+          "itemLabel": "Test 2 Items",
+          "defaultView": "items",
+          "enabledCapabilities": {
+            "workflow": true,
+            "items": false,
+            "activity": false,
+            "discussion": true,
+            "attachments": true,
+            "checklist": false,
+            "dueDate": false,
+            "assignee": false,
+            "priority": true
+          },
+          "instantiationNotes": "Ở V1, Workspace Definition của draft được derive và chưa publish cho runtime."
+        }
+      }
+    },
+    {
+      "key": "watch-operation-technical",
+      "workspaceTemplateKey": "watch-operation-technical",
+      "workTypeKey": "watch-operation-technical",
+      "name": "Operation Technical Workflow",
+      "description": "Lightweight definition for operation technical work.",
+      "definitionJson": {
+        "key": "watch-operation-technical",
+        "title": "Operation Technical Workflow",
+        "description": "Lightweight definition for operation technical work.",
+        "initialState": "NEW",
+        "terminalStates": [
+          "DONE"
+        ],
+        "metadata": null,
+        "states": [
+          {
+            "key": "NEW",
+            "title": "New",
+            "description": "Work has been created.",
+            "color": "gray",
+            "icon": "circle",
+            "sortOrder": 10
+          },
+          {
+            "key": "IN_PROGRESS",
+            "title": "Handling",
+            "description": "Work is being handled.",
+            "color": "blue",
+            "icon": "wrench",
+            "sortOrder": 20
+          },
+          {
+            "key": "DONE",
+            "title": "Done",
+            "description": "Work is complete.",
+            "color": "zinc",
+            "icon": "check-circle",
+            "sortOrder": 30
+          }
+        ],
+        "transitions": [
+          {
+            "fromState": "NEW",
+            "toState": "IN_PROGRESS",
+            "triggerType": "MANUAL",
+            "triggerValue": "start-work",
+            "manualActionLabel": "Bắt đầu xử lý",
+            "condition": null,
+            "metadata": null
+          },
+          {
+            "fromState": "IN_PROGRESS",
+            "toState": "DONE",
+            "triggerType": "MANUAL",
+            "triggerValue": "mark-done",
+            "manualActionLabel": "Hoàn tất",
+            "condition": null,
+            "metadata": null
+          }
+        ]
+      },
+      "status": "VALIDATED",
+      "validationJson": {
+        "valid": true,
+        "issues": [],
+        "warnings": []
+      },
+      "sourceRegistryKey": "watch-operation-technical",
+      "createdByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "updatedByUserId": "e8cd72d2-429b-4822-96ac-6f52bdc5f922",
+      "id": "e5daeb34-e217-49a4-a44b-b58c98ccce53",
+      "createdAt": "2026-07-03T03:05:44.604Z",
+      "updatedAt": "2026-07-03T03:05:44.604Z"
+    }
+  ]
+}

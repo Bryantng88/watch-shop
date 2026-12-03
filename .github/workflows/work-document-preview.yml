@@ -1,0 +1,54 @@
+name: Work document preview
+on:
+  pull_request:
+    paths:
+      - "src/domains/work-media/**"
+      - "src/domains/personal-work/ui/PersonalWorkClient.tsx"
+      - "src/domains/media/core/media-path.policy.ts"
+      - "src/app/api/admin/personal-work/files/**"
+      - "package*.json"
+      - "scripts/check-work-document*"
+      - "scripts/check-work-attachments-ui.cjs"
+      - "scripts/lib/work-document-fixtures.cjs"
+      - ".github/workflows/work-document-preview.yml"
+permissions:
+  contents: read
+jobs:
+  document-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/document_preview_fixture
+      DIRECT_URL: postgresql://fixture:fixture@127.0.0.1:5432/document_preview_fixture
+      NEXTAUTH_SECRET: work-document-ci-fixture-only
+      NEXTAUTH_URL: http://localhost:3000
+      PERSONAL_CODEX_ENABLED: "0"
+      ORDER_CODEX_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: npx eslint src/domains/work-media src/app/api/admin/personal-work/files scripts/check-work-document-ui.cjs scripts/check-work-media-db.ts scripts/lib/work-document-fixtures.cjs scripts/check-work-attachments-ui.cjs
+      - run: node scripts/check-domain-layering.mjs
+      - run: npx tsx --test src/domains/work-media/server/work-media.test.ts src/domains/work-media/server/work-document-processing.test.ts
+      - run: npm install --prefix /tmp/work-document-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/work-document-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-work-document-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/work-document-browser/node_modules/playwright
+          WORK_DOCUMENT_SCREENSHOTS: ${{ runner.temp }}/work-document-preview
+      - run: node scripts/check-work-attachments-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/work-document-browser/node_modules/playwright
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: work-document-preview
+          path: ${{ runner.temp }}/work-document-preview
+          if-no-files-found: ignore

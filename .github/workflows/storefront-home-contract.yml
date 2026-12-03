@@ -1,0 +1,97 @@
+name: Storefront home contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/lib/admin-fixture-esbuild.cjs'
+      - 'src/domains/storefront/content/**'
+      - 'src/domains/storefront/ui/PublicWatchCard.tsx'
+      - 'src/domains/storefront/ui/PublicHeader.tsx'
+      - 'src/app/api/admin/storefront/products/**'
+      - 'scripts/check-featured-images.cjs'
+      - 'scripts/check-hero-framing.cjs'
+      - 'scripts/check-fullscreen-hero.cjs'
+      - 'src/domains/storefront/server/public-image-response.ts'
+      - 'src/app/api/public/catalog/watches/**/images/**'
+      - 'scripts/check-public-image-response.cjs'
+      - 'src/app/(admin)/admin/storefront/home/**'
+      - 'src/app/api/admin/storefront/content/**'
+      - 'src/app/(public)/storefront.css'
+      - 'src/app/(legal)/privacy-policy/**'
+      - 'src/domains/storefront/ui/PublicFooter.tsx'
+      - 'src/app/(admin)/admin/_client/AdmidSideBar.tsx'
+      - 'src/app/(admin)/admin/_client/ReportMenu.tsx'
+      - 'src/app/(admin)/admin/_client/AdminShell.tsx'
+      - 'scripts/seed-storefront-home-browser.ts'
+      - 'scripts/smoke-storefront-home-browser.cjs'
+      - 'scripts/smoke-storefront-home-layout.mjs'
+      - 'src/domains/shared/ui/admin-design-contract/AdminPage.tsx'
+      - 'docs/design/admin-ui-language-contract.md'
+      - 'src/server/auth/admin-api-policy.ts'
+      - 'ops/nginx/storefront-production.conf'
+      - 'ops/deployment/nginx-storefront*.conf*'
+      - 'scripts/check-storefront-proxy.cjs'
+      - 'package*.json'
+      - '.github/workflows/storefront-home-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-storefront-proxy.cjs
+      - run: node scripts/check-public-image-response.cjs
+      - run: npm run storefront:smoke-content
+      - run: >-
+          npx eslint src/domains/storefront/content
+          src/app/api/admin/storefront/content/route.ts
+          'src/app/(admin)/admin/storefront/home'
+          'src/app/(admin)/admin/_client/AdmidSideBar.tsx'
+          'src/app/(admin)/admin/_client/ReportMenu.tsx'
+          'src/app/(admin)/admin/_client/AdminShell.tsx'
+          scripts/seed-storefront-home-browser.ts
+          'src/app/(legal)/privacy-policy/page.tsx'
+          src/domains/storefront/ui/PublicFooter.tsx
+          src/domains/shared/ui/admin-design-contract/AdminPage.tsx
+          scripts/smoke-storefront-home-layout.mjs
+          scripts/check-public-image-response.cjs
+          src/domains/storefront/server/public-image-response.ts
+          'src/app/api/public/catalog/watches/[productId]/images/[imageId]/route.ts'
+      - run: npx tsc --noEmit
+
+  editor-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke-storefront-home-layout.mjs
+        env:
+          HOME_LAYOUT_SCREENSHOT_DIR: ${{ runner.temp }}/storefront-home-layout
+      - run: node scripts/check-featured-images.cjs
+        env:
+          FEATURED_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
+      - run: node --import tsx scripts/check-hero-framing.cjs
+        env:
+          HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
+      - run: node scripts/check-fullscreen-hero.cjs
+        env:
+          HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-home-layout
+          path: ${{ runner.temp }}/storefront-home-layout
+          if-no-files-found: ignore
