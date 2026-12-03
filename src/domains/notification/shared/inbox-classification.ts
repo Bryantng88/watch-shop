@@ -31,12 +31,7 @@ export function inboxClassification(row:SourceRow){
 export const INBOX_NAVIGATION=[
  {value:"all",label:"Tất cả",kind:"all",group:"all"},
  {value:"work",label:"Công việc & hoạt động",kind:"activity",group:"all"},
- {value:"orders",label:"Đơn hàng",kind:"all",group:"orders"},
- {value:"payments",label:"Thanh toán",kind:"all",group:"payments"},
- {value:"stock",label:"Kho hàng",kind:"all",group:"stock"},
- {value:"technical",label:"Kỹ thuật",kind:"all",group:"technical"},
- {value:"media",label:"Media",kind:"all",group:"media"},
+ {value:"business",label:"Nghiệp vụ",kind:"all",group:"business"},
  {value:"system",label:"Hệ thống",kind:"system",group:"all"},
- {value:"business-other",label:"Nghiệp vụ khác",kind:"business",group:"other"},
  {value:"unclassified",label:"Chưa phân loại",kind:"other",group:"all"},
 ] as const;

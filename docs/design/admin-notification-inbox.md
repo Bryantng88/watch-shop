@@ -32,8 +32,9 @@ business-status mutation is part of this UI. No new schema is required.
 ## Source filters
 
 Notification kinds and business groups are workspace destinations in the shared
-secondary navigation: all, work/activity, orders, payment, stock, technical, media,
-system, other business and unclassified. Only the selected destination expands the
+secondary navigation: all, work/activity, business, system and unclassified. Business combines orders,
+payments, stock, technical, media and other business notifications, including
+work activity linked to these domains. Only the selected destination expands the
 read-state submenu (all/unread/read), using the same nested presentation as the
 product/contact workspaces. Selecting a destination resets read-state to all while
 preserving search, severity and time. Narrow containers show labeled category and
