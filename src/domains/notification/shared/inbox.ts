@@ -1,4 +1,4 @@
-import {GROUP_RULES,inboxClassification,type SourceRow} from "./inbox-classification";
+import {GROUP_RULES,INBOX_NAVIGATION,inboxClassification,type SourceRow} from "./inbox-classification";
 export const INBOX_GROUPS = [{value:"all",label:"Tất cả nhóm nghiệp vụ"},...GROUP_RULES.filter(group=>group.value==="work").map(({value,label})=>({value,label})),...GROUP_RULES.filter(group=>group.value!=="work").map(({value,label})=>({value,label})),{value:"other",label:"Khác"}] as const;
 export type InboxGroup = typeof INBOX_GROUPS[number]["value"];
 export type InboxItem = {id:string;type:string;title:string;message:string;priority:string;isRead:boolean;createdAt:string;updatedAt:string;group:string;destination:string|null;unavailableReason:string|null;detailBody?:string;actor?:string;activityAt?:string;kindLabel?:string;severityLabel?:string};
@@ -26,3 +26,11 @@ export function parseInboxPage(value:unknown):InboxPage{
 }
 
 export function inboxListDisplay(row:SourceRow&{title:string;message:string;metadata:unknown}){const display=inboxDisplay(row),classification=inboxClassification(row);return classification.kind==="system"&&classification.severity==="error"?{...display,message:"Xử lý hệ thống chưa thành công. Mở chi tiết để xem lỗi."}:display;}
+
+export type InboxCounts={navigation:Record<string,number>;states:{all:number;unread:number;read:number};total:number};
+export function parseInboxCounts(value:unknown):InboxCounts{
+ const data=record(value),navigation=record(data.navigation),states=record(data.states);
+ const valid=(value:unknown)=>Number.isSafeInteger(value)&&Number(value)>=0;
+ if(!INBOX_NAVIGATION.every(item=>valid(navigation[item.value]))||![states.all,states.read,states.unread,data.total].every(valid)||Number(states.all)!==Number(states.read)+Number(states.unread))throw new Error("Chưa xác nhận được số lượng thông báo.");
+ return data as unknown as InboxCounts;
+}

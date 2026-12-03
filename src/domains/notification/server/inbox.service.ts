@@ -1,4 +1,4 @@
-import {inboxClassification} from "../shared/inbox-classification";
+import {INBOX_NAVIGATION,inboxClassification} from "../shared/inbox-classification";
 import {kindFilter,groupFilter,severityFilter} from "./inbox-filters";
 import {Prisma} from "@prisma/client";
 import {prisma} from "@/server/db/client";
@@ -85,3 +85,16 @@ export async function inboxDetail(user:User,id:string){
 }
 export async function setInboxRead(userId:string,id:string,isRead:boolean){const result=await prisma.notification.updateMany({where:{id,userId},data:{isRead}});if(!result.count)throw new InboxError("Không tìm thấy thông báo.",404);return {ok:true,userId,unreadCount:await inboxUnreadCount(userId)};}
 export async function readAllInbox(userId:string){await prisma.notification.updateMany({where:{userId,isRead:false},data:{isRead:true}});return {ok:true,userId,unreadCount:await inboxUnreadCount(userId)};}
+
+/** Counts use the same predicates as the table, in one repeatable snapshot; no row contents are loaded. */
+export async function inboxCounts(user:User,params:URLSearchParams){
+ inboxWhere(user.id,params); // Validate requested state before removing it from count scopes.
+ const base=new URLSearchParams(params);base.set("view","all");
+ const requests=INBOX_NAVIGATION.map(item=>{const scoped=new URLSearchParams(base);scoped.set("kind",item.kind);scoped.set("group",item.group);return prisma.notification.groupBy({by:["isRead"],where:inboxWhere(user.id,scoped),_count:{_all:true}});});
+ let current=INBOX_NAVIGATION.findIndex(item=>item.kind===(params.get("kind")||"all")&&item.group===(params.get("group")||"all"));
+ if(current<0){current=requests.length;requests.push(prisma.notification.groupBy({by:["isRead"],where:inboxWhere(user.id,base),_count:{_all:true}}));}
+ const result=await prisma.$transaction(requests,{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
+ const totals=result.map(rows=>{const unread=rows.find(row=>!row.isRead)?._count._all||0,read=rows.find(row=>row.isRead)?._count._all||0;return {all:unread+read,read,unread};});
+ const states=totals[current],view=params.get("view")||"all";
+ return {navigation:Object.fromEntries(INBOX_NAVIGATION.map((item,index)=>[item.value,totals[index].all])),states,total:view==="unread"?states.unread:view==="read"?states.read:states.all};
+}

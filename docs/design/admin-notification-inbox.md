@@ -51,3 +51,18 @@ notifications; an urgent work assignment remains attention, not a system error.
 Unread count remains global. Filters execute before cursor pagination. System-error
 rows show a concise explanation; their full original diagnostic is returned only
 by the detail endpoint, after recipient/access checks. No historical data is rewritten.
+
+## Table and counts
+
+Rows reuse the shared Operations table: notification (with unread dot), classification,
+severity, read state, updated time and read/unread action. The bounded list scrolls
+vertically and the table scrolls horizontally inside its container on narrow screens.
+
+The counts endpoint returns category totals, all/unread/read totals for the active
+category, and the exact filtered result total. Search, severity and time apply to
+these counts; read state only selects the result total. Categories can overlap when
+work activity is linked to business, so category totals are not additive. Aggregates
+run as a repeatable-read database snapshot, load no notification bodies and are not
+repeated by cursor loading. Counts refresh after filter changes, read writes and
+cross-tab changes without resetting the list scroll. Count failures offer retry and
+never masquerade as zero. The header bell retains the global unread count.

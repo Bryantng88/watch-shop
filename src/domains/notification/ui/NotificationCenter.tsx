@@ -8,9 +8,11 @@ import {ADMIN_SPLIT_WORKSPACE as split,ADMIN_SPLIT_WORKSPACE_STYLE,useAdminSplit
 import {ADMIN_SPLIT_RESIZE as resize,useAdminSplitResize} from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
 import {AdminManagementPage,AdminManagementSection,ADMIN_MANAGEMENT as s} from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import {AdminIconSelect,AdminRefreshAction} from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
+import {ADMIN_OPERATION_LIST as tableUi,ADMIN_OPERATION_LIST_STYLE} from "@/domains/shared/ui/admin-design-contract/AdminOperationList";
+import {AdminListDateTime} from "@/domains/shared/ui/admin-design-contract/AdminListDateTime";
 import {AdminContentDialog} from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import {readUiResponse,uiFeedbackMessage} from "@/domains/shared/feedback/read-ui-response";
-import {INBOX_SUMMARY,INBOX_CHANGED,parseInboxPage,parseInboxItem,type InboxItem,type InboxPage} from "../shared/inbox";
+import {INBOX_SUMMARY,INBOX_CHANGED,parseInboxPage,parseInboxItem,parseInboxCounts,type InboxCounts,type InboxItem,type InboxPage} from "../shared/inbox";
 import {inboxChanged,writeRead} from "./inbox-client";
 
 import {INBOX_NAVIGATION,INBOX_SEVERITIES} from "../shared/inbox-classification";
@@ -25,6 +27,7 @@ export default function NotificationCenter({userId}:{userId:string}){
  const [category,setCategory]=useState("all"),[severity,setSeverity]=useState("all");
  const activeCategory=INBOX_NAVIGATION.find(item=>item.value===category)||INBOX_NAVIGATION[0];
  const {kind,group}=activeCategory;
+ const [counts,setCounts]=useState<InboxCounts|null>(null),[countError,setCountError]=useState(""),[countVersion,setCountVersion]=useState(0);
  const [newAvailable,setNewAvailable]=useState(false);
  const [search,setSearch]=useState(""),[query,setQuery]=useState(""),[version,setVersion]=useState(0);
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState(""),[moreError,setMoreError]=useState("");
@@ -37,11 +40,17 @@ export default function NotificationCenter({userId}:{userId:string}){
   void fetch(`/api/admin/notifications?${queryToken}`,{cache:"no-store",signal:controller.signal}).then(r=>readUiResponse(r,"Chưa tải được thông báo.")).then(data=>{if(!controller.signal.aborted)setPage(parseInboxPage(data));}).catch(failure=>{if(!controller.signal.aborted)setError(uiFeedbackMessage(failure,"Chưa tải được thông báo. Vui lòng thử lại."));}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
  },[queryToken,version]);
+ useEffect(()=>{
+  const controller=new AbortController();setCounts(null);setCountError("");
+  void fetch(`/api/admin/notifications?counts=1&${queryToken}`,{cache:"no-store",signal:controller.signal}).then(r=>readUiResponse(r,"Chưa tải được số đếm thông báo.")).then(data=>{if(!controller.signal.aborted)setCounts(parseInboxCounts(data));}).catch(error=>{if(!controller.signal.aborted)setCountError(uiFeedbackMessage(error,"Chưa tải được số đếm thông báo."));});
+  return()=>controller.abort();
+ },[queryToken,version,countVersion]);
  useEffect(()=>()=>detailRequest.current?.abort(),[]);
  const pageRef=useRef(page);pageRef.current=page;
- useEffect(()=>{const update=(event:Event)=>{const count=(event as CustomEvent<{userId:string;unreadCount:number}>).detail?.unreadCount;if((event as CustomEvent).detail?.userId===userId&&Number.isSafeInteger(count)){if(pageRef.current&&count>pageRef.current.unreadCount)setNewAvailable(true);setPage(previous=>previous?{...previous,unreadCount:count}:previous);}};window.addEventListener(INBOX_SUMMARY,update);return()=>window.removeEventListener(INBOX_SUMMARY,update);},[userId]);
+ useEffect(()=>{const update=(event:Event)=>{const count=(event as CustomEvent<{userId:string;unreadCount:number}>).detail?.unreadCount;if((event as CustomEvent).detail?.userId===userId&&Number.isSafeInteger(count)){if(pageRef.current&&count!==pageRef.current.unreadCount)setCountVersion(v=>v+1);if(pageRef.current&&count>pageRef.current.unreadCount)setNewAvailable(true);setPage(previous=>previous?{...previous,unreadCount:count}:previous);}};window.addEventListener(INBOX_SUMMARY,update);return()=>window.removeEventListener(INBOX_SUMMARY,update);},[userId]);
  useEffect(()=>{
   const apply=(value:unknown)=>{if(!value||typeof value!=="object")return;const change=value as {userId?:string;id?:string;isRead?:boolean;all?:boolean;unreadCount?:number};if(change.userId!==userId||!Number.isSafeInteger(change.unreadCount))return;
+   setCountVersion(v=>v+1);
    const update=(item:InboxItem)=>change.all===true?{...item,isRead:true}:item.id===change.id&&typeof change.isRead==="boolean"?{...item,isRead:change.isRead}:item;
    setPage(previous=>previous?{...previous,unreadCount:Number(change.unreadCount),items:previous.items.map(update).filter(item=>view==="all"||item.isRead===(view==="read"))}:previous);setSelected(previous=>previous?update(previous):previous);
   };
@@ -75,10 +84,10 @@ export default function NotificationCenter({userId}:{userId:string}){
   finally{setDetailBusy(false);}
  }
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
- const views=[{value:"all",label:"Tất cả"},{value:"unread",label:"Chưa đọc",count:category==="all"?page?.unreadCount:undefined},{value:"read",label:"Đã đọc"}];
+ const views=[{value:"all",label:"Tất cả",count:counts?.states.all},{value:"unread",label:"Chưa đọc",count:counts?.states.unread},{value:"read",label:"Đã đọc",count:counts?.states.read}];
  return <AdminManagementPage title="Thông báo">
   <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
-   <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
+   <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION.map(item=>({...item,count:counts?.navigation[item.value]}))} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
    <div {...menu.separatorProps} aria-label="Điều chỉnh độ rộng menu thông báo" aria-controls={menuId} className={resize.separator}/>
    <div data-admin-pane="content"><AdminManagementSection title={view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Mở nội dung để đánh dấu đã đọc. Bạn có thể đánh dấu chưa đọc để xem lại sau." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
   <form role="search" data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
@@ -90,16 +99,21 @@ export default function NotificationCenter({userId}:{userId:string}){
   </form>
   {(severity!=="all"||period!=="all")&&<p className={s.metadata}>{[severity!=="all"?`Mức độ: ${INBOX_SEVERITIES.find(item=>item.value===severity)?.label}`:null,period!=="all"?`Thời gian: ${period} ngày`:null].filter(Boolean).join(" · ")}</p>}
   {newAvailable&&<AdminButton variant="quiet" disabled={pending} onClick={()=>setVersion(v=>v+1)}>Hộp thư có cập nhật · Tải lại danh sách</AdminButton>}{notice&&!selected&&<p role="status" className="text-sm text-slate-700">{notice}</p>}
-  <div ref={scroll} data-notification-list tabIndex={0} aria-label="Danh sách thông báo" aria-busy={loading||loadingMore} className="max-h-[min(65dvh,680px)] min-h-48 overflow-y-auto overscroll-contain">
-   {loading?<p role="status" className="py-10 text-center text-sm text-slate-500">Đang tải thông báo…</p>:error?<div role="alert" className="py-8 text-sm text-rose-700">{error}<AdminButton variant="quiet" density="compact" onClick={()=>setVersion(v=>v+1)}>Thử lại</AdminButton></div>:!page?.items.length?<p className="py-10 text-center text-sm text-slate-500">{view==="unread"?"Bạn đã đọc hết thông báo trong bộ lọc này.":"Không có thông báo trong bộ lọc này."}</p>:<ul className="divide-y divide-slate-100">{page.items.map(item=><li key={item.id} className={`flex items-start gap-3 px-2 py-3 ${item.isRead?"":"bg-blue-50/40"}`}>
-    <span aria-hidden="true" className={`mt-2 h-2 w-2 shrink-0 rounded-full ${item.isRead?"bg-transparent":"bg-blue-600"}`}/>
-    <AdminButton variant="contextual" type="button" disabled={detailBusy||pending} onClick={()=>void openItem(item.id)} className="min-w-0 flex-1 text-left">
-     <span className={`block break-words text-sm text-slate-900 ${item.isRead?"font-normal":"font-semibold"}`}>{item.title}</span>
-     <span className="mt-1 block line-clamp-2 break-words text-sm text-slate-600">{item.message}</span>
-     <span className="mt-2 block text-xs text-slate-500">{item.kindLabel&&`${item.kindLabel} · `}{item.group} · {dateLabel(item.updatedAt)} · {item.isRead?"Đã đọc":"Chưa đọc"}{item.severityLabel&&item.severityLabel!=="Thông thường"?` · ${item.severityLabel}`:""}</span>
-    </AdminButton>
-    <AdminButton variant="quiet" density="compact" iconOnly disabled={pending||detailBusy} onClick={()=>void changeRead(item,!item.isRead)} aria-label={`${item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}: ${item.title}`} title={item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"} className="shrink-0">{item.isRead?<Mail size={16}/>:<MailOpen size={16}/>}</AdminButton>
-   </li>)}</ul>}
+  <div className={s.metadata} aria-live="polite" data-notification-count>{counts?`${(page?.items.length||0).toLocaleString("vi-VN")} / ${counts.total.toLocaleString("vi-VN")} thông báo`:countError?null:"Đang đếm thông báo…"}</div>
+  {countError&&<div role="status" className={s.metadata}>{countError}<AdminButton variant="quiet" density="compact" onClick={()=>setCountVersion(v=>v+1)}>Thử lại số đếm</AdminButton></div>}
+  <div ref={scroll} data-notification-list tabIndex={0} aria-label="Danh sách thông báo" aria-busy={loading||loadingMore} style={ADMIN_OPERATION_LIST_STYLE} className={`${tableUi.mediaScroll} max-h-[min(65dvh,680px)] min-h-48 overflow-y-auto overscroll-contain`}>
+   {loading?<p role="status" className="py-10 text-center text-sm text-slate-500">Đang tải thông báo…</p>:error?<div role="alert" className="py-8 text-sm text-rose-700">{error}<AdminButton variant="quiet" density="compact" onClick={()=>setVersion(v=>v+1)}>Thử lại</AdminButton></div>:!page?.items.length?<p className="py-10 text-center text-sm text-slate-500">{view==="unread"?"Bạn đã đọc hết thông báo trong bộ lọc này.":"Không có thông báo trong bộ lọc này."}</p>:<table className={tableUi.mediaTable} aria-label="Bảng thông báo">
+    <caption className="sr-only">Thông báo theo phân loại và tình trạng đang chọn</caption>
+    <thead className="sticky top-0 z-10"><tr><th scope="col" className="text-left">Thông báo</th><th scope="col" className={`${tableUi.channelColumn} text-left`}>Phân loại</th><th scope="col" className={`${tableUi.channelColumn} text-left`}>Mức độ</th><th scope="col" className={`${tableUi.statusColumn} text-left`}>Tình trạng</th><th scope="col" className={`${tableUi.updatedColumn} text-left`}>Cập nhật</th><th scope="col" className={`${tableUi.statusColumn} text-center`}>Thao tác</th></tr></thead>
+    <tbody>{page.items.map(item=><tr key={item.id} className={`border-b border-slate-100 ${item.isRead?"":"bg-blue-50/40"}`}>
+     <td><div className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.isRead?"bg-transparent":"bg-blue-600"}`} data-unread-dot={!item.isRead||undefined}/>
+      <AdminButton variant="contextual" disabled={detailBusy||pending} onClick={()=>void openItem(item.id)} className="min-w-0 flex-1 text-left"><span className={`${tableUi.title} ${item.isRead?"!font-normal":""}`}>{item.title}</span><span className="mt-1 block line-clamp-2 break-words text-sm text-slate-600">{item.message}</span></AdminButton></div></td>
+     <td><span className="block text-sm">{item.group}</span>{item.kindLabel&&<span className="text-xs text-slate-500">{item.kindLabel}</span>}</td>
+     <td>{item.severityLabel||"Thông thường"}</td><td>{item.isRead?"Đã đọc":"Chưa đọc"}</td>
+     <td><AdminListDateTime value={item.updatedAt}/></td>
+     <td className="text-center"><AdminButton variant="quiet" density="compact" iconOnly disabled={pending||detailBusy} onClick={()=>void changeRead(item,!item.isRead)} aria-label={`${item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}: ${item.title}`} title={item.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}>{item.isRead?<Mail size={16}/>:<MailOpen size={16}/>}</AdminButton></td>
+    </tr>)}</tbody>
+   </table>}
    {!loading&&page?.nextCursor&&<div ref={tail} className="py-4 text-center">{moreError?<><p role="alert" className="text-sm text-rose-700">{moreError}</p><AdminButton variant="quiet" onClick={()=>setMoreError("")}>Thử tải thêm</AdminButton></>:<AdminButton variant="quiet" density="compact" disabled={loadingMore||pending} onClick={()=>void loadMore()}>{loadingMore?"Đang tải thêm…":"Tải thêm thông báo"}</AdminButton>}</div>}
   </div>
   {selected&&<AdminContentDialog title="Chi tiết thông báo" onClose={()=>{detailRequest.current?.abort();setSelected(null);}} footer={<><AdminButton variant="secondary" disabled={pending} onClick={()=>void changeRead(selected,!selected.isRead)}>{selected.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}</AdminButton>{selected.destination&&<AdminButton variant="primary" disabled={pending} onClick={()=>router.push(selected.destination!)}>Mở xử lý<ArrowUpRight size={16}/></AdminButton>}</>}>
