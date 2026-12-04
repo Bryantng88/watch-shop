@@ -58,6 +58,16 @@ export async function contactTransactionDirectoryRepo(db: DB,kind:ContactKind,q:
       COUNT(t.id) FILTER (WHERE ${selected})::int AS "orderCount",
       CASE WHEN COUNT(DISTINCT t.currency) FILTER(WHERE ${selected})>1 OR BOOL_OR(t.id IS NOT NULL AND (t.currency='MIXED' OR t.total IS NULL)) FILTER(WHERE ${selected}) THEN NULL ELSE COALESCE(SUM(t.total) FILTER(WHERE ${selected}),0) END AS "totalOrderValue",
       CASE WHEN COUNT(DISTINCT t.currency) FILTER(WHERE ${selected})>1 OR BOOL_OR(t.currency='MIXED') FILTER(WHERE ${selected}) THEN NULL ELSE COALESCE(MIN(t.currency) FILTER(WHERE ${selected}),'VND') END AS "orderCurrency",
+      jsonb_build_object(
+        'open',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND NOT t.settled),
+        'completed',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.settled),
+        'cancelled',COUNT(t.id) FILTER(WHERE ${selected} AND t.cancelled),
+        'draft',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.status='DRAFT'),
+        'unpriced',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.status<>'DRAFT' AND t.total IS NULL AND t.currency<>'MIXED'),
+        'review',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.status<>'DRAFT' AND t.currency='MIXED'),
+        'pending',COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.status<>'DRAFT' AND t.currency<>'MIXED' AND t.total>0 AND NOT t.settled),
+        'partial',${kind==="vendors"?Prisma.sql`COUNT(t.id) FILTER(WHERE ${selected} AND NOT t.cancelled AND t.status<>'DRAFT' AND t.currency<>'MIXED' AND t.total>0 AND NOT t.settled AND t."paidAmount">0)`:Prisma.sql`0`}
+      ) AS "transactionSummary",
       jsonb_build_object('acquisitions',COUNT(t.id) FILTER(WHERE ${selected} AND t.kind='ACQUISITION'),'technicalIssues',COUNT(t.id) FILTER(WHERE ${selected} AND t.kind='TECHNICAL_ISSUE'),'consignments',COUNT(t.id) FILTER(WHERE ${selected} AND t.kind='CONSIGNMENT'),'services',COUNT(t.id) FILTER(WHERE ${selected} AND t.kind='SERVICE')) AS "transactionCounts",
       COUNT(t.id) FILTER(WHERE NOT t.cancelled AND NOT t.settled)::int AS open,
       COUNT(t.id) FILTER(WHERE NOT t.cancelled AND t.settled)::int AS completed

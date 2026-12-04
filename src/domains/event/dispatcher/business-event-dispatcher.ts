@@ -313,6 +313,7 @@ export async function dispatchBusinessEvent(input: {
     policy.orderedConsumers,
   );
   const results: BusinessEventDispatchResult = {
+    "personal-work": undefined,
     workflow: undefined,
     notification: undefined,
     timeline: undefined,

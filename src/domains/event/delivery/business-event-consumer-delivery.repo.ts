@@ -10,6 +10,7 @@ import { dbOrTx, type DB } from "@/server/db/client";
 export const DURABLE_BUSINESS_EVENT_CONSUMERS = [
   "coordination",
   "workflow",
+  "personal-work",
   "timeline",
   "notification",
 ] as const satisfies readonly BusinessEventConsumerKey[];

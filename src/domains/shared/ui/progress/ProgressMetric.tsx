@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 type ProgressMetricProps = {
   value: number;
+  tone?: "default" | "neutral";
   numerator?: number;
   denominator?: number;
   caption?: string;
@@ -18,6 +19,7 @@ type ProgressMetricProps = {
 
 export function ProgressMetric({
   value,
+  tone = "default",
   numerator,
   denominator,
   caption,
@@ -44,9 +46,9 @@ export function ProgressMetric({
       "--progress-radius": `${F.radius.pill}px`,
       "--progress-track": F.colors.divider,
       "--progress-height": `${F.progress.quietTrackHeight}px`,
-      "--progress-fill": F.progress.fill,
-      "--progress-success": F.progress.successFill,
-      "--progress-success-text": F.colors.success,
+      "--progress-fill": tone === "neutral" ? F.colors.tertiary : F.progress.fill,
+      "--progress-success": tone === "neutral" ? F.colors.tertiary : F.progress.successFill,
+      "--progress-success-text": tone === "neutral" ? F.colors.muted : F.colors.success,
     } as CSSProperties;
     return (
       <span role="progressbar" aria-label={accessibleLabel} aria-valuemin={0}

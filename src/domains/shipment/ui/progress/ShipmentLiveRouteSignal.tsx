@@ -31,6 +31,9 @@ export default function ShipmentLiveRouteSignal({
   variant,
 }: Props) {
   const normalized = normalizeStatus(status);
+  if (!noShipment && ["DELIVERED", "COMPLETED", "DONE"].includes(normalized)) {
+    return <VisualStatusSignal completed label="Đã đến nơi" className={className} />;
+  }
 
   if (variant === "progress" && (noShipment || ["CANCELLED", "CANCELED", "RETURNING", "RETURNED"].includes(normalized))) {
     const cancelled = ["CANCELLED", "CANCELED"].includes(normalized);

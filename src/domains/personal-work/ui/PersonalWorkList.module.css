@@ -67,6 +67,6 @@
 .statusOpen { position: relative; margin: 4px; background: #f59e0b; box-shadow: 0 0 0 2px #f59e0b22; }
 .statusOpen::after { content: ""; position: absolute; inset: -2px; border: 1px solid #f59e0b; border-radius: 50%; pointer-events: none; animation: work-status-halo 2s ease-out infinite; }
 .statusLate { background: #f43f5e; }
-.statusDone { background: #10b981; }
+.row[data-completed="true"] .track > span { background: #94a3b8; }
 @keyframes work-status-halo { 0% { transform: scale(.7); opacity: .7; } 75%, 100% { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .statusOpen::after { animation: none; opacity: .35; transform: none; } }

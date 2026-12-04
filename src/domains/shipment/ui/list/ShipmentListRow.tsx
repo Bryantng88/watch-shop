@@ -105,7 +105,7 @@ export default function ShipmentListRow({
             </td>
 
             <td className="px-5 py-4">
-                <ShipmentStatusSignalIcon status={item.status} />
+                <ShipmentStatusSignalIcon variant="dot" status={item.status} />
             </td>
 
             <td className="px-5 py-4 text-right">

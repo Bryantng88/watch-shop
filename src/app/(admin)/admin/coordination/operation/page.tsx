@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { purchaseRequestWorkId } from "@/domains/personal-work/shared/purchase-request-work";
 import OperationCoordinationWorkspace from "@/domains/coordination/ui/OperationCoordinationWorkspace";
 import { getCoordinationDashboard } from "@/domains/coordination/server/coordination-dashboard.service";
 import { requirePermission } from "@/server/auth/requirePermission";
@@ -20,6 +22,11 @@ export default async function OperationCoordinationPage(props: PageProps) {
   const auth = await perfStep("coordination-operation-page", "requirePermission", () =>
     requirePermission("TASK_VIEW"),
   );
+  if(first(searchParams.view)==="purchase-request-operation-flow") {
+    const reference=first(searchParams.flowQuery)?.trim();
+    const source=reference?await prisma.purchaseRequest.findUnique({where:{reference},select:{id:true}}):null;
+    redirect(source?`/admin/personal-work?item=${purchaseRequestWorkId(source.id)}`:"/admin/personal-work?view=list");
+  }
   const modeKey = first(searchParams.view) ?? null;
   const viewConfig = getSpaceViewConfig("OPERATION");
   const effectiveModeKey = viewConfig.modes.some((mode) => mode.key === modeKey)

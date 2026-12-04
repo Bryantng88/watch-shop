@@ -22,12 +22,13 @@ import {
   Loader2,
   X,
 } from "lucide-react";
-import { MediaRowActions } from "./MediaRowActions";
+import { OperationRowActions } from "./OperationRowActions";
 import { ADMIN_OPERATION_LIST as styles, ADMIN_OPERATION_LIST_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminOperationList";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import type { CoordinationFlowListItemDTO } from "../server/coordination-dashboard.types";
 import { cn } from "@/lib/utils";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
+import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import { WorkflowStatusSignal } from "@/domains/shared/ui/signals";
 import { ProgressMetric } from "@/domains/shared/ui/progress";
 import {
@@ -57,7 +58,6 @@ import type {
   BusinessEntityPreview,
   BusinessEntityType,
 } from "@/domains/shared/business/business-entity.types";
-import PurchaseRequestOrderModal from "@/domains/purchase-request/ui/PurchaseRequestOrderModal";
 import { CarrierDispatchAssistant } from "@/domains/shipment/ui/carrier";
 import { PostTargetChip } from "@/domains/shared/ui/post-target/PostTargetChip";
 import { PostTargetSummary } from "@/domains/shared/ui/post-target/PostTargetSummary";
@@ -297,14 +297,6 @@ export default function FlowItemListView({
   const isActionPending = pending || transitionPending || withdrawPending;
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [purchaseRequestItem, setPurchaseRequestItem] = useState<CoordinationFlowListItemDTO | null>(null);
-  const [purchaseRequestOrderItem, setPurchaseRequestOrderItem] = useState<CoordinationFlowListItemDTO | null>(null);
-  const [showPurchaseRequestCancellation, setShowPurchaseRequestCancellation] = useState(false);
-  const [purchaseRequestOutcome, setPurchaseRequestOutcome] = useState("REJECTED");
-  const [purchaseRequestReason, setPurchaseRequestReason] = useState("");
-  const [purchaseActivityType, setPurchaseActivityType] = useState("CONTACT_ATTEMPT");
-  const [purchaseActivityNote, setPurchaseActivityNote] = useState("");
-  const [purchaseFollowUpAt, setPurchaseFollowUpAt] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedItemsById, setSelectedItemsById] = useState<Record<string, CoordinationFlowListItemDTO>>({});
   const [optimisticallyMovedIds, setOptimisticallyMovedIds] = useState<string[]>([]);
@@ -322,162 +314,7 @@ export default function FlowItemListView({
     transactionReference: "",
     reviewNote: "",
   });
-  async function runPurchaseRequestAction(
-    item: CoordinationFlowListItemDTO,
-    action: "start" | "complete" | "convert",
-    suppliedBody?: Record<string, unknown>,
-  ) {
-    const request = item.purchaseRequest;
-    if (!request) return;
-    let body: Record<string, unknown> | undefined = suppliedBody;
-    if (action === "convert") {
-      const agreedPrices: Record<string, number> = {};
-      for (const requestItem of request.items) {
-        const raw = window.prompt(
-          `Giá đã chốt cho ${requestItem.title}`,
-          String(requestItem.listPrice),
-        );
-        if (raw == null) return;
-        const value = Number(raw.replaceAll(/[.,\s]/g, ""));
-        if (!Number.isFinite(value) || value <= 0) {
-          setActionError(`Giá chốt của ${requestItem.title} không hợp lệ.`);
-          return;
-        }
-        agreedPrices[requestItem.id] = value;
-      }
-      body = { agreedPrices };
-    }
-    setActionError(null);
-    setPendingActionId(item.id);
-    try {
-      const response = await fetch(`/api/admin/purchase-requests/${item.targetId}/${action}`, {
-        method: "POST",
-        headers: body ? { "content-type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? "Không thể xử lý yêu cầu mua hàng.");
-      setOptimisticallyMovedIds((current) => [...current, item.id]);
-      onItemsMovedFromStage?.({
-        itemIds: [item.id],
-        fromStageKey: item.flowStageKey || activeStage,
-        toStageKey: action === "start"
-          ? "purchase-request-processing"
-          : "purchase-request-completed",
-      });
-      if (action === "convert" && result?.id) {
-        window.location.href = `/admin/orders/${result.id}`;
-      } else if (action === "start") {
-        setPurchaseRequestItem(null);
-        setShowPurchaseRequestCancellation(false);
-        setPurchaseRequestReason("");
-        await onReloadRequested?.();
-      } else {
-        setPurchaseRequestItem(null);
-        setShowPurchaseRequestCancellation(false);
-        setPurchaseRequestReason("");
-        await onReloadRequested?.();
-      }
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Không thể xử lý yêu cầu mua hàng.");
-    } finally {
-      setPendingActionId(null);
-    }
-  }
-
-  async function savePurchaseRequestActivity() {
-    if (!purchaseRequestItem?.purchaseRequest) return;
-    setPendingActionId(purchaseRequestItem.id);
-    setActionError(null);
-    try {
-      const response = await fetch(`/api/admin/purchase-requests/${purchaseRequestItem.targetId}/activity`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          type: purchaseActivityType,
-          note: purchaseActivityNote.trim(),
-          followUpAt: purchaseActivityType === "FOLLOW_UP" && purchaseFollowUpAt ? new Date(purchaseFollowUpAt).toISOString() : null,
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? result?.message ?? "Không thể lưu hoạt động.");
-      setPurchaseActivityNote("");
-      setPurchaseFollowUpAt("");
-      setPurchaseRequestItem(null);
-      await onReloadRequested?.();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Không thể lưu hoạt động.");
-    } finally {
-      setPendingActionId(null);
-    }
-  }
-
-  async function sendPurchaseRequestEmailVerification() {
-    if (!purchaseRequestItem?.purchaseRequest) return;
-    setPendingActionId(purchaseRequestItem.id);
-    setActionError(null);
-    try {
-      const response = await fetch(`/api/admin/purchase-requests/${purchaseRequestItem.targetId}/send-email-verification`, { method: "POST" });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        const message = result?.error === "EMAIL_VERIFICATION_RESEND_TOO_SOON"
-          ? "Vui lòng chờ 60 giây trước khi gửi lại."
-          : result?.error === "STOREFRONT_EMAIL_NOT_CONFIGURED"
-            ? "Chưa cấu hình dịch vụ gửi email."
-            : result?.error === "EMAIL_VERIFICATION_DAILY_LIMIT_REACHED"
-              ? "Đã đạt giới hạn 5 lần gửi trong 24 giờ."
-            : "Không thể gửi lại email xác minh.";
-        throw new Error(message);
-      }
-      setPurchaseRequestItem((current) => current?.purchaseRequest ? {
-        ...current,
-        purchaseRequest: {
-          ...current.purchaseRequest,
-          emailVerificationStatus: result?.status ?? "PENDING",
-          emailVerificationSentAt: new Date().toISOString(),
-          emailDeliveryFailedAt: null,
-        },
-      } : current);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Không thể gửi lại email xác minh.");
-    } finally {
-      setPendingActionId(null);
-    }
-  }
-
-  async function updatePurchaseRequestItemDecision(itemId: string, decision: string) {
-    if (!purchaseRequestItem?.purchaseRequest) return;
-    setPendingActionId(itemId);
-    setActionError(null);
-    try {
-      const response = await fetch(`/api/admin/purchase-requests/${purchaseRequestItem.targetId}/items`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ items: [{ id: itemId, decision }] }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error ?? result?.message ?? "Không thể cập nhật sản phẩm.");
-      setPurchaseRequestItem((current) => current?.purchaseRequest ? {
-        ...current,
-        purchaseRequest: {
-          ...current.purchaseRequest,
-          items: current.purchaseRequest.items.map((item) => item.id === itemId ? { ...item, decision } : item),
-        },
-      } : current);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Không thể cập nhật sản phẩm.");
-    } finally {
-      setPendingActionId(null);
-    }
-  }
   function openItemPreview(item: CoordinationFlowListItemDTO) {
-    if (item.targetType === "PURCHASE_REQUEST" && item.purchaseRequest) {
-      setActionError(null);
-      setShowPurchaseRequestCancellation(false);
-      setPurchaseRequestReason("");
-      setPurchaseRequestItem(item);
-      return;
-    }
     const seed = previewSeed(item);
     if (seed) previewState.openPreview(seed);
   }
@@ -522,12 +359,14 @@ export default function FlowItemListView({
   const actionDialog = useAppDialog();
   const isMedia = presentation === "media";
   const isCompact = presentation !== "default";
+  const isShipmentList = normalize(activeStage).includes("shipment") || (items.length > 0 && items.every(item=>item.targetType==="SHIPMENT"));
+  const showActionColumn = presentation !== "payment" && !isShipmentList;
   const showPaymentAmount = presentation === "payment" || items.some((item) => Boolean(item.payment));
   const showStatusColumn =
     !isMedia && !showPaymentAmount && !normalize(activeStage).includes("photography");
   const showProgressColumn = normalize(activeStage).includes("media-processing");
   const showPublishChannels = normalize(activeStage).includes("publish");
-  const columnCount = 5 + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : 1) + Number(!isCompact);
+  const columnCount = 5 + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : Number(showActionColumn)) + Number(!isCompact);
   const visibleItems = useMemo(() => {
     const cleanQuery = query.trim().toLocaleLowerCase("vi");
     return items.filter((item) => {
@@ -1088,18 +927,18 @@ export default function FlowItemListView({
                   }}
                 />
               </th>
-              <th scope="col" className="px-2 py-3">{showPaymentAmount ? "Khoản thu / chi" : "Item"}</th>
+              <th scope="col" className="px-2 py-3">{showPaymentAmount ? "Khoản thu / chi" : isMedia ? "Nội dung" : "Item"}</th>
               {showStatusColumn ? <th scope="col" className={cn("px-4 py-3", isCompact && styles.statusColumn)}>Trạng thái</th> : null}
               {showProgressColumn ? <th scope="col" className={cn("w-40 px-4 py-3", isCompact && styles.progressColumn)}>{isCompact ? "Tiến độ" : "Progress"}</th> : null}
               {showPublishChannels ? <th scope="col" className={cn("w-56 px-4 py-3", isCompact && styles.channelColumn)}>Kênh đăng</th> : null}
               {showPaymentAmount ? <th scope="col" className={cn("w-52 px-4 py-3", isCompact && styles.counterpartyColumn)}>Đối tượng</th> : null}
               {showPaymentAmount ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.purposeColumn)}>Loại khoản</th> : null}
               {showPaymentAmount ? <th scope="col" className={cn("w-40 px-4 py-3 text-right", isCompact && styles.amountColumn)}>Số tiền</th> : null}
-              {!showPaymentAmount ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.actionColumn)}>{isMedia ? "Xử lý" : "Thao tác"}</th> : null}
-              <th scope="col" className={cn("px-4 py-3", isCompact && styles.userColumn)}>Người thao tác</th>
+              {!showPaymentAmount && showActionColumn ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.actionColumn)}>{isMedia ? "Trạng thái" : "Thao tác"}</th> : null}
+              <th scope="col" className={cn("px-4 py-3", isCompact && styles.userColumn)}>{isMedia || isShipmentList ? "Người cập nhật" : "Người thao tác"}</th>
               <th scope="col" className={cn("px-4 py-3", isCompact ? styles.updatedColumn : "text-center")}>Cập nhật</th>
               {!isCompact && <th scope="col" className="w-64 px-4 py-3">Thao tác cuối</th>}
-              <th scope="col" className={cn("w-10", isCompact && styles.previewColumn)}><span className="sr-only">Xem chi tiết</span></th>
+              <th scope="col" className={cn("w-10", isCompact && styles.previewColumn)}><span className="sr-only">{isMedia || isShipmentList ? "Thao tác" : "Xem chi tiết"}</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -1146,7 +985,8 @@ export default function FlowItemListView({
                 ? [mediaOpenTransition, ...enabledActions.filter(action => action.actionKey !== mediaOpenTransition.actionKey)]
                 : enabledActions;
               const primaryAction = (isMedia && !enabledActions.length ? null : mediaOpenTransition) ?? enabledActions[0] ?? null;
-              const processingStatus = <WorkflowStatusSignal compact marker status={item.currentWorkflowState || item.status} label={item.currentWorkflowStateLabel || item.preview.status} completedIcon={completedIcon} />;
+              const mediaProcessing = ["PROCESSING", "IN_PROGRESS", "ACTIVE", "MEDIA_PROCESSING", "SHIPPED", "IN_TRANSIT", "RETURNING"].includes(String(item.currentWorkflowState || item.status).trim().toUpperCase());
+              const processingStatus = isMedia || isShipmentList ? <VisualStatusSignal variant="dot" tone={mediaProcessing ? "blue" : "slate"} indicator={mediaProcessing} label={item.currentWorkflowStateLabel || item.preview.status || "Chưa xử lý"} /> : <WorkflowStatusSignal compact marker status={item.currentWorkflowState || item.status} label={item.currentWorkflowStateLabel || item.preview.status} completedIcon={completedIcon} />;
               const canOpenReconciliation = Boolean(
                 item.payment &&
                 itemStatus(item) !== "DONE" &&
@@ -1208,12 +1048,12 @@ export default function FlowItemListView({
                   </td>
                   {showStatusColumn ? (
                     <td className="px-4 py-3">
-                      <WorkflowStatusSignal
-                        compact={isCompact}
+                      {isShipmentList ? processingStatus : <WorkflowStatusSignal
+                        compact marker
                         status={item.currentWorkflowState || item.status}
                         label={item.currentWorkflowStateLabel || item.preview.status}
                         completedIcon={completedIcon}
-                      />
+                      />}
                     </td>
                   ) : null}
                   {showProgressColumn ? <td className="px-4 py-3">
@@ -1222,6 +1062,7 @@ export default function FlowItemListView({
                         value={(item.mediaWorkProgress.completed / item.mediaWorkProgress.total) * 100}
                         numerator={item.mediaWorkProgress.completed}
                         denominator={item.mediaWorkProgress.total}
+                        tone={isMedia && !mediaProcessing ? "neutral" : "default"}
                         appearance={isCompact ? "quiet" : "default"}
                         layout="compact"
                         className={isCompact ? "w-full" : "w-36"}
@@ -1294,14 +1135,14 @@ export default function FlowItemListView({
                       ) : <span className="text-xs text-slate-400">-</span>}
                     </td>
                   ) : null}
-                  {!showPaymentAmount ? <td
+                  {!showPaymentAmount && showActionColumn ? <td
                     className="px-4 py-3"
                     data-row-action
                     onClick={(event) => event.stopPropagation()}
                     onKeyDown={(event) => event.stopPropagation()}
                   >
-                    {isCompact && item.targetType !== "PURCHASE_REQUEST" && rowActions.length > 1 ? (
-                      <MediaRowActions item={item} actions={rowActions} status={processingStatus} disabled={isActionPending}
+                    {isMedia ? processingStatus : isCompact && item.targetType !== "PURCHASE_REQUEST" && rowActions.length > 1 ? (
+                      <OperationRowActions item={item} actions={rowActions} status={processingStatus} disabled={isActionPending}
                         onActivate={previewState.closePreview} onReloadRequested={onReloadRequested}
                         onTransitionApplied={outcome => reconcileModalTransition(item, outcome)}
                         onAction={transition => {
@@ -1309,18 +1150,6 @@ export default function FlowItemListView({
                           if (action) openOperationalAction(item, action);
                           else void requestRowAction(item, transition);
                         }} />
-                    ) : item.targetType === "PURCHASE_REQUEST" && item.purchaseRequest ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {item.isWorkflowDone && item.purchaseRequest.orderId ? (
-                          <Link href={`/admin/orders/${item.purchaseRequest.orderId}`} className="h-8 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
-                            Mở {item.purchaseRequest.orderRefNo ?? "đơn hàng"}
-                          </Link>
-                        ) : (
-                          <AdminButton variant="quiet" density="compact" type="button" onClick={() => openItemPreview(item)} className="h-8 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-700 hover:bg-violet-100">
-                            Xem chi tiết
-                          </AdminButton>
-                        )}
-                      </div>
                     ) : item.targetType === "WATCH" && showPublishChannels && enabledActions.length ? (
                       enabledActions.length === 1 ? (
                         isOpenTargetTransition(enabledActions[0]) ? (
@@ -1529,8 +1358,10 @@ export default function FlowItemListView({
                       </span>
                     </Link>
                   </td>}
-                  <td className="px-4 py-3">
-                    <AdminButton variant="quiet" iconOnly
+                  <td className="px-4 py-3" data-row-action={(isMedia || isShipmentList) || undefined} onClick={event => { if (isMedia || isShipmentList) event.stopPropagation(); }} onKeyDown={event => { if ((isMedia || isShipmentList) && (event.key === "Enter" || event.key === " ")) event.stopPropagation(); }}>
+                    {isMedia || isShipmentList ? <OperationRowActions iconOnly item={item} actions={rowActions} status={processingStatus} disabled={isActionPending}
+                      onOpen={() => openItemPreview(item)} onActivate={previewState.closePreview} onReloadRequested={onReloadRequested}
+                      onTransitionApplied={outcome => reconcileModalTransition(item, outcome)} onAction={transition => { const action = item.targetType === "SHIPMENT" ? operationalActionFromMetadata(transition.metadata) : null; if(action)openOperationalAction(item,action);else void requestRowAction(item,transition); }} /> : <AdminButton variant="quiet" iconOnly
                       type="button"
                       onClick={(event) => { event.stopPropagation(); if (canOpenReconciliation) openReconcileModal(item); else openItemPreview(item); }}
                       onKeyDown={(event) => event.stopPropagation()}
@@ -1540,7 +1371,7 @@ export default function FlowItemListView({
                       className={isCompact ? styles.previewButton : "text-slate-400 transition group-hover:text-violet-600"}
                     >
                       <ChevronRight className="h-4 w-4" />
-                    </AdminButton>
+                    </AdminButton>}
                   </td>
                 </tr>
               );
@@ -1562,170 +1393,6 @@ export default function FlowItemListView({
         onClose={previewState.closePreview}
         onActivityChanged={() => {
           previewState.refreshPreview();
-          void onReloadRequested?.();
-        }}
-      />
-      {purchaseRequestItem?.purchaseRequest ? (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="purchase-request-title" onMouseDown={(event) => { if (event.target === event.currentTarget && !pendingActionId) setPurchaseRequestItem(null); }}>
-          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-[0_28px_90px_rgba(15,23,42,0.28)] ring-1 ring-slate-200">
-            <div className="flex items-start justify-between border-b border-violet-100 bg-gradient-to-r from-violet-50 via-white to-white px-6 py-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-600">Yêu cầu mua hàng</p>
-                <h2 id="purchase-request-title" className="mt-1 text-xl font-bold text-slate-950">{purchaseRequestItem.preview.ref}</h2>
-                <p className="mt-1 text-sm text-slate-500">Sale kiểm tra nhu cầu, liên hệ khách và xác thực trước khi chuyển bước.</p>
-              </div>
-              <AdminButton iconOnly variant="secondary" density="compact" type="button" disabled={Boolean(pendingActionId)} onClick={() => setPurchaseRequestItem(null)} className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50" aria-label="Đóng"><X className="h-5 w-5" /></AdminButton>
-            </div>
-
-            <div className="overflow-y-auto px-6 py-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Người yêu cầu</p>
-                  <p className="mt-3 text-base font-bold text-slate-950">{purchaseRequestItem.purchaseRequest.customerName}</p>
-                  {purchaseRequestItem.purchaseRequest.customerEmail ? (
-                    <div className="mt-1">
-                      <a href={`mailto:${purchaseRequestItem.purchaseRequest.customerEmail}`} className="text-sm font-semibold text-violet-700 hover:underline">{purchaseRequestItem.purchaseRequest.customerEmail}</a>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${purchaseRequestItem.purchaseRequest.emailVerificationStatus === "VERIFIED" ? "bg-emerald-100 text-emerald-700" : purchaseRequestItem.purchaseRequest.emailVerificationStatus === "DELIVERY_FAILED" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}`}>
-                          {purchaseRequestItem.purchaseRequest.emailVerificationStatus === "VERIFIED" ? "Đã xác minh" : purchaseRequestItem.purchaseRequest.emailVerificationStatus === "DELIVERY_FAILED" ? "Gửi thất bại" : "Chưa xác minh"}
-                        </span>
-                        {purchaseRequestItem.purchaseRequest.emailVerificationStatus !== "VERIFIED" ? (
-                          <AdminButton variant="quiet" density="compact" type="button" disabled={pendingActionId === purchaseRequestItem.id || purchaseRequestItem.purchaseRequest.emailVerificationStatus === "SENDING"} onClick={() => void sendPurchaseRequestEmailVerification()} className="text-[11px] font-semibold text-violet-700 hover:underline disabled:opacity-50">
-                            {purchaseRequestItem.purchaseRequest.emailVerificationStatus === "NOT_SENT" ? "Gửi email xác minh" : purchaseRequestItem.purchaseRequest.emailVerificationStatus === "SENDING" ? "Đang gửi..." : "Gửi lại email xác minh"}
-                          </AdminButton>
-                        ) : null}
-                      </div>
-                      {purchaseRequestItem.purchaseRequest.emailVerificationStatus !== "VERIFIED" ? <p className="mt-1 text-[11px] text-amber-700">Nên ưu tiên điện thoại hoặc kênh liên hệ khác cho đến khi email được xác minh.</p> : null}
-                    </div>
-                  ) : null}
-                  <a href={`tel:${purchaseRequestItem.purchaseRequest.phone}`} className="mt-1 inline-block text-sm font-semibold text-violet-700 hover:underline">{purchaseRequestItem.purchaseRequest.phone}</a>
-                  <p className="mt-2 text-xs text-slate-500">Ưu tiên liên hệ: {{ PHONE: "Điện thoại", ZALO: "Zalo", WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram" }[purchaseRequestItem.purchaseRequest.contactPreference] ?? purchaseRequestItem.purchaseRequest.contactPreference}</p>
-                  {purchaseRequestItem.purchaseRequest.contactHandle ? <p className="mt-1 text-sm font-semibold text-slate-700">{purchaseRequestItem.purchaseRequest.contactPreference === "INSTAGRAM" ? <a href={`https://instagram.com/${purchaseRequestItem.purchaseRequest.contactHandle.replace(/^@/, "")}`} target="_blank" rel="noreferrer" className="text-violet-700 hover:underline">{purchaseRequestItem.purchaseRequest.contactHandle}</a> : purchaseRequestItem.purchaseRequest.contactPreference === "WHATSAPP" ? <a href={`https://wa.me/${purchaseRequestItem.purchaseRequest.contactHandle.replace(/\D/g, "").replace(/^0/, "84")}`} target="_blank" rel="noreferrer" className="text-emerald-700 hover:underline">{purchaseRequestItem.purchaseRequest.contactHandle}</a> : <a href={`tel:${purchaseRequestItem.purchaseRequest.contactHandle}`} className="text-violet-700 hover:underline">{purchaseRequestItem.purchaseRequest.contactHandle}</a>}</p> : null}
-                </div>
-                <div className="rounded-2xl border border-slate-200 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Địa chỉ</p>
-                  <p className="mt-3 text-sm leading-6 text-slate-700">{[
-                    purchaseRequestItem.purchaseRequest.address,
-                    purchaseRequestItem.purchaseRequest.ward,
-                    purchaseRequestItem.purchaseRequest.district,
-                    purchaseRequestItem.purchaseRequest.city,
-                  ].filter(Boolean).join(", ") || "Khách chưa cung cấp"}</p>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Sản phẩm quan tâm</p>
-                <div className="mt-3 divide-y divide-slate-100">
-                  {purchaseRequestItem.purchaseRequest.items.map((requestItem) => (
-                    <div key={requestItem.id} className="grid gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto] sm:items-center">
-                      <div>
-                        <span className="text-sm font-semibold text-slate-800">{requestItem.title}</span>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                          <span className={cn("rounded-full px-2 py-0.5 font-semibold", requestItem.availability === "READY" || requestItem.availability === "AVAILABLE" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>{requestItem.availability}</span>
-                          <span className="text-slate-500">Giá niêm yết {requestItem.listPrice.toLocaleString("vi-VN")}đ</span>
-                        </div>
-                      </div>
-                      {purchaseRequestItem.currentWorkflowState === "PROCESSING" ? (
-                        <select value={requestItem.decision} disabled={pendingActionId === requestItem.id} onChange={(event) => void updatePurchaseRequestItemDecision(requestItem.id, event.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
-                          <option value="PENDING">Chưa quyết định</option>
-                          <option value="SELECTED" disabled={requestItem.availability !== "READY" && requestItem.availability !== "AVAILABLE"}>Đưa vào đơn</option>
-                          <option value="DECLINED">Khách không chọn</option>
-                          <option value="UNAVAILABLE">Không còn hàng</option>
-                        </select>
-                      ) : <span className="text-xs font-semibold text-slate-500">{requestItem.decision}</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {purchaseRequestItem.currentWorkflowState === "PROCESSING" ? (
-                <div className="mt-4 rounded-2xl border border-violet-200 bg-violet-50/40 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Cập nhật liên hệ</p>
-                    <p className="text-xs text-slate-500">Phụ trách: {purchaseRequestItem.purchaseRequest.assignedUser?.name || purchaseRequestItem.purchaseRequest.assignedUser?.email || "Sale đang xử lý"}</p>
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr]">
-                    <select value={purchaseActivityType} onChange={(event) => setPurchaseActivityType(event.target.value)} className="h-10 rounded-xl border border-violet-200 bg-white px-3 text-sm">
-                      <option value="CONTACT_ATTEMPT">Đã liên hệ</option>
-                      <option value="NOTE">Ghi chú xử lý</option>
-                      <option value="FOLLOW_UP">Hẹn liên hệ lại</option>
-                    </select>
-                    {purchaseActivityType === "FOLLOW_UP" ? <input type="datetime-local" value={purchaseFollowUpAt} onChange={(event) => setPurchaseFollowUpAt(event.target.value)} className="h-10 rounded-xl border border-violet-200 bg-white px-3 text-sm" /> : null}
-                  </div>
-                  <textarea value={purchaseActivityNote} onChange={(event) => setPurchaseActivityNote(event.target.value)} rows={2} className="mt-3 w-full rounded-xl border border-violet-200 bg-white p-3 text-sm" placeholder="Kết quả trao đổi với khách..." />
-                  <div className="mt-3 flex justify-end"><AdminButton variant="primary" density="compact" type="button" disabled={Boolean(pendingActionId) || (purchaseActivityType === "FOLLOW_UP" ? !purchaseFollowUpAt : !purchaseActivityNote.trim())} onClick={() => void savePurchaseRequestActivity()} className="h-9 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Lưu hoạt động</AdminButton></div>
-                </div>
-              ) : null}
-
-              {purchaseRequestItem.purchaseRequest.activities.length ? (
-                <div className="mt-4 rounded-2xl border border-slate-200 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Lịch sử xử lý</p>
-                  <div className="mt-3 space-y-3">
-                    {purchaseRequestItem.purchaseRequest.activities.map((activity) => <div key={activity.id} className="border-l-2 border-violet-200 pl-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold text-slate-800">{activity.actor?.name || activity.actor?.email || "Hệ thống"} · {activity.type}</span><span className="text-xs text-slate-400">{new Date(activity.createdAt).toLocaleString("vi-VN")}</span></div>{activity.note ? <p className="mt-1 whitespace-pre-wrap text-slate-600">{activity.note}</p> : null}{activity.followUpAt ? <p className="mt-1 text-xs font-semibold text-violet-700">Hẹn: {new Date(activity.followUpAt).toLocaleString("vi-VN")}</p> : null}</div>)}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="mt-4 rounded-2xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Ghi chú của khách</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{purchaseRequestItem.purchaseRequest.customerNote || "Khách không để lại ghi chú."}</p>
-              </div>
-
-              {purchaseRequestItem.isWorkflowDone ? (
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Kết quả xử lý</p>
-                  <p className="mt-2 text-sm font-bold text-slate-900">{purchaseRequestItem.purchaseRequest.outcome || "COMPLETED"}</p>
-                  <p className="mt-1 text-sm text-slate-600">{purchaseRequestItem.purchaseRequest.completionReason || "Không có ghi chú kết thúc."}</p>
-                </div>
-              ) : null}
-
-              {showPurchaseRequestCancellation ? (
-                <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
-                  <label className="block text-sm font-semibold text-slate-800">Kết quả
-                    <select value={purchaseRequestOutcome} onChange={(event) => setPurchaseRequestOutcome(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-rose-200 bg-white px-3 font-normal">
-                      <option value="REJECTED">Không đạt thỏa thuận</option>
-                      <option value="CANCELLED">Khách hủy/không còn nhu cầu</option>
-                      <option value="DUPLICATE">Yêu cầu trùng</option>
-                      <option value="EXPIRED">Không liên hệ được/hết hạn</option>
-                    </select>
-                  </label>
-                  <label className="mt-3 block text-sm font-semibold text-slate-800">Lý do kết thúc
-                    <textarea value={purchaseRequestReason} onChange={(event) => setPurchaseRequestReason(event.target.value)} rows={3} autoFocus className="mt-2 w-full rounded-xl border border-rose-200 bg-white p-3 font-normal" placeholder="Ghi rõ kết quả liên hệ hoặc lý do hủy..." />
-                  </label>
-                </div>
-              ) : null}
-              {actionError ? <p role="alert" className="mt-4 text-sm font-medium text-rose-700">{actionError}</p> : null}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-4">
-              {showPurchaseRequestCancellation ? (
-                <>
-                  <AdminButton variant="secondary" type="button" disabled={Boolean(pendingActionId)} onClick={() => { setShowPurchaseRequestCancellation(false); setPurchaseRequestReason(""); }} className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">Quay lại</AdminButton>
-                  <AdminButton variant="danger" type="button" disabled={Boolean(pendingActionId) || !purchaseRequestReason.trim()} onClick={() => void runPurchaseRequestAction(purchaseRequestItem, "complete", { outcome: purchaseRequestOutcome, reason: purchaseRequestReason.trim() })} className="h-10 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{pendingActionId ? "Đang xử lý..." : "Xác nhận hủy"}</AdminButton>
-                </>
-              ) : purchaseRequestItem.isWorkflowDone ? (
-                purchaseRequestItem.purchaseRequest.orderId ? <Link href={`/admin/orders/${purchaseRequestItem.purchaseRequest.orderId}`} className="h-10 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white">Mở {purchaseRequestItem.purchaseRequest.orderRefNo ?? "đơn hàng"}</Link> : <AdminButton variant="secondary" type="button" onClick={() => setPurchaseRequestItem(null)} className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">Đóng</AdminButton>
-              ) : (
-                <>
-                  <AdminButton variant="secondary" type="button" disabled={Boolean(pendingActionId)} onClick={() => setShowPurchaseRequestCancellation(true)} className="h-10 rounded-xl border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 disabled:opacity-50">Kết thúc yêu cầu</AdminButton>
-                  {purchaseRequestItem.currentWorkflowState === "WAITING" ? <AdminButton variant="primary" type="button" disabled={Boolean(pendingActionId)} onClick={() => void runPurchaseRequestAction(purchaseRequestItem, "start")} className="h-10 rounded-xl bg-violet-600 px-5 text-sm font-semibold text-white disabled:opacity-50">{pendingActionId ? "Đang xử lý..." : "Tiếp nhận & xử lý"}</AdminButton> : null}
-                  {purchaseRequestItem.currentWorkflowState === "PROCESSING" ? <AdminButton variant="primary" type="button" title={purchaseRequestItem.purchaseRequest.items.some((item) => item.decision === "PENDING") ? "Cần xác định kết quả cho tất cả Watch" : undefined} disabled={Boolean(pendingActionId) || !purchaseRequestItem.purchaseRequest.items.some((item) => item.decision === "SELECTED") || purchaseRequestItem.purchaseRequest.items.some((item) => item.decision === "PENDING")} onClick={() => { setPurchaseRequestItem(null); setPurchaseRequestOrderItem(purchaseRequestItem); }} className="h-10 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white disabled:opacity-50">Lập đơn hàng</AdminButton> : null}
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
-      <PurchaseRequestOrderModal
-        requestId={purchaseRequestOrderItem?.targetId ?? null}
-        reference={purchaseRequestOrderItem?.preview.ref}
-        onClose={() => setPurchaseRequestOrderItem(null)}
-        onCompleted={() => {
-          if (!purchaseRequestOrderItem) return;
-          setOptimisticallyMovedIds((current) => [...current, purchaseRequestOrderItem.id]);
-          onItemsMovedFromStage?.({ itemIds: [purchaseRequestOrderItem.id], fromStageKey: purchaseRequestOrderItem.flowStageKey || activeStage, toStageKey: "purchase-request-completed" });
-          setPurchaseRequestOrderItem(null);
-          setPurchaseRequestItem(null);
           void onReloadRequested?.();
         }}
       />
@@ -2327,3 +1994,4 @@ export default function FlowItemListView({
     </div>
   );
 }
+

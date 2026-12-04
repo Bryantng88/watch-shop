@@ -19,7 +19,7 @@ export const PURCHASE_REQUEST_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] 
     producer: "storefront/admin",
     emitPoint: "purchase request create transaction",
     targetIdPolicy: "PurchaseRequest.id",
-    knownConsumers: ["timeline", "notification"],
+    knownConsumers: ["personal-work", "timeline", "notification"],
     payload: {
       name: "PurchaseRequestCreatedV1",
       version: 1,
@@ -34,7 +34,7 @@ export const PURCHASE_REQUEST_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] 
     producer: "storefront",
     emitPoint: "submitPublicOrder merge transaction",
     targetIdPolicy: "PurchaseRequest.id",
-    knownConsumers: ["timeline", "notification"],
+    knownConsumers: ["personal-work", "timeline", "notification"],
     payload: {
       name: "PurchaseRequestItemsAddedV1",
       version: 1,

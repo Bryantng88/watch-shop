@@ -8,7 +8,9 @@ export type VendorReadScope = {acquisitions: "all" | "watch" | "accessory" | "in
 export function validDirectoryView(kind: ContactKind, value: string): value is DirectoryView { return (kind === "customers" ? ["all","open","completed"] : ["all","unpaid","paid"]).includes(value); }
 export type VendorTransactionCounts = {acquisitions:number;technicalIssues:number;consignments:number;services:number};
 export function vendorSourceSummary(counts:VendorTransactionCounts){return [[counts.acquisitions,"phiếu nhập"],[counts.technicalIssues,"TI"],[counts.consignments,"ký gửi"],[counts.services,"dịch vụ"]].filter(([n])=>Number(n)>0).map(([n,label])=>`${Number(n).toLocaleString("vi-VN")} ${label}`).join(" · ");}
+export type ContactTransactionSummary = {open:number;completed:number;cancelled:number;pending:number;partial:number;unpriced:number;review:number;draft:number};
 export type DirectoryContact = {
+  transactionSummary?: ContactTransactionSummary;
   transactionCounts?: VendorTransactionCounts;
   id: string; name: string; phone: string | null; email: string | null;
   address: string | null; updatedAt: string; role?: string; isActive?: boolean; orderCount?: number; totalOrderValue?: number | null; orderCurrency?: string | null;

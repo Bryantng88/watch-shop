@@ -3073,15 +3073,13 @@ export async function getCoordinationDashboard(input: {
   const isPaymentFlow = input.context === "PAYMENT" || activeFlow?.key === "payment-collection-core-flow";
   if (input.context === "OPERATION" && isPaymentFlow && !normalizeStatus(input.flowStageKey).includes("SETTLED") && !["IN", "OUT"].includes(flowPaymentDirection)) flowPaymentDirection = "IN";
   const isShipmentFlow = activeFlow?.key === "shipment-operation-core-flow";
-  const isPurchaseRequestFlow = activeFlow?.key === "purchase-request-operation-core-flow";
   const usesGenericFlowItemReader =
     input.includeFlowItems !== false &&
     Boolean(activeFlow) &&
     !isTechnicalFlow &&
     !isMediaFlow &&
     !isPaymentFlow &&
-    !isShipmentFlow &&
-    !isPurchaseRequestFlow;
+    !isShipmentFlow;
   const isServiceRequestCaseMode = activeMode?.key === "sr-cases";
   const requestedFlowStage =
     activeFlow?.key === "media-production-flow" &&
@@ -3135,51 +3133,6 @@ export async function getCoordinationDashboard(input: {
           pageSize: flowPageSize,
           query: input.flowQuery,
         })
-      : null;
-  const purchaseRequestStatus = normalizeWorkTypeKey(input.flowStageKey ?? "").includes("processing")
-    ? "PROCESSING"
-    : normalizeWorkTypeKey(input.flowStageKey ?? "").includes("completed")
-      ? "COMPLETED"
-      : "WAITING";
-  const purchaseRequestWhere = isPurchaseRequestFlow
-    ? {
-        status: purchaseRequestStatus as "WAITING" | "PROCESSING" | "COMPLETED",
-        ...(input.flowQuery?.trim()
-          ? {
-              OR: [
-                { reference: { contains: input.flowQuery.trim(), mode: "insensitive" as const } },
-                { customerName: { contains: input.flowQuery.trim(), mode: "insensitive" as const } },
-                { phone: { contains: input.flowQuery.trim() } },
-              ],
-            }
-          : {}),
-      }
-    : null;
-  const purchaseRequestProjectionPromise =
-    input.includeFlowItems !== false && purchaseRequestWhere
-      ? db.purchaseRequest.findMany({
-          where: purchaseRequestWhere,
-          include: {
-            items: {
-              orderBy: { createdAt: "asc" },
-              include: { product: { select: { status: true, watch: { select: { saleStage: true } } } } },
-            },
-            activities: {
-              orderBy: { createdAt: "desc" },
-              take: 20,
-              include: { actor: { select: { id: true, name: true, email: true, avatarUrl: true } } },
-            },
-            assignedUser: { select: { id: true, name: true, email: true, avatarUrl: true } },
-            order: { select: { id: true, refNo: true } },
-          },
-          orderBy: { updatedAt: "desc" },
-          skip: (flowPage - 1) * flowPageSize,
-          take: flowPageSize,
-        })
-      : null;
-  const purchaseRequestTotalPromise =
-    input.includeFlowItems !== false && purchaseRequestWhere
-      ? db.purchaseRequest.count({ where: purchaseRequestWhere })
       : null;
   const shipmentStageCountsPromise =
     input.includeFlowItems !== false && isShipmentFlow
@@ -3257,8 +3210,6 @@ export async function getCoordinationDashboard(input: {
               )
             : isShipmentFlow && shipmentProjectionPromise
             ? shipmentProjectionPromise.then((result) => result.total)
-            : isPurchaseRequestFlow && purchaseRequestTotalPromise
-            ? purchaseRequestTotalPromise
             : isTechnicalFlow && technicalFlowBoardPromise
             ? technicalFlowBoardPromise.then(
                 (board) => board.columnPagination[requestedTechnicalBoardStage]?.total ?? 0,
@@ -3564,97 +3515,6 @@ export async function getCoordinationDashboard(input: {
                   })),
                 ];
               })
-            : isPurchaseRequestFlow && purchaseRequestProjectionPromise
-              ? purchaseRequestProjectionPromise.then((rows) => {
-                  const workspace = flowLoadTaskItems[0] ?? null;
-                  const metadata = workspaceRoleMetadataFromNote(workspace?.note);
-                  return [rows.map((row): CoordinationFlowListItemDTO => ({
-                    id: `purchase-request:${row.id}`,
-                    taskItemId: workspace?.id ?? "",
-                    targetType: TaskExecutionTargetType.PURCHASE_REQUEST,
-                    targetId: row.id,
-                    source: "AUTO",
-                    status: row.status === "COMPLETED" ? "DONE" : row.status === "PROCESSING" ? "IN_PROGRESS" : "WAITING",
-                    preview: {
-                      title: `${row.customerName} · ${row.phone}`,
-                      ref: row.reference,
-                      status: row.status,
-                      imageUrl: null,
-                      imageUrls: [],
-                      postTargets: [],
-                    },
-                    latestActivityTitle: row.completionReason,
-                    feedbackCount: 0,
-                    discussionCount: 0,
-                    activityCount: 0,
-                    lastUpdatedBy: row.assignedUser
-                      ? { label: row.assignedUser.name || row.assignedUser.email, avatarUrl: row.assignedUser.avatarUrl, isSystem: false }
-                      : { label: "Hệ thống", avatarUrl: null, isSystem: true },
-                    workflowKey: "purchase-request-operation",
-                    currentWorkflowState: row.status === "COMPLETED"
-                      ? row.outcome === "CONVERTED" ? "CONVERTED" : "CANCELLED"
-                      : row.status,
-                    currentWorkflowStateLabel: row.status === "WAITING"
-                      ? "Chờ xử lý"
-                      : row.status === "PROCESSING"
-                        ? "Đang xử lý"
-                        : row.outcome === "CONVERTED"
-                          ? "Đã tạo đơn nháp"
-                          : "Đã hủy",
-                    isWorkflowDone: row.status === "COMPLETED",
-                    manualTransitions: [],
-                    intakeNote: row.customerNote,
-                    reshootNote: null,
-                    mediaWorkProgress: null,
-                    technicalIssue: null,
-                    payment: null,
-                    purchaseRequest: {
-                      customerName: row.customerName,
-                      customerEmail: row.customerEmail,
-                      emailVerificationStatus: row.emailVerificationStatus,
-                      emailVerificationSentAt: row.emailVerificationSentAt?.toISOString() ?? null,
-                      emailVerifiedAt: row.emailVerifiedAt?.toISOString() ?? null,
-                      emailDeliveryFailedAt: row.emailDeliveryFailedAt?.toISOString() ?? null,
-                      phone: row.phone,
-                      contactPreference: row.contactPreference,
-                      contactHandle: row.contactHandle,
-                      address: row.address,
-                      city: row.city,
-                      district: row.district,
-                      ward: row.ward,
-                      customerNote: row.customerNote,
-                      assignedUser: row.assignedUser,
-                      followUpAt: row.followUpAt?.toISOString() ?? null,
-                      processingNote: row.processingNote,
-                      completionReason: row.completionReason,
-                      outcome: row.outcome,
-                      items: row.items.map((item) => ({
-                        id: item.id,
-                        title: item.titleSnapshot,
-                        listPrice: Number(item.listPriceSnapshot),
-                        agreedPrice: item.agreedPrice ? Number(item.agreedPrice) : null,
-                        decision: item.decision,
-                        decisionReason: item.decisionReason,
-                        availability: item.product.watch?.saleStage ?? item.product.status,
-                      })),
-                      activities: row.activities.map((activity) => ({
-                        id: activity.id,
-                        type: activity.type,
-                        note: activity.note,
-                        followUpAt: activity.followUpAt?.toISOString() ?? null,
-                        createdAt: activity.createdAt.toISOString(),
-                        actor: activity.actor ? { id: activity.actor.id, name: activity.actor.name, email: activity.actor.email, avatarUrl: activity.actor.avatarUrl } : null,
-                      })),
-                      orderId: row.order?.id ?? null,
-                      orderRefNo: row.order?.refNo ?? null,
-                    },
-                    href: row.order ? `/admin/orders/${row.order.id}` : null,
-                    updatedAt: row.updatedAt.toISOString(),
-                    workspaceTitle: workspace?.title ?? "Xử lý đơn hàng",
-                    flowStageKey: metadata.flowStageKey ?? requestedFlowStage?.key ?? null,
-                    flowStageOrder: metadata.flowStageOrder ?? requestedFlowStage?.sortOrder ?? null,
-                  }))];
-                })
             : isTechnicalFlow && technicalFlowBoardPromise
             ? technicalFlowBoardPromise.then((board) => [
                 board.items.map((item): CoordinationFlowListItemDTO => ({
@@ -3849,15 +3709,7 @@ export async function getCoordinationDashboard(input: {
     flowStageCounts["shipment-processing"] =
       counts.get("SHIPMENT_PROCESSING") ?? 0;
     flowStageCounts["shipment-done"] = counts.get("SHIPMENT_DONE") ?? 0;
-  } else if (isPurchaseRequestFlow) {
-    const [waiting, processing, completed] = await Promise.all([
-      db.purchaseRequest.count({ where: { status: "WAITING" } }),
-      db.purchaseRequest.count({ where: { status: "PROCESSING" } }),
-      db.purchaseRequest.count({ where: { status: "COMPLETED" } }),
-    ]);
-    flowStageCounts["purchase-request-waiting"] = waiting;
-    flowStageCounts["purchase-request-processing"] = processing;
-    flowStageCounts["purchase-request-completed"] = completed;
+
   }
   if (input.includeFlowItems !== false && isPaymentFlow) {
     await dashboardStep("paymentProjectionReady", () =>

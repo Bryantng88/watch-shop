@@ -1,4 +1,6 @@
 "use client";
+
+import { ConsignmentStatusSignal } from "./ConsignmentStatusSignal";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -417,9 +419,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
                   </WatchQuickPreviewTrigger>
                   <div className="min-w-36 text-xs">
                     <p>{directionLabels[row.direction]}</p>
-                    <p className="mt-1 text-slate-500">
-                      {statusLabels[row.status]}
-                    </p>
+                    <div className="mt-1"><ConsignmentStatusSignal status={row.status} /></div>
                   </div>
                   {data.canReadMoney && (
                     <div className="min-w-28 text-right text-xs tabular-nums">

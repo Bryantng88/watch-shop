@@ -1,5 +1,6 @@
 "use client";
 
+import { TechnicalIssueStageSignal } from "./TechnicalIssueStageSignal";
 import { WatchQuickPreviewTrigger } from "@/domains/shared/ui/work-object/WatchQuickPreviewTrigger";
 import { ADMIN_UI_FOUNDATION as F } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
@@ -363,13 +364,7 @@ export default function TechnicalIssueListView({
                   </div>
                 </div>
                 <div role="cell" className={styles.owner}>
-                  <span className={styles.stage} data-stage={item.stage}>
-                    {
-                      TECHNICAL_LIST_STAGES.find(
-                        (stage) => stage.key === item.stage,
-                      )?.label
-                    }
-                  </span>
+                  <TechnicalIssueStageSignal stage={item.stage} />
                   <span className={styles.ownerName}>
                     {ownerLabel(item.actionMode, item.vendorName)}
                   </span>
