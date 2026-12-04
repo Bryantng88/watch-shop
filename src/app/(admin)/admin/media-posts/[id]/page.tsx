@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import AdminBreadcrumbs from "@/domains/shared/ui/breadcrumbs/AdminBreadcrumbs";
+import { isMultiWatchThemePost } from "@/domains/media-post/shared/media-post-collage-eligibility";
 import MediaPostEditor from "@/domains/media-post/ui/MediaPostEditor";
 import { getMediaPostMediaWorkContext, listMediaPostAssets } from "@/domains/media-post/server";
 import { requirePermission } from "@/server/auth/requirePermission";
@@ -40,6 +41,7 @@ export default async function MediaPostPage({ params, searchParams }: { params: 
       </section>
       <MediaPostEditor
         mediaPostId={post.id}
+        canComposeCollage={isMultiWatchThemePost(post.contentJson, post.watches)}
         initialContent={{ title: post.title, hook: String(content.hook ?? ""), brief: post.brief ?? "", caption: post.caption ?? "", body: String(content.body ?? ""), hashtags: String(content.hashtags ?? ""), postTargetIds: post.targets.map((target) => target.postTargetId) }}
         postTargets={postTargets}
         initialAssets={assets.map(({ mediaObject }) => ({
