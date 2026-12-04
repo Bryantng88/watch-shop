@@ -159,6 +159,7 @@ const allowedTargets: Record<PersonalWorkDomain, PersonalWorkTargetType[]> = {
 async function resolvePersonalWorkTarget(
   domain: PersonalWorkDomain,
   target: PersonalWorkTarget | null | undefined,
+  db: DB = prisma,
 ): Promise<PersonalWorkTarget | null> {
   if (!target) return null;
   if (!allowedTargets[domain].includes(target.type)) throw new Error("Đối tượng liên kết không phù hợp với nghiệp vụ");
@@ -166,7 +167,7 @@ async function resolvePersonalWorkTarget(
   if (!id) throw new Error("Thiếu đối tượng nghiệp vụ cần liên kết");
 
   if (target.type === "WATCH") {
-    const row = await prisma.watch.findUnique({
+    const row = await db.watch.findUnique({
       where: { id },
       select: { id: true, productId: true, product: { select: { title: true, sku: true, primaryImageUrl: true, productImage: { where: { role: "INLINE" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 1, select: { fileKey: true } } } } },
     });
@@ -181,7 +182,7 @@ async function resolvePersonalWorkTarget(
     };
   }
   if (target.type === "ORDER") {
-    const row = await prisma.order.findUnique({
+    const row = await db.order.findUnique({
       where: { id },
       select: { id: true, refNo: true, customerName: true, shipPhone: true },
     });
@@ -195,7 +196,7 @@ async function resolvePersonalWorkTarget(
     };
   }
   if (target.type === "PURCHASE_REQUEST") {
-    const row = await prisma.purchaseRequest.findUnique({
+    const row = await db.purchaseRequest.findUnique({
       where: { id },
       select: { id: true, reference: true, customerName: true },
     });
@@ -209,7 +210,7 @@ async function resolvePersonalWorkTarget(
     };
   }
   if (target.type === "ACQUISITION") {
-    const row = await prisma.acquisition.findUnique({
+    const row = await db.acquisition.findUnique({
       where: { id },
       select: { id: true, refNo: true, vendor: { select: { name: true } } },
     });
@@ -222,7 +223,7 @@ async function resolvePersonalWorkTarget(
       href: `/admin/acquisitions/${row.id}/edit`,
     };
   }
-  const row = await prisma.serviceRequest.findUnique({
+  const row = await db.serviceRequest.findUnique({
     where: { id },
     select: { id: true, refNo: true, skuSnapshot: true, modelSnapshot: true },
   });
@@ -443,7 +444,7 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   if (isPersonalEvent(workType) && !schedule.dueAt) throw new Error("Sự kiện cần ngày diễn ra");
   if (isPersonalEvent(workType) && input.tags?.some(t=>t.trim().toLowerCase()==="codex")) throw new Error("Sự kiện không gửi cho Codex thực hiện");
   const resolvedTargets = await Promise.all(
-    (input.targets || []).map((target) => resolvePersonalWorkTarget(domain, target)),
+    (input.targets || []).map((target) => resolvePersonalWorkTarget(domain, target, db)),
   );
   const targets = [
     ...new Map(
@@ -643,7 +644,7 @@ export async function updatePersonalWorkItem(
     ? [
         ...new Map(
           (await Promise.all(
-            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target)),
+            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target, tx)),
           ))
             .filter((target): target is PersonalWorkTarget => Boolean(target))
             .map((target) => [`${target.type}:${target.id}`, target]),
