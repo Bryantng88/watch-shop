@@ -23,17 +23,23 @@ export function AdminWorkspaceNavigation({ label, entries, selected, compact = f
 }
 
 /** In-place workspace views share route navigation styling without a server round trip. */
-export function AdminWorkspaceViewNavigation<T extends string>({ label, items, value, onChange }: {
+export function AdminWorkspaceViewNavigation<T extends string>({ label, items, value, onChange, selectedNavigation, nestedWide = true, disabled = false }: {
   label: string; items: readonly { value: T; label: string; count?: number }[]; value: T; onChange: (value: T) => void;
+  selectedNavigation?: ReactNode; nestedWide?: boolean; disabled?: boolean;
 }) {
   return <nav aria-label={label} className={s.filterNavigation} style={ADMIN_WORKSPACE_NAVIGATION_STYLE}>
     <div className={s.navigationLinks}>
       <AdminWorkspaceHeading navigation>{label}</AdminWorkspaceHeading>
-      {items.map(item => <AdminButton key={item.value} variant="contextual" type="button" className={s.navigationLink}
-        aria-pressed={value === item.value} onClick={() => onChange(item.value)}><span>{item.label}</span>{item.count !== undefined && <span className={s.navigationCount}>{item.count.toLocaleString("vi-VN")}</span>}</AdminButton>)}
+      {items.map(item => {
+        const button = <AdminButton key={item.value} variant="contextual" type="button" className={s.navigationLink} disabled={disabled}
+          data-has-navigation={value === item.value && Boolean(selectedNavigation) || undefined}
+          aria-pressed={value === item.value} onClick={() => onChange(item.value)}><span>{item.label}</span>{item.count !== undefined && <span className={s.navigationCount}>{item.count.toLocaleString("vi-VN")}</span>}</AdminButton>;
+        return selectedNavigation ? <div key={item.value}>{button}{nestedWide && value === item.value ? <div className={s.nestedNavigation}>{selectedNavigation}</div> : null}</div> : button;
+      })}
     </div>
-    <label className={s.navigationSelect}>{label}<select value={value} onChange={event => onChange(event.target.value as T)}>
+    <label className={s.navigationSelect}>{label}<select value={value} disabled={disabled} onChange={event => onChange(event.target.value as T)}>
       {items.map(item => <option key={item.value} value={item.value}>{item.label}{item.count !== undefined ? ` (${item.count.toLocaleString("vi-VN")})` : ""}</option>)}
     </select></label>
+    {!nestedWide && selectedNavigation ? <div className={s.nestedMobile}>{selectedNavigation}</div> : null}
   </nav>;
 }

@@ -14,6 +14,7 @@ on:
       - 'src/domains/personal-work/shared/work-list-query*'
       - 'src/domains/personal-work/server/work-list-page.ts'
       - 'scripts/check-work-checklist-mobile.cjs'
+      - 'scripts/check-work-viewed-ui.cjs'
       - 'scripts/check-work-checklist-actions.cjs'
       - 'scripts/check-work-mobile-create.cjs'
       - 'src/domains/shared/feedback/AppDialogProvider.tsx'
@@ -66,6 +67,7 @@ jobs:
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-mobile.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-actions.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-mobile-create.cjs
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-viewed-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-media-merge-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-media-post-create-feedback.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-continuous-work-ui.cjs

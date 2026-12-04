@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState } from "react";
 import { ArrowLeft, Loader2, X, ZoomIn } from "lucide-react";
 import RegenerateTitleSkuButton from "@/domains/watch/ui/edit/RegenerateTitleSkuButton";
@@ -244,9 +244,8 @@ export default function WatchEditHeader({
                     ) : null}
 
                     {productId ? (
-                      <details className={compact ? "relative" : "contents"} open={compact ? undefined : true}>
-                        {compact && <AdminDisclosureSummary className="flex min-h-8 cursor-pointer items-center gap-1 rounded px-2 text-xs font-medium text-slate-600 hover:bg-blue-50 focus-visible:outline-blue-600">Tạo lại tên & SKU</AdminDisclosureSummary>}
                         <RegenerateTitleSkuButton
+                            compact={compact}
                             values={values}
                             brands={brands}
                             onDone={(res) => {
@@ -262,7 +261,6 @@ export default function WatchEditHeader({
                                 });
                             }}
                         />
-                      </details>
                     ) : null}
 
                     </div>

@@ -85,6 +85,7 @@ export type PersonalCodexRun = {
 };
 
 export type PersonalWorkItem = {
+  attachmentCount?: number;
   detailsLoaded?: boolean;
   mergeSources?:{id:string;title:string}[];
   checklistOnly?: boolean;
@@ -155,6 +156,7 @@ export type PersonalWorkUser = {
 };
 
 export type PersonalWorkShare = {
+  firstViewedAt?: string | null;
   user: PersonalWorkUser;
   accessLevel: "VIEWER" | "EDITOR";
 };

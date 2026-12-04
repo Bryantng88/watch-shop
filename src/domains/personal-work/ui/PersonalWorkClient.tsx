@@ -1,5 +1,7 @@
 "use client";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
+import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
+import {PersonalWorkShareViews} from "./PersonalWorkShareViews";
 import {checklistMomentLabel} from "../shared/checklist-schedule";
 import { AdminPendingDetailDialog } from "@/domains/shared/ui/admin-design-contract/AdminPendingDetailDialog";
 import {loadPersonalWorkDetailAction} from "../actions/personal-work.actions";
@@ -581,7 +583,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
 
       <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={listOnly&&!compactCreateOpen} className={listOnly&&!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
         <form
-          className="flex h-full min-w-0 flex-col justify-center px-1"
+          className="flex min-w-0 flex-col px-1 pt-3"
           onKeyDown={event=>{if(listOnly&&event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickOptionsOpen){setQuickOptionsOpen(false);quickOptionsTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
           onSubmit={(event) => {
             event.preventDefault();
@@ -626,7 +628,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             onValueChange={value => setWorkType(value === "CONTINUOUS"?"CONTINUOUS":value === "EVENT" ? "EVENT" : PERSONAL_WORK_TYPES[newDomain][0].key)}
             className="mb-2 max-w-sm"
           />
-          <div className={createStyles.toolbar}>
+          <div className={createStyles.toolbar} data-kind={creatingContinuous?"CONTINUOUS":creatingEvent?"EVENT":"TASK"}>
             <input
               ref={quickCreateTitle}
               required
@@ -1049,8 +1051,10 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 {editingTitle && <input autoFocus aria-label="Việc cần làm" value={editTitle} disabled={pending} onChange={event => setEditTitle(event.target.value)} onKeyDown={event => {if(event.key === "Enter"){event.preventDefault();setEditingTitle(false);}if(event.key === "Escape"){event.stopPropagation();setEditingTitle(false);}}} className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"/>}
                 <p className="mt-1 text-xs text-slate-500">{editingItem.status === "CANCELLED"?"Đã hủy":isContinuousWork(editingItem.workType)?"Đang duy trì":editingItem.status === "DONE" ? "Đã hoàn thành" : "Đang mở"}{!editingItem.checklistOnly && ` · ${editingItem.assignee?.name || editingItem.owner.name || editingItem.owner.email}`}</p>
                 {editingItem.checklistOnly ? <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0"/>{editingItem.owner.name||editingItem.owner.email} chia sẻ đầu việc · {editingItem.status!=="CANCELLED"&&editingItem.checklist.some(e=>e.access === "EDITOR")?"Có thể cập nhật":"Chỉ xem"}</p> : calendarShareLabel(editingItem) && <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0" />{calendarShareLabel(editingItem)}</p>}
+                {editingItem.access==="OWNER"&&<PersonalWorkShareViews shares={editingItem.sharedWith}/>}
               </div>
             </div>
+            {editingItem.detailsLoaded!==false&&editingItem.access!=="OWNER"&&<PersonalWorkViewedReceipt key={editingItem.id} workId={editingItem.id}/>}
             {editingItem.status==="CANCELLED"&&<div role="status" className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><b>Đã hủy · Chỉ xem</b>{editingItem.cancelledAt&&<span> · {new Date(editingItem.cancelledAt).toLocaleString("vi-VN")}</span>}{editingItem.cancelledBy&&<span> · {editingItem.cancelledBy.name||editingItem.cancelledBy.email}</span>}{editingItem.cancellationReason&&<p className="mt-1 whitespace-pre-wrap break-words">{editingItem.cancellationReason}</p>}</div>}
             {editingItem.mediaWork && !editingItem.checklistOnly && <div className="mt-3 flex flex-wrap gap-2">{editingItem.targets.filter(target=>target.type==="WATCH"&&target.href.includes("mode=media")).map(target=><AdminButton key={target.id} variant="quiet" density="compact" type="button" onClick={()=>setChecklistMedia({href:target.href,title:'Xử lý media · '+target.label})}>Xử lý Media · {target.label}</AdminButton>)}</div>}
             <fieldset disabled={editingItem.status==="CANCELLED"} className="contents">

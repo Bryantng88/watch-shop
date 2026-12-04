@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState } from "react";
 import { Share2, X, Loader2 } from "lucide-react";
@@ -75,8 +76,9 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
       </span>
       {draft.length > 0 && <span className="mt-1 block max-h-48 overflow-y-auto">{draft.map(share => {
         const name = share.user.name || share.user.email;
-        return <span key={share.user.id} className="flex h-9 items-center gap-1">
+        return <span key={share.user.id} className="flex min-h-9 flex-wrap items-center gap-1">
           <span title={name} className="min-w-0 flex-1 truncate pl-2 text-xs text-slate-700">{name}</span>
+          <PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>
           <select aria-label={`Quyền đầu việc của ${name}`} disabled={busy} value={share.accessLevel}
             onChange={event => void save(draft.map(s => s.user.id === share.user.id ? { ...s, accessLevel: event.target.value as "VIEWER" | "EDITOR" } : s))}
             className="h-8 max-w-28 rounded-md bg-transparent text-xs text-slate-500 outline-none focus:ring-2 focus:ring-slate-200">

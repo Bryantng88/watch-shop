@@ -19,9 +19,22 @@
 .timeLabel + .timeLabel::before { content: "–"; color: #94a3b8; margin-right: 3px; }
 .timeLabel input { width: 92px; height: 36px; padding-inline: 6px; font-size: 12px; }
 @media (max-width: 640px) {
-  .toolbar > input:not([type="date"]) { flex-basis: 100%; }
-  .toolbar > button { flex: 1; }
+  .toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .toolbar > input:not([type="date"]) { grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .toolbar > select, .toolbar > input[type="date"] { width: 100%; min-width: 0; max-width: 100%; }
+  .toolbar[data-kind="EVENT"] > input[type="date"] { grid-column: 1 / -1; }
+  .toolbar > .times { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; width: 100%; min-width: 0; }
+  .times > .range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .range .timeLabel { min-width: 0; }
+  .range .timeLabel + .timeLabel::before { content: none; }
+  .range .timeLabel input { width: 100%; min-width: 0; max-width: 100%; }
+  .toolbar > button[type="button"] { justify-self: start; margin-left: 0; }
+  .toolbar > button[type="submit"] { grid-column: 2; width: 100%; margin-left: 0; white-space: nowrap; padding-inline: 8px; }
+  .toolbar[data-kind="CONTINUOUS"] > button[type="submit"] { grid-column: 1 / -1; }
 }
 
 
 @media (max-width: 899px) { .toolbar > .times { flex-basis: auto; } }
+@media (max-width: 640px) and (pointer: coarse) {
+  .toolbar > input, .toolbar > select, .range .timeLabel input, .times > label { min-height: 44px; }
+}

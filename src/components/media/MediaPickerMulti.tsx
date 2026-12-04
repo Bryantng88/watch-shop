@@ -3,6 +3,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 /* eslint-disable @next/next/no-img-element */
 
 import * as React from "react";
+import { Images } from "lucide-react";
 import {
     DndContext,
     DragOverlay,
@@ -52,6 +53,7 @@ type Props = {
     selectedDescription?: string;
     contextImage?: ContextImage | null;
     toolbarActions?: React.ReactNode;
+    compactActions?: boolean;
     browserPresentation?: "dialog" | "inline";
     onRecycleChosen?: (keys: string[]) => Promise<string[]>;
     onDeleteChosen?: (keys: string[]) => Promise<string[]>;
@@ -527,6 +529,7 @@ export default function MediaPickerMulti({
     selectedDescription,
     contextImage,
     toolbarActions,
+    compactActions = false,
     browserPresentation = "dialog",
     onRecycleChosen,
     onDeleteChosen,
@@ -754,9 +757,9 @@ export default function MediaPickerMulti({
                 </div>
             ) : null}
 
-            <div role="group" aria-label="Công cụ ảnh" className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
-                <AdminButton variant="secondary" density="compact" type="button" onClick={() => setOpen(true)}>
-                    Chọn ảnh từ kho
+            <div role="group" aria-label="Công cụ ảnh" className={compactActions ? "flex min-w-0 flex-wrap items-center gap-2" : "flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-100 pb-3"}>
+                <AdminButton variant={compactActions ? "quiet" : "secondary"} density="compact" iconOnly={compactActions} aria-label="Chọn ảnh từ kho" title="Chọn ảnh từ kho" type="button" onClick={() => setOpen(true)}>
+                    {compactActions ? <Images size={16}/> : "Chọn ảnh từ kho"}
                 </AdminButton>
                 {toolbarActions}
                 <span className="text-xs tabular-nums text-slate-500 sm:ml-auto">

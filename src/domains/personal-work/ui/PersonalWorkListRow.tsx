@@ -1,10 +1,11 @@
 "use client";
+import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { Ban, Clock3, ExternalLink, Info } from "lucide-react";
+import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -52,6 +53,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
       <div data-work-meta className={styles.meta}>
         {item.status==="CANCELLED"?<span className="text-xs text-slate-500" title={item.cancellationReason||undefined}>Đã hủy{item.cancelledAt?" · "+new Date(item.cancelledAt).toLocaleDateString("vi-VN"):""}{item.cancelledBy?" · "+(item.cancelledBy.name||item.cancelledBy.email):""}</span>:continuous?<span className="text-xs text-slate-500">Duy trì liên tục</span>:(<AdminButton variant="contextual" ref={scheduleTrigger} type="button" aria-label={`Lịch ${code}: ${fullSchedule}`} title={fullSchedule} aria-expanded={popup === "schedule"} onClick={() => setPopup(popup === "schedule" ? null : "schedule")} className={`${styles.schedule} focus-visible:ring-2 focus-visible:ring-blue-300`}><Clock3 className="h-3 w-3" />{timed && item.dueAt ? scheduleTime(item.dueAt) : item.dueAt ? "Cả ngày" : "Chưa có lịch"}{showDate && item.dueAt && <span> · {compactDate}</span>}</AdminButton>)}
         {update && <PersonalWorkUpdateHint labelClassName={styles.updateLabel} text={item.checklistOnly ? "Đầu việc được chia sẻ vừa cập nhật" : item.activities[0]?.body || update.detail} time={update.label.replace(/^Cập nhật /, "")} />}
+        {!!item.attachmentCount && <span role="img" aria-label={`${item.attachmentCount} tệp đính kèm`} title={`${item.attachmentCount} ảnh / tài liệu đính kèm`} className="inline-flex shrink-0 items-center text-slate-500"><Paperclip size={14} aria-hidden="true"/></span>}
         <span data-work-code title={code} className={styles.code}>{code}</span>
       </div>
     </div>
@@ -64,7 +66,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         <div className="mb-3 flex min-h-8 items-center gap-2"><AdminUserAvatar user={item.owner} size="xs" /><span className="min-w-0 flex-1 truncate" title={item.owner.name || item.owner.email}>{item.owner.name || item.owner.email}</span></div>
         <p className="mb-2 text-xs text-slate-500">Chia sẻ cho</p>
         {item.checklistOnly ? <p>Bạn · {accessLabel}</p> : item.sharedWith.map(share => <div key={share.user.id} className="flex min-h-8 items-center gap-2">
-          <AdminUserAvatar user={share.user} size="xs" /><span title={share.user.name || share.user.email} className="min-w-0 flex-1 truncate">{share.user.name || share.user.email}</span><span className="shrink-0 text-xs text-slate-500">{share.accessLevel === "EDITOR" ? "Có thể sửa" : "Chỉ xem"}</span>
+          <AdminUserAvatar user={share.user} size="xs" /><span title={share.user.name || share.user.email} className="min-w-0 flex-1 truncate">{share.user.name || share.user.email}</span>{item.access==="OWNER"&&<PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>}<span className="shrink-0 text-xs text-slate-500">{share.accessLevel === "EDITOR" ? "Có thể sửa" : "Chỉ xem"}</span>
         </div>)}
       </div>}
       {item.tags.length > 0 && <p>Tag: {item.tags.join(", ")}</p>}

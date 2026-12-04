@@ -872,9 +872,9 @@ export default function WatchImageSection({
                             locked ? "pointer-events-none opacity-60" : "",
                         ].join(" ")}
                     >
-                        <MediaPickerMulti
-                            toolbarActions={<AdminButton variant="quiet" density="compact" type="button" onClick={() => setGalleryPhotoRoomOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
-                                <Sparkles className="h-4 w-4"/> Chỉnh ảnh bằng Sharp
+                        <MediaPickerMulti compactActions
+                            toolbarActions={<AdminButton variant="quiet" density="compact" iconOnly aria-label="Chỉnh ảnh bằng Sharp" type="button" onClick={() => setGalleryPhotoRoomOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
+                                <Sparkles className="h-4 w-4"/>
                             </AdminButton>}
                             chosenCollapsed={chosenCollapsed}
                             onChosenCollapsedChange={setChosenCollapsed}

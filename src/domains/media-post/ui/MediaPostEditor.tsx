@@ -3,9 +3,11 @@
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ImageIcon, LoaderCircle, Save, Sparkles } from "lucide-react";
+import { BookOpen, Check, Grid3X3, ImageIcon, LoaderCircle, Save, Sparkles } from "lucide-react";
 import MediaPickerMulti, { type PickedMediaItem } from "@/components/media/MediaPickerMulti";
 import SectionCard from "@/components/_shared/SectionCard";
+import { canAddCollageSources, collagePostSelection } from "../shared/collage-post-selection";
+import MediaCollageDialog from "./MediaCollageDialog";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
 import {
   removeMediaFromPostAction,
@@ -39,6 +41,7 @@ export default function MediaPostEditor({
   publishBindingId,
   initialProgress,
   postTargets,
+  canComposeCollage = false,
 }: {
   mediaPostId: string;
   initialAssets: PickedMediaItem[];
@@ -47,6 +50,7 @@ export default function MediaPostEditor({
   publishBindingId: string | null;
   initialProgress: { content: boolean; image: boolean };
   postTargets: PostTargetOption[];
+  canComposeCollage?: boolean;
 }) {
   const router = useRouter();
   const [content, setContent] = useState(initialContent);
@@ -58,6 +62,7 @@ export default function MediaPostEditor({
   const [mediaDirty, setMediaDirty] = useState(false);
   const [mediaSaved, setMediaSaved] = useState(false);
   const [sharpOpen, setSharpOpen] = useState(false);
+  const [collageOpen, setCollageOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [workProgress, setWorkProgress] = useState(initialProgress);
   const [approving, setApproving] = useState(false);
@@ -222,20 +227,9 @@ export default function MediaPostEditor({
         right={<div className="flex items-center gap-3"><div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500"><ImageIcon className="h-4 w-4 text-violet-600" />{selected.length} ảnh đã chọn</div><AdminButton variant="secondary" density="compact" type="button" onClick={() => void saveMedia()} disabled={mediaSaving || !mediaDirty} className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-950 px-3.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50">{mediaSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : mediaSaved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}{mediaSaving ? "Đang lưu" : mediaSaved ? "Đã lưu" : "Lưu hình ảnh"}</AdminButton></div>}
         contentClassName="p-5"
       >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3">
-          <div>
-            <div className="text-sm font-semibold text-slate-900">Sharp cho media bài post</div>
-            <p className="mt-0.5 text-xs text-slate-500">Crop, zoom và cân chỉnh ảnh đã chọn trước khi lưu vào bộ media của bài post.</p>
-          </div>
-          <AdminButton variant="quiet" density="compact"
-            type="button"
-            onClick={() => setSharpOpen(true)}
-            disabled={chosen.length === 0 || mediaSaving}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-violet-600 px-3.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Sparkles className="h-4 w-4" />
-            Xử lý ảnh bằng Sharp
-          </AdminButton>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <AdminButton variant="quiet" density="compact" onClick={() => setSharpOpen(true)} disabled={!chosen.length || mediaSaving}><Sparkles size={16}/>Xử lý ảnh bằng Sharp</AdminButton>
+          {canComposeCollage && <AdminButton variant="quiet" density="compact" onClick={() => setCollageOpen(true)} disabled={mediaSaving}><Grid3X3 size={16}/>Ghép ảnh</AdminButton>}
         </div>
         <MediaPickerMulti
           chosenValue={chosen}
@@ -252,6 +246,13 @@ export default function MediaPostEditor({
           browserPresentation="dialog"
         />
       </SectionCard>
+      {canComposeCollage && collageOpen && <MediaCollageDialog postId={mediaPostId} images={chosen} canAdd={keys => canAddCollageSources(selected.map(image => image.key), keys)} onClose={() => setCollageOpen(false)} onAdd={(item, sources) => {
+        const next = collagePostSelection(item, sources, selected);
+        setChosen(current => [...new Map([...current, ...sources, item].map(image => [image.key, image])).values()]);
+        setSelected(next);
+        setMediaDirty(true); setMediaSaved(false); setCollageOpen(false);
+        setMessage("Đã xếp ảnh tổng hợp ở đầu, tiếp theo là từng ảnh gốc. Bấm Lưu hình ảnh để xác nhận vào bài post.");
+      }}/ >}
       <SharpMediaDialog
         open={sharpOpen}
         processUrl={`/api/admin/media-posts/${mediaPostId}/images/sharp`}
