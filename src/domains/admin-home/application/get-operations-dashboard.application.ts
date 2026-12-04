@@ -38,11 +38,8 @@ export async function getOperationsDashboardApplication(input: { canAssignPurcha
   const now = new Date();
   const today = bangkokDayBounds(now);
   const trendStart = new Date(today.start.getTime() - 6 * 86_400_000);
-  const [orders, purchaseRequestCounts, overdueRequestCount, unassignedRequestCount, media, mediaInsights, technical, technicalInsights, paymentCounts, completedOrders, personalItems, orderStats, mediaStats, technicalStats, openStats, throughput, execution, visibleAttention] = await Promise.all([
+  const [orders, media, mediaInsights, technical, technicalInsights, paymentCounts, completedOrders, personalItems, orderStats, mediaStats, technicalStats, openStats, throughput, execution, visibleAttention] = await Promise.all([
     queryOrderListProjection(prisma, { view: "all", subFilter: "", paymentType: "", sort: "updatedDesc", page: 1, pageSize: 1 }),
-    prisma.purchaseRequest.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.purchaseRequest.count({ where: { status: { in: ["WAITING", "PROCESSING"] }, followUpAt: { lt: now } } }),
-    prisma.purchaseRequest.count({ where: { status: { in: ["WAITING", "PROCESSING"] }, assignedUserId: null } }),
     queryMediaOperationBoardProjection(prisma, { page: 1, pageSize: 100 }),
     queryMediaOperationBoardInsightCounts(prisma, now),
     listTechnicalIssueBoardWorkspaceProjection(prisma, { page: 1, pageSize: 100 }),
@@ -74,7 +71,6 @@ export async function getOperationsDashboardApplication(input: { canAssignPurcha
   const personalUpcoming = personalItems.filter((item) => item.dueAt && item.dueAt >= today.end).length;
   const personalUnscheduled = personalItems.filter((item) => !item.dueAt).length;
 
-  const purchase = new Map(purchaseRequestCounts.map((row) => [String(row.status), row._count._all]));
   const unpaidPayments = paymentCounts.filter((row) => String(row.status) === "UNPAID");
   const unpaidPaymentCount = unpaidPayments.reduce((sum, row) => sum + row._count._all, 0);
   const unpaidIncomingCount = unpaidPayments.filter((row) => String(row.direction) === "IN").reduce((sum, row) => sum + row._count._all, 0);
@@ -98,22 +94,6 @@ export async function getOperationsDashboardApplication(input: { canAssignPurcha
         { key: "remaining-payment", label: "Chưa giao, còn phải thu", actionLabel: "Thu tiền", count: Number(orderCounts.processingSub?.remaining_payment ?? 0), href: "/admin/orders?view=processing&subFilter=remaining_payment" },
         { key: "delivered-remaining", label: "Đã giao, còn phải thu", actionLabel: "Thu tiền", count: Number(orderCounts.processingSub?.delivered_remaining ?? 0), href: "/admin/orders?view=processing&subFilter=delivered_remaining" },
         { key: "awaiting-shipment", label: "Chờ giao", actionLabel: "Giao hàng", count: Number(orderCounts.processingSub?.awaiting_shipment ?? 0), href: "/admin/orders?view=processing&subFilter=awaiting_shipment" },
-      ],
-    },
-    {
-      key: "purchase-requests",
-      label: "Yêu cầu xử lý đơn hàng",
-      description: "Yêu cầu từ storefront đang chờ tiếp nhận hoặc đang được tư vấn.",
-      href: "/admin/coordination/operation?view=purchase-request-operation-flow&flowStage=purchase-request-waiting",
-      activeCount: count(purchase, "WAITING") + count(purchase, "PROCESSING"),
-      actionLabel: "Xử lý yêu cầu",
-      insights: [
-        { key: "overdue", label: "Follow-up quá hạn", count: overdueRequestCount, href: "/admin/coordination/operation?view=purchase-request-operation-flow&flowStage=purchase-request-processing", severity: "risk" },
-        { key: "unassigned", label: "Chưa có người nhận", count: unassignedRequestCount, href: "/admin/coordination/operation?view=purchase-request-operation-flow&flowStage=purchase-request-waiting", severity: "attention" },
-      ],
-      stages: [
-        { key: "waiting", label: "Chờ xử lý", actionLabel: "Phân công", count: count(purchase, "WAITING"), href: "/admin/coordination/operation?view=purchase-request-operation-flow&flowStage=purchase-request-waiting" },
-        { key: "processing", label: "Đang xử lý", actionLabel: "Tiếp tục", count: count(purchase, "PROCESSING"), href: "/admin/coordination/operation?view=purchase-request-operation-flow&flowStage=purchase-request-processing" },
       ],
     },
     {
@@ -189,9 +169,7 @@ export async function getOperationsDashboardApplication(input: { canAssignPurcha
   ];
 
   for (const queue of queues) {
-    if (queue.key === "purchase-requests") {
-      queue.execution = executionCounts(queue.activeCount, count(purchase, "WAITING"), count(purchase, "PROCESSING"));
-    } else if (queue.key === "media" || queue.key === "technical") {
+    if (queue.key === "media" || queue.key === "technical") {
       const counts = execution[queue.key];
       queue.execution = executionCounts(queue.activeCount, counts.waiting, counts.inProgress);
     } else if (queue.key === "personal-work") {
@@ -233,7 +211,7 @@ export async function getOperationsDashboardApplication(input: { canAssignPurcha
       stage.metrics = stageMetrics(
         statistics.find(row => row.queueKey === queue.key && row.stageKey === stage.key),
         throughput.find(row => row.queueKey === queue.key && row.stageKey === stage.key) ??
-          (["media", "purchase-requests"].includes(queue.key) ? {
+          (queue.key === "media" ? {
             queueKey: queue.key, stageKey: stage.key, completedCount: BigInt(0),
             averageHandlingHours: null, cohortCount: BigInt(0), cohortCompletedCount: BigInt(0),
           } : undefined),

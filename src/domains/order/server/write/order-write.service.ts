@@ -1,3 +1,4 @@
+import { resolvePurchaseRequestWork } from "@/domains/personal-work/server/purchase-request-work-completion";
 import { OrderFlowType, OrderSource, OrderStatus, OrderVerificationStatus, PaymentMethod, Prisma, PurchaseRequestItemDecision, PurchaseRequestOutcome, PurchaseRequestStatus, ReserveType } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { genRefNo } from "@/domains/shared/utils/AutoGenRef";
@@ -377,6 +378,7 @@ export async function createOrderWithItems(
   if (!input.items.length) throw new Error("Phải có ít nhất 1 dòng sản phẩm / dịch vụ");
 
   const createInTx = async (tx:Prisma.TransactionClient) => {
+    if (input.purchaseRequestId) await tx.$queryRaw`SELECT "id" FROM "PurchaseRequest" WHERE "id"=${input.purchaseRequestId} FOR UPDATE`;
     const purchaseRequest = input.purchaseRequestId
       ? await tx.purchaseRequest.findUnique({ where: { id: input.purchaseRequestId }, include: { items: true } })
       : null;
@@ -439,6 +441,7 @@ export async function createOrderWithItems(
               completionReason: "Đã liên kết với đơn hàng được tạo từ yêu cầu mua hàng.",
             },
           });
+          await resolvePurchaseRequestWork(tx,purchaseRequest.id,null,"Đã lập đơn nháp từ yêu cầu khách hàng.");
           await tx.purchaseRequestActivity.create({
             data: { purchaseRequestId: purchaseRequest.id, type: "STATUS_CHANGED", note: "Đã liên kết với đơn hàng được tạo từ yêu cầu mua hàng." },
           });
@@ -629,7 +632,8 @@ export async function createOrderWithItems(
           completionReason: "Đã xác minh nhu cầu và lập đơn hàng từ luồng xử lý.",
         },
       });
-      await tx.purchaseRequestActivity.create({
+      await resolvePurchaseRequestWork(tx,purchaseRequest.id,null,"Đã lập đơn nháp từ yêu cầu khách hàng.");
+          await tx.purchaseRequestActivity.create({
         data: { purchaseRequestId: purchaseRequest.id, type: "STATUS_CHANGED", note: `Đã tạo đơn nháp ${refNo} từ yêu cầu mua hàng.` },
       });
     }
