@@ -276,3 +276,9 @@ export async function editPersonalChecklistAction(input:Parameters<typeof editPe
 export async function personalChecklistHistoryAction(input:{taskItemId:string;checklistItemId:string;updatesOnly?:boolean}) {
   return personalChecklistHistory(input.taskItemId,input.checklistItemId,await auth(),input.updatesOnly===true);
 }
+
+export async function recordPersonalWorkViewedAction(id: string) {
+  const user = await auth();
+  const {recordPersonalWorkViewed} = await import("../server/personal-work-viewed.service");
+  return recordPersonalWorkViewed(id, user);
+}

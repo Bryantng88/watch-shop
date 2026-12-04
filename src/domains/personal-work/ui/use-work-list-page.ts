@@ -1,4 +1,5 @@
 "use client";
+import { WORK_ATTACHMENTS_CHANGED } from "@/domains/work-media/ui/attachment-events";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {loadPersonalWorkPageAction} from "../actions/personal-work.actions";
 import type {PersonalWorkItem, PersonalWorkListPage, PersonalWorkPageData} from "../shared/personal-work.types";
@@ -37,6 +38,17 @@ export function useWorkListPage(enabled:boolean,query:WorkListQuery,source:Perso
     }catch{if(version===generation.value){failedReset.current=reset;setState(s=>({...s,loading:false,refreshing:false,error:"Không tải được danh sách. Vui lòng thử lại."}));}}
     finally{if(version===generation.value)busy.current=false;}
   },[enabled,generation]);
+  useEffect(()=>{
+    if(!enabled)return;
+    let timer:ReturnType<typeof setTimeout>;
+    const refresh=(event:Event)=>{
+      const workId=(event as CustomEvent<{workId?:string}>).detail?.workId;
+      if(!workId||!current.current.items.some(item=>item.id===workId))return;
+      clearTimeout(timer);timer=setTimeout(()=>{void load(true);},300);
+    };
+    window.addEventListener(WORK_ATTACHMENTS_CHANGED,refresh);
+    return()=>{clearTimeout(timer);window.removeEventListener(WORK_ATTACHMENTS_CHANGED,refresh);};
+  },[enabled,load]);
   const sentinel=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     generation.value++;busy.current=false;
