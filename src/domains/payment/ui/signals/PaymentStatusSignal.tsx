@@ -5,7 +5,7 @@ import {
 import type { PaymentDisplayState } from "../../shared/payment.types";
 
 type Props = {
-  /** Lists opt into the shared dot; existing detail presentations stay unchanged. */
+  /** Lists opt into dots; completed payments are neutral on every surface. */
   variant?: "default" | "inline" | "badge" | "dot";
   status?: string | null;
   displayState?: PaymentDisplayState;
@@ -69,6 +69,7 @@ export default function PaymentStatusSignal(props: Props) {
   return (
     <VisualStatusSignal
       variant={props.variant === "dot" ? "dot" : "badge"}
+      completed={state === "paid" || state === "settled"}
       indicator={!["none", "draft", "cancelled", "returned"].includes(state)}
       className={props.className}
       {...presentation[state]}

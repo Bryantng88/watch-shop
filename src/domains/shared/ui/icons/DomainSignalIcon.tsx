@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import {
     Ban,
     Building2,
-    CheckCircle2,
     CircleDashed,
     Clock3,
     CreditCard,
@@ -109,14 +108,7 @@ export function DoneSignalIcon({
     title?: string;
     className?: string;
 }) {
-    return (
-        <DomainSignalIcon
-            size="md"
-            title={title}
-            icon={<CheckCircle2 />}
-            className={cn("bg-emerald-50 text-emerald-700 ring-emerald-200", className)}
-        />
-    );
+    return <VisualStatusSignal completed label={title} className={className} />;
 }
 
 export function ProductCountSignalIcon({ count }: { count?: number | string | null }) {

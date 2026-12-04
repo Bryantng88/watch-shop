@@ -28,6 +28,14 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
     assert.equal(await signal.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)',`${group} completed text is neutral`);
     assert.equal(await signal.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)',`${group} completed state has no visible dot`);
    }
+   for(const completed of await page.locator('[data-completion-case] > span').all()){
+    assert.equal(await completed.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)','completed detail/preview is neutral');
+    assert.equal(await completed.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','completed detail/preview has no badge fill');
+    assert.equal(await completed.locator('svg').count(),0,'completed detail/preview has no success icon');
+   }
+   for(const attention of await page.locator('[data-attention-case] > span').all()){
+    assert.notEqual(await attention.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)','warnings and SOLD remain emphasized');
+   }
    const unpaid=payment.locator('tbody tr[data-status="unpaid"]').locator('td').nth(1).locator(':scope > span');
    assert.notEqual(await unpaid.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','outstanding payments retain attention');
    await page.screenshot({path:path.join(screenshots,`status-rollout-${width}.png`),fullPage:true});

@@ -173,6 +173,7 @@ function WatchStatusSignal({
     } as Record<string, string>)[normalized] ?? label;
     return <VisualStatusSignal
         variant="inline"
+        completed={kind === "media" ? normalized === "POSTED" : normalized === "DONE"}
         label={displayLabel}
         detail={detail}
         detailClassName={detailClassName}

@@ -15,7 +15,7 @@ import { PersonalWorkUpdateHint } from "./PersonalWorkUpdateHint";
 import styles from "./PersonalWorkList.module.css";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 
-export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, justCompleted = false, onOpen }: {
+export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, onOpen }: {
   item: PersonalWorkItem; now: Date; showDate: boolean; late: boolean; scheduleLabel: string; pending: boolean;
   completionPending?: boolean; justCompleted?: boolean;
   onOpen: () => void; onComplete: () => void;
@@ -34,7 +34,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const compactDate = dayStamp ? `${dayStamp.slice(8,10)}/${dayStamp.slice(5,7)}` : "";
   const rowObject=item.targets.find(target=>target.imageUrl)||item.targets[0];
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
-  return <div ref={root} role="listitem" data-work-row={item.id} className={`${styles.row} ${justCompleted ? "rounded-lg bg-emerald-50/70 transition-colors motion-reduce:transition-none" : ""}`} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
+  return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
     {rowObject&&<WorkObjectThumbnail object={rowObject}/>}
     <div className={styles.body}>
@@ -45,7 +45,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
           <AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" />
         </AdminButton>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{item.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&<span role="img" aria-label={item.status==="DONE"?"Đã hoàn thành":late?"Quá hạn":"Đang mở"} title={item.status==="DONE"?"Đã hoàn thành":late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${item.status==="DONE"?styles.statusDone:late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{item.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={item.status==="DONE"?"Đã hoàn thành":late?"Quá hạn":"Đang mở"} title={item.status==="DONE"?"Đã hoàn thành":late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>

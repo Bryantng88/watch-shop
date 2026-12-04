@@ -81,6 +81,7 @@ type Props = {
     variant?: "default" | "inline" | "emphasized" | "badge" | "dot";
     indicator?: boolean;
     category?: string;
+    completed?: boolean;
 };
 
 export function VisualStatusSignal({
@@ -97,9 +98,18 @@ export function VisualStatusSignal({
     variant = "default",
     indicator = true,
     category,
+    completed = false,
 }: Props) {
     const Icon = ICONS[icon];
     const styles = TONE_CLASSES[tone];
+    if (completed) {
+        const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
+        const quietClass = cn("inline-flex min-w-0 items-center gap-1.5 text-xs font-medium leading-5 text-slate-500", className);
+        const text = <>{variant === "dot" && <span aria-hidden="true" className="shrink-0" style={{ width: F.badge.dotSize, height: F.badge.dotSize }} />}{category && <span className="w-12 shrink-0 font-normal">{category}</span>}<span>{label}</span></>;
+        return onClick
+            ? <AdminButton variant="contextual" type="button" title={titleText} aria-label={titleText} onClick={onClick} className={cn(quietClass, "hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:min-h-11")}>{text}</AdminButton>
+            : <span title={titleText} className={quietClass}>{text}</span>;
+    }
     if (variant === "dot") {
         const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
         // List success is deliberately quiet; only outstanding work draws attention.

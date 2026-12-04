@@ -2088,3 +2088,8 @@ No status transition, payment calculation, filter, permission or action changes.
 Severity badges, categories, numerical progress and the Personal Work orange
 pulse remain separate, intentional presentations. The local status-review page
 is a synthetic component gallery, not a replacement for the live business pages.
+
+
+### Completed operational states (2026-12-04)
+
+Use `VisualStatusSignal completed` for a final operational state in lists, nested tables, quick views and detail summaries: neutral slate text, no colored dot, icon tile or badge background. Keep the label, accessible action and meaningful tooltip. Payment paid/settled, order completed, shipment delivered, approved media/content and finished service/workflow follow this rule. Pending and attention states remain emphasized. Personal Work done rows have no status dot or success flash; their progress uses a neutral fill. Read notifications already follow this rule; unread markers and severity remain distinct. Watch SOLD identification, category colors, money direction, warnings and primary action buttons are intentional exceptions. Never infer completion from a category color, payment receipt, partial payment or intermediate stage.

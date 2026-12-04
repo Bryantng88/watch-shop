@@ -133,6 +133,7 @@ export function WorkflowStatusSignal({
 
   return (
     <VisualStatusSignal
+      completed={presentation.tone === "emerald"}
       label={presentation.label}
       detail={presentation.detail}
       tone={presentation.tone}

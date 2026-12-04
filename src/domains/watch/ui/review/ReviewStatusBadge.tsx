@@ -46,6 +46,7 @@ export function getReviewStatusMeta(status?: string | null) {
 export default function ReviewStatusBadge({ status, size = "sm" }: Props) {
     const meta = getReviewStatusMeta(status);
     const Icon = meta.Icon;
+    if (normalizeStatus(status) === "APPROVED") return <span className="text-xs font-medium leading-5 text-slate-500">{meta.label}</span>;
 
     return (
         <span

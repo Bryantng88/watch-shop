@@ -9,7 +9,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     AlertTriangle,
-    CheckCircle2,
     CircleDollarSign,
     ExternalLink,
     FileText,
@@ -163,7 +162,7 @@ function WatchDecisionPanel({
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                     {row.label}
-                                    {row.neutral ? null : row.ready ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
+                                    {row.neutral || row.ready ? null : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
                                 </div>
                                 <div className={`mt-0.5 break-words ${ADMIN_UI.rowTitle} tabular-nums`}>{row.value}</div>
                                 {row.detail ? <div className={`mt-0.5 break-words ${ADMIN_UI.metadata}`}>{row.detail}</div> : null}

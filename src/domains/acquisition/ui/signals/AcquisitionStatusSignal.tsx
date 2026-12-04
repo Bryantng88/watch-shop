@@ -1,5 +1,5 @@
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
-import { Ban, Check, FilePenLine } from "lucide-react";
+import { Ban, FilePenLine } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -20,17 +20,10 @@ export default function AcquisitionStatusSignal({ status, className, variant }: 
   if (variant === "inline") {
     const posted = key === "POSTED" || key === "APPROVED";
     const cancelled = key === "CANCELLED" || key === "CANCELED";
-    return <VisualStatusSignal variant="inline" className={className} label={posted ? "Đã nhập kho" : cancelled ? "Đã hủy" : "Bản nháp"} tone={posted ? "emerald" : cancelled ? "rose" : "slate"} icon={posted ? "success" : cancelled ? "warning" : "neutral"} />;
+    return <VisualStatusSignal variant="inline" completed={posted} className={className} label={posted ? "Đã nhập kho" : cancelled ? "Đã hủy" : "Bản nháp"} tone={posted ? "emerald" : cancelled ? "rose" : "slate"} icon={posted ? "success" : cancelled ? "warning" : "neutral"} />;
   }
   if (key === "POSTED" || key === "APPROVED") {
-    return (
-      <span className={cn("inline-flex items-center gap-2", className)}>
-        <span className="grid h-7 w-7 place-items-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-600 shadow-[0_1px_3px_rgba(16,185,129,0.08)]">
-          <Check className="h-3.5 w-3.5" strokeWidth={2} />
-        </span>
-        <span className="text-[11px] font-semibold text-emerald-700">Đã nhập kho</span>
-      </span>
-    );
+    return <VisualStatusSignal completed label="Đã nhập kho" className={className} />;
   }
 
   if (key === "CANCELLED" || key === "CANCELED") {

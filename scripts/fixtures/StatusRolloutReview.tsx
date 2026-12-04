@@ -1,3 +1,8 @@
+import OrderStatusBadge from "../../src/domains/order/ui/OrderStatusBadge";
+import ReviewStatusBadge from "../../src/domains/watch/ui/review/ReviewStatusBadge";
+import ShipmentLiveRouteSignal from "../../src/domains/shipment/ui/progress/ShipmentLiveRouteSignal";
+import { DoneSignalIcon } from "../../src/domains/shared/ui/icons/DomainSignalIcon";
+import { VisualStatusSignal } from "../../src/domains/shared/ui/signals/VisualStatusSignal";
 import { useState } from "react";
 import { AdminButton } from "../../src/domains/shared/ui/admin-design-contract/AdminButton";
 import { ADMIN_OPERATION_LIST as S, ADMIN_OPERATION_LIST_STYLE } from "../../src/domains/shared/ui/admin-design-contract/AdminOperationList";
@@ -27,6 +32,18 @@ export default function StatusRolloutReview() {
   return <main className="mx-auto max-w-6xl p-4 sm:p-6" style={ADMIN_OPERATION_LIST_STYLE}>
     <h1 className="text-2xl font-semibold text-slate-950">Trạng thái · Mua bán & vận hành</h1>
     <p className="mt-2 text-sm text-slate-500">Mẫu local dùng đúng component đang áp dụng trong danh sách. Không tạo hoặc cập nhật giao dịch.</p>
+    <section aria-label="Completion variants" className="my-4 flex flex-wrap gap-4">
+      <span data-completion-case="payment"><PaymentStatusSignal displayState="paid" /></span>
+      <span data-completion-case="settled"><PaymentStatusSignal displayState="settled" /></span>
+      <span data-completion-case="acquisition"><AcquisitionStatusSignal status="POSTED" /></span>
+      <span data-completion-case="workflow"><WorkflowStatusSignal status="DONE" /></span>
+      <span data-completion-case="shipment"><ShipmentLiveRouteSignal variant="progress" status="DELIVERED" /></span>
+      <span data-completion-case="order"><OrderStatusBadge status="COMPLETED" /></span>
+      <span data-completion-case="review"><ReviewStatusBadge status="APPROVED" /></span>
+      <span data-completion-case="legacy"><DoneSignalIcon /></span>
+      <span data-attention-case="warning"><VisualStatusSignal variant="badge" tone="amber" label="Warning" /></span>
+      <span data-attention-case="sold"><VisualStatusSignal variant="emphasized" tone="emerald" label="Sold" icon="sale" /></span>
+    </section>
     <nav className="my-6 flex flex-wrap gap-2" aria-label="Nhóm trạng thái">{["Tất cả", ...groups].map(group => <AdminButton key={group} variant={active === group ? "secondary" : "quiet"} aria-pressed={active === group} onClick={() => setActive(group)}>{group}</AdminButton>)}</nav>
     <div className="space-y-8">{sections.filter(section => active === "Tất cả" || section.title === active).map(section => <section key={section.title} aria-label={section.title}>
       <h2 className="mb-3 text-sm font-semibold text-slate-950">{section.title}</h2>
