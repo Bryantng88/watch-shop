@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {readFile} from "node:fs/promises";
 const url=new URL(process.env.DATABASE_URL||"http://invalid");
 assert.ok(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&url.pathname==="/purchase_work_test","Only disposable local/CI purchase_work_test database");
 async function main(){
@@ -8,6 +9,14 @@ async function main(){
  const {purchaseRequestWorkId}=await import("../src/domains/personal-work/shared/purchase-request-work");
  const {guardPurchaseRequestWorkMutation}=await import("../src/domains/purchase-request/server/purchase-request-work-lifecycle.service");
  const {completePurchaseRequest}=await import("../src/domains/purchase-request/server/purchase-request.service");
+ // db push installs model tables but not the existing production numbering trigger.
+ const trigger=await p.$queryRaw<Array<{exists:boolean}>>`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='assign_personal_work_number') AS "exists"`;
+ if(!trigger[0].exists){
+  const sql=await readFile("prisma/migrations/20261111180000_personal_work_number/migration.sql","utf8");
+  for(const pattern of [/CREATE SEQUENCE[\s\S]*?;/,/CREATE FUNCTION[\s\S]*?\$\$;/,/CREATE TRIGGER[\s\S]*?;/]){
+   const statement=sql.match(pattern)?.[0];assert.ok(statement);await p.$executeRawUnsafe(statement);
+  }
+ }
  const key=randomUUID(),userId=randomUUID(),otherId=randomUUID(),requestId=randomUUID();
  try{
   const role=await p.role.upsert({where:{name:"SALE_ADMIN"},update:{},create:{name:"SALE_ADMIN"}});
