@@ -36,6 +36,7 @@ case "$1" in
  tag) exit 0;;
  compose)
   if [[ "$*" == *'build ben-worker-release'* && "${FAKE_FAIL_WORKER:-0}" == 1 ]]; then exit 47; fi
+  if [[ "$*" == *'backfill-purchase-request-work.ts --production --apply'* && "${FAKE_FAIL_BACKFILL:-0}" == 1 ]]; then exit 48; fi
   if [[ "$*" == *'up -d --no-deps app'* ]]; then touch "$FAKE_APP_STATE"; fi;;
  run) [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]];;
  *) exit 96;;
@@ -57,5 +58,15 @@ grep -q 'Production deployed successfully' "$fixture/retry.log"
 worker_line="$(grep -n 'build ben-worker-release' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
 backup_line="$(grep -n 'db-backup' "$FAKE_CALLS" | head -1 | cut -d: -f1)"
 [[ "$worker_line" -lt "$backup_line" ]]
+preflight_line="$(grep -n 'backfill-purchase-request-work.ts --production$' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
+apply_line="$(grep -n 'backfill-purchase-request-work.ts --production --apply' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
+app_line="$(grep -n 'up -d --no-deps app' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
+[[ "$preflight_line" -lt "$backup_line" && "$app_line" -lt "$apply_line" ]]
 if bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/active.log" 2>&1; then exit 1; fi
+export WATCHSHOP_RELEASE_ROOT="$fixture/backfill-failure-releases"
+rm -f -- "$FAKE_APP_STATE"
+if FAKE_FAIL_BACKFILL=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/backfill-failure.log" 2>&1; then exit 1; fi
+grep -q 'Customer request transfer failed' "$fixture/backfill-failure.log"
+grep -q 'Rolling the application image back to watch-shop:previous' "$fixture/backfill-failure.log"
+[[ ! -e "$WATCHSHOP_RELEASE_ROOT/current" ]]
 echo 'PASS real runner: Compose worker build, failure before database boundary, safe fresh-source retry and active-release rejection'

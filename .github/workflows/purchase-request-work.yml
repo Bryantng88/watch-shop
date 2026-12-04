@@ -1,0 +1,38 @@
+name: Purchase request work routing
+on:
+  pull_request:
+    paths:
+      - 'src/domains/purchase-request/**'
+      - 'src/domains/personal-work/**'
+      - 'src/domains/event/**'
+      - 'src/domains/order/server/write/**'
+      - 'scripts/check-purchase-request-work*'
+      - '.github/workflows/purchase-request-work.yml'
+permissions:
+  contents: read
+jobs:
+  work-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: purchase_work_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/purchase_work_test
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/purchase_work_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: node scripts/check-domain-layering.mjs
+      - run: node scripts/check-purchase-request-work.cjs
+      - run: npx prisma db push --skip-generate
+      - run: node --import tsx scripts/check-purchase-request-work-db.ts

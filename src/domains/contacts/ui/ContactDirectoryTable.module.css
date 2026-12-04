@@ -1,0 +1,20 @@
+.scroll { min-width:0; max-width:100%; }
+.table { min-width:1120px; }
+.table.restricted { min-width:720px; }
+.nameColumn { width:224px; }
+.countColumn { width:76px; }
+.valueColumn { width:164px; }
+.statusColumn { width:204px; }
+.contactColumn { width:192px; }
+.actionColumn { width:48px; }
+.table th { text-align:left; }
+.table .numeric { text-align:right; font-variant-numeric:tabular-nums; }
+.table tbody tr { border-bottom:1px solid var(--admin-list-divider); }
+.table tbody tr:hover,.table tbody tr:focus-within { background:var(--admin-list-softSurface); }
+.table .name { min-width:0; color:var(--admin-list-text); text-align:left; font-weight:600; }
+.table .name:hover { text-decoration:underline; }
+.table .contact a { color:var(--admin-list-body); overflow-wrap:anywhere; }
+.table .contact a:hover { color:var(--admin-list-text); text-decoration:underline; }
+.secondary { margin-top:4px; font-size:var(--admin-list-meta-size); line-height:var(--admin-list-meta-line); color:var(--admin-list-muted); }
+.address { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:var(--admin-list-meta-size); color:var(--admin-list-muted); }
+.table .action { text-align:center; }

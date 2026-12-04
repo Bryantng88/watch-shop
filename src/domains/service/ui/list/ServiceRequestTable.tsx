@@ -1,7 +1,8 @@
 "use client";
 
+import { ServiceStatusSignal } from "./ServiceStatusSignal";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { ClipboardList, Copy, CreditCard, ExternalLink, FileText, ListChecks, PackageCheck, ShoppingBag, Wrench } from "lucide-react";
+import { Copy, CreditCard, ExternalLink, FileText, ListChecks, PackageCheck, ShoppingBag, Wrench } from "lucide-react";
 
 import RowActions, { type RowAction } from "@/domains/shared/ui/list/RowActions";
 import { DomainSignalIcon } from "@/domains/shared/ui/icons";
@@ -14,52 +15,6 @@ import {
 } from "./helpers";
 import type { ServiceReqItem } from "./types";
 
-
-function ServiceStatusSignalIcon({ status }: { status?: string | null }) {
-    const value = String(status || "").toUpperCase();
-
-    if (value === "DONE" || value === "COMPLETED" || value === "DELIVERED") {
-        return (
-            <DomainSignalIcon
-                size="md"
-                title="Hoàn tất"
-                icon={<ClipboardList />}
-                className="bg-emerald-50 text-emerald-700 ring-emerald-200"
-            />
-        );
-    }
-
-    if (value === "IN_PROGRESS" || value === "DIAGNOSING" || value === "WAIT_APPROVAL") {
-        return (
-            <DomainSignalIcon
-                size="md"
-                title="Đang xử lý"
-                icon={<Wrench />}
-                className="bg-blue-50 text-blue-700 ring-blue-200"
-            />
-        );
-    }
-
-    if (value === "CANCELED" || value === "CANCELLED") {
-        return (
-            <DomainSignalIcon
-                size="md"
-                title="Đã hủy"
-                icon={<FileText />}
-                className="bg-slate-100 text-slate-500 ring-slate-200"
-            />
-        );
-    }
-
-    return (
-        <DomainSignalIcon
-            size="md"
-            title="Draft"
-            icon={<FileText />}
-            className="bg-amber-50 text-amber-700 ring-amber-200"
-        />
-    );
-}
 
 function ServiceSourceSignalIcon({ row }: { row: ServiceReqItem }) {
     const source = String(row.source || row.sourceType || "").toUpperCase();
@@ -299,7 +254,7 @@ function ServiceRequestRow({
             </td>
 
             <td className="px-4 py-4 text-center">
-                <ServiceStatusSignalIcon status={row.status} />
+                <ServiceStatusSignal status={row.status} />
             </td>
 
             <td className="px-4 py-4">

@@ -222,6 +222,7 @@ export async function recordBusinessEvent(
             deferred: true as const,
             consumers: {
                 coordination: undefined,
+                "personal-work": undefined,
                 workflow: undefined,
                 notification: undefined,
                 timeline: undefined,
@@ -239,7 +240,8 @@ export async function recordBusinessEvent(
         deferred: true,
         consumers: {
             coordination: undefined,
-            workflow: undefined,
+            "personal-work": undefined,
+                workflow: undefined,
             notification: undefined,
             timeline: undefined,
             projection: undefined,

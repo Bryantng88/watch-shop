@@ -54,11 +54,14 @@ try{
  const customers=await list(db,'customers','Sort',1,'all','ordersDesc');
  assert.deepEqual(Array.from(customers.items,i=>i.id),['many','few','none']);
  assert.deepEqual(JSON.parse(JSON.stringify(customers.viewCounts)),{all:3,open:1,completed:2});
+ assert.deepEqual(JSON.parse(JSON.stringify(customers.items[0].transactionSummary)),{open:14,completed:20,cancelled:1,pending:14,partial:0,unpriced:0,review:0,draft:0});
  assert.match(customers.items[0].updatedAt,/Z$/,'edit concurrency timestamp remains Zod datetime compatible');
  const open=await list(db,'customers','Sort',1,'open','ordersAsc');assert.equal(open.items.length,1);assert.equal(open.items[0].orderCount,14);assert.equal(open.items[0].totalOrderValue,1400);
+ assert.equal(open.items[0].transactionSummary.completed,0,'row summary follows the same active filter as count and value');
  const completed=await list(db,'customers','Sort',1,'completed','ordersAsc');assert.deepEqual(Array.from(completed.items,i=>i.id),['few','many']);
  const scope={acquisitions:'all',services:true};
  const vendors=await list(db,'vendors','',1,'all','ordersDesc',scope);assert.equal(vendors.items[0].id,'v1');assert.equal(vendors.items[0].orderCount,5,'TI parent service not counted twice');assert.equal(vendors.items[0].totalOrderValue,500);
+ assert.equal(vendors.items.find(i=>i.id==='v1').transactionSummary.pending,2);assert.equal(vendors.items.find(i=>i.id==='v1').transactionSummary.partial,2);assert.equal(vendors.items.find(i=>i.id==='v1').transactionSummary.cancelled,1);
  assert.equal(vendors.items.find(i=>i.id==='v2').totalOrderValue,null,'never add VND to USD');
  assert.equal(vendors.items.find(i=>i.id==='v0').orderCount,0);assert.equal(vendors.items.find(i=>i.id==='v0').totalOrderValue,0);
  const unpaid=await history('v1',1,'unpaid',scope,db);assert.equal(unpaid.total,2,'partial and legacy payments remain unpaid; wrong direction/refunds ignored');

@@ -9,6 +9,7 @@ import { recordPersonalWorkCreated, recordPersonalChecklistCreated } from "./per
 import { hydratePersonalWorkObjects } from "./personal-work-objects";
 import { mediaChecklistContext, mediaDayToday } from "../shared/media-daily";
 import {checklistOnlyWork} from "../shared/checklist-share-projection";
+import { guardPurchaseRequestWorkMutation } from "@/domains/purchase-request/server/purchase-request-work-lifecycle.service";
 import { queueWorkNotification, queuePersonalChange, queuePersonalUpdate } from "@/domains/notification/server/work-push.service";
 import { workRoute, newShareRecipients } from "@/domains/notification/server/work-push-policy";
 import {isPersonalEvent} from "../shared/personal-event";
@@ -140,7 +141,7 @@ function targetFromExecution(execution: {
     id: execution.targetId,
     label: String(metadata.targetLabel || execution.targetId),
     secondary: metadata.targetSecondary ? String(metadata.targetSecondary) : null,
-    href: String(metadata.targetHref || "#"),
+    href: execution.targetType === "PURCHASE_REQUEST" ? `/admin/purchase-requests/${execution.targetId}` : String(metadata.targetHref || "#"),
   };
 }
 
@@ -159,6 +160,7 @@ const allowedTargets: Record<PersonalWorkDomain, PersonalWorkTargetType[]> = {
 async function resolvePersonalWorkTarget(
   domain: PersonalWorkDomain,
   target: PersonalWorkTarget | null | undefined,
+  db: DB = prisma,
 ): Promise<PersonalWorkTarget | null> {
   if (!target) return null;
   if (!allowedTargets[domain].includes(target.type)) throw new Error("Đối tượng liên kết không phù hợp với nghiệp vụ");
@@ -166,7 +168,7 @@ async function resolvePersonalWorkTarget(
   if (!id) throw new Error("Thiếu đối tượng nghiệp vụ cần liên kết");
 
   if (target.type === "WATCH") {
-    const row = await prisma.watch.findUnique({
+    const row = await db.watch.findUnique({
       where: { id },
       select: { id: true, productId: true, product: { select: { title: true, sku: true, primaryImageUrl: true, productImage: { where: { role: "INLINE" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 1, select: { fileKey: true } } } } },
     });
@@ -181,7 +183,7 @@ async function resolvePersonalWorkTarget(
     };
   }
   if (target.type === "ORDER") {
-    const row = await prisma.order.findUnique({
+    const row = await db.order.findUnique({
       where: { id },
       select: { id: true, refNo: true, customerName: true, shipPhone: true },
     });
@@ -195,7 +197,7 @@ async function resolvePersonalWorkTarget(
     };
   }
   if (target.type === "PURCHASE_REQUEST") {
-    const row = await prisma.purchaseRequest.findUnique({
+    const row = await db.purchaseRequest.findUnique({
       where: { id },
       select: { id: true, reference: true, customerName: true },
     });
@@ -205,11 +207,11 @@ async function resolvePersonalWorkTarget(
       id: row.id,
       label: row.customerName,
       secondary: row.reference,
-      href: "/admin/coordination/operation?view=purchase-request-operation-flow",
+      href: `/admin/purchase-requests/${row.id}`,
     };
   }
   if (target.type === "ACQUISITION") {
-    const row = await prisma.acquisition.findUnique({
+    const row = await db.acquisition.findUnique({
       where: { id },
       select: { id: true, refNo: true, vendor: { select: { name: true } } },
     });
@@ -222,7 +224,7 @@ async function resolvePersonalWorkTarget(
       href: `/admin/acquisitions/${row.id}/edit`,
     };
   }
-  const row = await prisma.serviceRequest.findUnique({
+  const row = await db.serviceRequest.findUnique({
     where: { id },
     select: { id: true, refNo: true, skuSnapshot: true, modelSnapshot: true },
   });
@@ -448,7 +450,7 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   if (isPersonalEvent(workType) && !schedule.dueAt) throw new Error("Sự kiện cần ngày diễn ra");
   if (isPersonalEvent(workType) && input.tags?.some(t=>t.trim().toLowerCase()==="codex")) throw new Error("Sự kiện không gửi cho Codex thực hiện");
   const resolvedTargets = await Promise.all(
-    (input.targets || []).map((target) => resolvePersonalWorkTarget(domain, target)),
+    (input.targets || []).map((target) => resolvePersonalWorkTarget(domain, target, db)),
   );
   const targets = [
     ...new Map(
@@ -542,7 +544,7 @@ export async function searchPersonalWorkTargets(input: {
       id: row.id,
       label: row.customerName,
       secondary: row.reference,
-      href: "/admin/coordination/operation?view=purchase-request-operation-flow",
+      href: `/admin/purchase-requests/${row.id}`,
     }));
   }
   if (input.type === "ACQUISITION") {
@@ -648,7 +650,7 @@ export async function updatePersonalWorkItem(
     ? [
         ...new Map(
           (await Promise.all(
-            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target)),
+            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target, db)),
           ))
             .filter((target): target is PersonalWorkTarget => Boolean(target))
             .map((target) => [`${target.type}:${target.id}`, target]),
@@ -658,6 +660,7 @@ export async function updatePersonalWorkItem(
   if (input.updateChecklistItemId && (event || !input.updateBody?.trim())) throw new Error("Chọn đầu việc cần kèm nội dung cập nhật cho công việc.");
   const transaction=<T>(fn:(tx:Prisma.TransactionClient)=>Promise<T>)=>db===prisma?prisma.$transaction(fn,{timeout:30000}):withDbTransaction(db,fn);
   const mutate=()=>transaction(async (tx) => {
+    await guardPurchaseRequestWorkMutation(tx,input.id,input,auth);
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${input.id} FOR UPDATE`;
     const locked=await assertPersonalWorkAccess(input.id, auth, "EDIT", tx, true);
     const transition=personalWorkTransition(locked,input,locked.access==="OWNER");
@@ -937,6 +940,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
   if(isContinuousWork(current.workTypeId))throw Error("Việc duy trì không có thao tác hoàn thành.");
   assertChecklistOpen(current);
   return prisma.$transaction(async (tx) => {
+    await guardPurchaseRequestWorkMutation(tx,taskItemId,{status:"DONE"},auth);
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${taskItemId} FOR UPDATE`;
     assertChecklistOpen(await assertPersonalWorkAccess(taskItemId, auth, "EDIT", tx));
     const [total, done] = await Promise.all([

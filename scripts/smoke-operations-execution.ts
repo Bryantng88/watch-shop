@@ -46,7 +46,7 @@ async function main() {
       const attention = await queryDashboardAttention(tx, now);
       assert.ok(attention.some(item => item.id === `media-${staleId}` && item.imageUrl === "/fixture-image.jpg" && item.href.includes("product-fixture")));
       assert.ok(attention.some(item => item.id === `technical-${technicalId}` && item.href === "/admin/services/service-fixture"));
-      assert.equal(attention.filter(item => item.id === `pr-${request.id}`).length, 1); // Overdue and unassigned is one item.
+      assert.equal(attention.filter(item => item.id === `pr-${request.id}`).length, 0); // Source requests now live in Personal Work, never a duplicate operation queue.
       assert.ok(attention.every(item => item.title !== "Closed watch"));
       assert.ok(attention.length <= 6);
       throw rollback;

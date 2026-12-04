@@ -189,11 +189,11 @@ export default function AcquisitionListRow({
                 </div>
             </td>
             <td className="px-4 py-4">
-                <AcquisitionStatusSignal variant="inline" status={item.approvalStatus} />
+                <AcquisitionStatusSignal variant="dot" status={item.approvalStatus} />
             </td>
             <td className={canViewFinancials ? "px-4 py-4" : "hidden"}>
                 <div className="flex items-center">
-                    <PaymentStatusSignal variant="badge"
+                    <PaymentStatusSignal variant="dot"
                         status={!posted && !draft ? "CANCELLED" : item.paymentStatus ?? "UNPAID"}
                         totalAmount={item.totalAmount}
                         remainingAmount={item.paymentRemainingAmount ?? item.totalAmount}
@@ -269,4 +269,5 @@ export default function AcquisitionListRow({
         </>
     );
 }
+
 

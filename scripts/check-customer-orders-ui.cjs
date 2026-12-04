@@ -133,10 +133,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.equal(await vendorRegion.getByRole('link',{name:/GD-3/}).getAttribute('href'),'/admin/consignments?id=kg-3');
     const paymentCell=ref=>vendorRegion.getByRole('table').locator('tbody > tr').filter({has:page.getByRole('link',{name:new RegExp(ref+' · Mở giao dịch')})}).locator('td').nth(1);
     assert.match(await paymentCell('GD-2').innerText(),/Đã trả 25%/);
-    for(const [ref,color,background] of [['GD-0','rgb(4, 120, 87)','rgb(236, 253, 245)'],['GD-2','rgb(109, 40, 217)','rgb(245, 243, 255)'],['GD-3','rgb(194, 65, 12)','rgb(255, 247, 237)'],['GD-4','rgb(51, 65, 85)','rgb(241, 245, 249)']]){
+    for(const [ref,color,background] of [['GD-0','rgb(100, 116, 139)','rgba(0, 0, 0, 0)'],['GD-2','rgb(109, 40, 217)','rgb(245, 243, 255)'],['GD-3','rgb(194, 65, 12)','rgb(255, 247, 237)'],['GD-4','rgb(51, 65, 85)','rgb(241, 245, 249)']]){
       const badge=paymentCell(ref).locator('span[title]').first();
       const style=await badge.evaluate(el=>{const s=getComputedStyle(el);return {color:s.color,background:s.backgroundColor,weight:s.fontWeight,radius:s.borderRadius,height:el.getBoundingClientRect().height,shadow:s.boxShadow}});
-      assert.equal(style.color,color);assert.equal(style.background,background);assert.equal(style.weight,'600');assert.equal(style.radius,'6px');assert.ok(style.height>=24);assert.equal(style.shadow,'none');
+      assert.equal(style.color,color);assert.equal(style.background,background);assert.equal(style.weight,ref==='GD-0'?'500':'600');assert.equal(style.radius,ref==='GD-0'?'0px':'6px');assert.ok(style.height>=(ref==='GD-0'?20:24));assert.equal(style.shadow,'none');
       assert.equal(await paymentCell(ref).locator('svg').count(),0,'payment badge has text without an icon');
     }
     await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).click();

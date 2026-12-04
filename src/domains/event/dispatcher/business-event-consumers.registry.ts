@@ -1,3 +1,4 @@
+import { consumePurchaseRequestWork } from "@/domains/personal-work/server/purchase-request-work.service";
 import { consumeBusinessEventForWorkflow } from "@/domains/workflow/server/workflow-event-consumer";
 import { consumeBusinessEventForNotification } from "@/domains/notification/server/notification-event-consumer";
 import { consumeBusinessEventForTimeline } from "@/domains/shared/timeline/server/timeline-event-consumer";
@@ -29,6 +30,7 @@ function businessEventLogForCoordination(eventLog: unknown) {
 
 export function listBusinessEventConsumers(): BusinessEventConsumer[] {
   return [
+    { key: "personal-work", timeoutMs: null, consume: (client, context) => consumePurchaseRequestWork(client, context) },
     {
       key: "workflow",
       timeoutMs: 15000,

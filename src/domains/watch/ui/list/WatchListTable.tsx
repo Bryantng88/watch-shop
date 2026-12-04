@@ -74,9 +74,9 @@ export default function WatchListTable({
     return (
         <div className="relative min-w-0 max-w-full bg-white border-t border-slate-100">
             <div className="relative overflow-x-auto overscroll-x-contain">
-                <table className={`w-full min-w-[1040px] table-fixed text-sm ${surface.tableSurface}`} style={ADMIN_OPERATION_LIST_STYLE}>
+                <table className={`w-full min-w-[1200px] table-fixed text-sm ${surface.tableSurface}`} style={ADMIN_OPERATION_LIST_STYLE}>
                     <colgroup>
-                        <col className="w-10" /><col /><col className="w-[230px]" /><col className="w-[120px]" /><col className="w-[160px]" /><col className="w-[180px]" /><col className="w-11" />
+                        <col className="w-10" /><col /><col className="w-[125px]" /><col className="w-[200px]" /><col className="w-[130px]" /><col className="w-[145px]" /><col className="w-[190px]" /><col className="w-11" />
                     </colgroup>
                     <thead className="text-left text-xs font-medium text-slate-500">
                         <tr>
@@ -92,9 +92,10 @@ export default function WatchListTable({
                                 />
                             </th>
                             <th className="px-3 py-3">Đồng hồ</th>
-                            <th className="px-3 py-3">Tình trạng</th>
-                            <th className="px-3 py-3">Giá bán</th>
-                            <th className="px-3 py-3">Cập nhật / Tạo</th>
+                            <th className="px-3 py-3">Bán hàng</th>
+                            <th className="px-3 py-3">Xử lý</th>
+                            <th className="px-4 py-3 text-right">Giá bán</th>
+                            <th className="px-3 py-3">Cập nhật</th>
                             <th className="px-3 py-3">Hoạt động gần nhất</th>
                             <th className="sticky right-0 z-10 bg-white px-1 py-3 text-right"><span className="sr-only">Thao tác</span></th>
                         </tr>
@@ -104,7 +105,7 @@ export default function WatchListTable({
                         {safeItems.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={7}
+                                    colSpan={8}
                                     className="px-4 py-12 text-center text-sm text-slate-500"
                                 >
                                     Chưa có watch nào khớp bộ lọc hiện tại.

@@ -7,7 +7,7 @@ on:
       - 'src/domains/coordination/ui/Operation*'
       - 'src/domains/coordination/ui/TechnicalIssueListView*'
       - 'src/domains/coordination/ui/FlowItemListView.tsx'
-      - 'src/domains/coordination/ui/MediaRowActions.tsx'
+      - 'src/domains/coordination/ui/OperationRowActions.tsx'
       - 'src/domains/coordination/shared/technical-issue-list.ts'
       - 'tests/browser/technical-issue-list.fixture.tsx'
       - 'scripts/check-operation-stage-menu.mjs'
@@ -66,7 +66,7 @@ jobs:
           npx eslint src/domains/coordination/ui/OperationCoordinationWorkspace.tsx
           src/domains/coordination/ui/TechnicalIssueListView.tsx
           src/domains/coordination/ui/FlowItemListView.tsx
-          src/domains/coordination/ui/MediaRowActions.tsx
+          src/domains/coordination/ui/OperationRowActions.tsx
           src/domains/coordination/shared/technical-issue-list.ts
           src/domains/shared/ui/admin-design-contract/AdminRowActionMenu.tsx
           src/domains/shared/ui/admin-design-contract/AdminOperationList.ts

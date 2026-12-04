@@ -130,7 +130,6 @@ function WatchStatusSignal({
     label,
     onClick,
     status,
-    tone,
     detail: detailOverride,
     detailClassName,
 }: {
@@ -143,43 +142,27 @@ function WatchStatusSignal({
     detailClassName?: string;
 }) {
     const normalized = upper(status);
-    const icon: VisualStatusIcon = kind === "media"
-        ? normalized === "POSTED" ? "published"
-            : normalized === "READY_TO_PUBLISH" || normalized === "MEDIA_READY" ? "neutral"
-                : tone === "emerald" ? "success"
-                    : tone === "amber" || tone === "rose" ? "warning"
-                        : "image"
-        : tone === "emerald" ? "success" : tone === "amber" || tone === "rose" ? "waiting" : tone === "blue" ? "service" : "neutral";
-    const detail = detailOverride || (kind === "media"
-        ? normalized === "POSTED" ? "Đã hoàn tất"
-            : normalized === "READY_TO_PUBLISH" ? "Chưa xử lý"
-                : normalized === "MEDIA_READY" ? "Chờ xử lý media"
-                : normalized === "NEEDS_REWORK" ? "Cần xử lý lại"
-                    : normalized === "PHOTOSHOOT" ? "Đang chụp ảnh"
-                        : normalized === "MEDIA_PROCESSING" ? "Đang xử lý"
-                            : "Bắt đầu photoshoot"
-        : normalized === "DONE" ? "Đã hoàn tất kỹ thuật"
-            : normalized === "IN_SERVICE" ? "Đang xử lý kỹ thuật"
-                : normalized === "WAITING" || normalized === "PENDING" ? "Chờ tiếp nhận"
-                    : normalized === "ISSUE" ? "Cần kiểm tra"
-                        : "Đã kiểm tra");
-    const displayLabel = kind === "service" ? ({
-        IN_SERVICE: "Đang service", DONE: "Đã service", WAITING: "Chưa service",
-        PENDING: "Chưa service", NOT_REQUIRED: "Không cần service", ISSUE: "Service cần kiểm tra",
-    } as Record<string, string>)[normalized] ?? label : ({
-        POSTED: "Đã hoàn tất media", READY_TO_PUBLISH: "Sẵn sàng đăng", MEDIA_READY: "Đã chụp xong",
-        PHOTOSHOOT: "Đang chụp ảnh", MEDIA_PROCESSING: "Đang xử lý media", NEEDS_REWORK: "Media cần xử lý lại",
-        NO_IMAGE: "Chưa vào luồng media",
-    } as Record<string, string>)[normalized] ?? label;
+    const category = kind === "media" ? "Media" : "Kỹ thuật";
+    const states: Record<string, string> = kind === "media" ? {
+        NO_IMAGE: "Chưa xử lý", PHOTOSHOOT: "Đang xử lý", MEDIA_READY: "Đang xử lý",
+        MEDIA_PROCESSING: "Đang xử lý", READY_TO_PUBLISH: /review|duyệt/i.test(label) ? "Chờ duyệt" : "Đang xử lý",
+        SUBMITTED: "Chờ duyệt", PENDING_REVIEW: "Chờ duyệt", NEEDS_REWORK: "Cần sửa", POSTED: "Hoàn tất",
+    } : {
+        WAITING: "Cần kiểm tra", PENDING: "Cần kiểm tra", ISSUE: "Cần kiểm tra",
+        IN_SERVICE: "Đang xử lý", DONE: "Hoàn tất", NOT_REQUIRED: "Không cần",
+    };
+    const state = states[normalized]
+        ?? (!normalized && kind === "service" && label === "Không cần service" ? "Không cần"
+            : !normalized && kind === "service" && label === "Cần kiểm tra" ? "Cần kiểm tra" : label);
+    const processing = state === "Đang xử lý";
     return <VisualStatusSignal
-        variant="inline"
-        label={displayLabel}
-        detail={detail}
+        variant="dot"
+        indicator={processing}
+        label={`${category} · ${state}`}
+        title={[category, label, normalized, detailOverride].filter(Boolean).join(" · ")}
+        tone={processing ? "blue" : "slate"}
         detailClassName={detailClassName}
-        tone={tone}
-        icon={icon}
         onClick={onClick ?? undefined}
-        singleLine={!detailOverride}
     />;
 }
 
@@ -366,7 +349,7 @@ export default function WatchListRow({
     const storefrontPublished = product.v2Row
         ? product.v2Row.storefrontStatus === "PUBLISHED"
         : Boolean(product.storefrontPublished);
-    const storefrontLabel = storefrontPublished ? "Đang hiển thị storefront" : "Đang ẩn storefront";
+    const storefrontLabel = storefrontPublished ? "Hiện trên web" : "Ẩn trên web";
     const service = product.v2Row
         ? {
             label: product.v2Row.serviceStatusLabel,
@@ -586,22 +569,24 @@ export default function WatchListRow({
             </td>
 
             <td className="px-3 py-3 align-middle">
-                <div className="flex min-w-0 flex-col gap-0.5" aria-label="Tình trạng đồng hồ">
-                    <SaleStatusBadge label={sale.label} status={product.v2Row?.saleStatus ?? product.saleState} />
+                <SaleStatusBadge label={sale.label} status={product.v2Row?.saleStatus ?? product.saleState} />
+            </td>
+
+            <td className="px-3 py-3 align-middle">
+                <div className="flex min-w-0 flex-col gap-1" aria-label="Xử lý đồng hồ">
                     <WatchStatusSignal kind="media" label={media.label} status={media.status} tone={media.tone} detail={storefrontLabel} onClick={onPreview ? () => onPreview(mediaPreview) : null} />
                     <WatchStatusSignal kind="service" label={service.label} status={service.status} tone={service.tone} detail={service.expectedCompletionAt ? `Dự kiến ${formatDateTime(service.expectedCompletionAt)}` : null} onClick={onPreview ? () => onPreview(servicePreview) : null} />
                 </div>
             </td>
 
-            <td className="px-4 py-3">
-                <div className="min-w-[110px] text-sm font-semibold text-slate-950 tabular-nums">
+            <td className="px-4 py-3 text-right">
+                <div className="whitespace-nowrap text-sm font-semibold text-slate-950 tabular-nums">
                     {product.salePrice == null ? <span className="text-xs font-normal text-slate-500">Chưa có giá</span> : <>{formatMoney(product.salePrice)} <span className="text-xs font-normal text-slate-500">₫</span></>}
                 </div>
             </td>
 
             <td className="px-3 py-3 align-middle text-xs leading-5 text-slate-500 tabular-nums">
-                <div title="Thời điểm cập nhật"><span className="sr-only">Cập nhật </span>{formatDateTime(product.updatedAt)}</div>
-                <div title="Thời điểm tạo đồng hồ">Tạo {formatDateTime(product.createdAt)}</div>
+                <div title={`Tạo ${formatDateTime(product.createdAt)}`}><span className="sr-only">Cập nhật </span>{formatDateTime(product.updatedAt)}</div>
             </td>
 
             <td className="px-3 py-3 align-middle">
@@ -626,8 +611,6 @@ export default function WatchListRow({
                             />
                             <div className="truncate">
                                 {product.v2Row.lastAction.actorLabel || "Hệ thống"}
-                                {" · "}
-                                {formatDateTime(product.v2Row.lastAction.at)}
                             </div>
                         </div>
                     </div>

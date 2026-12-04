@@ -1,4 +1,5 @@
 "use client";
+import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
 import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
 import {PersonalWorkShareViews} from "./PersonalWorkShareViews";
 import {checklistMomentLabel} from "../shared/checklist-schedule";
@@ -259,6 +260,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [checklistMedia,setChecklistMedia]=useState<{href:string;title:string}|null>(null);
   const checklistConfirming=useRef(false);
   const [editingItem, setEditingItem] = useState<PersonalWorkItem | null>(null);
+  const activeEditingId = useRef<string | null>(null);
+  activeEditingId.current = editingItem?.id ?? null;
   const [editingChecklistTitleId, setEditingChecklistTitleId] = useState<string | null>(null);
   useEffect(()=>setEditingChecklistTitleId(null),[editingItem?.id]);
   const editingItemId = editingItem?.id;
@@ -1059,6 +1062,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {!!editingItem.mergeSources?.length&&!editingItem.checklistOnly&&<details className="text-xs text-slate-500"><AdminDisclosureSummary className="cursor-pointer">Gộp từ {editingItem.mergeSources.length} công việc</AdminDisclosureSummary><ul className="mt-2 space-y-1">{editingItem.mergeSources.map(source=><li key={source.id}>{source.title}</li>)}</ul><p className="mt-2">Lịch sử nguồn giữ nguyên bên dưới. Việc nguồn không được tính thêm vào báo cáo hoàn thành.</p></details>}
               {isContinuousWork(editingItem.workType)&&<p className="text-xs text-slate-500">Không có hạn chót hoặc xác nhận hoàn thành hằng ngày. Giữ một việc duy nhất và ghi nhận các cập nhật tại đây.</p>}
               {message && messageIsError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{message}</p>}
+              {!editingItem.checklistOnly && editingItem.targets.filter(target=>target.type==="PURCHASE_REQUEST").map(target=><PurchaseRequestWorkPanel key={target.id} requestId={target.id} readonly={editingItem.access==="VIEWER"||editingItem.status==="CANCELLED"} onChanged={async()=>{const id=editingItem.id;const detail=await loadPersonalWorkDetailAction(id);if(detail&&activeEditingId.current===id)setEditingItem(detail);router.refresh();}}/>)}
               {isPersonalEvent(editingItem.workType)?<p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Sự kiện · {personalEventLabel(editingItem.dueAt,editingItem.scheduledEndAt,new Date(),editingItem.estimatedDays)}. Không cần đánh dấu hoàn thành.</p>:<section className="space-y-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-1">

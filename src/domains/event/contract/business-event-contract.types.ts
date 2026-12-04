@@ -1,5 +1,6 @@
 export const BUSINESS_EVENT_CONSUMERS = [
   "workflow",
+  "personal-work",
   "notification",
   "timeline",
   "coordination",

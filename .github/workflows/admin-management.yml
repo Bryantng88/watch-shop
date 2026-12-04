@@ -47,6 +47,12 @@ on:
       - 'src/domains/acquisition/ui/signals/**'
       - 'src/domains/shipment/ui/progress/ShipmentLiveRouteSignal.tsx'
       - 'scripts/check-split-workspace-first-paint.cjs'
+      - 'src/domains/shared/ui/signals/**'
+      - 'src/domains/shared/ui/icons/DomainSignalIcon.tsx'
+      - 'scripts/check-contact-directory-status-ui.cjs'
+      - 'scripts/check-status-rollout-ui.cjs'
+      - 'scripts/preview-contact-directory-local.cjs'
+      - 'scripts/fixtures/StatusRolloutReview.tsx'
       - 'src/domains/contacts/**'
       - 'src/domains/order/server/customer/**'
       - 'src/domains/order/shared/customer-orders.ts'
@@ -165,12 +171,20 @@ jobs:
           'src/app/(admin)/admin/reports/page.tsx'
           'src/app/(admin)/admin/products/page.tsx'
       - run: npx tsc --noEmit
-      - run: node --import tsx --test src/domains/order/server/customer/customer-orders.service.test.ts src/domains/contacts/server/customer-detail.service.test.ts
+      - run: node --import tsx --test src/domains/order/server/customer/customer-orders.service.test.ts src/domains/contacts/server/customer-detail.service.test.ts src/domains/contacts/shared/contact-status.test.ts
       - run: node scripts/check-admin-management-api.mjs
       - run: node scripts/check-contact-directory-db.mjs
       - run: node scripts/check-contact-transactions-db.mjs
       - run: npm install --prefix /tmp/management-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/management-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-contact-directory-status-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
+          CONTACT_STATUS_SCREENSHOT_DIR: ${{ runner.temp }}/admin-management/contact-status
+      - run: node scripts/check-status-rollout-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
+          CONTACT_STATUS_SCREENSHOT_DIR: ${{ runner.temp }}/admin-management/contact-status
       - run: node scripts/check-customer-orders-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/management-browser/node_modules/playwright
@@ -216,3 +230,4 @@ jobs:
           name: admin-management-preview
           path: ${{ runner.temp }}/admin-management
           if-no-files-found: ignore
+

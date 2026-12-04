@@ -83,10 +83,10 @@ createRoot(document.getElementById('root')).render(special?<main className='max-
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(origin);
-      await page.getByRole("list", { name: "Danh sách liên hệ" }).waitFor();
+      await page.getByRole("table", { name: "Danh sách khách hàng" }).waitFor();
       const layout = await page.evaluate(() => {
         const row = document.querySelector(
-            'ul[aria-label="Danh sách liên hệ"] li > div',
+            'table[aria-label="Danh sách khách hàng"] tbody tr',
           ),
           cells = [...row.children].map((c) => ({
             x: c.getBoundingClientRect().x,
@@ -97,7 +97,7 @@ createRoot(document.getElementById('root')).render(special?<main className='max-
         return {
           cells,
           text: [
-            ...(document.querySelector('[aria-hidden="true"]')?.children || []),
+            ...(document.querySelector('table[aria-label="Danh sách khách hàng"] thead tr')?.children || []),
           ].map((c) => c.textContent),
           overflow: document.documentElement.scrollWidth > innerWidth,
         };

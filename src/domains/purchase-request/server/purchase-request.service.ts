@@ -1,3 +1,4 @@
+import { resolvePurchaseRequestWork } from "@/domains/personal-work/server/purchase-request-work-completion";
 import { ProductStatus, PurchaseRequestActivityType, PurchaseRequestItemDecision, PurchaseRequestOutcome, PurchaseRequestStatus, WatchSaleStage } from "@prisma/client";
 
 import { createOrderApplication } from "@/domains/order/application";
@@ -49,6 +50,7 @@ export async function completePurchaseRequest(input: {
     await tx.purchaseRequestActivity.create({
       data: { purchaseRequestId: input.id, type: PurchaseRequestActivityType.STATUS_CHANGED, actorUserId: input.actorUserId, note: reason },
     });
+    await resolvePurchaseRequestWork(tx,input.id,input.actorUserId,reason,input.outcome === "CANCELLED");
     return tx.purchaseRequest.findUniqueOrThrow({ where: { id: input.id } });
   });
 }
@@ -114,6 +116,7 @@ export async function convertPurchaseRequestToOrder(input: { id: string; agreedP
   }
 
   const order = await createOrderApplication({
+    purchaseRequestId: request.id,
     customerId: null,
     customerName: request.customerName,
     shipPhone: request.phone,

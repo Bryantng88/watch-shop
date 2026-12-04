@@ -16,6 +16,7 @@ import {
     Wrench,
 } from "lucide-react";
 
+import { ADMIN_UI_FOUNDATION as F } from "../admin-design-contract/admin-ui.foundation";
 import { cn } from "@/lib/utils";
 
 export type VisualStatusTone = "slate" | "blue" | "emerald" | "amber" | "orange" | "rose" | "violet";
@@ -77,8 +78,10 @@ type Props = {
     detailClassName?: string;
     singleLine?: boolean;
     iconOnly?: boolean;
-    variant?: "default" | "inline" | "emphasized" | "badge";
+    variant?: "default" | "inline" | "emphasized" | "badge" | "dot";
+    indicator?: boolean;
     category?: string;
+    completed?: boolean;
 };
 
 export function VisualStatusSignal({
@@ -93,10 +96,29 @@ export function VisualStatusSignal({
     singleLine = false,
     iconOnly = false,
     variant = "default",
+    indicator = true,
     category,
+    completed = false,
 }: Props) {
     const Icon = ICONS[icon];
     const styles = TONE_CLASSES[tone];
+    if (completed) {
+        const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
+        const quietClass = cn("inline-flex min-w-0 items-center gap-1.5 text-xs font-medium leading-5 text-slate-500", className);
+        const text = <>{variant === "dot" && <span aria-hidden="true" className="shrink-0" style={{ width: F.badge.dotSize, height: F.badge.dotSize }} />}{category && <span className="w-12 shrink-0 font-normal">{category}</span>}<span>{label}</span></>;
+        return onClick
+            ? <AdminButton variant="contextual" type="button" title={titleText} aria-label={titleText} onClick={onClick} className={cn(quietClass, "hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 [@media(pointer:coarse)]:min-h-11")}>{text}</AdminButton>
+            : <span title={titleText} className={quietClass}>{text}</span>;
+    }
+    if (variant === "dot") {
+        const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
+        // List success is deliberately quiet; only outstanding work draws attention.
+        const completed = tone === "emerald";
+        const dotColor = ({ slate: F.colors.neutralDot, blue: F.colors.focusLabel, emerald: F.colors.successDot, amber: F.colors.attentionDot, orange: F.colors.attentionDot, rose: F.colors.dangerDot, violet: F.colors.focusLabel })[tone];
+        const line = <><span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: F.badge.dotSize, height: F.badge.dotSize, backgroundColor: indicator && !completed ? dotColor : "transparent" }}/><span>{label}</span></>;
+        const lineClass = cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-5", tone === "slate" || completed ? "text-slate-500" : EMPHASIZED_TEXT[tone], className);
+        return onClick ? <AdminButton variant="contextual" onClick={onClick} title={titleText} className={cn(lineClass, "focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400")}>{line}</AdminButton> : <span title={titleText} className={lineClass}>{line}</span>;
+    }
     if (variant === "badge") {
         const badgeClass = cn("inline-flex min-h-6 items-center whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold leading-4", BADGE_TONES[tone], className);
         const titleText = title ?? [category, label, detail].filter(Boolean).join(" · ");
