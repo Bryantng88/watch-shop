@@ -70,7 +70,7 @@ jobs:
           src/app/api/admin/personal-work/images src/app/api/media/sign/route.ts
           scripts/check-work-media-db.ts scripts/work-media-retention.ts scripts/check-work-media-ui.cjs
       - run: npx tsc --noEmit
-      - run: npx tsx --test src/domains/storefront/server/public-media.service.test.ts src/domains/work-media/server/work-media.test.ts src/domains/media/application/media-binding.service.test.ts src/domains/media/application/media-ingest.service.test.ts src/domains/media/core/media-path.policy.test.ts src/domains/media/storage/verified-delete.test.ts src/domains/personal-work/server/personal-work-access.test.ts
+      - run: npx tsx --test src/domains/storefront/server/public-media.service.test.ts src/domains/work-media/server/work-media.test.ts src/domains/work-media/server/work-media-access.test.ts src/domains/media/application/media-binding.service.test.ts src/domains/media/application/media-ingest.service.test.ts src/domains/media/core/media-path.policy.test.ts src/domains/media/storage/verified-delete.test.ts src/domains/personal-work/server/personal-work-access.test.ts
       - run: npx tsx scripts/check-work-media-db.ts
       - run: npx tsx scripts/check-work-viewed-db.ts
       - run: npx tsx scripts/check-work-list-pagination-db.ts

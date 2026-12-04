@@ -119,14 +119,20 @@ export function WorkflowStatusSignal({
   completedIcon,
   compact = false,
   marker = false,
+  emphasis = "default",
 }: {
   status?: string | null;
   label?: string | null;
   completedIcon?: VisualStatusIcon;
   compact?: boolean;
   marker?: boolean;
+  emphasis?: "default" | "processing";
 }) {
   const presentation = workflowStatusPresentation(status, label, completedIcon);
+  if (compact && marker && emphasis === "processing") {
+    const active = ["PROCESSING", "IN_PROGRESS", "ACTIVE", "MEDIA_PROCESSING", "SHIPPED", "IN_TRANSIT", "RETURNING"].includes(normalize(status));
+    return <VisualStatusSignal variant="dot" label={presentation.label} detail={presentation.detail} tone={active ? "blue" : "slate"} indicator={active} />;
+  }
   if (compact && marker) return <VisualStatusSignal variant="dot" label={presentation.label} detail={presentation.detail} tone={["CANCELLED", "CANCELED"].includes(normalize(status)) ? "slate" : presentation.tone} indicator={!["CANCELLED", "CANCELED"].includes(normalize(status))} />;
   if (compact) return <span className="inline-flex max-w-full items-center text-xs font-medium leading-4 text-slate-600" title={[presentation.label, presentation.detail].filter(Boolean).join(" · ")}><span className="truncate">{presentation.label}</span></span>;
 

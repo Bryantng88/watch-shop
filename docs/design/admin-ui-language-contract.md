@@ -2093,3 +2093,13 @@ is a synthetic component gallery, not a replacement for the live business pages.
 ### Completed operational states (2026-12-04)
 
 Use `VisualStatusSignal completed` for a final operational state in lists, nested tables, quick views and detail summaries: neutral slate text, no colored dot, icon tile or badge background. Keep the label, accessible action and meaningful tooltip. Payment paid/settled, order completed, shipment delivered, approved media/content and finished service/workflow follow this rule. Pending and attention states remain emphasized. Personal Work done rows have no status dot or success flash; their progress uses a neutral fill. Read notifications already follow this rule; unread markers and severity remain distinct. Watch SOLD identification, category colors, money direction, warnings and primary action buttons are intentional exceptions. Never infer completion from a category color, payment receipt, partial payment or intermediate stage.
+
+### Media checklist progress and processing status
+
+Numerical Media checklist progress is independent of workflow approval. Use the shared ProgressMetric default tone: a blue completed portion for 1/4–3/4, the shared success fill for 4/4, and an empty neutral track for 0/4. Never gray a partial/full bar merely because the workflow is waiting for review. Four completed checklist sections do not imply approval.
+
+Media and shipping status cells use WorkflowStatusSignal with processing emphasis. Only active processing uses a blue dot/text; review, queued and completed states remain neutral without a dot. All labels pass through the shared presentation: REVIEW → Chờ duyệt, NEW → Chưa xử lý. Do not render raw workflow enums as product labels.
+
+### Attachments for recipients of shared checklist entries
+
+An active VIEWER or EDITOR checklist share grants read-only access to common files and images attached to its parent work, by default. Show the existing shared attachment section and include these common attachments in list counts. Keep private parent notes, sibling entries, sibling attachments, parent history, other recipients and business targets masked by the existing partial-work projection. Checklist-only sharing never grants upload/removal rights on common parent attachments. Every original/thumbnail/download request rechecks the live grant; removing the last checklist share revokes attachment access immediately unless another full-work grant remains. No public storage URL or generic media route may bypass these checks.

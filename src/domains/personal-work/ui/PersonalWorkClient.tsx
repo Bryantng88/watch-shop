@@ -1441,7 +1441,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </>}
             </div>
             </fieldset>
-            {!editingItem.checklistOnly && <WorkAttachments key={editingItem.id} workId={editingItem.id} />}
+            <WorkAttachments key={editingItem.id} workId={editingItem.id} />
             {editingItem.activities.length > 0 && (
               <section aria-label="Lịch sử cập nhật" className="mt-4 border-t border-slate-100 pt-4">
                 <div className="mb-2 flex items-center justify-between gap-3">

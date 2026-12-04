@@ -38,8 +38,10 @@ assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((awa
   const entry=await prisma.taskItemChecklist.create({data:{taskItemId:workId,title:"Shared entry"}});const sibling=await prisma.taskItemChecklist.create({data:{taskItemId:workId,title:"Private sibling"}});
   await prisma.personalChecklistShare.create({data:{checklistItemId:entry.id,userId:users[3],accessLevel:"EDITOR",sharedByUserId:users[0]}});
   const entryImage=await service.upload({workId,entryId:entry.id},auth(3),input());assert.equal((await service.list({workId,entryId:entry.id},auth(3))).canEdit,true);
-  await assert.rejects(service.list(target,auth(3)));await assert.rejects(service.list({workId,entryId:sibling.id},auth(3)));await assert.rejects(service.read(first.id,auth(3)));
-  await prisma.personalChecklistShare.deleteMany({where:{checklistItemId:entry.id,userId:users[3]}});await assert.rejects(service.read(entryImage.id,auth(3)));
+  assert.equal((await service.list(target,auth(3))).canEdit,false);assert.ok((await service.read(first.id,auth(3))).bytes.length>0);
+  await assert.rejects(service.upload(target,auth(3),input()));await assert.rejects(service.remove(first.id,auth(3)));
+  await assert.rejects(service.list({workId,entryId:sibling.id},auth(3)));
+  await prisma.personalChecklistShare.deleteMany({where:{checklistItemId:entry.id,userId:users[3]}});await assert.rejects(service.read(entryImage.id,auth(3)));await assert.rejects(service.read(first.id,auth(3)));await assert.rejects(service.list(target,auth(3)));
   const existing=await prisma.mediaBinding.findUniqueOrThrow({where:{id:first.id},include:{mediaObject:true}});
   await assert.rejects(bindMedia({mediaObjectId:existing.mediaObjectId,ownerType:"WATCH",ownerId:"forbidden-watch",role:"GALLERY",audienceSegment:"UNISEX"}),/Private work media/);
   await assert.rejects(registerExistingMediaObject({storageKey:existing.mediaObject.storageKey}),/Ảnh công việc/);
@@ -52,6 +54,10 @@ assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((awa
   assert.equal(document.id,sameDocument.id);assert.equal((await documents.list(target,auth(0))).items.length,1);
   const documentFile=await documents.readFile(document.id,auth(2));assert.equal(documentFile.mimeType,WORK_DOCUMENT_TYPES.docx);assert.deepEqual(Buffer.from(documentFile.bytes),documentInput.bytes);
   await assert.rejects(documents.upload(target,auth(2),{...documentInput,uploadId:randomUUID()}));await assert.rejects(documents.readFile(document.id,auth(3)));
+  await prisma.personalChecklistShare.create({data:{checklistItemId:entry.id,userId:users[3],accessLevel:"VIEWER",sharedByUserId:users[0]}});
+  assert.equal((await documents.list(target,auth(3))).canEdit,false);assert.deepEqual(Buffer.from((await documents.readFile(document.id,auth(3))).bytes),documentInput.bytes);
+  await assert.rejects(documents.upload(target,auth(3),{...documentInput,uploadId:randomUUID()}));await assert.rejects(documents.remove(document.id,auth(3)));
+  await prisma.personalChecklistShare.deleteMany({where:{checklistItemId:entry.id,userId:users[3]}});await assert.rejects(documents.readFile(document.id,auth(3)));
   await assert.rejects(service.read(document.id,auth(0)),/Không tìm thấy/);await assert.rejects(documents.readFile(recovered.id,auth(0)),/Không tìm thấy/);
   const object=await prisma.mediaBinding.findUniqueOrThrow({where:{id:document.id},include:{mediaObject:true}});assert.match(object.mediaObject.storageKey,/^media\/work\/objects\/[^/]+\/original\/document\.docx$/);
   assert.doesNotMatch(JSON.stringify(await documents.list(target,auth(2))),/storageKey|media\/work|bucket/);assert.equal((await documents.list(target,auth(2))).canEdit,false);

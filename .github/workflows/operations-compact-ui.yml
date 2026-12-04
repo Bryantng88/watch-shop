@@ -79,6 +79,7 @@ jobs:
           src/domains/shared/ui/space/SpaceViewShell.tsx
           src/domains/coordination/ui/OperationWorkspaceLayout.tsx
           scripts/check-operation-resize.mjs
+      - run: node scripts/check-media-progress-signals.cjs
       - run: node scripts/check-operation-stage-menu.mjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/operations-browser/node_modules/playwright

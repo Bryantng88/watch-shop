@@ -28,7 +28,6 @@ import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/Admin
 import type { CoordinationFlowListItemDTO } from "../server/coordination-dashboard.types";
 import { cn } from "@/lib/utils";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
-import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import { WorkflowStatusSignal } from "@/domains/shared/ui/signals";
 import { ProgressMetric } from "@/domains/shared/ui/progress";
 import {
@@ -985,8 +984,7 @@ export default function FlowItemListView({
                 ? [mediaOpenTransition, ...enabledActions.filter(action => action.actionKey !== mediaOpenTransition.actionKey)]
                 : enabledActions;
               const primaryAction = (isMedia && !enabledActions.length ? null : mediaOpenTransition) ?? enabledActions[0] ?? null;
-              const mediaProcessing = ["PROCESSING", "IN_PROGRESS", "ACTIVE", "MEDIA_PROCESSING", "SHIPPED", "IN_TRANSIT", "RETURNING"].includes(String(item.currentWorkflowState || item.status).trim().toUpperCase());
-              const processingStatus = isMedia || isShipmentList ? <VisualStatusSignal variant="dot" tone={mediaProcessing ? "blue" : "slate"} indicator={mediaProcessing} label={item.currentWorkflowStateLabel || item.preview.status || "Chưa xử lý"} /> : <WorkflowStatusSignal compact marker status={item.currentWorkflowState || item.status} label={item.currentWorkflowStateLabel || item.preview.status} completedIcon={completedIcon} />;
+              const processingStatus = <WorkflowStatusSignal compact marker emphasis={isMedia || isShipmentList ? "processing" : "default"} status={item.currentWorkflowState || item.status} label={item.currentWorkflowStateLabel || item.preview.status} completedIcon={completedIcon} />;
               const canOpenReconciliation = Boolean(
                 item.payment &&
                 itemStatus(item) !== "DONE" &&
@@ -1062,7 +1060,6 @@ export default function FlowItemListView({
                         value={(item.mediaWorkProgress.completed / item.mediaWorkProgress.total) * 100}
                         numerator={item.mediaWorkProgress.completed}
                         denominator={item.mediaWorkProgress.total}
-                        tone={isMedia && !mediaProcessing ? "neutral" : "default"}
                         appearance={isCompact ? "quiet" : "default"}
                         layout="compact"
                         className={isCompact ? "w-full" : "w-36"}

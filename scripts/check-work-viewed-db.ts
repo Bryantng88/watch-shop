@@ -40,10 +40,10 @@ async function run() {
    await prisma.mediaBinding.create({data:{mediaObjectId:object.id,ownerType,ownerId,role:"GALLERY",audienceSegment:"MEN",lifecycle}});
   }
   const full = await visibleWorkAttachmentCounts(prisma,[{workId,parentVisible:true,entryIds:[entry.id,hiddenEntry.id]}]);assert.equal(full.get(workId),3);
-  const partial = await visibleWorkAttachmentCounts(prisma,[{workId,parentVisible:false,entryIds:[entry.id]}]);assert.equal(partial.get(workId),1);
+  const partial = await visibleWorkAttachmentCounts(prisma,[{workId,parentVisible:false,entryIds:[entry.id]}]);assert.equal(partial.get(workId),2);
   const owner = (await getPersonalWorkPageData(auth(0),{ids:[workId]})).items[0];assert.equal(owner.attachmentCount,3);assert.ok(owner.checklist.find(e=>e.id===entry.id)?.sharedWith?.[0].firstViewedAt);
   const recipient = (await getPersonalWorkPageData(auth(1),{ids:[workId]})).items[0];assert.equal(recipient.attachmentCount,3);assert.ok(!("firstViewedAt" in recipient.sharedWith[0]),"other recipients' receipts stay owner-only");
-  const entryOnly = (await getPersonalWorkPageData(auth(2),{ids:[workId],row:true})).items[0];assert.equal(entryOnly.attachmentCount,1);assert.equal(entryOnly.checklist.length,1);assert.equal(entryOnly.checklistOnly,true);
+  const entryOnly = (await getPersonalWorkPageData(auth(2),{ids:[workId],row:true})).items[0];assert.equal(entryOnly.attachmentCount,2);assert.equal(entryOnly.checklist.length,1);assert.equal(entryOnly.checklistOnly,true);
   console.log("PASS viewed receipts: self-only, first/idempotent, owner/stranger/revoked, re-grant, no activity/task update; bounded attachment counts and entry-only privacy");
  } finally {
   if(objectIds.length){await prisma.mediaBinding.deleteMany({where:{mediaObjectId:{in:objectIds}}});await prisma.mediaObject.deleteMany({where:{id:{in:objectIds}}});}
