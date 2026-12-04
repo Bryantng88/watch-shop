@@ -644,7 +644,7 @@ export async function updatePersonalWorkItem(
     ? [
         ...new Map(
           (await Promise.all(
-            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target, tx)),
+            input.targets.map((target) => resolvePersonalWorkTarget(legacyMediaWork && (category?.domain ?? currentDomain) === "WATCHSHOP" ? "MEDIA" : category?.domain ?? currentDomain, target, db)),
           ))
             .filter((target): target is PersonalWorkTarget => Boolean(target))
             .map((target) => [`${target.type}:${target.id}`, target]),
