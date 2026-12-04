@@ -17,3 +17,9 @@ Keep the previous staging app for rollback. Existing queued business events have
 ## UI
 
 Watch media/service and operational media/shipping use blue only for active processing; other processing states are neutral. The operational row action menu reuses AdminRowActionMenu and existing carrier commands. Sale status retains its existing distinct presentation.
+
+## Production promotion
+
+The production runner first executes a read-only routing/backfill preflight using the candidate operations image. Exactly one active SALE_ADMIN must be configured; otherwise deployment stops before database writes or app replacement. Normal database backup and forward-only migrations remain mandatory, including PR192 nullable view-receipt columns.
+
+After the new app becomes healthy and the old app has stopped, the runner executes the idempotent open-request backfill with explicit `--production --apply`. This covers requests committed while the image was building. New requests use durable events. A request closed concurrently is skipped without creating work. If transfer fails, the existing app rollback path runs; additive work/history is retained and database migrations are not reversed. Production apply is refused without the explicit flag and expected public application host. This production data step is part of the exact release confirmation; staging authorization alone never runs it.

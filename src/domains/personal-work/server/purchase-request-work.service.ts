@@ -19,7 +19,7 @@ export async function ensurePurchaseRequestWork(requestId: string, db: DB = pris
     if (!existing.executions.length) throw new Error("PURCHASE_REQUEST_WORK_ID_COLLISION");
     return {id,created:false};
   }
-  if (request.status === "COMPLETED" || request.orderId) throw new Error("Không tạo việc mới cho yêu cầu đã kết thúc. Lịch sử được giữ nguyên.");
+  if (request.status === "COMPLETED" || request.orderId) throw Object.assign(new Error("Không tạo việc mới cho yêu cầu đã kết thúc. Lịch sử được giữ nguyên."),{code:"PURCHASE_REQUEST_TERMINAL"});
   const eligible = await db.user.findMany({where:{isActive:true,roles:{some:{name:"SALE_ADMIN"}}},orderBy:{id:"asc"},select:{id:true},take:2});
   const assigned = request.assignedUserId ? await db.user.findFirst({where:{id:request.assignedUserId,isActive:true,roles:{some:{name:"SALE_ADMIN"}}},select:{id:true}}) : null;
   const recipient = assigned ?? (eligible.length === 1 ? eligible[0] : null);

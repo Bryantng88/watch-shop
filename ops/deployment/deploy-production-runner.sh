@@ -115,6 +115,9 @@ compose --profile tools build ben-worker-release
 new_worker_image="$($docker_bin image inspect "watch-shop-ben:$image_tag" --format='{{.Id}}')"
 [[ "$new_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify candidate Ben worker image"
 
+log "Checking Sale Admin routing and pending request backfill (read-only)"
+compose --profile tools run --rm migrate node --import tsx scripts/backfill-purchase-request-work.ts --production
+
 # Once database operations begin, this workspace must never be auto-resumed.
 rm -f -- "$release_dir/.build-retry-allowed"
 log "Backing up the production database"
@@ -146,6 +149,16 @@ for _ in $(seq 1 20); do
   fi
   sleep 3
 done
+
+# The old app has stopped, so this pass also covers requests committed during build.
+# Failure uses the existing app rollback path; additive work/history is never deleted.
+if [[ "$healthy" == true ]]; then
+  log "Transferring open customer requests into Sale Admin work"
+  if ! compose --profile tools run --rm migrate node --import tsx scripts/backfill-purchase-request-work.ts --production --apply; then
+    log "Customer request transfer failed; restoring the prior app"
+    healthy=false
+  fi
+fi
 
 if [[ "$healthy" != true ]]; then
   log "Health check failed for watch-shop:$image_tag"
