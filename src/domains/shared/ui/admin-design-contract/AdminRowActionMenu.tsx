@@ -8,7 +8,7 @@ import { ADMIN_UI_FOUNDATION as F } from "./admin-ui.foundation";
 import { ADMIN_OPERATION_LIST_STYLE } from "./AdminOperationList";
 import styles from "./AdminOperationList.module.css";
 
-export type AdminRowMenuAction = { key: string; label: string; disabled?: boolean; onSelect: () => void };
+export type AdminRowMenuAction = { key: string; label: string; icon?: ReactNode; disabled?: boolean; onSelect: () => void };
 
 /** One status/action trigger; editors stay mounted in their domain outside this popup. */
 export function AdminRowActionMenu({ label, status, actions, disabled = false, triggerClassName, iconOnly = false, triggerIcon, layer = "popover" }: { label: string; status: ReactNode; actions: AdminRowMenuAction[]; disabled?: boolean; triggerClassName?: string; iconOnly?: boolean; triggerIcon?: ReactNode; layer?: "popover" | "dialogPopover" }) {
@@ -60,6 +60,6 @@ export function AdminRowActionMenu({ label, status, actions, disabled = false, t
       const index = items.indexOf(document.activeElement as HTMLButtonElement);
       const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : event.key === "ArrowDown" ? (index + 1) % items.length : event.key === "ArrowUp" ? (index - 1 + items.length) % items.length : -1;
       if (next >= 0) { event.preventDefault(); items[next]?.focus(); }
-    }}>{actions.map(action => <AdminButton variant="contextual" key={action.key} role="menuitem" type="button" disabled={action.disabled || disabled} onClick={() => { setOpen(false); trigger.current?.focus(); action.onSelect(); }}>{action.label}</AdminButton>)}</div>, document.body)}
+    }}>{actions.map(action => <AdminButton variant="contextual" key={action.key} data-menu-icon={action.icon ? "true" : undefined} role="menuitem" type="button" disabled={action.disabled || disabled} onClick={() => { setOpen(false); trigger.current?.focus(); action.onSelect(); }}>{action.icon && <span aria-hidden="true" className="inline-flex shrink-0">{action.icon}</span>}{action.label}</AdminButton>)}</div>, document.body)}
   </>;
 }

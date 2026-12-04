@@ -19,12 +19,12 @@ export function AdminIconViewSwitch({ value, items, onChange }: { value?: string
 }
 
 /** Native select keeps keyboard/mobile behavior while the toolbar shows only its icon. */
-export function AdminIconSelect({ label, value, options, icon, onChange }: { label: string; value: string; options: { value: string; label: string }[]; icon: ReactNode; onChange: (value: string) => void }) {
+export function AdminIconSelect({ label, value, options, icon, onChange, disabled = false }: { disabled?: boolean; label: string; value: string; options: { value: string; label: string }[]; icon: ReactNode; onChange: (value: string) => void }) {
   const active = value !== options[0]?.value;
   const selected = options.find(option => option.value === value)?.label ?? "";
   return <label title={`${label}: ${selected}`} className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 focus-within:ring-2 focus-within:ring-blue-400 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 ${active ? "text-blue-700" : "text-slate-600"}`}>
     <span aria-hidden="true">{icon}</span>
     {active && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-blue-600" />}
-    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+    <select aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
   </label>;
 }

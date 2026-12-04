@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState } from "react";
 import { AlertTriangle, BookOpen, WandSparkles } from "lucide-react";
@@ -277,38 +278,19 @@ export default function WatchContentSection({
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            variant="ghost"
-                            type="button"
-                            disabled={locked}
-                            onClick={handleGenerateTitle}
-                            className="shrink-0 [@media(pointer:coarse)]:min-h-11"
-                        >
-                            <WandSparkles className="mr-2 h-4 w-4" />
-                            Gen title
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            type="button"
-                            disabled={locked}
-                            onClick={handleGenerateHook}
-                            className="shrink-0 [@media(pointer:coarse)]:min-h-11"
-                        >
-                            <WandSparkles className="mr-2 h-4 w-4" />
-                            Gen hook
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            type="button"
-                            disabled={locked}
-                            onClick={handleGenerateBullets}
-                            className="shrink-0 [@media(pointer:coarse)]:min-h-11"
-                        >
-                            <WandSparkles className="mr-2 h-4 w-4" />
-                            Gen bullet specs
-                        </Button>
-                    </div>
+                    <AdminRowActionMenu
+                        label="Tạo nội dung"
+                        status="Tạo nội dung"
+                        iconOnly
+                        triggerIcon={<WandSparkles size={16} />}
+                        layer="dialogPopover"
+                        disabled={locked}
+                        actions={[
+                            { key: "title", label: "Gen title", onSelect: handleGenerateTitle },
+                            { key: "hook", label: "Gen hook", onSelect: handleGenerateHook },
+                            { key: "bullets", label: "Gen bullet specs", onSelect: handleGenerateBullets },
+                        ]}
+                    />
                 </div>
 
                 <div>

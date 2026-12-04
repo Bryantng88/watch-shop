@@ -1,0 +1,54 @@
+name: Admin notification center
+on:
+  pull_request:
+    paths:
+      - 'src/domains/notification/**'
+      - 'src/app/api/admin/notifications/**'
+      - 'src/app/(admin)/admin/notifications/**'
+      - 'src/app/(admin)/admin/__hooks/useNotifications.ts'
+      - 'src/app/(admin)/admin/_client/AdminTopBar.tsx'
+      - 'scripts/check-notification-inbox*'
+      - 'src/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation.tsx'
+      - 'src/domains/shared/ui/admin-design-contract/AdminSplitWorkspace.module.css'
+      - 'src/domains/shared/ui/admin-design-contract/AdminToolbarControls.tsx'
+      - '.github/workflows/notification-inbox.yml'
+permissions:
+  contents: read
+jobs:
+  inbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+          POSTGRES_DB: notification_inbox_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fixture -d notification_inbox_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/notification_inbox_test
+      DIRECT_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/notification_inbox_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - run: npx tsc --noEmit
+      - run: node scripts/check-domain-layering.mjs
+      - run: node --import tsx --test src/domains/notification/shared/inbox.test.ts
+      - run: timeout 90s node --import tsx scripts/check-notification-inbox-db.ts
+      - run: npx eslint src/domains/notification/shared src/domains/notification/ui src/domains/notification/server/inbox*.ts src/app/api/admin/notifications 'src/app/(admin)/admin/notifications/page.tsx' 'src/app/(admin)/admin/__hooks/useNotifications.ts' 'src/app/(admin)/admin/_client/AdminTopBar.tsx' scripts/check-notification-inbox*
+      - run: npx tailwindcss -i src/app/globals.css -o /tmp/notification-inbox.css --minify
+      - run: npm install --prefix /tmp/inbox-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/inbox-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-notification-inbox-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/inbox-browser/node_modules/playwright

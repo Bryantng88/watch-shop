@@ -3,7 +3,7 @@ export function adminRouteTitle(pathname: string): string {
   const exact: Record<string, string> = {
     "/admin": "Trang chủ", "/admin/dashboard": "Trang chủ",
     "/admin/users/roles": "Vai trò & quyền truy cập", "/admin/users/new": "Tạo người dùng",
-    "/admin/profile": "Thông tin tài khoản", "/admin/users/profile": "Thông tin tài khoản",
+    "/admin/profile": "Thông tin tài khoản", "/admin/users/profile": "Thông tin tài khoản", "/admin/notifications": "Thông báo",
     "/admin/straps/catalog": "Danh mục dây & khóa", "/admin/straps/replenishment": "Danh sách cần đặt thêm",
     "/admin/storefront/home": "Trang chủ website", "/admin/storefront/media": "Thư viện ảnh website",
     "/admin/media/recycle": "Thùng rác ảnh", "/admin/media": "Quản lý ảnh",
