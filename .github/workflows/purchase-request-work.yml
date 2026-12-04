@@ -34,5 +34,5 @@ jobs:
       - run: npx tsc --noEmit
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-purchase-request-work.cjs
-      - run: npx prisma migrate deploy
+      - run: npx prisma db push --skip-generate
       - run: node --import tsx scripts/check-purchase-request-work-db.ts
