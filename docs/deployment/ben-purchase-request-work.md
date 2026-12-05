@@ -41,3 +41,16 @@ Acceptance: without cookies, allowed request reads reach application auth
 request outcome/reason or deliberately creating an order. Do not complete real
 customer requests just to test. Request resolution updates the same work and
 preserves history; generic completion must not bypass the source guard.
+
+## Approved live ingress repair
+
+The owner separately approved the request APIs and the existing order form's
+catalog GETs (products/customers/trade-in-watches) and order collection POST.
+No order item edit/delete or broad /api/admin prefix is exposed. Keep source
+and order command authorization in place; proxy forwarding does not replace it.
+The initial request-only repair was validated and reloaded on 2026-12-05.
+Anonymous request GET and complete POST returned 401, wrong-method start GET
+403, unrelated admin and worker paths 404. The full repair also passed nginx -t and was reloaded. Anonymous catalog GETs
+and create POST return 401; order collection GET/DELETE remain 403, arbitrary
+order item and unrelated admin/worker paths remain 404. No app restart or
+business-record update was performed. Real order creation is not a smoke test.
