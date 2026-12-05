@@ -17,16 +17,26 @@ async function main(){
    const statement=sql.match(pattern)?.[0];assert.ok(statement);await p.$executeRawUnsafe(statement);
   }
  }
- const key=randomUUID(),userId=randomUUID(),otherId=randomUUID(),requestId=randomUUID();
+ const key=randomUUID(),userId=randomUUID(),otherId=randomUUID(),adminId=randomUUID(),requestId=randomUUID();
  try{
   const role=await p.role.upsert({where:{name:"SALE_ADMIN"},update:{},create:{name:"SALE_ADMIN"}});
   const request=await p.purchaseRequest.create({data:{id:requestId,reference:`TEST-${key}`,channel:"STOREFRONT",requestKey:key,requestHash:key,fingerprintHash:key,customerName:"Test customer",phone:"0900000000",normalizedPhone:"0900000000",customerEmail:"protected@example.invalid",customerNote:"Protected request note"}});
   await assert.rejects(()=>ensurePurchaseRequestWork(requestId),/SALE_ADMIN_NOT_CONFIGURED/);
   await p.user.create({data:{id:userId,email:`${key}@example.invalid`,name:"Test Sale Admin",roles:{connect:{id:role.id}}}});
+  const adminRole=await p.role.upsert({where:{name:"ADMIN"},update:{},create:{name:"ADMIN"}});
+  await p.user.create({data:{id:adminId,email:`admin-${key}@example.invalid`,name:"Test Admin",roles:{connect:{id:adminRole.id}}}});
   const results=await Promise.all(Array.from({length:5},()=>ensurePurchaseRequestWork(requestId)));
   assert.equal(results.filter(row=>row.created).length,1);
   const id=purchaseRequestWorkId(requestId),work=await p.taskItem.findUniqueOrThrow({where:{id},include:{executions:true}});
   assert.equal(work.personalOwnerUserId,userId);assert.equal(work.assignedToUserId,userId);assert.ok(work.personalWorkNumber);assert.equal(work.executions.filter(x=>x.targetType==="PURCHASE_REQUEST"&&x.targetId===requestId).length,1);
+  assert.equal(await p.personalTaskShare.count({where:{taskItemId:id,userId:adminId,accessLevel:"EDITOR"}}),1);
+  assert.equal(await p.notification.count({where:{dedupeKey:`purchase-request:ADMIN_SHARED:${id}:${adminId}`}}),1);
+  // Existing pre-change work gains its admin recipient on replay, without replacing the sale owner.
+  await p.personalTaskShare.deleteMany({where:{taskItemId:id,userId:adminId}});
+  assert.equal((await ensurePurchaseRequestWork(requestId)).created,false);
+  assert.equal(await p.personalTaskShare.count({where:{taskItemId:id,userId:adminId,accessLevel:"EDITOR"}}),1);
+  assert.equal((await p.taskItem.findUniqueOrThrow({where:{id}})).personalOwnerUserId,userId);
+  assert.equal(await p.notification.count({where:{dedupeKey:`purchase-request:ADMIN_SHARED:${id}:${adminId}`}}),1);
   assert.ok(!work.note?.includes(request.phone)&&!work.note?.includes(request.customerEmail!));
   assert.equal(await p.notification.count({where:{dedupeKey:`purchase-request:ASSIGNED:${requestId}:${userId}`}}),1);
   const event={targetType:"PURCHASE_REQUEST",targetId:requestId,eventKey:"purchase_request.items_added",eventInstanceId:key,eventLog:{id:key},effect:"ASSERT" as const};
@@ -50,8 +60,8 @@ async function main(){
  }finally{
   await p.taskItem.deleteMany({where:{id:purchaseRequestWorkId(requestId)}});
   await p.purchaseRequest.deleteMany({where:{requestKey:{in:[key,`other-${key}`]}}});
-  await p.notification.deleteMany({where:{userId:{in:[userId,otherId]}}});
-  await p.user.deleteMany({where:{id:{in:[userId,otherId]}}});
+  await p.notification.deleteMany({where:{userId:{in:[userId,otherId,adminId]}}});
+  await p.user.deleteMany({where:{id:{in:[userId,otherId,adminId]}}});
   await p.$disconnect();
  }
 }
