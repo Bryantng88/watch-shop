@@ -41,8 +41,23 @@ CMD ["node", "server.js"]
 
 # One-shot operational image. It retains Prisma CLI and project scripts, while the
 # web service above stays minimal and immutable.
+# Optional staging-only CPU image. The existing runtime/ops targets are unchanged.
+FROM runtime AS rembg-trial
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-venv libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY ops/rembg/requirements.txt /tmp/rembg-requirements.txt
+RUN python3 -m venv /opt/rembg \
+    && /opt/rembg/bin/pip install --no-cache-dir -r /tmp/rembg-requirements.txt \
+    && U2NET_HOME=/opt/rembg/models /opt/rembg/bin/python -c "from rembg import new_session; new_session('u2net', providers=['CPUExecutionProvider'])" \
+    && chmod -R a+rX /opt/rembg/models
+COPY --chown=nextjs:nodejs ops/rembg/segment.py /app/ops/rembg/segment.py
+USER nextjs
+
 FROM deps AS ops
 ENV NODE_ENV=production
 COPY . .
 RUN npx prisma generate
 CMD ["npx", "prisma", "migrate", "deploy"]
+

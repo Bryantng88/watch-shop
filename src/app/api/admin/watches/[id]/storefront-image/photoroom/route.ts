@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 
+import { processWatchCoverWithRembgApplication } from "@/domains/watch/application/process-watch-cover-with-rembg.application";
 import { PERMISSIONS } from "@/constants/permissions";
 import { processWatchCoverWithPhotoRoomApplication } from "@/domains/watch/application";
 import {
@@ -60,6 +61,14 @@ export async function POST(
   try {
     const body = await req.json().catch(() => ({}));
 
+    if (body?.provider && !["photoroom", "rembg"].includes(body.provider)) {
+      return NextResponse.json({ error: "Công cụ xử lý ảnh không hợp lệ." }, { status: 400 });
+    }
+    if (body?.provider === "rembg") {
+      if (body?.adjustment) return NextResponse.json({ error: "Xóa phông trước, sau đó căn chỉnh bằng Sharp." }, { status: 400 });
+      const data = await processWatchCoverWithRembgApplication({ productId: id, storageKey: String(body?.storageKey ?? "").trim() });
+      return NextResponse.json({ ok: true, data });
+    }
     const result = await processWatchCoverWithPhotoRoomApplication({
       productId: id,
       storageKey: String(body?.storageKey ?? "").trim(),
@@ -80,3 +89,4 @@ export async function POST(
     return NextResponse.json({ error: message }, { status });
   }
 }
+

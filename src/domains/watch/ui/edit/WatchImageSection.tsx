@@ -173,6 +173,7 @@ export default function WatchImageSection({
         storefrontVisible === true || (storefrontVisible == null && initiallyVisibleByStandardFlow),
     );
     const [photoRoomPending, setPhotoRoomPending] = useState(false);
+    const [coverProcessor, setCoverProcessor] = useState<"photoroom" | "rembg" | null>(null);
     const [photoRoomAdjustmentOpen, setPhotoRoomAdjustmentOpen] = useState(false);
     const [photoRoomError, setPhotoRoomError] = useState<string | null>(null);
     const [adjustmentDialogMode, setAdjustmentDialogMode] = useState<"photoroom" | "sharp">("photoroom");
@@ -481,7 +482,8 @@ export default function WatchImageSection({
         }
     };
 
-    const handlePhotoRoomProcess = async (adjustment?: PhotoRoomAdjustment) => {
+    const handlePhotoRoomProcess = async (adjustment?: PhotoRoomAdjustment, provider: "photoroom" | "rembg" = "photoroom") => {
+        const processorLabel = provider === "rembg" ? "rembg" : "PhotoRoom";
         const storageKey = (
             adjustment
                 ? photoRoomSourceKey || pendingCoverKey || currentCoverKey
@@ -490,6 +492,7 @@ export default function WatchImageSection({
         if (!storageKey || coverPending || photoRoomPending) return;
 
         setPhotoRoomPending(true);
+        setCoverProcessor(provider);
         setPhotoRoomError(null);
         try {
             const res = await fetch(`/api/admin/watches/${productId}/storefront-image/photoroom`, {
@@ -497,23 +500,24 @@ export default function WatchImageSection({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     storageKey,
+                    provider,
                     adjustment: adjustment ?? null,
                     processingKind: hasPhotoRoomResult ? "REPROCESS" : "INITIAL",
                 }),
             });
             const json = await res.json().catch(() => null);
             if (!res.ok) {
-                const message = json?.error || "Không nhận được ảnh hoàn chỉnh từ PhotoRoom.";
+                const message = json?.error || `Không nhận được ảnh hoàn chỉnh từ ${processorLabel}.`;
                 setPhotoRoomError(message);
                 notify.error({
-                    title: "PhotoRoom xử lý thất bại",
+                    title: `${processorLabel} xử lý thất bại`,
                     message,
                 });
                 return;
             }
 
             const outputKey = String(json?.data?.storageKey ?? "").trim();
-            if (!outputKey) throw new Error("PhotoRoom không trả về khóa ảnh kết quả.");
+            if (!outputKey) throw new Error(`${processorLabel} không trả về khóa ảnh kết quả.`);
             setPhotoRoomSourceKey(String(json?.data?.sourceStorageKey ?? storageKey).trim());
             setHasPhotoRoomResult(true);
             const cutoutStorageKey = String(json?.data?.cutoutStorageKey ?? "").trim();
@@ -527,18 +531,19 @@ export default function WatchImageSection({
             }
             setCoverPickerVersion((version) => version + 1);
             notify.success({
-                title: "PhotoRoom đã xử lý xong",
+                title: `${processorLabel} đã xử lý xong`,
                 message: "Hãy kiểm tra ảnh mới, sau đó bấm Xác nhận Cover để đưa lên storefront.",
             });
         } catch (error) {
-            const message = error instanceof Error ? error.message : "Có lỗi khi gửi ảnh sang PhotoRoom.";
+            const message = error instanceof Error ? error.message : `Có lỗi khi xử lý ảnh bằng ${processorLabel}.`;
             setPhotoRoomError(message);
             notify.error({
-                title: "PhotoRoom xử lý thất bại",
+                title: `${processorLabel} xử lý thất bại`,
                 message,
             });
         } finally {
             setPhotoRoomPending(false);
+            setCoverProcessor(null);
         }
     };
 
@@ -750,7 +755,7 @@ export default function WatchImageSection({
                             <div className="flex min-w-0 flex-wrap content-start items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                                 <div className="mb-1 basis-full">
                                     <div className="text-sm font-semibold text-slate-900">
-                                        {pendingCoverKey ? "Preview đang chờ xác nhận" : hasPhotoRoomResult ? "Cover đã qua PhotoRoom" : "Cover hiện tại"}
+                                        {pendingCoverKey ? "Preview đang chờ xác nhận" : hasPhotoRoomResult ? "Cover đã xử lý" : "Cover hiện tại"}
                                     </div>
                                     <div className="mt-0.5 text-xs text-slate-500">
                                         {pendingCoverKey ? "Kiểm tra preview trước khi xác nhận đưa lên storefront." : "Bạn có thể đổi ảnh hoặc tiếp tục xử lý trước khi xác nhận bản mới."}
@@ -767,6 +772,14 @@ export default function WatchImageSection({
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
                                 ) : null}
+                                {process.env.NEXT_PUBLIC_WATCH_REMBG_TRIAL_ENABLED === "1" && (pendingCoverKey || currentCoverKey) ? (
+                                    <AdminButton variant="secondary" density="compact" type="button"
+                                        onClick={() => void handlePhotoRoomProcess(undefined, "rembg")}
+                                        disabled={coverPending || photoRoomPending || sharpPending}>
+                                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                        {photoRoomPending && coverProcessor === "rembg" ? "rembg đang xử lý..." : "Xóa phông rembg · Thử nghiệm"}
+                                    </AdminButton>
+                                ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
                                     <AdminButton variant="quiet" density="compact"
                                         type="button"
@@ -778,7 +791,7 @@ export default function WatchImageSection({
                                         className="order-1 inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Sparkles className="h-3.5 w-3.5" />
-                                        {photoRoomPending ? "PhotoRoom đang xử lý..." : "Xử lý PhotoRoom"}
+                                        {photoRoomPending && coverProcessor === "photoroom" ? "PhotoRoom đang xử lý..." : "Xử lý PhotoRoom"}
                                     </AdminButton>
                                 ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
@@ -1061,3 +1074,4 @@ export default function WatchImageSection({
         </>
     );
 }
+
