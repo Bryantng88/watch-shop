@@ -12,7 +12,7 @@ const { chromium } = require(
   const entry = `import React from 'react';import{createRoot}from'react-dom/client';import ConsignmentClient from './src/domains/consignment/ui/ConsignmentClient';import{WatchQuickPreviewProvider}from'./src/domains/shared/ui/work-object/WatchQuickPreviewProvider';import{WorkObjectThumbnail}from'./src/domains/shared/ui/work-object/WorkObjectThumbnail';
  window.__writes=[];window.__confirm=false;window.__fail=false;window.__parent=0;window.__preview=0;window.__notices=[];
  const cap={create:true,approve:true,edit:true,cancel:true,paymentView:true,paymentCreate:true,paymentUpdate:true};
- window.__row={id:'doc-1',refNo:'KG-TEST',version:'2026-11-28T01:00:00.000Z',direction:'OUT',status:'ACTIVE',productId:'product-1',watchId:'watch-1',title:'Seiko có tên dài để kiểm tra màn hình nhỏ',vendorName:'Đối tác',terms:{mode:'PERCENT',value:10},soldAmount:null,net:null,remaining:null,history:[]};
+ window.__row={id:'doc-1',refNo:'KG-TEST',version:'2026-11-28T01:00:00.000Z',direction:'OUT',status:'ACTIVE',productId:'product-1',watchId:'watch-1',title:'Seiko có tên dài để kiểm tra màn hình nhỏ',vendorName:'Đối tác',agreedPrice:12000000,terms:{mode:'PERCENT',value:10},soldAmount:null,net:null,remaining:null,history:[]};
  window.fetch=async(url,options={})=>{if(options.method==='POST'){window.__writes.push(JSON.parse(options.body));return new Response(JSON.stringify(window.__fail?{error:'Lỗi kết nối giả lập'}:{id:'doc-1'}),{status:window.__fail?503:200});}return new Response(JSON.stringify(String(url).includes('lookup=')?{vendors:[{id:'vendor-1',name:'Người gửi thử'}],watches:[{id:'watch-1',productId:'product-1',product:{title:'Seiko',sku:'SEI-1'}}]}:{orders:[{id:'order-1',label:'OD-TEST',amount:10000000}]}));};
  const reactRoot=createRoot(document.getElementById('root'));window.__render=()=>reactRoot.render(<WatchQuickPreviewProvider allowed={!location.search.includes('denied')}><main className="min-w-0 p-4"><div onClick={()=>window.__parent++} onKeyDown={()=>window.__parent++}><WorkObjectThumbnail object={{type:'WATCH',id:'watch-1',label:'Seiko'}}/><input aria-label="Ghi chú cha" defaultValue="Bản nháp chưa lưu"/></div><ConsignmentClient data={{items:[window.__row],total:1,page:1,pageSize:30,canReadMoney:!location.search.includes('readonly'),capabilities:location.search.includes('readonly')?Object.fromEntries(Object.keys(cap).map(k=>[k,false])):cap}}/></main></WatchQuickPreviewProvider>);window.__render();`;
   const ports = {
@@ -103,6 +103,7 @@ const { chromium } = require(
         "fee must be explicitly agreed",
       );
       await page.getByLabel("Tỷ lệ phí (%)").fill("10");
+      await page.getByLabel("Giá ký gửi thỏa thuận (VND)",{exact:true}).fill("12000000");
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -112,6 +113,7 @@ const { chromium } = require(
     await page.evaluate(() => (window.__fail = true));
     await page.getByRole("button", { name: "Tạo hồ sơ nháp" }).click();
     await page.getByRole("alert").waitFor();
+    assert.equal(await page.evaluate(()=>window.__writes[0].agreedPrice),12000000);
     const receipt = await page.evaluate(() => window.__writes[0].requestId);
     await page.getByRole("button", { name: "Tạo hồ sơ nháp" }).click();
     await page.waitForFunction(() => window.__writes.length === 2);
@@ -123,6 +125,13 @@ const { chromium } = require(
       await page.getByLabel("Tên đồng hồ nhận ký gửi").inputValue(),
       "Seiko thử",
     );
+    await navigate("?id=doc-1");
+    assert.equal(await page.getByLabel("Giá ký gửi thỏa thuận (VND)",{exact:true}).inputValue(),"12000000");
+    await page.getByLabel("Giá ký gửi thỏa thuận (VND)",{exact:true}).fill("11500000");
+    await page.evaluate(()=>(window.__confirm=true));
+    await page.getByRole("button",{name:"Lưu thỏa thuận",exact:true}).click();
+    await page.waitForFunction(()=>window.__writes.length===1);
+    assert.equal(await page.evaluate(()=>window.__writes[0].agreedPrice),11500000);
     await navigate("?id=doc-1");
     await page.getByLabel("Giá đối tác đã bán (VND)").fill("10000000");
     assert.equal(
