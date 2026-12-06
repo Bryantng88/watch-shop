@@ -1,5 +1,6 @@
 "use client";
 
+import { watchConsignmentAction } from "@/domains/watch/shared/watch-consignment-action";
 import type { WatchOperationalOverview } from "@/domains/watch/shared/watch-operational-overview";
 import { MediaProcessingIcon, InlineImageIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
@@ -21,6 +22,7 @@ import {
   FileText,
   ImageIcon,
   Landmark,
+  Handshake,
   Loader2,
   Pencil,
   ReceiptText,
@@ -97,6 +99,8 @@ export default function WatchDetailUiProposal({
   live = false,
   canEditPrice = false,
   canEditMedia = false,
+  canReadConsignment = false,
+  canCreateConsignment = false,
   mediaWorkspace,
   operationalOverview,
 }: {
@@ -107,6 +111,8 @@ export default function WatchDetailUiProposal({
   live?: boolean;
   canEditPrice?: boolean;
   canEditMedia?: boolean;
+  canReadConsignment?: boolean;
+  canCreateConsignment?: boolean;
   mediaWorkspace?: RecordValue;
   operationalOverview?: WatchOperationalOverview;
 }) {
@@ -152,6 +158,7 @@ export default function WatchDetailUiProposal({
   if (workspace.state) mediaQuery.set("workspaceState", String(workspace.state));
   const mediaHref = `${detailHref}/edit?${mediaQuery.toString()}`;
 
+  const consignmentAction = operationalOverview ? watchConsignmentAction({productId: values.productId, sale: operationalOverview.sale, stock: operationalOverview.stock, consignment: operationalOverview.consignment, documents: rows(tradeHistory.acquisitions), canRead: canReadConsignment, canCreate: canCreateConsignment}) : null;
   const summary = record(tradeHistory.costSummary);
   const acquisitionCost = number(summary.acquisitionAmount);
   const serviceCost = number(summary.serviceAmount);
@@ -368,6 +375,7 @@ export default function WatchDetailUiProposal({
                     <AdminButton variant="quiet" iconOnly density="compact" type="button" aria-label="Xử lý Media" title="Xử lý Media" onClick={() => setMediaOpen(true)}><MediaProcessingIcon className="h-4 w-4" aria-hidden="true"/></AdminButton>
                     <AdminButton variant="quiet" iconOnly density="compact" type="button" aria-label="Service" title={latestServiceRequest ? "Xem yêu cầu kỹ thuật gần nhất" : "Tạo yêu cầu kỹ thuật"} onClick={() => openRelatedPreview("SERVICE", latestServiceRequest, "Service Request")}><Wrench className="h-4 w-4" aria-hidden="true"/></AdminButton>
                     <AdminRowActionMenu label="Thêm thao tác" status={null} iconOnly actions={[
+                      ...(consignmentAction ? [{key:"consignment",label:consignmentAction.label,icon:<Handshake className="h-4 w-4"/>,onSelect:()=>router.push(consignmentAction.href)}] : []),
                       {key:"order",label:latestOrder ? "Xem đơn hàng gần nhất" : "Tạo đơn hàng",onSelect:()=>openRelatedPreview("ORDER",latestOrder,"Order")},
                       {key:"acquisition",label:latestAcquisition ? "Xem phiếu nhập gần nhất" : "Tạo phiếu nhập / Buy Back",onSelect:()=>openRelatedPreview("ACQUISITION",latestAcquisition,"Phiếu nhập / Buy Back")},
                     ]}/>
