@@ -65,8 +65,9 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
 }
 export async function listInbox(user:User,params:URLSearchParams):Promise<InboxPage>{
  const take=Number(params.get("take")||20);if(!Number.isInteger(take)||take<1||take>50)throw new InboxError("Số thông báo mỗi lần phải từ 1 đến 50.");
+ const order=params.get("order")||"updated";if(!["updated","created"].includes(order))throw new InboxError("Thứ tự thông báo không hợp lệ.");
  const cursor=params.get("cursor");if(cursor&&(!/^[\w-]{1,160}$/.test(cursor)||!await prisma.notification.findFirst({where:{id:cursor,userId:user.id},select:{id:true}})))throw new InboxError("Mốc tải thêm không còn hợp lệ. Vui lòng tải lại.");
- const [rows,unreadCount]=await Promise.all([prisma.notification.findMany({where:inboxWhere(user.id,params),select,orderBy:[{updatedAt:"desc"},{id:"desc"}],take:take+1,...(cursor?{cursor:{id:cursor},skip:1}:{})}),inboxUnreadCount(user.id)]);
+ const [rows,unreadCount]=await Promise.all([prisma.notification.findMany({where:inboxWhere(user.id,params),select,orderBy:order==="created"?[{createdAt:"desc"},{id:"desc"}]:[{updatedAt:"desc"},{id:"desc"}],take:take+1,...(cursor?{cursor:{id:cursor},skip:1}:{})}),inboxUnreadCount(user.id)]);
  return {items:await presentRows(rows.slice(0,take),user),unreadCount,nextCursor:rows.length>take?rows[take-1].id:null};
 }
 export async function inboxDetail(user:User,id:string){

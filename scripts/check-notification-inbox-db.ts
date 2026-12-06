@@ -8,7 +8,7 @@ async function main(){
  const suffix=randomUUID();const owner=await prisma.user.create({data:{email:`inbox-${suffix}@example.invalid`}}),other=await prisma.user.create({data:{email:`inbox-other-${suffix}@example.invalid`}});
  const user={id:owner.id,roles:["ADMIN"],permissions:[]};
  try{
-  const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,updatedAt:new Date(1700000000000+i)}})));
+  const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,createdAt:new Date(1700000000000+i),updatedAt:new Date(1700000000000+i)}})));
   const foreign=await prisma.notification.create({data:{userId:other.id,type:"SYSTEM_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
   assert.equal(await inboxUnreadCount(owner.id),61);
   const initialCounts=await inboxCounts(user,new URLSearchParams());assert.deepEqual(initialCounts.states,{all:61,read:0,unread:61});assert.equal(initialCounts.navigation.all,61);assert.equal(initialCounts.navigation.system,61);assert.equal(initialCounts.navigation.business,0);assert.deepEqual(initialCounts.categoryStates.system,initialCounts.states);
@@ -22,6 +22,7 @@ async function main(){
   await setInboxRead(owner.id,created[0].id,true);await setInboxRead(owner.id,created[0].id,true);assert.equal(await inboxUnreadCount(owner.id),60);
   assert.equal((await listInbox(user,new URLSearchParams({view:"read"}))).items.length,1);const readCounts=await inboxCounts(user,new URLSearchParams({view:"read"}));assert.deepEqual(readCounts.states,{all:61,read:1,unread:60});assert.equal(readCounts.total,1);assert.deepEqual(readCounts.categoryStates.system,readCounts.states);
   await setInboxRead(owner.id,created[0].id,false);assert.equal(await inboxUnreadCount(owner.id),61);
+  const latest=await listInbox(user,new URLSearchParams({take:"10",order:"created"}));assert.deepEqual(latest.items.map(item=>item.id),created.slice(-10).reverse().map(item=>item.id));assert.equal(latest.items.length,10);assert.equal(await inboxUnreadCount(owner.id),61,"preview GET preserves unread count");await assert.rejects(listInbox(user,new URLSearchParams({order:"invalid"})),/không hợp lệ/);
   const task=await prisma.taskItem.create({data:{title:"Private parent",personalOwnerUserId:other.id,personalWorkNumber:500001}});
   const entry=await prisma.taskItemChecklist.create({data:{taskItemId:task.id,title:"Shared entry"}});
   await prisma.personalTaskShare.create({data:{taskItemId:task.id,userId:owner.id,sharedByUserId:other.id}});

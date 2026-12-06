@@ -2103,3 +2103,9 @@ Media and shipping status cells use WorkflowStatusSignal with processing emphasi
 ### Attachments for recipients of shared checklist entries
 
 An active VIEWER or EDITOR checklist share grants read-only access to common files and images attached to its parent work, by default. Show the existing shared attachment section and include these common attachments in list counts. Keep private parent notes, sibling entries, sibling attachments, parent history, other recipients and business targets masked by the existing partial-work projection. Checklist-only sharing never grants upload/removal rights on common parent attachments. Every original/thumbnail/download request rechecks the live grant; removing the last checklist share revokes attachment access immediately unless another full-work grant remains. No public storage URL or generic media route may bypass these checks.
+
+### Chuông thông báo: xem nhanh
+
+- Bấm chuông mở popover tương tác theo foundation, tối đa 10 thông báo mới nhất theo ngày tạo; không điều hướng ngay và không tự đánh dấu đã đọc.
+- Hiển thị tiêu đề, trích nội dung, nhóm, thời gian và chấm xanh cho chưa đọc. Có trạng thái tải/lỗi/thử lại/trống, đóng bằng Escape hoặc bấm ngoài; giới hạn chiều cao và cuộn trong khung trên mobile.
+- Bấm một thông báo mở đúng chi tiết tại trung tâm thông báo; áp dụng cơ chế đánh dấu đã đọc hiện có sau khi tải được chi tiết. Footer “Xem tất cả thông báo” mở danh sách.
