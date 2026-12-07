@@ -10,6 +10,19 @@ The contract does not broadcast private work updates to everyone with TASK_VIEW.
 
 No production database rules or Zalo configuration are changed by this implementation. It takes effect for future events after the application is released.
 
+## Storefront availability
+
+The existing notification worker may submit bounded public availability samples
+through its existing internal-job authenticated endpoint. Two consecutive bad
+observations create a system incident; two healthy ones create recovery. A locked
+`SystemJobControl` record persists the transition and web inbox/Ben push outbox
+atomically. Recipients are active ADMIN only, rechecked on inbox reads and before
+push delivery. Continued failure and duplicate reports do not reset read state or
+create repeated alerts. Device push still requires an existing Ben subscription.
+This on-NAS monitor does not promise immediate alerts if NAS/DB itself is down;
+see `docs/deployment/storefront-overload-protection.md` for the bounded buffer and
+independent monitoring requirement.
+
 ## Per-update viewing
 
 Opening a work item once (`firstViewedAt` on shares), reading an inbox notification, and viewing a specific activity are three independent signals. `PersonalWorkUpdateView` records the authenticated recipient and first actual visibility of that activity content. A content hash prevents a view of an old body/title from being credited after edits. New activity IDs never inherit old views. There is no historical backfill or guessed viewing time.

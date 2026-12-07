@@ -60,6 +60,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
    else if(row.taskId)destination=`/admin/tasks/${encodeURIComponent(row.taskId)}`;
   }
   if(Array.isArray(m.requiredPermissions)&&!businessInboxRecipient({roles:user.roles||[],permissions:user.permissions||[]},m.requiredPermissions.filter((value):value is string=>typeof value==="string")))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
+  if(row.type.startsWith("SYSTEM_STOREFRONT_")&&!user.roles?.includes("ADMIN"))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
   if(!destination&&!unavailableReason)unavailableReason="Thông báo cũ chưa có liên kết nghiệp vụ cụ thể.";
   const display=unavailableReason?.startsWith("Bạn không còn")||unavailableReason==="Công việc không còn tồn tại."?{title:"Thông báo không còn khả dụng",message:unavailableReason}:inboxListDisplay(row);
   return {id:row.id,type:row.type,...display,priority:row.priority,isRead:row.isRead,createdAt:(row.createdAt||row.updatedAt).toISOString(),updatedAt:row.updatedAt.toISOString(),group:inboxClassification(row).groupLabel,kindLabel:inboxClassification(row).kindLabel,severityLabel:inboxClassification(row).severityLabel,destination:unavailableReason?null:destination,unavailableReason};

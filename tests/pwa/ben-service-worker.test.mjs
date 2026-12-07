@@ -61,6 +61,16 @@ test('Ben shows a private generic message for work content updates', async () =>
  assert.ok(!JSON.stringify(shown).includes('PRIVATE_UPDATE_BODY'));
 });
 
+test('system availability push shows its bounded presentation and opens the existing Ben surface', async () => {
+ let pending;const shown=[];
+ const events=worker(undefined,{registration:{showNotification:async(title,options)=>shown.push({title,...options})}});
+ events.push({data:{json:()=>({type:'work',kind:'SYSTEM_STOREFRONT',route:'/admin/ben',tag:'incident-1',presentation:{version:1,title:'Website đang lỗi',body:'Hai lần kiểm tra liên tiếp trả 504',actor:''}})},waitUntil(p){pending=p;}});
+ await pending;
+ assert.equal(shown[0].title,'Ben · Website đang lỗi');
+ assert.equal(shown[0].body,'Hai lần kiểm tra liên tiếp trả 504');
+ assert.equal(shown[0].data.route,'/admin/ben');
+});
+
 test('detailed updates identify the work and group successive updates without replay inflation',async()=>{
  let pending;const shown=[];let current;
  const events=worker(undefined,{registration:{getNotifications:async()=>current?[current]:[],showNotification:async(title,options)=>{current={title,...options};shown.push(current);}}});

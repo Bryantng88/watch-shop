@@ -64,7 +64,7 @@ applying its prepared config, inspect the live mount and compare the diff. Prese
 the current private allowlist/upstream. Back up that exact file, validate with
 `nginx -t`, then reload only the storefront proxy. If validation fails, restore the
 backup. Roll back by copying the backup into the same mounted file, validating and
-reloading. Do not replace the mount inode. No DB changes or migration are needed.
+reloading. Do not replace the mount inode. No schema migration is needed.
 
 After approval/application: verify a normal visitor gets 200, the denied UA gets
 403, admin/private public paths remain 404, and new P2024/P2028 cease. Do not use
@@ -74,12 +74,32 @@ login 200 alone as evidence that authenticated business pages work.
 
 Run `node scripts/probe-storefront-availability.mjs` for two sequential, bounded
 public probes. It exits nonzero on non-200, an 8s timeout or latency >=5s, providing
-a machine-readable alert signal. An existing operator scheduler may invoke it
-once/minute; alert on two consecutive failures or latency breaches, not one sample.
+a machine-readable alert signal. The existing notification worker runs this same
+probe in the background at most once/minute; it does not delay reminder/push calls.
 Monitor nginx REJECTED/429 rates and app P2024/P2028 summaries alongside Supabase
 egress in the provider dashboard. Never log full URLs, auth cookies or DB URLs.
 
-The probe does not install a scheduler or send notifications by itself. Configure
-the existing monitoring destination explicitly before claiming automatic alerts
-are enabled. Set Supabase billing/usage alerts in the provider UI; NAS logs alone
-cannot provide authoritative egress totals.
+The production `notifications` Compose service enables it using
+`STOREFRONT_MONITOR_ENABLED=1` and `STOREFRONT_MONITOR_URL` (default public production
+origin). Other manually provisioned workers do not enable it implicitly. The
+existing internal-job authenticated endpoint accepts at most six fixed-path,
+bounded observations; it never accepts target URLs. The worker retains at most
+six unacknowledged samples and retries without losing samples collected in flight.
+
+Two bad samples (HTTP failure/timeout or >=5s) create one ADMIN inbox notification
+and a durable Ben push outbox entry. Two consecutive healthy samples create one
+recovery notification. Replays, closely spaced duplicate workers and continued
+failures do not reset read state or resend alerts. State is persisted under the
+existing `SystemJobControl` key `STOREFRONT_AVAILABILITY_MONITOR`, locked together
+with notification/outbox writes. Pause that control or disable the worker flag to
+stop alerts. Active ADMIN recipients are resolved live; inbox display and push
+delivery recheck ADMIN access after role revocation. No schema change is needed.
+Ben recipients must have already enabled push on their device. The push carries
+the incident/recovery summary and opens Ben; full inbox details remain in web
+admin Notifications. No new Ben proxy allowlist is opened.
+
+This monitor runs on the NAS, not an independent offsite service. If NAS/DB is
+fully unavailable, alert delivery can be delayed until the internal endpoint and
+DB recover; the buffer is bounded and cannot preserve an unlimited outage history.
+Set independent uptime and Supabase billing/usage alerts in the provider UI for
+coverage during complete NAS/DB outages and authoritative egress totals.

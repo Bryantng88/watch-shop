@@ -6,6 +6,7 @@ import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import { benPushVapid, pushEndpoint } from "@/domains/ai-assistant/server/ben-push";
 import { workRoute, reminderKey } from "./work-push-policy";
 import { notificationText, workUpdatePresentation } from "./work-push-presentation";
+import { monitorPushDisplay } from "./storefront-monitor-state";
 
 // Call with the same transaction as the business mutation. No network before commit.
 type WorkNotificationInput = {
@@ -124,14 +125,16 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId))));
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
+      const systemMonitor = row.kind === "SYSTEM_STOREFRONT";
+      const monitorDisplay = monitorPushDisplay(row.kind, notification, Boolean(adminObserver));
       const metadata = notification?.metadata as {presentation?:{title:string;body:string;actor:string;scope:string}} | null;
       const presentation = metadata?.presentation;
       const presentationAllowed = !presentation || (presentation.scope === "FULL" ? fullRead : entryShared || fullRead);
       const staleAssignment=item?.status==="CANCELLED"&&["ASSIGNED","SHARED","CHANGED","UPDATED"].includes(row.kind);
       const staleReminder = row.kind === "REMINDER" && (!item?.dueAt || item.reminderMinutes===null || ["DONE","CANCELLED"].includes(item.status) || reminderKey(item.id,row.userId,item.dueAt,item.reminderMinutes??0) !== row.notificationKey || item.dueAt.getTime()-(item.reminderMinutes??0)*60000 < Date.now()-15*60000);
-      if (subscription && notification && (!row.taskItemId || canRead) && presentationAllowed && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
+      if (subscription && notification && (!systemMonitor || monitorDisplay) && (!row.taskItemId || canRead) && presentationAllowed && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
         // Resolve non-update work labels only after current access has been checked.
-        const display = presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
+        const display = monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
           JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
         sent++;

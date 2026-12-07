@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { probeStorefront } from './probe-storefront-availability.mjs';
+import { appendMonitorSample, acknowledgeMonitorSamples } from '../ops/notifications/storefront-monitor.mjs';
 
 test('availability probes are sequential and bounded to two public paths', async () => {
   const paths = [];
@@ -30,4 +31,15 @@ test('HTTP failure or network timeout produces a non-healthy result without logg
 test('probe refuses credential-bearing or non-HTTP destinations', async () => {
   await assert.rejects(probeStorefront('https://user:password@example.test'));
   await assert.rejects(probeStorefront('file:///etc/passwd'));
+});
+
+test('worker bounds buffered observations and acknowledging an in-flight batch preserves a newer sample', () => {
+  let pending = [];
+  const result = {results:[{path:'/',status:504,milliseconds:8000},{path:'/products',status:200,milliseconds:100,ok:true}]};
+  for (let i=0;i<10;i++) pending = appendMonitorSample(pending,result,new Date(100_000+i*60_000));
+  assert.equal(pending.length,6);
+  assert.ok(!('ok' in pending[0].results[1]));
+  const batch = pending.slice();
+  pending = appendMonitorSample(pending,result,new Date(1_000_000));
+  assert.equal(acknowledgeMonitorSamples(pending,batch).length,1);
 });
