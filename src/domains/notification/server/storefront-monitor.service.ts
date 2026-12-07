@@ -11,7 +11,7 @@ async function queueTransition(db: DB, event: StorefrontTransition) {
   const users = await adminWorkRecipients(db);
   const title = event.kind === "FAILED" ? "Website đang lỗi hoặc phản hồi chậm" : "Website đã phục hồi";
   const observed = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }).format(new Date(event.sample.observedAt));
-  const detail = event.sample.results.map(row => `${row.path === "/" ? "Trang chủ" : "Sản phẩm"}: ${row.status || "timeout"} · ${(row.milliseconds / 1_000).toFixed(1)}s`).join("; ");
+  const detail = event.sample.results.map(row => `${row.path === "/" ? "Trang chủ" : "Sản phẩm"}: ${row.applicationError ? "lỗi ứng dụng" : row.status || "timeout"} · ${(row.milliseconds / 1_000).toFixed(1)}s`).join("; ");
   const message = `${observed} · ${detail}. ${event.kind === "FAILED" ? "Hai lần kiểm tra liên tiếp không đạt. Cần kiểm tra máy chủ và kết nối DB." : "Hai lần kiểm tra liên tiếp đã ổn định."}`;
   for (const userId of users) {
     const dedupeKey = `system:storefront:${event.incidentId}:${event.kind}:${userId}`;

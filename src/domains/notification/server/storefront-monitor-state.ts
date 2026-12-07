@@ -3,8 +3,8 @@ import { z } from "zod";
 export const storefrontSampleSchema = z.object({
   observedAt: z.string().datetime(),
   results: z.tuple([
-    z.object({ path: z.literal("/"), status: z.number().int().min(0).max(599), milliseconds: z.number().int().min(0).max(20_000) }).strict(),
-    z.object({ path: z.literal("/products"), status: z.number().int().min(0).max(599), milliseconds: z.number().int().min(0).max(20_000) }).strict(),
+    z.object({ path: z.literal("/"), status: z.number().int().min(0).max(599), milliseconds: z.number().int().min(0).max(20_000), applicationError: z.boolean().optional() }).strict(),
+    z.object({ path: z.literal("/products"), status: z.number().int().min(0).max(599), milliseconds: z.number().int().min(0).max(20_000), applicationError: z.boolean().optional() }).strict(),
   ]),
 }).strict();
 export const storefrontSamplesSchema = z.array(storefrontSampleSchema).max(6);
@@ -18,7 +18,7 @@ export function advanceStorefrontMonitor(previous: StorefrontMonitorState | null
   const state: StorefrontMonitorState = previous ? { ...previous } : { lastSampleAt: sample.observedAt, failures: 0, healthy: 0, firstFailureAt: null, incidentId: null };
   if (gap > 180_000) { state.failures = 0; state.healthy = 0; }
   state.lastSampleAt = sample.observedAt;
-  const ok = sample.results.every(row => row.status === 200 && row.milliseconds < 5_000);
+  const ok = sample.results.every(row => row.status === 200 && row.milliseconds < 5_000 && !row.applicationError);
   let event: StorefrontTransition | null = null;
   if (!ok) {
     if (!state.failures) state.firstFailureAt = sample.observedAt;

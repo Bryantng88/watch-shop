@@ -32,6 +32,13 @@ test("reports are bounded, fixed-path samples; arbitrary URLs and unbounded data
   assert.ok(!storefrontSamplesSchema.safeParse(Array.from({length:7}, () => sample(0))).success);
   assert.ok(!storefrontSamplesSchema.safeParse([{ ...sample(0), results: [{path:"http://private.internal/",status:200,milliseconds:1},sample(0).results[1]] }]).success);
 });
+
+test("streamed application errors reported with HTTP 200 still trigger the incident", () => {
+  const first=sample(0);first.results[0].applicationError=true;
+  const second=sample(1);second.results[1].applicationError=true;
+  const state=advanceStorefrontMonitor(null,first,"first").state;
+  assert.equal(advanceStorefrontMonitor(state,second,"streamed").event?.kind,"FAILED");
+});
 test("Ben push presentation requires a current ADMIN and the system monitor notification type", () => {
   const notification = { type: "SYSTEM_STOREFRONT_FAILED", title: "Website lỗi", message: "504" };
   assert.equal(monitorPushDisplay("SYSTEM_STOREFRONT", notification, false), null);

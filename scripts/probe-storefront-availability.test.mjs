@@ -33,6 +33,16 @@ test('probe refuses credential-bearing or non-HTTP destinations', async () => {
   await assert.rejects(probeStorefront('file:///etc/passwd'));
 });
 
+test('HTTP 200 streamed application errors are unhealthy and body reading stays bounded', async () => {
+  const result = await probeStorefront('https://example.test', async () => new Response('Application error: a server-side exception has occurred', {status:200}));
+  assert.equal(result.ok,false);
+  assert.equal(result.results[0].applicationError,true);
+  let cancelled=false;
+  const large=await probeStorefront('https://example.test', async () => new Response(new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(300*1024));},cancel(){cancelled=true;}})));
+  assert.equal(large.ok,true);
+  assert.equal(cancelled,true);
+});
+
 test('worker bounds buffered observations and acknowledging an in-flight batch preserves a newer sample', () => {
   let pending = [];
   const result = {results:[{path:'/',status:504,milliseconds:8000},{path:'/products',status:200,milliseconds:100,ok:true}]};

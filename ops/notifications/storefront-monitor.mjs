@@ -7,9 +7,24 @@ export async function probeStorefront(baseUrl, fetcher = fetch) {
     const start = performance.now();
     try {
       const response = await fetcher(new URL(path, base), { signal: AbortSignal.timeout(8_000), redirect: 'manual', headers: { 'User-Agent': 'VinticAvailabilityProbe/1.0' } });
-      await response.body?.cancel();
+      // A streamed Next.js error can retain HTTP 200. Inspect a bounded HTML
+      // prefix and include body wait in latency rather than timing headers only.
+      let html = '', remaining = 256 * 1024;
+      const reader = response.body?.getReader(), decoder = new TextDecoder();
+      if (reader) {
+        try {
+          while (remaining > 0) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            html += decoder.decode(value.subarray(0, remaining), {stream:true});
+            remaining -= value.byteLength;
+          }
+          html += decoder.decode();
+        } finally { await reader.cancel().catch(() => {}); }
+      }
+      const applicationError = /Application error: a server-side exception|<title>500: Internal Server Error/i.test(html);
       const milliseconds = Math.min(20_000, Math.round(performance.now() - start));
-      results.push({ path, status: response.status, milliseconds, ok: response.status === 200 && milliseconds < 5_000 });
+      results.push({ path, status: response.status, milliseconds, ...(applicationError?{applicationError:true}:{}), ok: response.status === 200 && milliseconds < 5_000 && !applicationError });
     } catch {
       results.push({ path, status: 0, milliseconds: Math.min(20_000, Math.round(performance.now() - start)), ok: false });
     }
@@ -18,7 +33,7 @@ export async function probeStorefront(baseUrl, fetcher = fetch) {
 }
 
 export function appendMonitorSample(pending, result, now = new Date()) {
-  return [...pending, { observedAt: now.toISOString(), results: result.results.map(({path, status, milliseconds}) => ({path, status, milliseconds})) }].slice(-6);
+  return [...pending, { observedAt: now.toISOString(), results: result.results.map(({path, status, milliseconds, applicationError}) => ({path, status, milliseconds,...(applicationError?{applicationError:true}:{})})) }].slice(-6);
 }
 
 export function acknowledgeMonitorSamples(pending, sent) {
