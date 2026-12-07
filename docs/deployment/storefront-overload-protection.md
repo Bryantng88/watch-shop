@@ -37,6 +37,9 @@ Supabase pooler/compute budget first.
 ## Application protection
 
 Analytics drops declared crawler events before DB access. Every application
+browser batches page-start events for 100ms (at most 10 pending plus one bounded
+in-flight batch), with an 8s timeout and no retries. Normal session/product events
+therefore share a request rather than competing for the single DB slot. Every server
 process admits at most one analytics operation and four starts/second, with no
 pending queue. Pool/connection failures open a ten-second cooldown. Its transaction
 uses non-blocking advisory locking, a 500ms start wait and 3s transaction timeout;

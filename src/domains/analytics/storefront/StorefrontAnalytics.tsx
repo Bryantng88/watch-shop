@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import type { StorefrontAnalyticsContext, StorefrontAnalyticsEventName } from "./storefront-analytics.contract";
+import type { StorefrontAnalyticsContext, StorefrontAnalyticsEventName, StorefrontAnalyticsEvent } from "./storefront-analytics.contract";
 import { isAnalyticsCrawler } from "./storefront-analytics.shared";
+import { createAnalyticsBatcher } from "./analytics-batch";
 
 const ANONYMOUS_KEY = "vintic.analytics.anonymous.v2";
 const SESSION_KEY = "vintic.analytics.session.v2";
@@ -54,17 +55,16 @@ export function getStorefrontAnalyticsContext(): StorefrontAnalyticsContext | nu
   return { anonymousId, sessionId: session.id, ...session.attribution };
 }
 
+const enqueueAnalytics = createAnalyticsBatcher<StorefrontAnalyticsEvent>(async events => {
+    const response = await fetch("/api/analytics/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({events}), keepalive: true, signal: AbortSignal.timeout(8_000) });
+    return response.ok;
+});
+
 export async function trackStorefrontEvent(eventName: StorefrontAnalyticsEventName, productId?: string) {
   if (typeof navigator !== "undefined" && isAnalyticsCrawler(navigator.userAgent)) return false;
   const context = getStorefrontAnalyticsContext();
   if (!context) return false;
-  const body = JSON.stringify({ events: [{ eventId: uuid(), eventName, occurredAt: new Date().toISOString(), productId, path: `${location.pathname}${location.search}`, referrer: document.referrer || undefined, context }] });
-  try {
-    const response = await fetch("/api/analytics/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return enqueueAnalytics({ eventId: uuid(), eventName, occurredAt: new Date().toISOString(), productId, path: `${location.pathname}${location.search}`, referrer: document.referrer || undefined, context });
 }
 
 export function StorefrontAnalyticsRuntime() {
