@@ -17,5 +17,7 @@ test("robots discourages query crawling but keeps product detail discovery avail
   const general = rules.find(rule => rule.userAgent === "*");
   assert.ok(general?.disallow?.includes("/products?"));
   assert.ok(!general?.disallow?.includes("/products/"));
+  assert.ok(!general?.disallow?.includes("/_next/"), "Do not prevent legitimate crawlers from rendering CSS/JS");
+  assert.ok(!general?.disallow?.includes("/api/public/"), "Public product images remain discoverable");
   assert.ok(rules.some(rule => rule.userAgent === "meta-externalads" && rule.disallow === "/"));
 });
