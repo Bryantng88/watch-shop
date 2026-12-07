@@ -1,3 +1,4 @@
+import { consignmentCapabilities, hasAny, consignmentReadPermissions } from "@/domains/consignment/server/access";
 import { prisma } from "@/server/db/client";
 import { getWatchOperationalOverview } from "@/domains/watch/server/detail/watch-operational-overview.service";
 import { notFound } from "next/navigation";
@@ -165,6 +166,7 @@ export default async function WatchDetailPage({
         permissions: normalizeAuthValues(user.permissions),
         roles: normalizeAuthValues(user.roles),
     }, serviceProjection);
+    const consignmentActor = {id:user.id,roles:normalizeAuthValues(user.roles),permissions:normalizeAuthValues(user.permissions)};
     const mayViewCost = canViewCost(user);
     const mayEditPrice = canEditPrice(user);
     const safeDetail = mayViewCost ? detail : scrubSensitivePrice(detail);
@@ -181,6 +183,8 @@ export default async function WatchDetailPage({
             canViewFinancials={mayViewCost}
             live
             canEditPrice={mayEditPrice}
+            canReadConsignment={hasAny(consignmentActor,consignmentReadPermissions)}
+            canCreateConsignment={consignmentCapabilities(consignmentActor).create}
             canEditMedia={canEditMedia(user)}
             mediaWorkspace={serialize(mediaWorkspace ?? {})}
         />

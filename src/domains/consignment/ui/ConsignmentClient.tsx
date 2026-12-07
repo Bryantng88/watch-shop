@@ -40,6 +40,13 @@ type Lookup = {
 const input = `${ADMIN_UI.input} min-h-10 min-w-0 w-full px-3 py-2 text-sm`;
 const money = (value: number | null | undefined) =>
   value == null ? "—" : `${new Intl.NumberFormat("vi-VN").format(value)} ₫`;
+function AgreedPriceField({value,onChange,disabled=false}:{value:string;onChange:(value:string)=>void;disabled?:boolean}) {
+ return <label className="grid min-w-0 gap-1.5 text-xs text-slate-600">Giá ký gửi thỏa thuận (VND)
+   <input aria-label="Giá ký gửi thỏa thuận (VND)" required disabled={disabled} className={input} type="number" min="1" max="9999999999" step="1" inputMode="numeric" value={value} onChange={event=>onChange(event.target.value)} placeholder={disabled && !value ? "Chưa ghi nhận" : "Nhập giá đã thỏa thuận"}/>
+   <span className="text-slate-500">Giá bán thỏa thuận riêng; không thay đổi giá vốn, giá bán tại shop hoặc số tiền quyết toán.</span>
+ </label>;
+}
+const validAgreedPrice=(value:string)=>Number.isSafeInteger(Number(value)) && Number(value)>0 && Number(value)<=9999999999;
 function Terms({
   value,
   onChange,
@@ -347,6 +354,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
                     timeStyle: "short",
                     timeZone: "Asia/Ho_Chi_Minh",
                   }).format(new Date(event.at))}
+                  {event.agreedPrice!==undefined && <p className="mt-1 tabular-nums">Giá ký gửi: {money(event.previousAgreedPrice)} → {money(event.agreedPrice)}</p>}
                 </li>
               ))}
             </ul>
@@ -423,7 +431,8 @@ export default function ConsignmentClient({ data }: { data: Data }) {
                   </div>
                   {data.canReadMoney && (
                     <div className="min-w-28 text-right text-xs tabular-nums">
-                      <p>
+                      <p>Giá ký gửi: {row.agreedPrice==null?"Chưa ghi nhận":money(row.agreedPrice)}</p>
+                      <p className="mt-1 text-slate-500">
                         {row.soldAmount == null
                           ? "Chưa chốt bán"
                           : money(row.net)}
@@ -535,7 +544,8 @@ function CreateForm({
       mode: "PERCENT",
       value: Number.NaN,
     }),
-    [note, setNote] = useState("");
+    [note, setNote] = useState(""),
+    [agreedPrice,setAgreedPrice] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -592,6 +602,7 @@ function CreateForm({
           productId: direction === "OUT" ? selectedProduct : undefined,
           title: direction === "IN" ? title : undefined,
           terms,
+          agreedPrice: Number(agreedPrice),
           note,
         });
       }}
@@ -675,6 +686,7 @@ function CreateForm({
           </select>
         </label>
       )}
+      <AgreedPriceField value={agreedPrice} onChange={setAgreedPrice} disabled={busy}/>
       <Terms
         direction={direction}
         value={terms}
@@ -723,6 +735,7 @@ function Detail({
   const [terms, setTerms] = useState<ConsignmentTerms>(
       item.terms || { mode: "PERCENT", value: 0 },
     ),
+    [agreedPrice,setAgreedPrice] = useState(item.agreedPrice==null?"":String(item.agreedPrice)),
     [saleAmount, setSaleAmount] = useState(""),
     [reference, setReference] = useState(""),
     [orders, setOrders] = useState<
@@ -769,6 +782,7 @@ function Detail({
       {item.terms ? (
         <section className="space-y-3">
           <h3 className="font-semibold">Thỏa thuận</h3>
+          <AgreedPriceField value={agreedPrice} onChange={setAgreedPrice} disabled={busy || !caps.edit || !["DRAFT","ACTIVE"].includes(item.status)}/>
           <Terms
             direction={item.direction}
             value={terms}
@@ -780,8 +794,8 @@ function Detail({
           {caps.edit && ["DRAFT", "ACTIVE"].includes(item.status) && (
             <AdminButton
               type="button"
-              disabled={busy}
-              onClick={() => onCommand(item, "TERMS", { terms })}
+              disabled={busy || !validAgreedPrice(agreedPrice)}
+              onClick={() => onCommand(item, "TERMS", { terms, agreedPrice:Number(agreedPrice) })}
             >
               Lưu thỏa thuận
             </AdminButton>
