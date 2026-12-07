@@ -2,7 +2,7 @@
 import {useNotify} from "@/domains/shared/feedback/AppToastProvider";
 import {useRef,useState} from "react";
 import {ADMIN_UI} from "@/domains/shared/ui/admin-design-contract/admin-ui.tokens";
-import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import {AdminButton,AdminDisclosureSummary} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {editPersonalChecklistAction} from "../actions/personal-work.actions";
 import {scheduleDate,scheduleTime} from "../shared/personal-work-schedule";
 import type {PersonalWorkChecklistItem} from "../shared/personal-work.types";
@@ -17,7 +17,7 @@ export function PersonalChecklistEditor({taskItemId,entry,readOnly,onSaved,onClo
   return <div role="region" className={`col-span-full space-y-3 ${ADMIN_UI.toolbar}`} aria-label={`Chi tiết ${entry.title}`}>
     <label className="block space-y-1.5 text-xs text-slate-600">Tên đầu việc<input value={title} maxLength={500} disabled={readOnly||saving} onChange={e=>setTitle(e.target.value)} className={`h-10 w-full px-3 text-sm ${ADMIN_UI.input}`}/></label>
     <details className="text-xs text-slate-600">
-      <summary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Lịch · Ngày bắt đầu và hạn chót</summary>
+      <AdminDisclosureSummary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Lịch · Ngày bắt đầu và hạn chót</AdminDisclosureSummary>
       <div className="mt-3 space-y-3">
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block space-y-1.5 text-xs text-slate-600">Bắt đầu<input type="datetime-local" value={start} disabled={readOnly||saving} onChange={e=>setStart(e.target.value)} className={`h-10 w-full min-w-0 px-2 text-sm ${ADMIN_UI.input}`}/></label>
