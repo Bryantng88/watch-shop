@@ -394,7 +394,7 @@ export function WorkDocumentAttachments({
                       title={`Gỡ ${item.name}`}
                       onClick={() => void remove(item.id, item.name)}
                     >
-                      <X className="h-4 w-4" />
+                      <span className="inline-flex" aria-hidden="true"><X className="h-3 w-3" strokeWidth={1.75} /></span>
                     </AdminButton>
                   )}
                 </li>
@@ -427,3 +427,4 @@ export function WorkDocumentAttachments({
     </section>
   );
 }
+

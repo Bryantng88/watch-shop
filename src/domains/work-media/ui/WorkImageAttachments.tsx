@@ -76,7 +76,7 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
    {data&&<ul className="flex flex-wrap gap-3">{data.items.map(item=><li key={item.id} className="w-24 min-w-0">
     <div className="relative h-24 w-24">
     {item.url?<AdminButton variant="contextual" type="button" aria-label={`Xem ${item.name}`} title={`Xem ${item.name}`} className="block h-24 w-24 overflow-hidden rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={()=>setPreviewId(item.id)}><img src={`${item.url}?size=thumb`} alt={item.name} className="h-24 w-24 rounded-lg bg-slate-50 object-cover" loading="lazy" onError={event=>{event.currentTarget.alt="Ảnh không còn khả dụng; tải lại danh sách.";}}/></AdminButton>:<div className="grid h-24 place-items-center rounded-lg bg-slate-50 p-2 text-center text-xs text-slate-500">{item.state==="FAILED"?"Tải ảnh chưa hoàn tất":"Đang tải ảnh…"}</div>}
-    {data.canEdit&&<AdminButton variant="secondary" density="compact" iconOnly type="button" className="absolute right-1 top-1" title={`Gỡ ${item.name}`} aria-label={`Gỡ ${item.name}`} disabled={pending} onClick={()=>void remove(item.id)}><X className="h-4 w-4"/></AdminButton>}
+    {data.canEdit&&<AdminButton variant="quiet" density="compact" iconOnly type="button" className="absolute right-1 top-1" title={`Gỡ ${item.name}`} aria-label={`Gỡ ${item.name}`} disabled={pending} onClick={()=>void remove(item.id)}><span className="inline-flex rounded-full bg-white p-0.5" aria-hidden="true"><X className="h-3 w-3" strokeWidth={1.75}/></span></AdminButton>}
     </div>
     <p className="mt-1 truncate text-xs text-slate-500" title={item.name}>{item.name}</p>
    </li>)}</ul>}
@@ -85,3 +85,4 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
   {preview?.url&&<AdminImagePreviewDialog key={`${endpoint}:${preview.id}`} src={preview.url} name={preview.name} onClose={()=>setPreviewId(null)}/> }
  </section>;
 }
+
