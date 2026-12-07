@@ -1,3 +1,4 @@
+import {adminWorkRecipients} from "./admin-work-recipients";
 import {isPersonalWorkOwner} from "@/domains/personal-work/server/personal-work-access";
 import { personalEventTiming } from "@/domains/personal-work/shared/personal-event";
 import { sendNotification } from "web-push";
@@ -7,12 +8,21 @@ import { workRoute, reminderKey } from "./work-push-policy";
 import { notificationText, workUpdatePresentation } from "./work-push-presentation";
 
 // Call with the same transaction as the business mutation. No network before commit.
-export async function queueWorkNotification(db: DB, input: {
+type WorkNotificationInput = {
   key: string; userId: string; actorId?: string | null; taskItemId?: string; checklistItemId?:string;
-  kind: "ASSIGNED" | "SHARED" | "CHANGED" | "UPDATED" | "CANCELLED" | "RESTORED" | "REMINDER";
+  kind: "CREATED" | "ASSIGNED" | "SHARED" | "CHANGED" | "UPDATED" | "CANCELLED" | "RESTORED" | "REMINDER";
   title: string; route: string; presentation?: {title:string;body:string;actor:string;scope:"FULL"|"ENTRY"};
-}) {
-  if (input.userId === input.actorId) return;
+};
+export async function queueWorkNotification(db:DB,input:WorkNotificationInput){
+ const admins=await adminWorkRecipients(db);
+ const recipients=new Set([input.userId,...admins]);
+ for(const userId of recipients){
+  if(userId===input.actorId&&!admins.includes(userId))continue;
+  const key=userId===input.userId?input.key:input.key.endsWith(":"+input.userId)?input.key.slice(0,-input.userId.length)+userId:`${input.key}:admin:${userId}`;
+  await queueWorkRecipient(db,{...input,userId,key,...(userId!==input.userId&&["ASSIGNED","SHARED"].includes(input.kind)?{presentation:{title:input.presentation?.title||input.title,body:input.kind==="SHARED"?"Cập nhật chia sẻ công việc":"Cập nhật giao công việc",actor:"",scope:"FULL" as const}}:{})});
+ }
+}
+async function queueWorkRecipient(db:DB,input:WorkNotificationInput) {
   const user = await db.user.findFirst({ where: { id: input.userId, isActive: true }, select: { id: true } });
   if (!user) return;
   let presentation=input.presentation;
@@ -22,7 +32,7 @@ export async function queueWorkNotification(db: DB, input: {
     const actor=input.actorId?await db.user.findUnique({where:{id:input.actorId},select:{name:true}}):null;
     if(item&&(!input.checklistItemId||entry))presentation={title:notificationText(entry?entry.title:`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(`${actor?.name||"Người phụ trách"} ${input.kind==="ASSIGNED"?"giao cho bạn công việc này":"chia sẻ với bạn "+(entry?"đầu việc này":"công việc này")}`,220),actor:notificationText(actor?.name||"Người phụ trách",40),scope:entry?"ENTRY":"FULL"};
   }
-  const labels = { ASSIGNED: "Bạn được giao công việc", SHARED: "Công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật", CANCELLED: "Công việc đã hủy", RESTORED:"Công việc được mở lại", REMINDER: "Nhắc lịch công việc" };
+  const labels = { CREATED:"Công việc mới", ASSIGNED: "Bạn được giao công việc", SHARED: "Công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật", CANCELLED: "Công việc đã hủy", RESTORED:"Công việc được mở lại", REMINDER: "Nhắc lịch công việc" };
   await db.notification.upsert({
     where: { dedupeKey: input.key }, update: {},
     create: { dedupeKey: input.key, userId: input.userId, type: `WORK_${input.kind}`, title: labels[input.kind], message: presentation?.scope==="ENTRY"?presentation.title:input.title,
@@ -41,9 +51,10 @@ export async function queuePersonalUpdate(db: DB, input: {taskItemId:string;chec
   if (input.checklistItemId && !entry) throw new Error("Không tìm thấy đầu việc vừa cập nhật.");
   const activity = await db.taskItemActivity.findFirst({where:{id:input.activityId,taskItemId:item.id,actorUserId:input.actorId},include:{actorUser:{select:{name:true}}}});
   if(!activity)throw new Error("Không tìm thấy cập nhật vừa lưu.");
-  const full = new Set([item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null,...item.personalShares.map(share=>share.userId)]);
+  const admins=await adminWorkRecipients(db);
+  const full = new Set([...admins,item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null,...item.personalShares.map(share=>share.userId)]);
   const recipients = new Set([...full,...(entry?.personalShares.map(share=>share.userId)??[])]);
-  for (const userId of recipients) if (userId && userId !== input.actorId) await queueWorkNotification(db, {
+  for (const userId of recipients) if (userId && (userId !== input.actorId||admins.includes(userId))) await queueWorkNotification(db, {
     key:`work:UPDATED:${input.activityId}:${userId}`,userId,actorId:input.actorId,taskItemId:item.id,checklistItemId:entry?.id,kind:"UPDATED",
     title:entry ? entry.title : item.title,route:workRoute(item.id,true,entry?.id),
     presentation:{...workUpdatePresentation({title:item.title,number:item.personalWorkNumber,entryTitle:entry?.title,actor:activity.actorUser?.name||"Người phụ trách",body:activity.body,activityTitle:activity.title,metadata:activity.metadataJson,fullRead:full.has(userId)}),scope:full.has(userId)?"FULL":"ENTRY"},
@@ -53,12 +64,13 @@ export async function queuePersonalUpdate(db: DB, input: {taskItemId:string;chec
 export async function queuePersonalChange(db: DB, id: string, actorId: string, kind: "CHANGED" | "CANCELLED" | "RESTORED", reason?:string|null) {
   const item = await db.taskItem.findUnique({ where: { id }, include: { personalShares: true,task:true,checklists:{include:{personalShares:true}} } });
   if (!item) return;
-  const full = new Set([item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null, ...item.personalShares.map(s => s.userId)]);
+  const admins=await adminWorkRecipients(db);
+  const full = new Set([...admins,item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null, ...item.personalShares.map(s => s.userId)]);
   const actor=await db.user.findUnique({where:{id:actorId},select:{name:true,email:true}});
   const actorName=actor?.name||actor?.email||"Người phụ trách";
   const partial=new Map<string,{id:string;title:string}>();
   if(kind!=="CHANGED")for(const entry of item.checklists)for(const share of entry.personalShares)if(!full.has(share.userId)&&!partial.has(share.userId))partial.set(share.userId,entry);
-  const recipients=[...new Set([...full,...partial.keys()])].filter((id):id is string=>Boolean(id)&&id!==actorId);
+  const recipients=[...new Set([...full,...partial.keys()])].filter((id):id is string=>Boolean(id)&&(id!==actorId||admins.includes(id)));
   const users=await db.user.findMany({where:{id:{in:recipients},isActive:true},select:{id:true}});
   const subscriptions=await db.benPushSubscription.findMany({where:{userId:{in:users.map(user=>user.id)}}});
   const records=users.map(({id:userId})=>{
@@ -106,9 +118,10 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
       const item = row.taskItemId ? await prisma.taskItem.findUnique({where:{id:row.taskItemId},include:{personalShares:true,task:true}}) : null;
       const entryShared = row.checklistItemId && item ? await prisma.personalChecklistShare.findFirst({where:{checklistItemId:row.checklistItemId,userId:row.userId,checklist:{taskItemId:item.id}},select:{id:true}}) : null;
       const personal = item && (Boolean(item.personalOwnerUserId) || item.task?.kind === "PERSONAL");
-      const fullRead = item && (personal ? isPersonalWorkOwner(item,row.userId) || item.personalShares.some(s=>s.userId===row.userId) :
+      const adminObserver=await prisma.user.findFirst({where:{id:row.userId,isActive:true,roles:{some:{name:"ADMIN"}}},select:{id:true}});
+      const fullRead = item && (adminObserver || (personal ? isPersonalWorkOwner(item,row.userId) || item.personalShares.some(s=>s.userId===row.userId) :
         item.assignedToUserId===row.userId || item.userId===row.userId || item.task?.assignedToUserId===row.userId ||
-        String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId)));
+        String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId))));
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
       const metadata = notification?.metadata as {presentation?:{title:string;body:string;actor:string;scope:string}} | null;

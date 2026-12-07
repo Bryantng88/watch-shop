@@ -1,4 +1,5 @@
 "use client";
+import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
 import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
 import {PersonalWorkShareViews} from "./PersonalWorkShareViews";
@@ -341,12 +342,12 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     if (!editingItemId || editingSource.current === workItems) return;
     editingSource.current = workItems;
     const refreshed = workItems.find((item) => item.id === editingItemId);
-    if(!refreshed){setEditingItem(null);return;}
-    if(refreshed.detailsLoaded!==false){setEditingItem(refreshed);return;}
+    if(!refreshed&&editingItemId!==requestedItem){setEditingItem(null);return;}
+    if(refreshed&&refreshed.detailsLoaded!==false){setEditingItem(refreshed);return;}
     let cancelled=false;
     void loadPersonalWorkDetailAction(editingItemId).then(item=>{if(!cancelled)setEditingItem(item);}).catch(()=>{if(!cancelled){setEditingItem(null);setMessageIsError(true);setMessage("Công việc không còn khả dụng hoặc quyền xem đã thay đổi.");}});
     return()=>{cancelled=true;};
-  }, [workItems, editingItemId]);
+  }, [workItems, editingItemId, requestedItem]);
 
   function run<T>(action: () => Promise<T>, success?: string | ((result: T) => string), onSuccess?: () => void, refresh = true) {
     setMessage(null);
@@ -536,7 +537,14 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     });
   }
 
-  useEffect(()=>{if(requestedItem&&openedItem.current!==requestedItem){const item=itemMap.get(data.mergedWorkRedirects?.[requestedItem]||requestedItem);if(item){openedItem.current=requestedItem;openTaskEdit(item);}}},[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
+  useEffect(()=>{
+    if(!requestedItem||openedItem.current===requestedItem||!/^[\w:-]{1,160}$/.test(requestedItem))return;
+    const id=data.mergedWorkRedirects?.[requestedItem]||requestedItem,item=itemMap.get(id);openedItem.current=requestedItem;
+    if(item){void openTaskEdit(item);return;}
+    let cancelled=false;
+    void loadPersonalWorkDetailAction(id).then(detail=>{if(!cancelled)void openTaskEdit(detail);}).catch(()=>{if(!cancelled){setMessageIsError(true);setMessage("Công việc không còn khả dụng hoặc bạn không có quyền xem.");}});
+    return()=>{cancelled=true;if(openedItem.current===requestedItem)openedItem.current=null;};
+  },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
   const mediaMergeAction = <PersonalMediaMerge items={calendar.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
     <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickOptionsOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={
@@ -1456,10 +1464,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   {editingItem.activities
                     .slice(0, historyExpanded ? undefined : 2)
                     .map((activity) => (
-                      <article key={activity.id} className="rounded-lg bg-slate-50 px-3 py-2">
-                        <p className="text-xs font-semibold text-slate-700">{activity.title}</p>
-                        {activity.body && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-700">{activity.body}</p>}
-                        <p className="mt-1 text-[11px] text-slate-400">
+                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2" metadata={
+                        <p className="text-[11px] text-slate-400">
                           {activity.actor?.name || activity.actor?.email || "Hệ thống"}
                           {" · "}
                           {new Intl.DateTimeFormat("vi-VN", {
@@ -1470,7 +1476,11 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                             minute: "2-digit",
                           }).format(new Date(activity.occurredAt))}
                         </p>
-                      </article>
+                      }>
+                        <p className="text-xs font-semibold text-slate-700">{activity.title}</p>
+                        {activity.body && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-700">{activity.body}</p>}
+
+                      </PersonalWorkActivityCard>
                     ))}
                 </div>
                 {editingItem.activities.length > 2 && <AdminButton variant="quiet" density="compact" type="button" onClick={() => setHistoryExpanded(value => !value)}>{historyExpanded ? "Thu gọn lịch sử" : `Xem thêm ${editingItem.activities.length - 2} cập nhật`}</AdminButton>}

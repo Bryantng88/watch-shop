@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useId,useRef,useState} from "react";
-import {useRouter} from "next/navigation";
+import {useRouter,useSearchParams} from "next/navigation";
 import {CheckCheck,ArrowUpRight,Mail,MailOpen,Eye,MoreHorizontal,Search,SlidersHorizontal,CalendarDays} from "lucide-react";
 import {AdminRowActionMenu} from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import {VisualStatusSignal} from "@/domains/shared/ui/signals/VisualStatusSignal";
@@ -22,6 +22,8 @@ import {INBOX_NAVIGATION,INBOX_SEVERITIES} from "../shared/inbox-classification"
 function dateLabel(value:string){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));}
 export default function NotificationCenter({userId}:{userId:string}){
  const router=useRouter();
+ const searchParams=useSearchParams(),requestedId=searchParams.get("id");
+ const linkedItem=useRef<string|null>(null);
  const workspace=useAdminSplitWorkspace<HTMLDivElement>();
  const menu=useAdminSplitResize(workspace,"admin:notifications:menu-width:v1");
  const menuId=useId();
@@ -88,6 +90,12 @@ export default function NotificationCenter({userId}:{userId:string}){
   catch(failure){if(!controller.signal.aborted)setNotice(uiFeedbackMessage(failure,"Chưa tải được chi tiết thông báo."));}
   finally{setDetailBusy(false);}
  }
+ const openLinkedItem=useRef(openItem);openLinkedItem.current=openItem;
+ useEffect(()=>{
+  if(!requestedId){linkedItem.current=null;return;}
+  if(pending||detailBusy||linkedItem.current===requestedId||!/^[\w-]{1,160}$/.test(requestedId))return;
+  linkedItem.current=requestedId;void openLinkedItem.current(requestedId);
+ },[requestedId,pending,detailBusy]);
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
  const views=[{value:"all",label:"Tất cả",count:activeCounts?.all},{value:"unread",label:"Chưa đọc",count:activeCounts?.unread},{value:"read",label:"Đã đọc",count:activeCounts?.read}];
  return <AdminManagementPage title="Thông báo">
@@ -125,7 +133,7 @@ export default function NotificationCenter({userId}:{userId:string}){
    </table>}
    {!loading&&page?.nextCursor&&<div ref={tail} className="py-4 text-center">{moreError?<><p role="alert" className="text-sm text-rose-700">{moreError}</p><AdminButton variant="quiet" onClick={()=>setMoreError("")}>Thử tải thêm</AdminButton></>:<AdminButton variant="quiet" density="compact" disabled={loadingMore||pending} onClick={()=>void loadMore()}>{loadingMore?"Đang tải thêm…":"Tải thêm thông báo"}</AdminButton>}</div>}
   </div>
-  {selected&&<AdminContentDialog title="Chi tiết thông báo" onClose={()=>{detailRequest.current?.abort();setSelected(null);}} footer={<><AdminButton variant="secondary" disabled={pending} onClick={()=>void changeRead(selected,!selected.isRead)}>{selected.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}</AdminButton>{selected.destination&&<AdminButton variant="primary" disabled={pending} onClick={()=>router.push(selected.destination!)}>Mở xử lý<ArrowUpRight size={16}/></AdminButton>}</>}>
+  {selected&&<AdminContentDialog title="Chi tiết thông báo" onClose={()=>{detailRequest.current?.abort();setSelected(null);if(requestedId)router.replace("/admin/notifications",{scroll:false});}} footer={<><AdminButton variant="secondary" disabled={pending} onClick={()=>void changeRead(selected,!selected.isRead)}>{selected.isRead?"Đánh dấu chưa đọc":"Đánh dấu đã đọc"}</AdminButton>{selected.destination&&<AdminButton variant="primary" disabled={pending} onClick={()=>router.push(selected.destination!)}>Mở xử lý<ArrowUpRight size={16}/></AdminButton>}</>}>
    <p className="text-xs text-slate-500">{selected.kindLabel&&`${selected.kindLabel} · `}{selected.group} · {selected.isRead?"Đã đọc":"Chưa đọc"} · {dateLabel(selected.updatedAt)}</p>
    <h3 className="break-words text-base font-semibold text-slate-950">{selected.title}</h3>
    <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{selected.detailBody||selected.message}</p>{selected.actor&&<p className="text-xs text-slate-500">{selected.actor} · {dateLabel(selected.activityAt||selected.updatedAt)}</p>}

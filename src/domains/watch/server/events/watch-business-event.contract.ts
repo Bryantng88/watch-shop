@@ -176,7 +176,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchMediaPipelinePayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_PHOTOSHOOT_AUTO_BINDING_SCOPE,
   },
   {
@@ -221,7 +221,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId, reviewLogId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -236,7 +236,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -251,7 +251,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId, feedbackId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -281,7 +281,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId, reviewLogId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -296,7 +296,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -311,7 +311,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId, feedbackId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -461,7 +461,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchMediaPipelinePayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
     autoBindingScope: WATCH_MEDIA_PROCESSING_AUTO_BINDING_SCOPE,
   },
   {

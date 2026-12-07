@@ -1,3 +1,4 @@
+import {businessInboxRecipient} from "./business-inbox-policy";
 import {INBOX_NAVIGATION,inboxClassification} from "../shared/inbox-classification";
 import {kindFilter,groupFilter,severityFilter} from "./inbox-filters";
 import {Prisma} from "@prisma/client";
@@ -40,7 +41,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
   const m=metas[index],p=record(m.presentation);let destination=safeNotificationRoute(m.route)||safeNotificationRoute(m.link),unavailableReason:string|null=null;
   if(typeof m.taskItemId==="string"){
    const item=itemMap.get(m.taskItemId),entryId=typeof m.checklistItemId==="string"?m.checklistItemId:null;
-   const full=item&&(item.personalOwnerUserId===user.id||item.personalShares.length>0||item.task?.kind==="PERSONAL"&&(item.task.createdByUserId===user.id||item.task.assignedToUserId===user.id)||!item.personalOwnerUserId&&item.task?.kind!=="PERSONAL"&&(item.assignedToUserId===user.id||item.userId===user.id||item.task?.assignedToUserId===user.id||String(item.note||"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").includes(user.id))));
+   const full=item&&(user.roles?.includes("ADMIN")||item.personalOwnerUserId===user.id||item.personalShares.length>0||item.task?.kind==="PERSONAL"&&(item.task.createdByUserId===user.id||item.task.assignedToUserId===user.id)||!item.personalOwnerUserId&&item.task?.kind!=="PERSONAL"&&(item.assignedToUserId===user.id||item.userId===user.id||item.task?.assignedToUserId===user.id||String(item.note||"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").includes(user.id))));
    const partial=item&&entryId&&item.checklists.some(entry=>entry.id===entryId);
    if(!item||!full&&!partial||p.scope==="FULL"&&!full)unavailableReason=!item?"Công việc không còn tồn tại.":"Bạn không còn quyền xem nội dung của thông báo này.";
    else if(!destination)destination=`/admin/personal-work?item=${encodeURIComponent(item.id)}${entryId?`&entry=${encodeURIComponent(entryId)}`:""}`;
@@ -58,6 +59,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
    else if(kind==="TASK"&&target)destination=`/admin/tasks/${encodeURIComponent(target)}`;
    else if(row.taskId)destination=`/admin/tasks/${encodeURIComponent(row.taskId)}`;
   }
+  if(Array.isArray(m.requiredPermissions)&&!businessInboxRecipient({roles:user.roles||[],permissions:user.permissions||[]},m.requiredPermissions.filter((value):value is string=>typeof value==="string")))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
   if(!destination&&!unavailableReason)unavailableReason="Thông báo cũ chưa có liên kết nghiệp vụ cụ thể.";
   const display=unavailableReason?.startsWith("Bạn không còn")||unavailableReason==="Công việc không còn tồn tại."?{title:"Thông báo không còn khả dụng",message:unavailableReason}:inboxListDisplay(row);
   return {id:row.id,type:row.type,...display,priority:row.priority,isRead:row.isRead,createdAt:(row.createdAt||row.updatedAt).toISOString(),updatedAt:row.updatedAt.toISOString(),group:inboxClassification(row).groupLabel,kindLabel:inboxClassification(row).kindLabel,severityLabel:inboxClassification(row).severityLabel,destination:unavailableReason?null:destination,unavailableReason};
@@ -65,8 +67,9 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
 }
 export async function listInbox(user:User,params:URLSearchParams):Promise<InboxPage>{
  const take=Number(params.get("take")||20);if(!Number.isInteger(take)||take<1||take>50)throw new InboxError("Số thông báo mỗi lần phải từ 1 đến 50.");
+ const order=params.get("order")||"updated";if(!["updated","created"].includes(order))throw new InboxError("Thứ tự thông báo không hợp lệ.");
  const cursor=params.get("cursor");if(cursor&&(!/^[\w-]{1,160}$/.test(cursor)||!await prisma.notification.findFirst({where:{id:cursor,userId:user.id},select:{id:true}})))throw new InboxError("Mốc tải thêm không còn hợp lệ. Vui lòng tải lại.");
- const [rows,unreadCount]=await Promise.all([prisma.notification.findMany({where:inboxWhere(user.id,params),select,orderBy:[{updatedAt:"desc"},{id:"desc"}],take:take+1,...(cursor?{cursor:{id:cursor},skip:1}:{})}),inboxUnreadCount(user.id)]);
+ const [rows,unreadCount]=await Promise.all([prisma.notification.findMany({where:inboxWhere(user.id,params),select,orderBy:order==="created"?[{createdAt:"desc"},{id:"desc"}]:[{updatedAt:"desc"},{id:"desc"}],take:take+1,...(cursor?{cursor:{id:cursor},skip:1}:{})}),inboxUnreadCount(user.id)]);
  return {items:await presentRows(rows.slice(0,take),user),unreadCount,nextCursor:rows.length>take?rows[take-1].id:null};
 }
 export async function inboxDetail(user:User,id:string){

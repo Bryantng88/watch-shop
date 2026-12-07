@@ -23,7 +23,7 @@ export const SHIPMENT_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] = [
     label: "Shipment created",
     targetType: "SHIPMENT",
     group: "Shipment",
-    knownConsumers: [...SHIPMENT_OPERATION_CONSUMERS],
+    knownConsumers: [...SHIPMENT_OPERATION_CONSUMERS, "notification"],
     autoBindingScope: "CURRENT_ACTIVE_SPACE:OPERATION:shipment-operation",
   }),
   defineBusinessEventContract({
@@ -66,6 +66,6 @@ export const SHIPMENT_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] = [
     label: "Shipment cancelled",
     targetType: "SHIPMENT",
     group: "Shipment",
-    knownConsumers: [...SHIPMENT_OPERATION_CONSUMERS],
+    knownConsumers: [...SHIPMENT_OPERATION_CONSUMERS, "notification"],
   }),
 ];

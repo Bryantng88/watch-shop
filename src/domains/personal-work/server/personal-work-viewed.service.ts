@@ -1,6 +1,6 @@
 import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import { getAuthUserId } from "@/server/auth/auth-user-id";
-import { personalWorkListAccessWhere } from "./personal-work-access";
+import { isPersonalWorkAdmin, personalWorkScopeWhere, personalWorkListAccessWhere } from "./personal-work-access";
 
 /** Record first actual detail opening for the authenticated recipient only.
  * This is not an activity, completion, notification read, or task update. */
@@ -15,6 +15,7 @@ export async function recordPersonalWorkViewed(taskItemId: string, auth: unknown
       where: { id: taskItemId, ...personalWorkListAccessWhere(userId) },
       select: { id: true, checklists: { where: { personalShares: { some: { userId } } }, select: { id: true } } },
     });
+    if (!item && await isPersonalWorkAdmin(tx,userId) && await tx.taskItem.findFirst({where:{id:taskItemId,...personalWorkScopeWhere},select:{id:true}})) return {ok:true};
     if (!item) throw new Error("Công việc không còn khả dụng hoặc quyền xem đã thay đổi.");
     const firstViewedAt = new Date();
     await tx.personalTaskShare.updateMany({ where: { taskItemId, userId, firstViewedAt: null }, data: { firstViewedAt } });

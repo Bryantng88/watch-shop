@@ -27,7 +27,7 @@ import {
 import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import { getAuthUserId } from "@/server/auth/auth-user-id";
 import { hydrateTaskItemsWithTagsRepo, setTargetTagsRepo } from "@/domains/task/server/tag/task-tag.repo";
-import { personalWorkScopeWhere, personalWorkListAccessWhere, isPersonalWorkOwner, personalWorkTagOwner } from "./personal-work-access";
+import { isPersonalWorkAdmin, personalWorkScopeWhere, personalWorkListAccessWhere, isPersonalWorkOwner, personalWorkTagOwner } from "./personal-work-access";
 import { isGoogleCalendarConfigured } from "./google-calendar.service";
 import { reconcilePersonalWorkBindings } from "./personal-work-bindings";
 import { validatePersonalSchedule } from "../shared/personal-work-schedule";
@@ -96,7 +96,7 @@ export async function assertPersonalWorkAccess(
   if (required === "OWNER" && !owned) throw Object.assign(new Error("Chỉ chủ sở hữu mới có thể thực hiện thao tác này"), { status: 403 });
   if (required === "EDIT" && !owned && sharedAccess !== PersonalTaskShareAccess.EDITOR)
     throw Object.assign(new Error("Bạn chỉ có quyền xem công việc này"), { status: 403 });
-  if (required === "VIEW" && !owned && !sharedAccess) throw Object.assign(new Error("Bạn không có quyền truy cập công việc này"), { status: 403 });
+  if (required === "VIEW" && !owned && !sharedAccess && !await isPersonalWorkAdmin(db,userId)) throw Object.assign(new Error("Bạn không có quyền truy cập công việc này"), { status: 403 });
   if(required!=="VIEW"&&item.status==="CANCELLED"&&!allowCancelled)throw new Error("Công việc đã hủy chỉ được xem; hãy mở lại trước khi chỉnh sửa.");
   return {
     ...item,
@@ -248,12 +248,13 @@ export function normalizePersonalDomain(value: unknown): PersonalWorkDomain {
 export async function getPersonalWorkPageData(auth: unknown, options: {summary?: boolean; ids?: string[]; row?: boolean; context?: PersonalWorkPageData} = {}): Promise<PersonalWorkPageData> {
   const userId = getAuthUserId(auth);
   if (!userId) throw new Error("Không xác định được người dùng");
+  const adminObserver=Boolean(options.ids?.length)&&await isPersonalWorkAdmin(prisma,userId);
   const context = options.context;
   if(context && context.currentUserId !== userId) throw new Error("Ngữ cảnh người dùng không hợp lệ.");
   const [items, connection, availableUsers, categories, canManageDefaults] = await Promise.all([
     prisma.taskItem.findMany({
       where: {
-        ...personalWorkListAccessWhere(userId),
+        ...(adminObserver?personalWorkScopeWhere:personalWorkListAccessWhere(userId)),
         ...(options.ids ? {id: {in: options.ids.slice(0, 30)}} : {}),
       },
       include: {
@@ -302,7 +303,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
   ]);
   // One bounded result per visible entry; do not depend on the parent's 20 recent activities.
   const updateEntryIds=options.summary||options.row?[]:items.flatMap(item=>{
-    const full=isPersonalWorkOwner(item,userId)||item.personalShares.some(share=>share.userId===userId);
+    const full=adminObserver||isPersonalWorkOwner(item,userId)||item.personalShares.some(share=>share.userId===userId);
     return item.checklists.filter(entry=>full||entry.personalShares.some(share=>share.userId===userId)).map(entry=>entry.id);
   });
   const entryUpdates=updateEntryIds.length?await prisma.$queryRaw<{checklistItemId:string;body:string;occurredAt:Date}[]>(Prisma.sql`
@@ -313,11 +314,11 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
     ORDER BY "metadataJson"->>'checklistItemId', "occurredAt" DESC, "id" DESC
   `):[];
   const entryUpdateMap=new Map(entryUpdates.map(row=>[row.checklistItemId,{body:row.body,occurredAt:row.occurredAt.toISOString()}]));
-  const partialParents=options.summary||options.row?[]:items.filter(item=>!isPersonalWorkOwner(item,userId)&&!item.personalShares.some(share=>share.userId===userId));
+  const partialParents=options.summary||options.row?[]:items.filter(item=>!adminObserver&&!isPersonalWorkOwner(item,userId)&&!item.personalShares.some(share=>share.userId===userId));
   const partialEntryIds=partialParents.flatMap(item=>item.checklists.filter(entry=>entry.personalShares.some(share=>share.userId===userId)).map(entry=>entry.id));
   const partialHistory=partialEntryIds.length?await prisma.taskItemActivity.findMany({where:{taskItemId:{in:partialParents.map(item=>item.id)},OR:partialEntryIds.map(id=>({metadataJson:{path:["checklistItemId"],equals:id}}))},orderBy:[{occurredAt:"desc"},{id:"desc"}],take:30,include:{actorUser:{select:{id:true,name:true,email:true,avatarUrl:true}}}}):[];
   const attachmentCounts = options.summary ? new Map<string, number>() : await visibleWorkAttachmentCounts(prisma, items.map(item => {
-    const parentVisible = isPersonalWorkOwner(item, userId) || item.personalShares.some(share => share.userId === userId);
+    const parentVisible = adminObserver || isPersonalWorkOwner(item, userId) || item.personalShares.some(share => share.userId === userId);
     return {workId: item.id, parentVisible, entryIds: item.checklists.filter(entry => parentVisible || entry.personalShares.some(share => share.userId === userId)).map(entry => entry.id)};
   }));
   const tagged = await hydrateTaskItemsWithTagsRepo(prisma, items);
@@ -395,7 +396,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
         owner,
         sharedWith: item.personalShares.map((entry) => ({ user: entry.user, accessLevel: entry.accessLevel, ...(owned ? {firstViewedAt:entry.firstViewedAt?.toISOString()??null} : {}) })),
       };
-      if (!owned && !share) {
+      if (!adminObserver && !owned && !share) {
         const visibleIds=new Set(item.checklists.filter(e=>e.personalShares.some(s=>s.userId===userId)).map(e=>e.id));
         const updated=item.checklists.filter(e=>visibleIds.has(e.id)).reduce((latest,e)=>e.updatedAt>latest?e.updatedAt:latest,item.createdAt);
         return {...checklistOnlyWork(result,result.checklist.filter(e=>visibleIds.has(e.id)),updated.toISOString()),activities:partialHistory.filter(row=>row.taskItemId===item.id).map(row=>({id:row.id,title:row.title,body:row.body,occurredAt:row.occurredAt.toISOString(),actor:row.actorUser}))};
@@ -490,6 +491,7 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
       } });
     }
     const event=await recordPersonalWorkCreated(tx,{item,ownerUserId:userId,actorUserId:identity?.actorUserId??userId,assignedToUserId:item.assignedToUserId??userId,domain,tags:input.tags??[],targets:identity?.eventTargets??targets},{deferConsumers:identity?.deferConsumers});identity?.onEvent?.(event);
+    await queueWorkNotification(tx,{key:`work:CREATED:${item.id}:${userId}`,userId,actorId:identity?.actorUserId??userId,taskItemId:item.id,kind:"CREATED",title:item.title,route:`/admin/personal-work?item=${encodeURIComponent(item.id)}`});
     return item;
   });
 }
@@ -851,7 +853,7 @@ export async function assertPersonalChecklistAccess(taskItemId:string,checklistI
   const item=await db.taskItem.findFirst({where:{id:taskItemId,...personalWorkScopeWhere},include:{task:true,personalShares:{where:{userId}},checklists:{where:{id:checklistItemId},include:{personalShares:{where:{userId}}}}}});
   if(!item || !item.checklists.length)throw Object.assign(new Error("Không tìm thấy đầu việc"), { status: 403 });
   const canEdit=isPersonalWorkOwner(item,userId)||item.personalShares.some(s=>s.accessLevel==="EDITOR")||item.checklists[0].personalShares.some(s=>s.accessLevel==="EDITOR");
-  const allowed=required === "EDIT" ? canEdit : isPersonalWorkOwner(item,userId)||item.personalShares.length>0||item.checklists[0].personalShares.length>0;
+  const allowed=required === "EDIT" ? canEdit : await isPersonalWorkAdmin(db,userId)||isPersonalWorkOwner(item,userId)||item.personalShares.length>0||item.checklists[0].personalShares.length>0;
   if(!allowed)throw Object.assign(new Error("Bạn không có quyền cập nhật đầu việc này"), { status: 403 });
   if(required==="EDIT"&&item.status==="CANCELLED")throw new Error("Công việc đã hủy chỉ được xem.");
   return {...item,userId,canEdit};
@@ -961,7 +963,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
         checklistLockedAt: completedAt,
       },
     });
-    await tx.taskItemActivity.create({
+    const completionActivity=await tx.taskItemActivity.create({
       data: {
         taskItemId,
         sourceType: "DISCUSSION",
@@ -971,6 +973,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
         metadataJson: { status: TaskStatus.DONE, progressPercent: 100, checklistLocked: true },
       },
     });
+    await queuePersonalUpdate(tx,{taskItemId,actorId:current.userId,activityId:completionActivity.id});
     return { total, done };
   });
 }
@@ -996,8 +999,9 @@ export async function replacePersonalWorkShares(taskItemId: string, shares: Shar
       create: {taskItemId,userId,accessLevel,sharedByUserId:current.userId},
       update: {accessLevel},
     });
+    const shareChangeId=crypto.randomUUID();
     for (const userId of newShareRecipients(previous.map(s=>s.userId), [...unique.keys()], current.userId)) {
-      await queueWorkNotification(tx, {key:`work:share:${taskItemId}:${userId}:${crypto.randomUUID()}`, userId, actorId:current.userId,
+      await queueWorkNotification(tx, {key:`work:share:${taskItemId}:${shareChangeId}:${userId}`, userId, actorId:current.userId,
         taskItemId,kind:"SHARED",title:item.title,route:workRoute(taskItemId,true)});
     }
   });

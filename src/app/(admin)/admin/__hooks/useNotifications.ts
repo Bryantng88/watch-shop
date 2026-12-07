@@ -16,5 +16,5 @@ export function useNotifications(){
   window.addEventListener("focus",visibleRefresh);window.addEventListener(INBOX_CHANGED,visibleRefresh);window.addEventListener("storage",storage);document.addEventListener("visibilitychange",visibleRefresh);
   return()=>{clearInterval(timer);request.current?.abort();window.removeEventListener("focus",visibleRefresh);window.removeEventListener(INBOX_CHANGED,visibleRefresh);window.removeEventListener("storage",storage);document.removeEventListener("visibilitychange",visibleRefresh);};
  },[refresh]);
- return {unreadCount,error,refresh};
+ return {unreadCount,error,refresh,setUnreadCount};
 }

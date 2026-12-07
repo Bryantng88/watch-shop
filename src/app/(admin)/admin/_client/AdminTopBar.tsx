@@ -1,10 +1,10 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { ArrowLeft, Bell, Search, LogOut } from "lucide-react";
+import { ArrowLeft, Search, LogOut } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {NotificationBell} from "@/domains/notification/ui/NotificationBell";
 import { useNotifications } from "../__hooks/useNotifications";
 import { useAdminNavigationHistory } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
@@ -38,10 +38,9 @@ export default function AdminTopbar({
     const navTheme = ADMIN_UI_FOUNDATION.navigationProfiles[profile];
     const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
     const [loading, setLoading] = useState(false);
-    const router = useRouter();
     const { canGoBack, goBack } = useAdminNavigationHistory();
 
-    const {unreadCount,error:notificationError}=useNotifications();
+    const {unreadCount,error:notificationError,setUnreadCount}=useNotifications();
 
     const handleLogout = async () => {
         if (loading) return;
@@ -84,13 +83,8 @@ export default function AdminTopbar({
                         />
                     </div>
 
-                    <AdminButton iconOnly variant="contextual" density="compact" type="button"
-                        aria-label={notificationError?"Thông báo · Chưa cập nhật được số chưa đọc":unreadCount===null?"Thông báo · Đang tải số chưa đọc":`Thông báo · ${unreadCount} chưa đọc`}
-                        title={notificationError?"Số thông báo chưa cập nhật được. Bấm để mở Thông báo.":"Mở Thông báo"}
-                        onClick={()=>router.push("/admin/notifications")} className={`relative h-9 w-9 ${styles.tool}`}>
-                        <Bell size={16}/>
-                        {unreadCount!==null&&unreadCount>0&&<span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-white">{unreadCount>99?"99+":unreadCount}</span>}
-                    </AdminButton>
+                    <NotificationBell userId={user?.id} unreadCount={unreadCount} summaryError={notificationError} onUnreadCount={setUnreadCount} className={styles.tool}/>
+
 
                     <div className={`flex items-center gap-2 rounded-full border px-3 py-1 ${styles.account}`}>
                         <Link
