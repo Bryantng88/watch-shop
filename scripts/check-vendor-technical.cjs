@@ -197,7 +197,7 @@ async function database() {
     await db.technicalIssue.update({ where: { id: issue.id }, data: { vendorId: vendors[1].id } });
     assert.equal((await queryModule.getVendorTechnicalPage(actor, new URLSearchParams({ view: 'ALL' }), db)).total, 0, 'reassignment revokes previous vendor immediately');
     const nextPage = await queryModule.getVendorTechnicalPage(users[1].id, new URLSearchParams({ view: 'ALL' }), db);
-    const reassigned = nextPage.items.find(item => item.id === issue.id); assert.equal(reassigned.report.progressNote, '', 'new vendor cannot see previous vendor report');
+    const reassigned = nextPage.items.find(item => item.id === issue.id); assert.equal(reassigned.report.progressNote, '', 'new vendor cannot see previous vendor report'); assert.equal(reassigned.finalCost, null, 'new vendor cannot see previous vendor final charge');
     await db.vendorTechnicalAccount.update({ where: { userId: actor }, data: { isActive: false } });
     await assert.rejects(() => queryModule.getVendorTechnicalPage(actor, new URLSearchParams(), db), error => error.status === 403);
     // Even an accidentally broadened staff role cannot enter internal review commands.

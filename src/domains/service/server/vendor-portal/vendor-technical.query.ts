@@ -34,7 +34,7 @@ export async function getVendorTechnicalPage(userId: string, params: URLSearchPa
     const report = row.vendorReports[0];
     const stage = row.executionStatus === "DONE" ? "DONE" : row.executionStatus === "CANCELED" ? "CANCELED" : report?.status === "SUBMITTED" ? "WAITING_REVIEW" : report?.status === "RETURNED" ? "RETURNED" : row.executionStatus === "IN_PROGRESS" ? "PROCESSING" : (row.isConfirmed || row.executionStatus === "CONFIRMED") && row.technicalDetailCatalogId ? "READY" : "WAITING_SHOP";
     return { id: row.id, title: row.summary || "Phiếu kỹ thuật", watchTitle: row.serviceRequest.product?.title || "Đồng hồ", sku: row.serviceRequest.product?.sku || null, reference: row.serviceRequest.refNo || "Phiếu kỹ thuật", stage, detail: row.technicalDetailCatalog?.name || null, dueAt: row.expectedCompletionAt?.toISOString() || null, issueVersion: row.updatedAt.toISOString(),
-      finalCost: row.executionStatus === "DONE" && row.actualCost !== null ? Number(row.actualCost) : null,
+      finalCost: row.executionStatus === "DONE" && report?.status === "ACCEPTED" && row.actualCost !== null ? Number(row.actualCost) : null,
       report: { version: report?.version || 0, instructions: report?.instructions || "", progressNote: report?.progressNote || "", resolutionNote: report?.resolutionNote || "", proposedCost: report?.proposedCost == null ? null : Number(report.proposedCost), status: report?.status || "DRAFT", reviewNote: report?.reviewNote || null, submittedAt: report?.submittedAt?.toISOString() || null },
     };
   });
