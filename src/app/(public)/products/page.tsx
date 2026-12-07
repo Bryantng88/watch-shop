@@ -17,11 +17,16 @@ import CatalogFilters from "@/domains/storefront/ui/CatalogFilters";
 import CatalogBanner from "@/domains/storefront/ui/CatalogBanner";
 import CatalogSearch from "@/domains/storefront/ui/CatalogSearch";
 import PublicWatchCardView from "@/domains/storefront/ui/PublicWatchCard";
+import { catalogCrawlPolicy, storefrontCanonicalOrigin } from "@/domains/storefront/shared/catalog-crawl-policy";
 
-export const metadata: Metadata = {
-  title: "Vintic Watch Shop",
-  description: "Khám phá đồng hồ vintage và pre-owned đang sẵn sàng tư vấn.",
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<RawSearchParams> }): Promise<Metadata> {
+  return {
+    title: "Vintic Watch Shop",
+    description: "Khám phá đồng hồ vintage và pre-owned đang sẵn sàng tư vấn.",
+    alternates: { canonical: `${storefrontCanonicalOrigin()}/products` },
+    robots: catalogCrawlPolicy(await searchParams),
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -183,6 +188,8 @@ export default async function ProductsPage({
         {tabs.map((tab) => (
           <Link
             key={tab.patch.audience + tab.patch.collection}
+            prefetch={false}
+            rel="nofollow"
             href={catalogRefinementHref(search, tab.patch)}
             aria-current={tab.active ? "page" : undefined}
           >
@@ -235,6 +242,8 @@ export default async function ProductsPage({
               {refinements.map((filter) => (
                 <Link
                   key={filter.key}
+                  prefetch={false}
+                  rel="nofollow"
                   href={filter.href}
                   scroll={false}
                   aria-label={`${locale === "en" ? "Remove" : "Bỏ lọc"} ${filter.label}`}
