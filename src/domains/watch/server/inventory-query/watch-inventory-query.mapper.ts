@@ -122,6 +122,7 @@ export function toWatchInventoryQueryInput(
     hasImages: input.hasImages,
     saleStage: input.saleStage,
     opsStage: input.opsStage,
+    consignmentStatus: input.consignmentStatus,
     operation: {
       mediaStatuses: cleanArray(input.mediaStatus),
       storefrontStatuses: cleanArray(input.storefrontStatus),
@@ -156,6 +157,7 @@ export function toWatchListFilters(
     hasImages: input.hasImages,
     saleStage: input.saleStage,
     opsStage: input.opsStage,
+    consignmentStatus: input.consignmentStatus,
     mediaStatus: input.operation?.mediaStatuses?.[0] ?? "",
     storefrontStatus: input.operation?.storefrontStatuses?.[0] ?? "",
     serviceStatus: input.operation?.serviceStatuses?.[0] ?? "",
@@ -173,3 +175,4 @@ export function toWatchListFilters(
     duplicateScope: input.duplicateScope,
   };
 }
+

@@ -92,6 +92,7 @@ type WatchFilterFormState = {
   storefrontStatus: string;
   serviceStatus: string;
   saleStatus: string;
+  consignmentStatus: string;
   priceStatus: string;
   pricePreset: string;
   priceMin: string;
@@ -165,6 +166,7 @@ function filterStateFromParams(params: URLSearchParams): WatchFilterFormState {
     storefrontStatus: params.get("storefrontStatus") ?? "",
     serviceStatus: params.get("serviceStatus") ?? "",
     saleStatus: params.get("saleStatus") ?? "",
+    consignmentStatus: params.get("consignmentStatus") ?? "",
     priceStatus: params.get("priceStatus") ?? "",
     pricePreset: params.get("pricePreset") ?? "",
     priceMin: params.get("priceMin") ?? "",
@@ -187,6 +189,7 @@ function emptyFilterState(): WatchFilterFormState {
     storefrontStatus: "",
     serviceStatus: "",
     saleStatus: "",
+    consignmentStatus: "",
     priceStatus: "",
     pricePreset: "",
     priceMin: "",
@@ -535,6 +538,7 @@ export default function WatchListClient(props: WatchListClientProps) {
         setParam(next, "storefrontStatus", nextFilters.storefrontStatus);
         setParam(next, "serviceStatus", nextFilters.serviceStatus);
         setParam(next, "saleStatus", nextFilters.saleStatus);
+        setParam(next, "consignmentStatus", nextFilters.consignmentStatus);
         setParam(next, "priceStatus", nextFilters.priceStatus);
         setParam(next, "pricePreset", nextFilters.pricePreset);
         setParam(next, "priceMin", nextFilters.priceMin);
@@ -571,6 +575,7 @@ export default function WatchListClient(props: WatchListClientProps) {
           "storefrontStatus",
           "serviceStatus",
           "saleStatus",
+          "consignmentStatus",
           "priceStatus",
           "pricePreset",
           "priceMin",
@@ -2019,3 +2024,4 @@ export default function WatchListClient(props: WatchListClientProps) {
     </BusinessListShell>
   );
 }
+

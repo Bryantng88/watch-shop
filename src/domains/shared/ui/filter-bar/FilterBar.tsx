@@ -1,7 +1,9 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useState, type ReactNode } from "react";
+import { ADMIN_UI_FOUNDATION as F } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
+import styles from "./FilterBar.module.css";
+import { useState, type ReactNode, type CSSProperties } from "react";
 import { Bookmark, Filter, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type {
     FilterBarField,
@@ -37,7 +39,9 @@ function SelectField({
 
     return (
         <select
+            aria-label={field.label}
             value={value}
+            title={options.find(option => option.value === value)?.label}
             onChange={(event) => onChange(event.target.value)}
             className="h-11 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-slate-400"
         >
@@ -63,6 +67,7 @@ function TextField({
 }) {
     return (
         <input
+            aria-label={field.label}
             value={value}
             inputMode={field.inputMode}
             onChange={(event) => onChange(event.target.value)}
@@ -121,6 +126,7 @@ export default function FilterBar({
     onSaveView,
     trailingActions,
     variant = "default",
+    density = "default",
 }: {
     values: FilterBarValues;
     total?: number;
@@ -136,7 +142,14 @@ export default function FilterBar({
     onSaveView?: () => void;
     trailingActions?: ReactNode;
     variant?: "default" | "flat";
+    density?: "default" | "compact";
 }) {
+    const compact = density === "compact";
+    const densityStyle = compact ? {
+        "--filter-control-height": `${F.controls.compactHeight}px`,
+        "--filter-touch-height": `${F.controls.touchMinHeight}px`,
+        "--filter-control-radius": `${F.radius.control}px`,
+    } as CSSProperties : undefined;
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const activeFields = [...primaryFields, ...advancedFields].filter((field) =>
         activeFieldValue(field, values),
@@ -146,7 +159,7 @@ export default function FilterBar({
     const hasVisibleCount = typeof visibleCount === "number" && Number.isFinite(visibleCount);
 
     return (
-        <div className={variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]"}>
+        <div style={densityStyle} className={[variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]", compact ? styles.compact : ""].join(" ")}>
             <div className={variant === "flat" ? "flex items-center gap-2" : "flex flex-col gap-3 sm:flex-row sm:items-center"}>
                 {search ? (
                     <label className="relative block min-w-0 flex-1">
@@ -188,7 +201,7 @@ export default function FilterBar({
             </div>
 
             {advancedOpen ? (
-                <div className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
+                <div className={`mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4 ${compact ? styles.panel : ""}`}>
                     {[...primaryFields, ...advancedFields].map((field) => (
                         <label key={field.key} className="flex min-w-0 flex-col gap-1">
                             <span className="text-xs font-semibold text-slate-500">
@@ -215,24 +228,26 @@ export default function FilterBar({
                             />
                         </label>
                     ) : null}
-                    <AdminButton variant="primary"
+                    <div className={compact ? styles.actions : undefined} style={compact ? undefined : { display: "contents" }}>
+                    <AdminButton variant="primary" density={compact ? "compact" : undefined}
                         type="button"
                         onClick={onApply}
-                        className="inline-flex h-11 items-center justify-center gap-2 self-end rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+                        className={compact ? undefined : "inline-flex h-11 items-center justify-center gap-2 self-end rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"}
                     >
                         <SlidersHorizontal className="h-4 w-4" />
                         Áp dụng
                     </AdminButton>
                     {onSaveView ? (
-                        <AdminButton variant="secondary"
+                        <AdminButton variant="secondary" density={compact ? "compact" : undefined}
                             type="button"
                             onClick={onSaveView}
-                            className="inline-flex h-11 items-center justify-center gap-2 self-end rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                            className={compact ? undefined : "inline-flex h-11 items-center justify-center gap-2 self-end rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"}
                         >
                             <Bookmark className="h-4 w-4" />
                             Lưu view
                         </AdminButton>
                     ) : null}
+                    </div>
                 </div>
             ) : null}
 
@@ -280,3 +295,4 @@ export default function FilterBar({
         </div>
     );
 }
+

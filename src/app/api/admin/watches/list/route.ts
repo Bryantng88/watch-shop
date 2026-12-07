@@ -70,6 +70,7 @@ function buildWatchListInput(req: NextRequest) {
         storefrontStatus: firstValue(params, "storefrontStatus"),
         serviceStatus: firstValue(params, "serviceStatus"),
         saleStatus: firstValue(params, "saleStatus"),
+        consignmentStatus: firstValue(params, "consignmentStatus"),
         priceStatus: firstValue(params, "priceStatus"),
         pricePreset: firstValue(params, "pricePreset"),
         priceMin: firstValue(params, "priceMin"),
@@ -117,3 +118,4 @@ export async function GET(req: NextRequest) {
         );
     }
 }
+

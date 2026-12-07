@@ -1,3 +1,4 @@
+import { watchConsignmentFilter } from "../../shared/watch-consignment-filter";
 import { WatchSaleStage, WatchServiceStage } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import type { WatchListFilters, WatchListSubFilter } from "../../ui/list/types";
@@ -429,6 +430,13 @@ export function buildWatchListBaseWhere(
         and.push(buildOperationalServiceWhere(String(input.serviceStatus).toUpperCase()));
     }
 
+    const consignment = watchConsignmentFilter(input.consignmentStatus);
+    if (consignment) {
+        and.push({ product: { is: { status: consignment.exclude
+            ? { notIn: consignment.statuses }
+            : { in: consignment.statuses } } } });
+    }
+
     if (input.saleStatus) {
         and.push(buildOperationalSaleWhere(String(input.saleStatus).toUpperCase()));
     }
@@ -551,3 +559,4 @@ export function buildWatchListSummaryWhere(
             : buildWatchHasGalleryImageWhere(),
     );
 }
+

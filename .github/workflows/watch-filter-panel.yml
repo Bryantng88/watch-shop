@@ -1,0 +1,53 @@
+name: Watch filter panel
+on:
+  pull_request:
+    paths:
+      - 'src/domains/watch/ui/list/WatchListFilters.tsx'
+      - 'src/domains/watch/ui/list/types.ts'
+      - 'src/domains/watch/client/WatchListClient.tsx'
+      - 'src/domains/watch/shared/watch-consignment-filter.ts'
+      - 'src/domains/watch/server/list/watch-list.query.ts'
+      - 'src/domains/watch/server/inventory-query/**'
+      - 'src/domains/projection/server/watch-list/watch-list-projection.query.ts'
+      - 'src/domains/shared/ui/filter-bar/**'
+      - 'src/app/api/admin/watches/list/route.ts'
+      - 'src/app/(admin)/admin/watches/page.tsx'
+      - 'scripts/check-watch-filter-*.cjs'
+      - '.github/workflows/watch-filter-panel.yml'
+permissions:
+  contents: read
+jobs:
+  filter-panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/watch_filter_test
+      NEXTAUTH_SECRET: watch-filter-ci-fixture
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: >-
+          npx eslint src/domains/watch/ui/list/WatchListFilters.tsx
+          src/domains/watch/client/WatchListClient.tsx
+          src/domains/watch/ui/list/types.ts
+          src/domains/shared/ui/filter-bar/FilterBar.tsx
+          src/domains/watch/shared/watch-consignment-filter.ts
+          src/domains/watch/server/inventory-query/watch-inventory-query.mapper.ts
+          src/domains/projection/server/watch-list/watch-list-projection.query.ts
+          scripts/check-watch-filter-query.cjs scripts/check-watch-filter-panel-ui.cjs
+          'src/app/(admin)/admin/watches/page.tsx'
+          src/app/api/admin/watches/list/route.ts
+      - run: node scripts/check-domain-layering.mjs
+      - run: node scripts/check-watch-filter-query.cjs
+      - run: npm install --prefix /tmp/watch-filter-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/watch-filter-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-watch-filter-panel-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/watch-filter-browser/node_modules/playwright
