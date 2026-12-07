@@ -6,13 +6,14 @@ import { prisma } from "@/server/db/client";
 import { requirePermissionApi } from "@/server/auth/requirePermissionApi";
 import { rebuildWatchListProjectionRows } from "@/domains/projection/server/watch-list";
 import { findStorefrontEligibleProductIds } from "@/domains/storefront/server/public-catalog.repo";
+import { invalidatePublicCatalogFacets } from "@/domains/storefront/server/public-catalog-facet-cache";
 
 async function updateProductAndProjection(
   productId: string,
   data: Prisma.ProductUpdateInput,
   options: { requireEligible?: boolean } = {},
 ) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const product = await tx.product.update({
       where: { id: productId },
       data,
@@ -27,6 +28,8 @@ async function updateProductAndProjection(
     await rebuildWatchListProjectionRows(tx, { productIds: [productId], limit: 1 });
     return product;
   }, { timeout: 15_000 });
+  invalidatePublicCatalogFacets();
+  return result;
 }
 
 export async function POST(

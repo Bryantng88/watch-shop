@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/client";
+import { invalidatePublicCatalogFacets } from "@/domains/storefront/server/public-catalog-facet-cache";
 import {
   assertWatchWritable,
   validateWatchPricingInput,
@@ -193,7 +194,9 @@ export async function updateWatchCore(
     assertWatchWritable((input as any).status === "SOLD" ? "SOLD" : null);
   }
 
-  return updateWatchCoreRepo(prisma as any, productId, input as any);
+  const result = await updateWatchCoreRepo(prisma as any, productId, input as any);
+  invalidatePublicCatalogFacets();
+  return result;
 }
 
 export async function updateWatchPricing(
@@ -201,11 +204,15 @@ export async function updateWatchPricing(
   input: UpdateWatchPricingInput
 ) {
   validateWatchPricingInput(input);
-  return upsertWatchPriceRepo(prisma as any, productId, input as any);
+  const result = await upsertWatchPriceRepo(prisma as any, productId, input as any);
+  invalidatePublicCatalogFacets();
+  return result;
 }
 
 export async function removeWatch(productId: string) {
-  return removeWatchRepo(prisma as any, productId);
+  const result = await removeWatchRepo(prisma as any, productId);
+  invalidatePublicCatalogFacets();
+  return result;
 }
 
 export async function regenerateWatchTitleAndSku(productId: string) {
