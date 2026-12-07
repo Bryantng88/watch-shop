@@ -43,3 +43,8 @@ export function personalWorkEditAccessWhere(userId: string): Prisma.TaskItemWher
 export function personalWorkListAccessWhere(userId:string):Prisma.TaskItemWhereInput {
   return {AND:[personalWorkScopeWhere,{OR:[personalWorkViewAccessWhere(userId),{checklists:{some:{personalShares:{some:{userId}}}}}]}]};
 }
+
+// Resolve live role membership: no persistent shares survive an ADMIN role removal.
+export async function isPersonalWorkAdmin(db:import("@/server/db/client").DB,userId:string){
+ return Boolean(await db.user.findFirst({where:{id:userId,isActive:true,roles:{some:{name:"ADMIN"}}},select:{id:true}}));
+}

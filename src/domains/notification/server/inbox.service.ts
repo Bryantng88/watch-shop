@@ -1,3 +1,4 @@
+import {businessInboxRecipient} from "./business-inbox-policy";
 import {INBOX_NAVIGATION,inboxClassification} from "../shared/inbox-classification";
 import {kindFilter,groupFilter,severityFilter} from "./inbox-filters";
 import {Prisma} from "@prisma/client";
@@ -40,7 +41,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
   const m=metas[index],p=record(m.presentation);let destination=safeNotificationRoute(m.route)||safeNotificationRoute(m.link),unavailableReason:string|null=null;
   if(typeof m.taskItemId==="string"){
    const item=itemMap.get(m.taskItemId),entryId=typeof m.checklistItemId==="string"?m.checklistItemId:null;
-   const full=item&&(item.personalOwnerUserId===user.id||item.personalShares.length>0||item.task?.kind==="PERSONAL"&&(item.task.createdByUserId===user.id||item.task.assignedToUserId===user.id)||!item.personalOwnerUserId&&item.task?.kind!=="PERSONAL"&&(item.assignedToUserId===user.id||item.userId===user.id||item.task?.assignedToUserId===user.id||String(item.note||"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").includes(user.id))));
+   const full=item&&(user.roles?.includes("ADMIN")||item.personalOwnerUserId===user.id||item.personalShares.length>0||item.task?.kind==="PERSONAL"&&(item.task.createdByUserId===user.id||item.task.assignedToUserId===user.id)||!item.personalOwnerUserId&&item.task?.kind!=="PERSONAL"&&(item.assignedToUserId===user.id||item.userId===user.id||item.task?.assignedToUserId===user.id||String(item.note||"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").includes(user.id))));
    const partial=item&&entryId&&item.checklists.some(entry=>entry.id===entryId);
    if(!item||!full&&!partial||p.scope==="FULL"&&!full)unavailableReason=!item?"Công việc không còn tồn tại.":"Bạn không còn quyền xem nội dung của thông báo này.";
    else if(!destination)destination=`/admin/personal-work?item=${encodeURIComponent(item.id)}${entryId?`&entry=${encodeURIComponent(entryId)}`:""}`;
@@ -58,6 +59,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
    else if(kind==="TASK"&&target)destination=`/admin/tasks/${encodeURIComponent(target)}`;
    else if(row.taskId)destination=`/admin/tasks/${encodeURIComponent(row.taskId)}`;
   }
+  if(Array.isArray(m.requiredPermissions)&&!businessInboxRecipient({roles:user.roles||[],permissions:user.permissions||[]},m.requiredPermissions.filter((value):value is string=>typeof value==="string")))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
   if(!destination&&!unavailableReason)unavailableReason="Thông báo cũ chưa có liên kết nghiệp vụ cụ thể.";
   const display=unavailableReason?.startsWith("Bạn không còn")||unavailableReason==="Công việc không còn tồn tại."?{title:"Thông báo không còn khả dụng",message:unavailableReason}:inboxListDisplay(row);
   return {id:row.id,type:row.type,...display,priority:row.priority,isRead:row.isRead,createdAt:(row.createdAt||row.updatedAt).toISOString(),updatedAt:row.updatedAt.toISOString(),group:inboxClassification(row).groupLabel,kindLabel:inboxClassification(row).kindLabel,severityLabel:inboxClassification(row).severityLabel,destination:unavailableReason?null:destination,unavailableReason};

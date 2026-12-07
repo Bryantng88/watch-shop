@@ -536,7 +536,14 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     });
   }
 
-  useEffect(()=>{if(requestedItem&&openedItem.current!==requestedItem){const item=itemMap.get(data.mergedWorkRedirects?.[requestedItem]||requestedItem);if(item){openedItem.current=requestedItem;openTaskEdit(item);}}},[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
+  useEffect(()=>{
+    if(!requestedItem||openedItem.current===requestedItem||!/^[\w:-]{1,160}$/.test(requestedItem))return;
+    const id=data.mergedWorkRedirects?.[requestedItem]||requestedItem,item=itemMap.get(id);openedItem.current=requestedItem;
+    if(item){void openTaskEdit(item);return;}
+    let cancelled=false;
+    void loadPersonalWorkDetailAction(id).then(detail=>{if(!cancelled)void openTaskEdit(detail);}).catch(()=>{if(!cancelled){setMessageIsError(true);setMessage("Công việc không còn khả dụng hoặc bạn không có quyền xem.");}});
+    return()=>{cancelled=true;if(openedItem.current===requestedItem)openedItem.current=null;};
+  },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
   const mediaMergeAction = <PersonalMediaMerge items={calendar.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
     <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickOptionsOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={

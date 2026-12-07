@@ -1,3 +1,6 @@
+import {queueBusinessInbox} from "../src/domains/notification/server/business-inbox.service";
+import {queueWorkNotification} from "../src/domains/notification/server/work-push.service";
+import {isPersonalWorkAdmin} from "../src/domains/personal-work/server/personal-work-access";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {prisma} from "../src/server/db/client";
@@ -6,7 +9,7 @@ import {listInbox,inboxDetail,inboxCounts,inboxUnreadCount,setInboxRead,readAllI
 async function main(){
  const url=new URL(process.env.DATABASE_URL||"");assert.equal(url.hostname,"127.0.0.1");assert.equal(url.pathname,"/notification_inbox_test");
  const suffix=randomUUID();const owner=await prisma.user.create({data:{email:`inbox-${suffix}@example.invalid`}}),other=await prisma.user.create({data:{email:`inbox-other-${suffix}@example.invalid`}});
- const user={id:owner.id,roles:["ADMIN"],permissions:[]};
+ const user={id:owner.id,roles:[],permissions:[]};
  try{
   const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,createdAt:new Date(1700000000000+i),updatedAt:new Date(1700000000000+i)}})));
   const foreign=await prisma.notification.create({data:{userId:other.id,type:"SYSTEM_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
@@ -53,6 +56,27 @@ async function main(){
   const combined=await listInbox(user,new URLSearchParams({kind:"business",group:"orders",severity:"attention"}));assert.deepEqual(combined.items.map(item=>item.id),[fixtures[1].id]);
   const errors=await listInbox(user,new URLSearchParams({kind:"system",severity:"error"}));assert.ok(errors.items.some(item=>item.id===fixtures[0].id));assert.ok(!errors.items.find(item=>item.id===fixtures[0].id)!.message.includes("Transaction API"));assert.match((await inboxDetail(user,fixtures[0].id)).detailBody!,/complete diagnostic/);
   for(const key of ["kind","group","severity"])for(const value of ["invalid","__proto__","constructor"])await assert.rejects(listInbox(user,new URLSearchParams({[key]:value})),/không hợp lệ/);
+  const adminRole=await prisma.role.upsert({where:{name:"ADMIN"},update:{},create:{name:"ADMIN"}});
+  const paymentPermission=await prisma.permission.upsert({where:{code:"SERVICE_PAYMENT_VIEW"},update:{},create:{code:"SERVICE_PAYMENT_VIEW",description:"Fixture"}});
+  const financeRole=await prisma.role.create({data:{name:`fixture-finance-${suffix}`,permissions:{connect:{id:paymentPermission.id}}}});
+  const admin=await prisma.user.create({data:{email:`admin-${suffix}@example.invalid`,roles:{connect:{id:adminRole.id}}}});
+  const finance=await prisma.user.create({data:{email:`finance-${suffix}@example.invalid`,roles:{connect:{id:financeRole.id}}}});
+  const inactive=await prisma.user.create({data:{email:`inactive-${suffix}@example.invalid`,isActive:false,roles:{connect:{id:adminRole.id}}}});
+  const payment=await prisma.payment.create({data:{method:"CASH",amount:1,currency:"VND",type:"SERVICE",refNo:`FIX-${suffix.slice(0,10)}`}});
+  try{
+   const event={id:`event-${suffix}`,eventKey:"payment.paid",targetType:"PAYMENT",targetId:payment.id,actorUserId:finance.id};
+   assert.equal(await queueBusinessInbox(prisma,event),2,"admin and matching effective permission receive, actor included; unrelated/inactive excluded");
+   assert.equal(await queueBusinessInbox(prisma,event),0,"retry does not duplicate or reset read state");
+   const adminNoti=await prisma.notification.findUniqueOrThrow({where:{dedupeKey:`business:${event.id}:${admin.id}`}});
+   assert.match(adminNoti.message,/FIX-/);assert.match((await inboxDetail({id:admin.id,roles:["ADMIN"],permissions:[]},adminNoti.id)).destination!,/view=payment-collection-flow/);
+   const financeNoti=await prisma.notification.findUniqueOrThrow({where:{dedupeKey:`business:${event.id}:${finance.id}`}});
+   assert.equal((await inboxDetail({id:finance.id,roles:[],permissions:[]},financeNoti.id)).destination,null,"revoked business permission redacts existing notifications");
+   await queueWorkNotification(prisma,{key:`work:SHARED:${suffix}:${other.id}`,userId:other.id,actorId:admin.id,taskItemId:task.id,kind:"SHARED",title:"Private parent",route:`/admin/personal-work?item=${task.id}`});
+   await queueWorkNotification(prisma,{key:`work:SHARED:${suffix}:${other.id}`,userId:other.id,actorId:admin.id,taskItemId:task.id,kind:"SHARED",title:"Private parent",route:`/admin/personal-work?item=${task.id}`});
+   assert.equal(await prisma.notification.count({where:{dedupeKey:`work:SHARED:${suffix}:${admin.id}`}}),1,"admin gets self-action and repeated fanout once");
+   assert.equal(await prisma.personalTaskShare.count({where:{taskItemId:task.id,userId:admin.id}}),0,"observing ADMIN does not persist shares or grant edits");
+   assert.equal(await isPersonalWorkAdmin(prisma,admin.id),true);await prisma.user.update({where:{id:admin.id},data:{roles:{set:[]}}});assert.equal(await isPersonalWorkAdmin(prisma,admin.id),false,"role removal immediately removes observation access");
+  }finally{await prisma.payment.delete({where:{id:payment.id}});await prisma.user.deleteMany({where:{id:{in:[admin.id,finance.id,inactive.id]}}});await prisma.role.delete({where:{id:financeRole.id}});}
   await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),1);
   await prisma.taskItem.delete({where:{id:task.id}});await prisma.product.delete({where:{id:product.id}});
   console.log("PASS notification inbox: bounded cursor pagination, global unread count, scoped read/unread/all, foreign cursor/detail isolation, rich case-insensitive search, full detail, read semantics, scope downgrade/revocation, Watch-to-product resolution and unsafe route rejection. Fixture DB only.");

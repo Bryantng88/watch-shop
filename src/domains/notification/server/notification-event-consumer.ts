@@ -1,3 +1,4 @@
+import {queueBusinessInbox} from "./business-inbox.service";
 
 import type { Prisma } from "@prisma/client";
 import { createNotification } from "../notification.repo";
@@ -459,6 +460,8 @@ export async function consumeBusinessEventForNotification(
         };
     }
 
+    const inboxCreated=await queueBusinessInbox(client,eventLog);
+    abortSignal?.throwIfAborted();
     eventLog = await enrichNotificationEvent(client, eventLog);
     abortSignal?.throwIfAborted();
 
@@ -471,6 +474,7 @@ export async function consumeBusinessEventForNotification(
     });
     abortSignal?.throwIfAborted();
 
+    if (!rules.length && inboxCreated) return [{ok:true,channel:"IN_APP",created:inboxCreated}];
     if (!rules.length) {
         return {
             ok: true,
@@ -480,7 +484,7 @@ export async function consumeBusinessEventForNotification(
         };
     }
 
-    const results = [];
+    const results:Record<string,unknown>[] = inboxCreated?[{ok:true,channel:"IN_APP",created:inboxCreated}]:[];
 
     for (const rule of rules) {
         abortSignal?.throwIfAborted();
