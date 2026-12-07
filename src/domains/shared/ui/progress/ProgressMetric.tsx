@@ -42,7 +42,7 @@ export function ProgressMetric({
       "--progress-font-size": `${F.typography.metadata.size}px`,
       "--progress-line": `${F.typography.metadata.lineHeight}px`,
       "--progress-muted": F.colors.muted,
-      "--progress-body": F.colors.body,
+      "--progress-body": tone === "neutral" ? F.colors.muted : F.progress.fill,
       "--progress-radius": `${F.radius.pill}px`,
       "--progress-track": F.colors.divider,
       "--progress-height": `${F.progress.quietTrackHeight}px`,
