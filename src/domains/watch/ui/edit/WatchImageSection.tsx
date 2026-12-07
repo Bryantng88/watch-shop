@@ -174,6 +174,19 @@ export default function WatchImageSection({
     );
     const [photoRoomPending, setPhotoRoomPending] = useState(false);
     const [coverProcessor, setCoverProcessor] = useState<"photoroom" | "rembg" | null>(null);
+    const [rembgAvailable, setRembgAvailable] = useState(false);
+    useEffect(() => {
+        setRembgAvailable(false);
+        if (!showCover || !productId) return;
+        const controller = new AbortController();
+        void fetch(`/api/admin/watches/${productId}/storefront-image/photoroom`, {
+            cache: "no-store", signal: controller.signal,
+        }).then(async (response) => {
+            const data = response.ok ? await response.json() : null;
+            if (!controller.signal.aborted) setRembgAvailable(data?.rembg === true);
+        }).catch(() => { /* unavailable capabilities leave existing tools intact */ });
+        return () => controller.abort();
+    }, [productId, showCover]);
     const [photoRoomAdjustmentOpen, setPhotoRoomAdjustmentOpen] = useState(false);
     const [photoRoomError, setPhotoRoomError] = useState<string | null>(null);
     const [adjustmentDialogMode, setAdjustmentDialogMode] = useState<"photoroom" | "sharp">("photoroom");
@@ -772,12 +785,12 @@ export default function WatchImageSection({
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
                                 ) : null}
-                                {process.env.NEXT_PUBLIC_WATCH_REMBG_TRIAL_ENABLED === "1" && (pendingCoverKey || currentCoverKey) ? (
+                                {rembgAvailable && (pendingCoverKey || currentCoverKey) ? (
                                     <AdminButton variant="secondary" density="compact" type="button"
                                         onClick={() => void handlePhotoRoomProcess(undefined, "rembg")}
                                         disabled={coverPending || photoRoomPending || sharpPending}>
                                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {photoRoomPending && coverProcessor === "rembg" ? "rembg đang xử lý..." : "Xóa phông rembg · Thử nghiệm"}
+                                        {photoRoomPending && coverProcessor === "rembg" ? "rembg đang xử lý..." : "Xóa phông rembg"}
                                     </AdminButton>
                                 ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
@@ -1074,4 +1087,5 @@ export default function WatchImageSection({
         </>
     );
 }
+
 

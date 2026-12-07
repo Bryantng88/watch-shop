@@ -15,12 +15,19 @@ async function load(file, stubs) {
  const m=new Module(path.join(root,file),module);m.filename=path.join(root,file);m.paths=module.paths;m._compile(result.outputFiles[0].text,m.filename);return m.exports;
 }
 (async()=>{
- const adapter=await load('src/domains/watch/server/rembg-trial.ts',{'node:child_process':'export const spawn=(...args)=>globalThis.__rembgSpawn(...args)'});
- const config={WATCH_REMBG_TRIAL_ENABLED:'1',WATCH_REMBG_MODEL_SHA256:'a'.repeat(64),DATABASE_URL:'postgresql://fixture:fixture@watch-shop-staging-db/watch_shop_storefront_staging'};
- assert.throws(()=>adapter.rembgTrialConfig({}),/staging/);
- assert.throws(()=>adapter.rembgTrialConfig({...config,DATABASE_URL:'postgresql://fixture:fixture@prod/watch_shop'}),/staging/);
+ globalThis.__rembgFs={missing:false,manifest:'a'.repeat(64)};
+ const adapter=await load('src/domains/watch/server/rembg-trial.ts',{
+  'node:child_process':'export const spawn=(...args)=>globalThis.__rembgSpawn(...args)',
+  'node:fs':`export const constants={X_OK:1,R_OK:4};export const readFileSync=()=>{if(globalThis.__rembgFs.missing)throw new Error('missing');return globalThis.__rembgFs.manifest};export const accessSync=()=>{if(globalThis.__rembgFs.missing)throw new Error('missing')}`,
+ });
+ const config={WATCH_REMBG_ENABLED:'1',WATCH_REMBG_MODEL_SHA256:'a'.repeat(64),DATABASE_URL:'postgresql://fixture:fixture@prod/watch_shop'};
+ assert.throws(()=>adapter.rembgTrialConfig({}),/chưa được bật/);
+ assert.equal(adapter.rembgTrialConfig(config).modelSha,config.WATCH_REMBG_MODEL_SHA256,'production has no DB-host restriction');
+ assert.equal(adapter.rembgTrialConfig({WATCH_REMBG_ENABLED:'1'}).modelSha,'a'.repeat(64),'packaged digest needs no manual configuration or DB URL');
+ assert.throws(()=>adapter.rembgTrialConfig({...config,WATCH_REMBG_ENABLED:'0',WATCH_REMBG_TRIAL_ENABLED:'1'}),/chưa được bật/);
  assert.throws(()=>adapter.rembgTrialConfig({...config,WATCH_REMBG_MODEL_SHA256:'bad'}),/model/);
- assert.equal(adapter.rembgTrialConfig(config).modelSha,config.WATCH_REMBG_MODEL_SHA256);
+ assert.throws(()=>adapter.rembgTrialConfig({WATCH_REMBG_TRIAL_ENABLED:'1',DATABASE_URL:config.DATABASE_URL}),/chưa được bật/,'legacy trial stays staging-only');
+ assert.equal(adapter.rembgTrialConfig({WATCH_REMBG_TRIAL_ENABLED:'1',DATABASE_URL:'postgresql://fixture:fixture@watch-shop-staging-db/watch_shop_storefront_staging'}).modelSha,'a'.repeat(64));
  const saved={};for(const key of Object.keys(config)){saved[key]=process.env[key];process.env[key]=config[key];}
  process.env.REMBG_SECRET_CANARY='never-forward';
  let mode='success',active,invocations=0;
@@ -30,6 +37,7 @@ async function load(file, stubs) {
   child.stdin.on('finish',()=>{if(mode==='success'){child.stdout.write(Buffer.from('fixture'));child.emit('close',0);}else if(mode==='failure')child.emit('close',1);else if(mode==='spawn-error')child.emit('error',new Error('private runtime details'));});return child;
  };
  try{
+  assert.equal(adapter.rembgAvailable(),true);globalThis.__rembgFs.missing=true;assert.equal(adapter.rembgAvailable(),false);globalThis.__rembgFs.missing=false;
   assert.equal(Buffer.from(await adapter.segmentWithRembg(Buffer.from('image'))).toString(),'fixture');
   mode='failure';await assert.rejects(adapter.segmentWithRembg(Buffer.from('image')),/không xử lý/);
   mode='spawn-error';await assert.rejects(adapter.segmentWithRembg(Buffer.from('image')),/chưa có rembg/);
@@ -48,6 +56,23 @@ async function load(file, stubs) {
   test.cache=test.stored.outputs.map(o=>({...o,key:o.variant+'.png'}));const cached=await app.processWatchCoverWithRembgApplication(input);assert.equal(cached.reused,true);assert.equal(test.segments,1);assert.equal(test.stores,1);
   test.cache=[];test.mode='failure';await assert.rejects(app.processWatchCoverWithRembgApplication(input),/segmentation failed/);assert.equal(test.stores,1,'failed segmentation cannot store or publish a cover');
   test.mode='success';test.source=await sharp({create:{width:32,height:40,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toBuffer();await assert.rejects(app.processWatchCoverWithRembgApplication(input),/ảnh trống/);assert.equal(test.stores,1);
-  console.log('PASS rembg trial: staging/digest guards, subprocess isolation, concurrency/error recovery, derivative recipes/cache, unchanged source and no output on failure. Real segmentation quality not tested.');
- }finally{for(const [key,value]of Object.entries(saved)){if(value===undefined)delete process.env[key];else process.env[key]=value;}delete process.env.REMBG_SECRET_CANARY;delete globalThis.__rembgSpawn;delete globalThis.__rembgTest;}
+  const routeState={allowed:true,available:true,rembgCalls:0,photoRoomCalls:0,availabilityCalls:0};globalThis.__rembgRoute=routeState;
+  const route=await load('src/app/api/admin/watches/[id]/storefront-image/photoroom/route.ts',{
+   'next/server':`export const NextResponse=Response;export const after=()=>{};`,
+   '@/domains/watch/server/rembg-trial':`export class RembgUnavailableError extends Error{};export const rembgAvailable=()=>{globalThis.__rembgRoute.availabilityCalls++;return globalThis.__rembgRoute.available}`,
+   '@/domains/watch/application/process-watch-cover-with-rembg.application':`export const processWatchCoverWithRembgApplication=async()=>{globalThis.__rembgRoute.rembgCalls++;return {storageKey:'cover-edit.png'}}`,
+   '@/domains/watch/application':`export const processWatchCoverWithPhotoRoomApplication=async()=>{globalThis.__rembgRoute.photoRoomCalls++;return {storageKey:'photoroom.png'}}`,
+   '@/constants/permissions':`export const PERMISSIONS={PRODUCT_UPDATE:'PRODUCT_UPDATE'}`,
+   '@/server/auth/requirePermissionApi':`export const requirePermissionApi=async()=>globalThis.__rembgRoute.allowed?{id:'editor'}:new Response('Forbidden',{status:403})`,
+  });
+  routeState.allowed=false;assert.equal((await route.GET()).status,403);assert.equal(routeState.availabilityCalls,0);
+  routeState.allowed=true;let capabilities=await route.GET();assert.equal(capabilities.headers.get('Cache-Control'),'no-store');assert.deepEqual(await capabilities.json(),{rembg:true});
+  routeState.available=false;assert.deepEqual(await (await route.GET()).json(),{rembg:false});
+  const request=(body)=>new Request('http://local/api/admin/watches/watch/storefront-image/photoroom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  routeState.allowed=false;assert.equal((await route.POST(request({provider:'rembg',storageKey:'source.jpg'}),{params:Promise.resolve({id:'watch'})})).status,403);assert.equal(routeState.rembgCalls,0);
+  routeState.allowed=true;assert.equal((await route.POST(request({provider:'rembg',storageKey:'source.jpg'}),{params:Promise.resolve({id:'watch'})})).status,200);assert.equal(routeState.rembgCalls,1);assert.equal(routeState.photoRoomCalls,0,'no PhotoRoom fallback');
+  assert.equal((await route.POST(request({storageKey:'source.jpg'}),{params:Promise.resolve({id:'watch'})})).status,200);assert.equal(routeState.photoRoomCalls,1,'existing default provider preserved');
+  console.log('PASS rembg production: enable/disable + legacy guards, packaged digest/readiness, authenticated no-store capabilities, permission-gated existing POST, subprocess isolation/concurrency, existing derivative recipes/cache, no output on failure. Real photo quality not tested.');
+ }finally{for(const [key,value]of Object.entries(saved)){if(value===undefined)delete process.env[key];else process.env[key]=value;}delete process.env.REMBG_SECRET_CANARY;delete globalThis.__rembgSpawn;delete globalThis.__rembgTest;delete globalThis.__rembgFs;delete globalThis.__rembgRoute;}
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
