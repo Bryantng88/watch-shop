@@ -1464,10 +1464,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   {editingItem.activities
                     .slice(0, historyExpanded ? undefined : 2)
                     .map((activity) => (
-                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2">
-                        <p className="text-xs font-semibold text-slate-700">{activity.title}</p>
-                        {activity.body && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-700">{activity.body}</p>}
-                        <p className="mt-1 text-[11px] text-slate-400">
+                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2" metadata={
+                        <p className="text-[11px] text-slate-400">
                           {activity.actor?.name || activity.actor?.email || "Hệ thống"}
                           {" · "}
                           {new Intl.DateTimeFormat("vi-VN", {
@@ -1478,6 +1476,10 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                             minute: "2-digit",
                           }).format(new Date(activity.occurredAt))}
                         </p>
+                      }>
+                        <p className="text-xs font-semibold text-slate-700">{activity.title}</p>
+                        {activity.body && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-700">{activity.body}</p>}
+
                       </PersonalWorkActivityCard>
                     ))}
                 </div>
