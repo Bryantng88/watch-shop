@@ -1,4 +1,5 @@
 "use client";
+import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
 import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
 import {PersonalWorkShareViews} from "./PersonalWorkShareViews";
@@ -1463,7 +1464,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   {editingItem.activities
                     .slice(0, historyExpanded ? undefined : 2)
                     .map((activity) => (
-                      <article key={activity.id} className="rounded-lg bg-slate-50 px-3 py-2">
+                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2">
                         <p className="text-xs font-semibold text-slate-700">{activity.title}</p>
                         {activity.body && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-700">{activity.body}</p>}
                         <p className="mt-1 text-[11px] text-slate-400">
@@ -1477,7 +1478,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                             minute: "2-digit",
                           }).format(new Date(activity.occurredAt))}
                         </p>
-                      </article>
+                      </PersonalWorkActivityCard>
                     ))}
                 </div>
                 {editingItem.activities.length > 2 && <AdminButton variant="quiet" density="compact" type="button" onClick={() => setHistoryExpanded(value => !value)}>{historyExpanded ? "Thu gọn lịch sử" : `Xem thêm ${editingItem.activities.length - 2} cập nhật`}</AdminButton>}

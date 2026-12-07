@@ -282,3 +282,8 @@ export async function recordPersonalWorkViewedAction(id: string) {
   const {recordPersonalWorkViewed} = await import("../server/personal-work-viewed.service");
   return recordPersonalWorkViewed(id, user);
 }
+
+export async function personalWorkUpdateReceiptsAction(input:{taskItemId:string;activityIds:string[];markViewed?:boolean}){
+ const {workUpdateReceipts}=await import("../server/work-update-views.service");
+ return workUpdateReceipts(input,await auth());
+}

@@ -1,3 +1,4 @@
+import {workUpdateReceipts} from "../src/domains/personal-work/server/work-update-views.service";
 import {assertPersonalWorkAccess} from "../src/domains/personal-work/server/personal-work.service";
 import {queueBusinessInbox} from "../src/domains/notification/server/business-inbox.service";
 import {queueWorkNotification} from "../src/domains/notification/server/work-push.service";
@@ -57,6 +58,21 @@ async function main(){
   const combined=await listInbox(user,new URLSearchParams({kind:"business",group:"orders",severity:"attention"}));assert.deepEqual(combined.items.map(item=>item.id),[fixtures[1].id]);
   const errors=await listInbox(user,new URLSearchParams({kind:"system",severity:"error"}));assert.ok(errors.items.some(item=>item.id===fixtures[0].id));assert.ok(!errors.items.find(item=>item.id===fixtures[0].id)!.message.includes("Transaction API"));assert.match((await inboxDetail(user,fixtures[0].id)).detailBody!,/complete diagnostic/);
   for(const key of ["kind","group","severity"])for(const value of ["invalid","__proto__","constructor"])await assert.rejects(listInbox(user,new URLSearchParams({[key]:value})),/không hợp lệ/);
+  await assert.rejects(workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}));
+  await prisma.personalTaskShare.create({data:{taskItemId:task.id,userId:owner.id,sharedByUserId:other.id}});
+  let receipt=(await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id]},{id:owner.id}))[0];assert.equal(receipt.viewers.find(u=>u.id===owner.id)!.viewedAt,null,"reading status does not mark viewed");
+  receipt=(await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}))[0];const firstView=receipt.viewers.find(u=>u.id===owner.id)!.viewedAt;assert.ok(firstView);
+  assert.equal((await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}))[0].viewers.find(u=>u.id===owner.id)!.viewedAt,firstView,"reopening preserves first view of the same content");
+  const unseen=await prisma.taskItemActivity.create({data:{taskItemId:task.id,sourceType:"DISCUSSION",actorUserId:other.id,title:"Other update",body:"Not yet shown"}});
+  assert.equal(await prisma.personalWorkUpdateView.count({where:{activityId:unseen.id}}),0,"opening work/one update never marks the others");
+  await prisma.taskItemActivity.update({where:{id:activity.id},data:{body:"Revised content"}});
+  assert.equal((await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id]},{id:owner.id}))[0].viewers.find(u=>u.id===owner.id)!.viewedAt,null,"old content view is not credited to revised content");
+  await prisma.personalTaskShare.deleteMany({where:{taskItemId:task.id,userId:owner.id}});
+  await prisma.personalChecklistShare.create({data:{checklistItemId:entry.id,userId:owner.id,sharedByUserId:other.id}});
+  assert.equal((await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}))[0].viewers.length,1,"entry-only users cannot enumerate whole-work participants");
+  await assert.rejects(workUpdateReceipts({taskItemId:task.id,activityIds:[unseen.id],markViewed:true},{id:owner.id}));
+  await prisma.personalChecklistShare.deleteMany({where:{checklistItemId:entry.id,userId:owner.id}});
+  await assert.rejects(workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}),"revoked share cannot read or record receipts");
   const adminRole=await prisma.role.upsert({where:{name:"ADMIN"},update:{},create:{name:"ADMIN"}});
   const paymentPermission=await prisma.permission.upsert({where:{code:"SERVICE_PAYMENT_VIEW"},update:{},create:{code:"SERVICE_PAYMENT_VIEW",description:"Fixture"}});
   const financeRole=await prisma.role.create({data:{name:`fixture-finance-${suffix}`,permissions:{connect:{id:paymentPermission.id}}}});

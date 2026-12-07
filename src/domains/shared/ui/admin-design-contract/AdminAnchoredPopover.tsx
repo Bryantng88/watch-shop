@@ -21,7 +21,7 @@ export function AdminAnchoredPopover({anchor,id,label,onClose,children,width=384
   place();node.focus({preventScroll:true});
   const outside=(event:PointerEvent|FocusEvent)=>{if(event.target instanceof Node&&!node.contains(event.target)&&!anchor.contains(event.target))onClose(false);};
   const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();onClose(true);}};
-  const scroll=(event:Event)=>{if(event.target instanceof Node&&!node.contains(event.target))onClose(false);};
+  const scroll=(event:Event)=>{if(event.target instanceof Node&&!node.contains(event.target)){const rect=anchor.getBoundingClientRect();if(rect.bottom<0||rect.top>innerHeight)onClose(false);else place();}};
   const observer=new ResizeObserver(place);observer.observe(node);
   document.addEventListener("pointerdown",outside);document.addEventListener("focusin",outside);document.addEventListener("keydown",escape);
   window.addEventListener("resize",place);window.addEventListener("scroll",scroll,true);

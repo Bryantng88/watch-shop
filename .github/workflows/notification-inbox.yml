@@ -54,3 +54,7 @@ jobs:
       - run: node scripts/check-notification-inbox-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/inbox-browser/node_modules/playwright
+
+      - run: node scripts/check-work-update-views-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/inbox-browser/node_modules/playwright

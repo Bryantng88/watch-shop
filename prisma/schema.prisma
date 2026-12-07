@@ -1646,6 +1646,7 @@ model User {
   assignedTaskItems          TaskItem[]                 @relation("TaskItemAssignedTo")
   personalWorkItems          TaskItem[]                 @relation("PersonalWorkOwner")
   taskItems                  TaskItem[]
+  personalWorkUpdateViews PersonalWorkUpdateView[]
   taskItemActivities         TaskItemActivity[]         @relation("TaskItemActivityActor")
   activityReplies            TaskItemActivityReply[]    @relation("TaskItemActivityReplyActor")
   googleCalendarConnection   GoogleCalendarConnection?
@@ -2988,6 +2989,7 @@ model TaskItemActivity {
 
   taskItem  TaskItem                @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
   actorUser User?                   @relation("TaskItemActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  updateViews PersonalWorkUpdateView[]
   replies   TaskItemActivityReply[]
 
   @@index([taskItemId, occurredAt])
@@ -4157,4 +4159,17 @@ model PersonalChecklistShare {
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   @@unique([checklistItemId,userId])
   @@index([userId,accessLevel])
+}
+
+/// Actual visibility of a specific work activity; independent of inbox read state.
+model PersonalWorkUpdateView {
+  contentHash String
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  activityId String
+  userId String
+  firstViewedAt DateTime @default(now()) @db.Timestamptz(6)
+  activity TaskItemActivity @relation(fields:[activityId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@unique([activityId,userId])
+  @@index([userId,firstViewedAt])
 }
