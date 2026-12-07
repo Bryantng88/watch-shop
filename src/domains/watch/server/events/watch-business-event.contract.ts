@@ -45,6 +45,7 @@ export type WatchReviewEventPayloadInput = {
 
 export type WatchMediaPipelineEventPayloadInput = {
   watch: WatchEventWatchSnapshot;
+  batchId?: string | null;
   sourceAction:
     | "REQUEST_PHOTOSHOOT"
     | "COMPLETE_PHOTOSHOOT"
@@ -236,7 +237,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -296,7 +297,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchReviewEventPayload",
-    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS, "notification"],
+    knownConsumers: [...WATCH_MEDIA_QUEUE_PROJECTION_CONSUMERS],
     autoBindingScope: WATCH_REVIEW_AUTO_BINDING_SCOPE,
   },
   {
@@ -491,7 +492,7 @@ export const WATCH_BUSINESS_EVENT_DEFINITIONS: WatchBusinessEventDefinition[] = 
     targetIdPolicy: "watch.id",
     targetAliasPolicy: "[watch.id, productId]",
     payloadContract: "WatchMediaPipelinePayload",
-    knownConsumers: ["notification", "projection"],
+    knownConsumers: ["projection"],
     autoBindingScope: null,
   },
   {
@@ -606,6 +607,7 @@ export function watchMediaPipelineEventPayload(input: WatchMediaPipelineEventPay
     sourceAction: input.sourceAction,
     sourceId,
     eventInstanceId: sourceId,
+    batchId: input.batchId ?? null,
     intakeNote: input.note ?? null,
     mediaSource: input.mediaSource ?? null,
     intakeRoute: input.intakeRoute ?? null,

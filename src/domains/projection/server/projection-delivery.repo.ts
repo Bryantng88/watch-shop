@@ -128,6 +128,17 @@ export async function getProjectionDeliveryStatus(
   return rows[0] ?? null;
 }
 
+export async function getProjectionDeliveryStatuses(db: DB, keys: string[]) {
+  const uniqueKeys = [...new Set(keys.map(clean).filter(Boolean))];
+  if (!uniqueKeys.length) return [];
+  if (uniqueKeys.length > 100) throw new Error("Tối đa 100 delivery mỗi lần kiểm tra.");
+  return dbOrTx(db).$queryRaw<ProjectionDeliveryStatus[]>(Prisma.sql`
+    SELECT "idempotencyKey", "status", "attempts", "completedAt", "lastError", "updatedAt"
+    FROM "ProjectionEventDelivery"
+    WHERE "idempotencyKey" IN (${Prisma.join(uniqueKeys)})
+  `);
+}
+
 export async function getProjectionDeliveryHealth(
   db: DB,
   input: {

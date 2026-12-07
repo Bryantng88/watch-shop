@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { randomUUID } from "node:crypto";
+import { mediaIntakeBatchId } from "@/domains/watch/shared/media-intake-batch";
 import { PERMISSIONS } from "@/constants/permissions";
 import { routeWatchesToMedia } from "@/domains/media/pipeline";
 import { listSelectedWatchMedia } from "@/domains/media/application";
@@ -17,6 +19,17 @@ import { requirePermission } from "@/server/auth/requirePermission";
 import { prisma } from "@/server/db/client";
 import { getProjectionDeliveryStatus } from "@/domains/projection/server";
 import { withdrawWatchFromMedia } from "@/domains/watch/server/media-work/withdraw-watch-media.service";
+import { intakeWatchMediaBatch } from "@/domains/watch/server/media-work/watch-media-batch.service";
+
+export async function intakeWatchMediaBatchAction(input: { requestId: string; watchIds: string[] }) {
+  const user = await requirePermission(PERMISSIONS.PRODUCT_UPDATE);
+  const startedAt = Date.now();
+  const result = await intakeWatchMediaBatch({ ...input, actorUserId: user.id, deferConsumers: work => after(work) });
+  console.info(`[perf:media-batch] batchId=${result.batchId} accepted=${result.items.filter(item => item.status === "ACCEPTED").length} total=${result.items.length} commitMs=${Date.now() - startedAt}`);
+  revalidatePath("/admin/watches");
+  revalidatePath("/admin/coordination/media");
+  return result;
+}
 
 export async function withdrawMediaQueueWatchAction(input: { bindingId: string }) {
   await requirePermission(PERMISSIONS.PRODUCT_UPDATE);
@@ -56,6 +69,7 @@ export async function requestWatchPhotoshootAction(input: {
   const result = await routeWatchesToMedia(
     {
       watchIds: input.watchIds,
+      batchId: input.watchIds.length > 1 ? mediaIntakeBatchId(user.id, randomUUID()) : null,
       actorUserId: user.id,
       reason: input.note ?? null,
       deferConsumers: (work) => after(work),

@@ -5,6 +5,7 @@ import {
   markProjectionDeliveryReady,
 } from "@/domains/projection/server/projection-delivery.repo";
 import { processProjectionDelivery } from "@/domains/projection/server/projection-delivery.service";
+import { perfLog, perfNow } from "@/lib/server-perf";
 import { prisma, type DB } from "@/server/db/client";
 import {
   businessEventConsumerDeliveryContext,
@@ -13,6 +14,7 @@ import {
   markBusinessEventConsumerDeliveryFailed,
   markBusinessEventConsumerDeliverySucceeded,
   type BusinessEventConsumerDeliveryRow,
+  type DurableBusinessEventConsumerKey,
 } from "./business-event-consumer-delivery.repo";
 
 const PROJECTION_BARRIER_CONSUMERS = ["coordination", "workflow"] as const;
@@ -43,7 +45,9 @@ async function releaseProjectionWhenBarriersComplete(
 async function processClaimedBusinessEventConsumerDelivery(
   db: DB,
   row: BusinessEventConsumerDeliveryRow,
+  processProjection = true,
 ) {
+  const startedAt = perfNow();
   try {
     const consumer = listBusinessEventConsumers().find(
       (candidate) => candidate.key === row.consumerKey,
@@ -64,6 +68,7 @@ async function processClaimedBusinessEventConsumerDelivery(
       result,
     });
     const projectionReleased = await releaseProjectionWhenBarriersComplete(db, row);
+    if (projectionReleased && processProjection) await processProjectionDelivery(row.operationKey, { db });
     return {
       ok: true,
       operationKey: row.operationKey,
@@ -78,6 +83,10 @@ async function processClaimedBusinessEventConsumerDelivery(
       consumerKey: row.consumerKey,
       error: error instanceof Error ? error.message : String(error),
     };
+  } finally {
+    perfLog("business-event-consumer", `${row.eventKey}:${row.consumerKey}:${row.operationKey}`, startedAt);
+    if (process.env.MEDIA_PERF_LOG === "1" && row.targetType === "WATCH")
+      console.info(`[perf:media-delivery] operation=${row.operationKey} consumer=${row.consumerKey} elapsedMs=${perfNow() - startedAt}`);
   }
 }
 
@@ -87,11 +96,13 @@ export async function processBusinessEventConsumerDeliveries(input?: {
   limit?: number;
   concurrency?: number;
   processProjection?: boolean;
+  consumerKeys?: DurableBusinessEventConsumerKey[];
 }) {
   const db = input?.db ?? prisma;
   const rows = await claimBusinessEventConsumerDeliveries(db, {
     operationKey: input?.operationKey,
     limit: input?.limit ?? 20,
+    consumerKeys: input?.consumerKeys,
   });
   const concurrency = Math.max(1, Math.min(8, Math.trunc(input?.concurrency ?? 4)));
   const results: Array<
@@ -102,20 +113,10 @@ export async function processBusinessEventConsumerDeliveries(input?: {
     results.push(
       ...await Promise.all(
         rows.slice(index, index + concurrency).map((row) =>
-          processClaimedBusinessEventConsumerDelivery(db, row),
+          processClaimedBusinessEventConsumerDelivery(db, row, input?.processProjection !== false),
         ),
       ),
     );
-  }
-
-  const operationKeys = [...new Set(
-    results.filter((result) => result.ok && result.projectionReleased)
-      .map((result) => result.operationKey),
-  )];
-  if (input?.processProjection !== false) {
-    for (const operationKey of operationKeys) {
-      await processProjectionDelivery(operationKey, { db });
-    }
   }
 
   return {
@@ -128,7 +129,7 @@ export async function processBusinessEventConsumerDeliveries(input?: {
 
 export async function processBusinessEventOperation(
   operationKey: string,
-  input?: { db?: DB },
+  input?: { db?: DB; consumerKeys?: DurableBusinessEventConsumerKey[] },
 ) {
   const db = input?.db ?? prisma;
   const passes = [];
@@ -138,6 +139,7 @@ export async function processBusinessEventOperation(
       operationKey,
       limit: 20,
       concurrency: 4,
+      consumerKeys: input?.consumerKeys,
     });
     passes.push(result);
     if (!result.claimed || result.failed) break;
@@ -152,4 +154,16 @@ export async function processBusinessEventOperation(
     },
     projection,
   };
+}
+
+/** Finish all Media handoffs in the chunk before spending its worker slots on external channels. */
+export async function processMediaBusinessEventBatch(keys: string[], input?: { db?: DB }) {
+  const operations = [...new Set(keys)];
+  for (const consumerKeys of [["coordination", "workflow"] as DurableBusinessEventConsumerKey[], undefined]) {
+    for (let index = 0; index < operations.length; index += 2) {
+      await Promise.allSettled(operations.slice(index, index + 2).map(operationKey =>
+        processBusinessEventOperation(operationKey, { ...input, consumerKeys }),
+      ));
+    }
+  }
 }

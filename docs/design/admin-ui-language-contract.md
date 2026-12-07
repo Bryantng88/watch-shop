@@ -2125,3 +2125,17 @@ Use the same live Product state for projection and source reads; preserve existi
 saleStatus semantics. Carry both dimensions through URL, SSR/API, query mapper,
 active chips, pagination, clear/reset and saved view state. No projection payload
 version or rebuild is needed for this live-state filter.
+
+### Media batch feedback and notifications (2026-12-07)
+
+Batch operation progress uses the shared blue fill; row success/error icons retain
+their semantic tones. Distinguish “Đã lưu · đang chuyển” from a completed handoff:
+the latter requires successful workflow barriers and read-model reconciliation.
+Stopping a batch prevents new chunks; committed items continue processing.
+
+Media inbox items represent work requiring attention, not every successful save
+or intermediate approval. Group a bulk intake by stable actor-scoped batch and
+milestone, once per eligible recipient. Show the current member count and link
+to that recipient's exact committed members. Additional members/retries do not
+reset read state or reorder the notification. Read state never completes work.
+Use the existing flat list, typography and page primitives for batch details.

@@ -1,0 +1,43 @@
+name: Media delivery and inbox
+on:
+  pull_request:
+    paths:
+      - 'src/domains/watch/**'
+      - 'src/domains/media/pipeline/**'
+      - 'src/domains/notification/**'
+      - 'src/domains/projection/**'
+      - 'src/domains/event/**'
+      - 'src/domains/shared/feedback/AppProgressProvider.tsx'
+      - 'src/app/(admin)/admin/notifications/**'
+      - 'scripts/check-media-delivery.cjs'
+      - '.github/workflows/media-delivery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: media_test
+          POSTGRES_PASSWORD: media_test
+          POSTGRES_DB: media_delivery_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://media_test:media_test@127.0.0.1:5432/media_delivery_test
+      PRISMA_SKIP_POSTINSTALL_GENERATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: node scripts/check-media-delivery.cjs --database
+      - run: node scripts/check-domain-layering.mjs

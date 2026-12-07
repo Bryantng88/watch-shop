@@ -292,6 +292,7 @@ export async function emitWatchPhotoshootRequestedEvent(
     payload: watchMediaPipelineEventPayload({
       watch: input.watch,
       sourceAction: "REQUEST_PHOTOSHOOT",
+      batchId: input.batchId ?? null,
       sourceId: input.sourceId ?? null,
       note: input.note ?? null,
     }),
@@ -336,6 +337,7 @@ export async function emitWatchMediaAssetAttachedEvent(
     payload: watchMediaPipelineEventPayload({
       watch: input.watch,
       sourceAction: "ATTACH_MEDIA_ASSET",
+      batchId: input.batchId ?? null,
       sourceId: input.sourceId ?? null,
       note: input.note ?? null,
       mediaSource: input.mediaSource ?? null,
