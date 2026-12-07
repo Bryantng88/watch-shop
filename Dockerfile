@@ -19,10 +19,24 @@ RUN npx prisma generate
 RUN --mount=type=secret,id=env_build,target=/app/.env.production,required=true \
     npm run build
 
-FROM base AS runtime
+# CPU/model dependencies are installed at build time, never on an image request.
+# The builder and operational image stay independent of Python.
+FROM base AS rembg-deps
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-venv libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY ops/rembg/requirements.txt /tmp/rembg-requirements.txt
+RUN python3 -m venv /opt/rembg \
+    && /opt/rembg/bin/pip install --no-cache-dir -r /tmp/rembg-requirements.txt \
+    && U2NET_HOME=/opt/rembg/models /opt/rembg/bin/python -c "from rembg import new_session; new_session('u2net', providers=['CPUExecutionProvider'])" \
+    && sha256sum /opt/rembg/models/u2net.onnx | cut -d ' ' -f 1 > /opt/rembg/models/u2net.sha256 \
+    && chmod -R a+rX /opt/rembg/models
+
+FROM rembg-deps AS runtime
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
-    PORT=3000
+    PORT=3000 \
+    WATCH_REMBG_ENABLED=1
 
 RUN groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 --gid nodejs nextjs
@@ -32,6 +46,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 COPY --from=builder --chown=nextjs:nodejs /app/ops/notifications ./ops/notifications
+COPY --chown=nextjs:nodejs ops/rembg/segment.py ./ops/rembg/segment.py
 
 USER nextjs
 EXPOSE 3000
@@ -39,25 +54,14 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]
 
-# One-shot operational image. It retains Prisma CLI and project scripts, while the
-# web service above stays minimal and immutable.
-# Optional staging-only CPU image. The existing runtime/ops targets are unchanged.
+# Compatibility target for deployments that previously selected rembg-trial.
 FROM runtime AS rembg-trial
-USER root
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
-COPY ops/rembg/requirements.txt /tmp/rembg-requirements.txt
-RUN python3 -m venv /opt/rembg \
-    && /opt/rembg/bin/pip install --no-cache-dir -r /tmp/rembg-requirements.txt \
-    && U2NET_HOME=/opt/rembg/models /opt/rembg/bin/python -c "from rembg import new_session; new_session('u2net', providers=['CPUExecutionProvider'])" \
-    && chmod -R a+rX /opt/rembg/models
-COPY --chown=nextjs:nodejs ops/rembg/segment.py /app/ops/rembg/segment.py
-USER nextjs
 
+# One-shot operational image; no rembg/Python dependency is added here.
 FROM deps AS ops
 ENV NODE_ENV=production
 COPY . .
 RUN npx prisma generate
 CMD ["npx", "prisma", "migrate", "deploy"]
+
 

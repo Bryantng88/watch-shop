@@ -1,4 +1,4 @@
-name: rembg staging cover trial
+name: rembg cover processing
 on:
   pull_request:
     paths:
@@ -8,6 +8,7 @@ on:
       - 'src/domains/watch/ui/edit/WatchImageSection.tsx'
       - 'src/app/api/admin/watches/**/storefront-image/photoroom/route.ts'
       - 'scripts/check-rembg-cover-trial.cjs'
+      - 'scripts/check-rembg-availability-ui.cjs'
       - '.github/workflows/rembg-cover-trial.yml'
       - 'Dockerfile'
 permissions:
@@ -34,18 +35,25 @@ jobs:
           src/domains/watch/application/process-watch-cover-with-rembg.application.ts
           src/domains/watch/ui/edit/WatchImageSection.tsx
           'src/app/api/admin/watches/[id]/storefront-image/photoroom/route.ts'
-          scripts/check-rembg-cover-trial.cjs
+          scripts/check-rembg-cover-trial.cjs scripts/check-rembg-availability-ui.cjs
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-rembg-cover-trial.cjs
+      - run: npm install --prefix /tmp/rembg-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/rembg-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-rembg-availability-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/rembg-browser/node_modules/playwright
   cpu-model:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: ops/rembg/requirements.txt
-      - run: python -m pip install -r ops/rembg/requirements.txt
-      - run: python ops/rembg/smoke.py
+      - name: Build the same CPU/model layer used by the runtime image
+        run: docker build --target rembg-deps -t watch-rembg-deps:ci .
+      - name: Exercise installed model offline as the application UID
+        run: >-
+          docker run --rm --network none --cpus 1 --memory 2g
+          --user 1001:1001 --read-only --tmpfs /tmp:rw,size=128m,mode=1777
+          --mount type=bind,src="$PWD/ops/rembg",dst=/checks,readonly
+          --entrypoint /opt/rembg/bin/python watch-rembg-deps:ci
+          -I /checks/smoke.py --installed-model /opt/rembg/models
