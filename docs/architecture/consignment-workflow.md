@@ -38,6 +38,27 @@ Trigger/provider tại admin shell mở BusinessEntityPreview hiện có khi ng�
 
 Áp dụng ở thumbnail công việc/đầu việc, dòng watch đơn hàng, watch liên kết trong phiếu nhập, hàng đợi Media, danh sách kỹ thuật và hồ sơ ký gửi. Trong link/button có hành vi riêng dùng `interactive={false}` để tránh nút lồng. Click/Enter không kích hoạt hàng cha; đóng trả focus, giữ bản nháp.
 
+## Giá ký gửi thỏa thuận
+
+`consignment.agreedPrice` là giá bán đã thỏa thuận trên từng phiếu, độc lập với giá vốn,
+WatchPrice.salePrice và giá bán thực tế `soldAmount`. Nhập VND nguyên lớn hơn 0,
+tối đa 9.999.999.999 VND; form mới yêu cầu nhập rõ, không lấy giá bán ở kho để điền.
+Trường nullable/optional trên JSON phiên bản 1 để đọc được phiếu cũ; client cũ vẫn
+có thể lưu nháp. Phiếu chưa ghi nhận hiển thị “Chưa ghi nhận”, không quy đổi thành 0.
+Không có migration hoặc backfill giá lịch sử.
+
+Chỉ sửa giá bằng thao tác Lưu thỏa thuận khi phiếu DRAFT/ACTIVE, theo quyền sửa
+và expectedVersion hiện có. Ghi giá trước/sau trong lịch sử; khóa sửa sau chốt bán.
+Danh sách, chi tiết và giá trong lịch sử cùng tuân theo quyền tài chính ký gửi.
+Giá thỏa thuận không tự ghi vào giá vốn/giá bán shop, không là số tiền phải thu/chi
+và không thay thế giá thực tế khi chốt bán. Phí/quyết toán tiếp tục tính từ giá
+bán thực tế; không tự áp sàn giá hoặc tự chốt bán theo giá thỏa thuận.
+
+Trên chi tiết watch, menu Thêm thao tác mở form Gửi ký gửi đối tác với productId
+hiện tại. Phiếu DRAFT/ACTIVE/SOLD hiện có dẫn tới Xem phiếu ký gửi thay vì tạo
+trùng. Kiểm tra quyền đọc/tạo và tồn kho để hiển thị; lệnh server vẫn xác thực,
+khóa watch và chặn hồ sơ đang mở như trước.
+
 ## Kiểm chứng và staging
 
 Contract tests kiểm tra ba cách chia tiền, VND/bounds, nhận diện watch. Browser fixture dùng form và trigger/provider/host thật; HTTP/navigation/payment panel/nội dung preview là ports giả lập. Không thay thế smoke dữ liệu thật.

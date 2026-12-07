@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const agreedPriceSchema = z.number().finite().int().positive("Giá ký gửi phải lớn hơn 0.").max(9999999999);
+
 export const termsSchema = z
   .object({
     mode: z.enum(["PERCENT", "FIXED", "NET"]),
@@ -31,6 +33,7 @@ export const metadataSchema = z.object({
   direction: z.enum(["IN", "OUT"]),
   status: statusSchema,
   terms: termsSchema,
+  agreedPrice: agreedPriceSchema.nullable().optional(),
   productId: z.string().min(1),
   soldAmount: z.number().nonnegative().nullable().default(null),
   orderId: z.string().nullable().default(null),
@@ -50,6 +53,8 @@ export const metadataSchema = z.object({
         at: z.string(),
         actorId: z.string(),
         note: z.string().optional(),
+        previousAgreedPrice: agreedPriceSchema.nullable().optional(),
+        agreedPrice: agreedPriceSchema.nullable().optional(),
       }),
     )
     .default([]),
@@ -89,6 +94,7 @@ export const createConsignmentSchema = z
     title: z.string().trim().max(200).optional(),
     vendorId: z.string().min(1).max(100),
     terms: termsSchema,
+    agreedPrice: agreedPriceSchema.optional(),
     note: z.string().max(4000).default(""),
   })
   .superRefine((v, c) => {
@@ -102,10 +108,13 @@ export const commandSchema = z.object({
   expectedVersion: z.string().min(1),
   action: z.enum(["ACTIVATE", "TERMS", "RETURN", "SALE", "SETTLE", "CANCEL"]),
   terms: termsSchema.optional(),
+  agreedPrice: agreedPriceSchema.optional(),
   saleAmount: z.number().int().positive().max(9999999999).optional(),
   orderId: z.string().min(1).optional(),
   saleReference: z.string().trim().max(240).optional(),
   note: z.string().max(4000).default(""),
+}).superRefine((value,ctx)=>{
+  if(value.agreedPrice!==undefined && value.action!=="TERMS")ctx.addIssue({code:"custom",path:["agreedPrice"],message:"Chỉ đổi giá ký gửi khi lưu thỏa thuận."});
 });
 export const directionLabels = { IN: "Nhận ký gửi", OUT: "Gửi đối tác" };
 export const statusLabels = {
