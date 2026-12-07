@@ -23,6 +23,8 @@ import {
 } from "./public-catalog.repo";
 import { buildWatchStorefrontSlug } from "@/domains/watch/shared/storefront-slug";
 import { rankRelatedWatches, type RelatedWatchSignal } from "./related-watch-score";
+import { publicCatalogFacetCache } from "./public-catalog-facet-cache";
+import { localStorefrontCoverBypassEnabled, storefrontCoverImageRequired } from "./public-catalog.repo";
 
 type CursorPayload = { version: 1; sort: PublicCatalogQuery["sort"]; productId: string };
 
@@ -227,7 +229,15 @@ export async function listRelatedPublicWatches(
 }
 
 export async function getPublicCatalogFacets(options?: { db?: DB }): Promise<PublicCatalogFacets> {
-  const rows = await listPublicCatalogFacetRows(options?.db ?? prisma);
+  // Explicit clients may be transactions or isolated callers. Never share their
+  // uncommitted/test data with the public process cache.
+  if (options?.db) return loadPublicCatalogFacets(options.db);
+  const key = JSON.stringify([storefrontCoverImageRequired(), localStorefrontCoverBypassEnabled()]);
+  return publicCatalogFacetCache.get(key, () => loadPublicCatalogFacets(prisma));
+}
+
+async function loadPublicCatalogFacets(db: DB): Promise<PublicCatalogFacets> {
+  const rows = await listPublicCatalogFacetRows(db);
   const brandCounts = new Map<string, { slug: string; name: string; count: number }>();
   const styleCounts = new Map<NonNullable<PublicCatalogQuery["style"]>, number>();
   const sizeCounts = { SMALL: 0, MEDIUM: 0, LARGE: 0 };

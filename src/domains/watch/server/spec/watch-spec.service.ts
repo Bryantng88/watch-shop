@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db/client";
+import { invalidatePublicCatalogFacets } from "@/domains/storefront/server/public-catalog-facet-cache";
 import { normalizeWatchSpecInput } from "../shared";
 import type { UpsertWatchSpecInput } from "../shared";
 import { upsertWatchSpecRepo } from "./watch-spec.repo";
@@ -16,5 +17,7 @@ export async function updateWatchSpec(input: UpsertWatchSpecInput) {
     });
   }
 
-  return upsertWatchSpecRepo(prisma as any, normalized);
+  const result = await upsertWatchSpecRepo(prisma as any, normalized);
+  invalidatePublicCatalogFacets();
+  return result;
 }
