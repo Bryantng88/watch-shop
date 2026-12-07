@@ -192,6 +192,7 @@ export async function createConsignment(
       direction: value.direction,
       status: "DRAFT",
       terms: value.terms,
+      agreedPrice: value.agreedPrice ?? null,
       productId,
       soldAmount: null,
       orderId: null,
@@ -200,6 +201,7 @@ export async function createConsignment(
       history: [
         {
           action: "CREATE",
+          ...(value.agreedPrice!==undefined ? {previousAgreedPrice:null,agreedPrice:value.agreedPrice} : {}),
           at: new Date().toISOString(),
           actorId: actor.id,
           note: value.note,
@@ -289,6 +291,7 @@ export async function commandConsignment(
       include: acquisitionInclude,
     });
     const document = metadataSchema.parse(row.consignment);
+    const previousAgreedPrice = document.agreedPrice ?? null;
     if (row.updatedAt.toISOString() !== value.expectedVersion)
       throw new ConsignmentError(
         "Hồ sơ vừa được thay đổi. Tải lại trước khi thao tác.",
@@ -304,6 +307,7 @@ export async function commandConsignment(
         if (!["DRAFT", "ACTIVE"].includes(document.status) || !value.terms)
           throw new ConsignmentError("Chỉ sửa thỏa thuận trước khi chốt bán.");
         document.terms = value.terms;
+        if(value.agreedPrice!==undefined)document.agreedPrice = value.agreedPrice;
         break;
       case "ACTIVATE": {
         if (document.status !== "DRAFT")
@@ -525,6 +529,7 @@ export async function commandConsignment(
     }
     document.history.push({
       action: value.action,
+      ...(value.action==="TERMS" && value.agreedPrice!==undefined ? {previousAgreedPrice,agreedPrice:document.agreedPrice??null} : {}),
       at: new Date().toISOString(),
       actorId: actor.id,
       note: value.note,
@@ -654,6 +659,7 @@ export async function listConsignments(
       vendorName: row.vendor?.name || "Chưa có đối tác",
       note: row.notes,
       terms: money ? document.terms : null,
+      agreedPrice: money ? document.agreedPrice ?? null : null,
       soldAmount: money ? document.soldAmount : null,
       fee: money ? split?.fee : null,
       net: money ? split?.net : null,
@@ -661,6 +667,7 @@ export async function listConsignments(
       history: document.history.map((entry) => ({
         action: entry.action,
         at: entry.at,
+        ...(money && entry.agreedPrice!==undefined ? {previousAgreedPrice:entry.previousAgreedPrice??null,agreedPrice:entry.agreedPrice} : {}),
       })),
       orderId: document.orderId,
     };

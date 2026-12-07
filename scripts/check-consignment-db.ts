@@ -56,6 +56,7 @@ async function main() {
     vendorId: vendor.id,
     terms: { mode: "PERCENT", value: 10 },
     note: "Synthetic only",
+    agreedPrice:12000000,
   };
   const incoming = await createConsignment(input, auth);
   const replay = await createConsignment(input, auth);
@@ -75,6 +76,13 @@ async function main() {
   const draft = await prisma.acquisition.findUniqueOrThrow({
     where: { id: incoming.id },
   });
+  assert.equal(readConsignment(draft.consignment)?.agreedPrice,12000000);
+  await assert.rejects(createConsignment({...input,agreedPrice:13000000},auth),/đã được tạo/);
+  await command(incoming.id,"TERMS",{terms:input.terms,agreedPrice:11500000});
+  const revised=readConsignment((await prisma.acquisition.findUniqueOrThrow({where:{id:incoming.id}})).consignment)!;
+  assert.equal(revised.agreedPrice,11500000);
+  assert.equal(revised.history.at(-1)?.previousAgreedPrice,12000000);
+  assert.equal(revised.history.at(-1)?.agreedPrice,11500000);
   await command(incoming.id, "ACTIVATE");
   await assert.rejects(
     commandConsignment(
@@ -280,6 +288,7 @@ async function main() {
       productId: product.id,
       vendorId: vendor.id,
       terms: { mode: "NET", value: 8000000 },
+      agreedPrice:12000000,
     },
     auth,
   );
@@ -300,6 +309,8 @@ async function main() {
     saleAmount: 10000000,
     saleReference: "Partner report",
   });
+  assert.equal(readConsignment((await prisma.acquisition.findUniqueOrThrow({where:{id:outbound.id}})).consignment)?.agreedPrice,12000000);
+  await assert.rejects(command(outbound.id,"TERMS",{terms:{mode:"NET",value:8000000},agreedPrice:11000000}),/trước khi chốt bán/);
   const receipt = await getPaymentOwnerSeedTx(
     prisma,
     "ACQUISITION",
@@ -343,6 +354,8 @@ async function main() {
     masked.items.every(
       (item) =>
         item.terms === null &&
+        item.agreedPrice === null &&
+        item.history.every(event=>event.agreedPrice===undefined && event.previousAgreedPrice===undefined) &&
         item.soldAmount === null &&
         item.net === null &&
         item.remaining === null,
