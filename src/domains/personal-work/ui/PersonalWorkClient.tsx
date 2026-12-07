@@ -341,12 +341,12 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     if (!editingItemId || editingSource.current === workItems) return;
     editingSource.current = workItems;
     const refreshed = workItems.find((item) => item.id === editingItemId);
-    if(!refreshed){setEditingItem(null);return;}
-    if(refreshed.detailsLoaded!==false){setEditingItem(refreshed);return;}
+    if(!refreshed&&editingItemId!==requestedItem){setEditingItem(null);return;}
+    if(refreshed&&refreshed.detailsLoaded!==false){setEditingItem(refreshed);return;}
     let cancelled=false;
     void loadPersonalWorkDetailAction(editingItemId).then(item=>{if(!cancelled)setEditingItem(item);}).catch(()=>{if(!cancelled){setEditingItem(null);setMessageIsError(true);setMessage("Công việc không còn khả dụng hoặc quyền xem đã thay đổi.");}});
     return()=>{cancelled=true;};
-  }, [workItems, editingItemId]);
+  }, [workItems, editingItemId, requestedItem]);
 
   function run<T>(action: () => Promise<T>, success?: string | ((result: T) => string), onSuccess?: () => void, refresh = true) {
     setMessage(null);

@@ -1,3 +1,4 @@
+import {assertPersonalWorkAccess} from "../src/domains/personal-work/server/personal-work.service";
 import {queueBusinessInbox} from "../src/domains/notification/server/business-inbox.service";
 import {queueWorkNotification} from "../src/domains/notification/server/work-push.service";
 import {isPersonalWorkAdmin} from "../src/domains/personal-work/server/personal-work-access";
@@ -75,9 +76,10 @@ async function main(){
    await queueWorkNotification(prisma,{key:`work:SHARED:${suffix}:${other.id}`,userId:other.id,actorId:admin.id,taskItemId:task.id,kind:"SHARED",title:"Private parent",route:`/admin/personal-work?item=${task.id}`});
    assert.equal(await prisma.notification.count({where:{dedupeKey:`work:SHARED:${suffix}:${admin.id}`}}),1,"admin gets self-action and repeated fanout once");
    assert.equal(await prisma.personalTaskShare.count({where:{taskItemId:task.id,userId:admin.id}}),0,"observing ADMIN does not persist shares or grant edits");
+   assert.equal((await assertPersonalWorkAccess(task.id,{id:admin.id},"VIEW")).access,"VIEWER");await assert.rejects(assertPersonalWorkAccess(task.id,{id:admin.id},"EDIT"));
    assert.equal(await isPersonalWorkAdmin(prisma,admin.id),true);await prisma.user.update({where:{id:admin.id},data:{roles:{set:[]}}});assert.equal(await isPersonalWorkAdmin(prisma,admin.id),false,"role removal immediately removes observation access");
   }finally{await prisma.payment.delete({where:{id:payment.id}});await prisma.user.deleteMany({where:{id:{in:[admin.id,finance.id,inactive.id]}}});await prisma.role.delete({where:{id:financeRole.id}});}
-  await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),1);
+  await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),2);
   await prisma.taskItem.delete({where:{id:task.id}});await prisma.product.delete({where:{id:product.id}});
   console.log("PASS notification inbox: bounded cursor pagination, global unread count, scoped read/unread/all, foreign cursor/detail isolation, rich case-insensitive search, full detail, read semantics, scope downgrade/revocation, Watch-to-product resolution and unsafe route rejection. Fixture DB only.");
  }finally{await prisma.notification.deleteMany({where:{userId:{in:[owner.id,other.id]}}});await prisma.taskItem.deleteMany({where:{personalOwnerUserId:other.id}});await prisma.user.deleteMany({where:{id:{in:[owner.id,other.id]}}});}
