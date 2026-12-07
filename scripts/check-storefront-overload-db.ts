@@ -6,6 +6,7 @@ import { ingestStorefrontAnalytics } from "../src/domains/analytics/storefront/s
 import { prisma } from "../src/server/db/client";
 
 // This script writes synthetic telemetry ONLY to the disposable CI database.
+async function main() {
 const url = new URL(process.env.DATABASE_URL || "http://invalid");
 assert.ok(["127.0.0.1", "localhost"].includes(url.hostname) && url.pathname === "/storefront_overload_test", "Requires isolated localhost storefront_overload_test database");
 process.env.STOREFRONT_ANALYTICS_SALT = "overload-ci-only";
@@ -43,3 +44,6 @@ try {
   await prisma.storefrontAnalyticsEvent.deleteMany({ where: { requestFingerprintHash: fingerprint } });
   await Promise.all([blocker.$disconnect(), prisma.$disconnect()]);
 }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
