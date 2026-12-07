@@ -21,6 +21,8 @@ export const getCurrentUser = cache(async function getCurrentUser() {
     const user = await findCachedUserById(session.userId);
     if (!user || !user.isActive) return null;
 
+    // External accounts never acquire a staff identity, including older/accidentally issued staff cookies.
+    if (user.vendorTechnicalAccount) return null;
     const permissions = expandPermissions(user.roles.flatMap((role) =>
         role.permissions.map((permission) => permission.code)
     ));

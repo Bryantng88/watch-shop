@@ -1,0 +1,33 @@
+import { z } from "zod";
+import { PERMISSIONS } from "@/constants/permissions";
+
+export const VENDOR_TECHNICAL_PERMISSION = PERMISSIONS.VENDOR_TECHNICAL_ACCESS;
+export const VENDOR_TECHNICAL_HOME = "/vendor/technical";
+export const VENDOR_TECHNICAL_VIEWS = ["ACTIVE", "WAITING_REVIEW", "DONE", "ALL"] as const;
+export type VendorTechnicalView = typeof VENDOR_TECHNICAL_VIEWS[number];
+export const vendorReportCommand = z.object({
+  action: z.enum(["save", "submit", "start"]),
+  issueVersion: z.string().datetime(),
+  reportVersion: z.number().int().min(0),
+  progressNote: z.string().max(4000).default(""),
+  resolutionNote: z.string().max(4000).default(""),
+  proposedCost: z.number().finite().int().min(0).max(999999999999).nullable(),
+  expectedWorkingDays: z.number().int().min(1).max(365).optional(),
+  replacementPartCodes: z.array(z.enum(["MOVEMENT_COMPLETE", "MAINSPRING", "GEAR", "BALANCE_WHEEL", "BALANCE_STAFF", "HAIRSPRING"])).max(6).optional(),
+}).strict();
+export type VendorReportCommand = z.infer<typeof vendorReportCommand>;
+export type VendorTechnicalItem = {
+  id: string; title: string; watchTitle: string; sku: string | null; reference: string;
+  stage: "READY" | "PROCESSING" | "WAITING_REVIEW" | "RETURNED" | "DONE" | "CANCELED" | "WAITING_SHOP";
+  detail: string | null; dueAt: string | null; issueVersion: string;
+  finalCost: number | null;
+  report: { version: number; instructions: string; progressNote: string; resolutionNote: string; proposedCost: number | null; status: string; reviewNote: string | null; submittedAt: string | null };
+};
+export type VendorTechnicalPage = { items: VendorTechnicalItem[]; total: number; page: number; pageSize: number; q: string; view: VendorTechnicalView; vendorName: string; counts: { active: number; waiting: number; done: number } };
+
+/** Extra staff roles cannot broaden an external account's HTTP surface. */
+export function externalVendorRoute(pathname: string, method: string) {
+  if ((pathname === "/admin" || pathname === "/admin/dashboard") && ["GET", "HEAD"].includes(method)) return "HOME";
+  if (pathname === VENDOR_TECHNICAL_HOME || /^\/api\/vendor\/technical(?:\/[^/]+)?$/.test(pathname)) return "PORTAL";
+  return "DENY";
+}

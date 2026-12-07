@@ -1,4 +1,5 @@
 "use client";
+import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -449,6 +450,7 @@ function IssueDetail({
             )}
           </div>
         )}
+        {data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && <VendorReportReview issueId={item.id} onSaved={onSaved} />}
         <Link
           href={"/admin/services/" + encodeURIComponent(item.serviceRequest.id)}
           className="inline-flex min-h-11 items-center gap-1 text-sm text-blue-700"

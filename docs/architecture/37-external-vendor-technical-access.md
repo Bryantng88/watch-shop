@@ -1,0 +1,47 @@
+# External vendor technical access
+
+Access contract, 2026-12-07.
+
+Confirmed scope: external vendor has a separate login and only the Technical
+Issues currently assigned to their Vendor record in VENDOR mode. They update
+progress and propose their own cost, then submit completion. Shop performs final
+acceptance and settles through existing completion/payment logic. External
+users never receive general SERVICE_VIEW or SERVICE_UPDATE.
+
+One dedicated account per Vendor, live account/user/vendor
+checks, separate `/vendor/technical` list and strict `/api/vendor/technical` API.
+Restrict external accounts at middleware as well as each owning command; no
+general admin shell, customer/order/payment/product APIs or unrestricted Media
+API. Admin creates/disables accounts from vendor detail with USER_MANAGE plus
+SERVICE_UPDATE (or ADMIN). No production account/role/data is modified by coding.
+
+Vendor reports are separate from TechnicalIssue completion. Scope is rechecked
+under the issue row lock on writes, with report version checks. Only current
+vendor reports are visible; reassignment and account revocation remove access.
+Only report charge and final charge for that issue may reach the external DTO;
+customer identity/contact, internal notes, order/pricing/cost/margin and other
+vendor details are excluded. Shop review uses existing TechnicalIssue completion
+and its payment/outbox path in the same transaction.
+
+Source base: main a3b6a6cc42b992bacb9ce334e1a201907be49360. Independent new PR;
+preserve existing PR203 and dirty working trees. Read AGENTS.md, UI contract and
+domain layering contract before implementation. Environment VPN is unavailable;
+no staging/production actions are authorized.
+
+Vendor login uses `vendor_auth_token` with a purpose-bound signature. Staff token
+verification rejects vendor tokens; staff getCurrentUser rejects any linked
+external account, even if an administrator accidentally adds internal roles.
+Vendor identity, account state and assignment are checked freshly at each API.
+No vendor-facing endpoint accepts an actor/vendor ID or a final payment amount.
+
+Deployment requires the forward Prisma migration before application rollout.
+No automatic account seeding or production account creation is performed. Staff
+creates the account in vendor detail and sends credentials through their normal
+private channel. Disable access there to revoke it; do not delete the account to
+convert it into a staff user. Keep the additive tables if rolling back app code.
+
+Draft saves do not emit events. Completion submission emits one versioned
+milestone for staff notification; retries deduplicate, while a later resubmission
+after return is a new instance. Staff acceptance remains the owning TI completion
+command and existing payment transaction. Vendor cannot access unrestricted media
+or customer/order APIs; attachment handling is outside this initial portal scope.

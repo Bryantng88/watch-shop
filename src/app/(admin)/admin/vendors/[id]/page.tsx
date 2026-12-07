@@ -1,3 +1,4 @@
+import VendorTechnicalAccountPanel from "@/domains/service/ui/vendor-portal/VendorTechnicalAccountPanel";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/server/auth/requirePermission";
 import { contactAccess, vendorTransactionsAccess, VENDOR_READ_PERMISSIONS } from "@/domains/contacts/shared/contact-access";
@@ -11,5 +12,5 @@ export default async function VendorDetailPage({params}:{params:Promise<{id:stri
   const canReadOrders=Boolean(vendorTransactionsAccess(user)),canUpdate=contactAccess(user,"vendors").update;
   const vendor=await getVendorDetail(id,canReadOrders,canUpdate);
   if(!vendor)notFound();
-  return <CustomerDetail customer={vendor} kind="vendors" canUpdate={canUpdate} canReadOrders={canReadOrders}/>;
+  return <><CustomerDetail customer={vendor} kind="vendors" canUpdate={canUpdate} canReadOrders={canReadOrders}/>{(user.roles.includes("ADMIN") || user.permissions.includes("USER_MANAGE") && user.permissions.includes("SERVICE_UPDATE")) && <VendorTechnicalAccountPanel vendorId={id}/>}</>;
 }

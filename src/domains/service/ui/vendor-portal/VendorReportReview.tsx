@@ -1,0 +1,52 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
+import type { getStaffVendorReport } from "../../server/vendor-portal/vendor-review.service";
+
+type ReviewData = Awaited<ReturnType<typeof getStaffVendorReport>>;
+export default function VendorReportReview({ issueId, onSaved }: { issueId: string; onSaved?: () => void }) {
+  const endpoint = `/api/admin/technical-issues/${encodeURIComponent(issueId)}/vendor-report`;
+  const [data, setData] = useState<ReviewData | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [instructions, setInstructions] = useState(""), [note, setNote] = useState(""), [cost, setCost] = useState("");
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const response = await fetch(endpoint, { cache: "no-store", signal });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "Chưa tải được báo cáo vendor.");
+    setData(result); setInstructions(result.report?.instructions || ""); setCost(result.report?.proposedCost == null ? "" : String(result.report.proposedCost)); setNote("");
+  }, [endpoint]);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Chưa tải được báo cáo."); }); return () => controller.abort(); }, [load]);
+  async function save(action: "instructions" | "return" | "accept") {
+    if (!data || busy) return;
+    if (action === "accept" && (!cost.trim() || !Number.isSafeInteger(Number(cost)) || Number(cost) < 0)) { setError("Cần chốt số tiền VND hợp lệ, có thể bằng 0."); return; }
+    if (action === "return" && !note.trim()) { setError("Cần nhập nội dung yêu cầu vendor bổ sung."); return; }
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, issueVersion: data.issueVersion, reportVersion: data.report?.version || 0, note: action === "instructions" ? instructions : note, ...(action === "accept" ? { actualCost: Number(cost) } : {}) }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.message || "Chưa lưu được kết quả nghiệm thu."); return; }
+      await load(); onSaved?.();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Chưa xác nhận được kết quả. Tải lại trước khi thử lại."); }
+    finally { setBusy(false); }
+  }
+  const ended = data && ["DONE", "CANCELED"].includes(data.executionStatus);
+  const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 py-2 text-sm";
+  return <section className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+    <div><h3 className={ADMIN_UI.sectionTitle}>Cập nhật từ vendor</h3>{data && <p className="mt-1 text-sm font-medium text-slate-950">{data.title}</p>}{data && <p className={ADMIN_UI.sectionDescription}>{data.vendorName || "Vendor được giao"} · {data.report?.status === "SUBMITTED" ? "Chờ nghiệm thu" : data.report?.status === "ACCEPTED" ? "Đã nghiệm thu" : data.report?.status === "RETURNED" ? "Đã yêu cầu bổ sung" : "Chưa báo hoàn tất"}</p>}</div>
+    {error && <p role="alert" className="text-sm text-rose-700">{error} <AdminButton density="compact" variant="quiet" disabled={busy} onClick={() => void load().catch(cause => setError(cause.message))}>Tải lại</AdminButton></p>}
+    {!data ? <p className={ADMIN_UI.metadata}>Đang tải báo cáo...</p> : <>
+      <label className="block text-xs text-slate-600">Hướng dẫn dành cho vendor<textarea value={instructions} onChange={event => setInstructions(event.target.value)} rows={3} maxLength={4000} disabled={busy || Boolean(ended)} className={input} /></label>
+      {!ended && <AdminButton variant="secondary" density="compact" disabled={busy || instructions === (data.report?.instructions || "")} onClick={() => void save("instructions")}>Lưu hướng dẫn</AdminButton>}
+      {data.report?.progressNote && <div><h4 className="text-xs font-medium text-slate-600">Tiến độ vendor</h4><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{data.report.progressNote}</p></div>}
+      {data.report?.resolutionNote && <div><h4 className="text-xs font-medium text-slate-600">Kết quả đề nghị nghiệm thu</h4><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{data.report.resolutionNote}</p></div>}
+      {data.report?.proposedCost != null && <p className="text-sm text-slate-700">Vendor đề nghị: <strong className="tabular-nums">{new Intl.NumberFormat("vi-VN").format(data.report.proposedCost)} ₫</strong></p>}
+      {data.executionStatus === "DONE" && data.finalCost != null && <p className="text-sm font-semibold tabular-nums text-slate-950">Shop đã chốt: {new Intl.NumberFormat("vi-VN").format(data.finalCost)} ₫</p>}
+      {!ended && data.report?.status === "SUBMITTED" && <div className="space-y-4 border-t border-blue-100 pt-4">
+        <label className="block text-xs text-slate-600">Chi phí shop chốt (VND)<input value={cost} onChange={event => setCost(event.target.value)} inputMode="numeric" disabled={busy} className={input} /></label>
+        <label className="block text-xs text-slate-600">Nhận xét / nội dung cần bổ sung<textarea value={note} onChange={event => setNote(event.target.value)} rows={3} maxLength={4000} disabled={busy} className={input} /></label>
+        <div className="flex flex-wrap justify-end gap-2"><AdminButton variant="secondary" disabled={busy} onClick={() => void save("return")}>Yêu cầu bổ sung</AdminButton><AdminButton variant="primary" disabled={busy} onClick={() => void save("accept")}>Nghiệm thu & chốt chi phí</AdminButton></div>
+        <p className={ADMIN_UI.metadata}>Nghiệm thu sẽ hoàn tất TI và tạo khoản thanh toán theo quy trình hiện tại.</p>
+      </div>}
+    </>}
+  </section>;
+}

@@ -49,7 +49,8 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
                 setError(data.error ?? "Không đăng nhập được.");
                 return;
             }
-            window.location.assign(destination);
+            const result = await res.json();
+            window.location.assign(result.user?.homePath === "/vendor/technical" ? "/vendor/technical" : destination);
         } catch { setError("Không kết nối được. Kiểm tra mạng rồi thử lại nhé."); }
         finally { setSubmitting(false); }
     }

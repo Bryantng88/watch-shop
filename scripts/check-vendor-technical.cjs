@@ -1,0 +1,211 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Isolated regression runner for vendor access. */
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const Module = require('node:module');
+const esbuild = require('esbuild');
+const { randomUUID } = require('node:crypto');
+const clientPath = process.env.VENDOR_PRISMA_CLIENT ? path.resolve(process.env.VENDOR_PRISMA_CLIENT) : '@prisma/client';
+const { PrismaClient } = require(clientPath);
+
+async function load(file, ports = {}) {
+  const result = await esbuild.build({ entryPoints: [path.resolve(file)], bundle: true, platform: 'node', format: 'cjs', write: false, packages: 'external', plugins: [{ name: 'ports', setup(build) {
+    build.onResolve({ filter: /.*/ }, args => Object.hasOwn(ports, args.path) ? { path: args.path, namespace: 'ports' } : args.path === '@prisma/client' && process.env.VENDOR_PRISMA_CLIENT ? { path: clientPath, external: true } : undefined);
+    build.onLoad({ filter: /.*/, namespace: 'ports' }, args => ({ contents: `module.exports = globalThis.__vendorTestPorts[${JSON.stringify(args.path)}]`, loader: 'js' }));
+  } }] });
+  globalThis.__vendorTestPorts = ports;
+  const mod = new Module(path.resolve(file), module); mod.filename = path.resolve(file); mod.paths = module.paths;
+  mod._compile(result.outputFiles[0].text, mod.filename); delete globalThis.__vendorTestPorts; return mod.exports;
+}
+
+async function unit() {
+  const shared = await load('src/domains/service/shared/vendor-technical.ts');
+  for (const pathname of ['/admin/services', '/api/admin/technical-issues/other/complete', '/api/media/download', '/api/admin/orders', '/api/admin/users']) assert.equal(shared.externalVendorRoute(pathname, 'POST'), 'DENY');
+  assert.equal(shared.externalVendorRoute('/admin/dashboard', 'GET'), 'HOME');
+  assert.equal(shared.externalVendorRoute('/admin/dashboard', 'POST'), 'DENY');
+  assert.equal(shared.externalVendorRoute('/vendor/technical', 'GET'), 'PORTAL');
+  const command = { action: 'submit', issueVersion: new Date().toISOString(), reportVersion: 0, progressNote: 'Done', resolutionNote: 'Result', proposedCost: 150000 };
+  for (const extra of [{ vendorId: 'other' }, { userId: 'other' }, { actualCost: 1 }, { createPayment: true }, { executionStatus: 'DONE' }, { action: 'complete' }]) assert.equal(shared.vendorReportCommand.safeParse({ ...command, ...extra }).success, false);
+  const roles = [{ name: 'ADMIN', permissions: [{ code: 'SERVICE_UPDATE' }, { code: 'USER_MANAGE' }] }];
+  const auth = await load('src/server/auth/getCurrentUser.ts', {
+    'next/headers': { cookies: async () => ({ get: () => ({ value: 'fixture' }) }) },
+    'next/cache': { unstable_cache: fn => fn }, './auth-token': { verifyAuthToken: () => ({ userId: 'vendor' }) },
+    '@/app/(admin)/admin/auth/_server/auth.repo': { findUserById: async () => ({ id: 'vendor', email: 'fixture@example.test', isActive: true, name: 'Vendor', avatarUrl: null, roles, vendorTechnicalAccount: { userId: 'vendor' } }) },
+  });
+  const user = await auth.getCurrentUser();
+  assert.equal(user, null, 'external accounts must never acquire staff identity');
+  const apiAuth = await load('src/server/auth/requirePermissionApi.ts', { './getCurrentUser': { getCurrentUser: async () => user }, 'next/server': { NextResponse: { json: (body, options) => new Response(JSON.stringify(body), options) } } });
+  assert.equal((await apiAuth.requirePermissionApi('SERVICE_UPDATE')).status, 401);
+  assert.equal((await apiAuth.requireAnyPermissionApi(['USER_MANAGE', 'SERVICE_VIEW'])).status, 401);
+  const tokens = await load('src/server/auth/auth-token.ts');
+  const now = Date.now(), vendorToken = tokens.createVendorAuthToken('vendor', now), staffToken = tokens.createAuthToken('staff', now);
+  assert.equal(tokens.verifyAuthToken(vendorToken, now), null);
+  assert.equal(tokens.verifyVendorAuthToken(staffToken, now), null);
+  assert.equal(tokens.verifyVendorAuthToken(vendorToken, now).userId, 'vendor');
+  assert.equal(tokens.verifyVendorAuthToken(vendorToken, now + 13 * 3600000), null);
+  assert.equal(tokens.verifyVendorAuthToken(vendorToken + 'tamper', now), null);
+  const account = { isActive: true, vendorId: 'v', vendor: { isActive: true } };
+  const vendorIdentity = { id: 'vendor', name: 'Vendor', isActive: true, roles: [{ permissions: [{ code: 'VENDOR_TECHNICAL_ACCESS' }] }], vendorTechnicalAccount: account };
+  const dedicatedAuth = await load('src/server/auth/getVendorCurrentUser.ts', {
+    'next/headers': { cookies: async () => ({ get: name => name === 'vendor_auth_token' ? { value: vendorToken } : undefined }) },
+    '@/app/(admin)/admin/auth/_server/auth.repo': { findUserById: async () => vendorIdentity },
+  });
+  assert.deepEqual(await dedicatedAuth.getVendorCurrentUser(), { id: 'vendor', name: 'Vendor', vendorId: 'v' });
+  account.isActive = false;
+  assert.equal(await dedicatedAuth.getVendorCurrentUser(), null);
+  const middleware = await load('src/middleware.ts', {
+    'next/server': { NextResponse: { json: (body, options) => new Response(JSON.stringify(body), options), redirect: url => new Response(null, { status: 307, headers: { location: String(url) } }), next: () => new Response(null, { status: 200 }) } },
+    '@/server/auth/auth-token': tokens,
+    '@/server/auth/admin-api-policy': { getAdminApiPolicy: () => null, getAdminPagePolicy: () => null, isAdminAccessAllowed: () => true },
+    '@/app/(admin)/admin/auth/_server/auth.repo': { findUserById: async () => ({ ...vendorIdentity, roles: [...vendorIdentity.roles, ...roles] }) },
+  });
+  account.isActive = true;
+  const request = pathname => ({ cookies: { get: name => name === 'vendor_auth_token' ? { value: vendorToken } : undefined }, nextUrl: { pathname, search: '' }, method: 'GET', url: 'https://fixture.test' + pathname });
+  for (const route of ['/api/admin/users', '/api/media/download', '/api/admin/technical-issues/other']) assert.equal((await middleware.middleware(request(route))).status, 403, 'broad roles cannot bypass external route fence');
+  assert.equal((await middleware.middleware(request('/api/vendor/technical'))).status, 200);
+  assert.equal((await middleware.middleware(request('/admin/dashboard'))).headers.get('location'), 'https://fixture.test/vendor/technical');
+  account.isActive = false;
+  assert.equal((await middleware.middleware(request('/api/vendor/technical'))).status, 403);
+  const query = await load('src/domains/service/server/vendor-portal/vendor-technical.query.ts', { '@/server/db/client': { prisma: {} } });
+  for (const view of shared.VENDOR_TECHNICAL_VIEWS) {
+    const where = query.vendorListFilters('vendor-a', 'query', view);
+    assert.deepEqual(where.AND[0], { vendorId: 'vendor-a', actionMode: 'VENDOR' });
+  }
+  console.log('Vendor route confinement, staff-session isolation, strict command and list-scope checks passed.');
+
+  let status = 'IN_PROGRESS', paymentCalls = 0, reportWrites = 0;
+  const ownerDb = {
+    $queryRaw: async () => [],
+    technicalIssue: { findUnique: async () => ({ id: 'issue', technicalDetailCatalogId: 'detail', executionStatus: status, serviceRequestId: 'sr' }), update: async () => { status = 'DONE'; return { id: 'issue', actionMode: 'VENDOR', vendorId: 'assigned-vendor', serviceRequestId: 'sr' }; }, findMany: async () => [] },
+    maintenanceRecord: { findFirst: async () => null }, payment: { findFirst: async () => null },
+    serviceRequest: { findUnique: async () => null },
+    vendorTechnicalReport: { updateMany: async input => { assert.equal(input.where.vendorId, 'assigned-vendor'); assert.equal(input.where.status, 'SUBMITTED'); assert.equal(input.data.status, 'ACCEPTED'); reportWrites++; } },
+  };
+  const owner = await load('src/domains/service/server/issue-board/service-issue-board.service.ts', {
+    '@/server/db/client': { prisma: ownerDb, isPrismaClient: () => false, withDbTransaction: async (db, work) => work(db) },
+    '@/domains/payment/server/payment.service': { ensureTechnicalIssuePaymentTx: async () => { paymentCalls++; return { id: 'payment', amount: 140000, status: 'UNPAID' }; } },
+    '@/domains/task/server/task-technical-issue-sync.service': { syncTechnicalIssueToTasks: async () => {} },
+    '@/domains/event/server/business-event.service': { recordBusinessEvent: async () => ({}) },
+  });
+  await owner.completeTechnicalIssue({ id: 'issue', actorId: 'staff', actualCost: 140000 }, ownerDb);
+  assert.equal(reportWrites, 1); assert.equal(paymentCalls, 1);
+  await assert.rejects(() => owner.completeTechnicalIssue({ id: 'issue', actorId: 'staff', actualCost: 140000 }, ownerDb), /đã hoàn tất/i);
+  assert.equal(paymentCalls, 1);
+  console.log('Existing owning completion command accepts only the current vendor report and retains single-payment completion behavior.');
+}
+
+async function database() {
+  const url = new URL(process.env.DATABASE_URL || 'http://invalid');
+  assert(['localhost', '127.0.0.1'].includes(url.hostname) && url.pathname === '/vendor_technical_test', 'Only the isolated local/CI vendor_technical_test database is permitted');
+  const db = new PrismaClient();
+  const suffix = randomUUID().slice(0, 8);
+  const dbPort = { prisma: db, dbOrTx: value => value || db, isPrismaClient: value => '$transaction' in value, withDbTransaction: (value, work) => '$transaction' in value ? value.$transaction(work) : work(value) };
+  const emitted = [], deferred = [];
+  const transactionPort = { runBusinessEventTransaction: async (work, options = {}) => {
+    const result = await db.$transaction(tx => work(tx, { emit: async input => {
+      // Real SQL shares the source transaction. Worker transport is a controlled port.
+      const event = await tx.businessEventLog.upsert({ where: { eventKey_targetType_targetId: { eventKey: input.eventKey, targetType: input.targetType, targetId: input.targetId } }, create: { eventKey: input.eventKey, targetType: input.targetType, targetId: input.targetId, actorUserId: input.actorUserId, metadataJson: input.payload }, update: { metadataJson: input.payload } });
+      emitted.push(input); return { eventLog: event, projectionDeliveryKey: input.payload.sourceId };
+    } }));
+    options.deferConsumers?.(async () => {}); return result;
+  } };
+  let completeCalls = 0, failPayment = false;
+  const commands = {
+    startTechnicalIssue: async (input, tx) => tx.technicalIssue.update({ where: { id: input.id }, data: { executionStatus: 'IN_PROGRESS', startedAt: new Date(), expectedWorkingDays: input.expectedWorkingDays } }),
+    completeTechnicalIssue: async (input, tx) => {
+      completeCalls++;
+      await tx.technicalIssue.update({ where: { id: input.id }, data: { executionStatus: 'DONE', actualCost: input.actualCost, resolutionNote: input.resolutionNote, completedAt: new Date() } });
+      if (failPayment) throw new Error('Controlled payment failure');
+      await tx.vendorTechnicalReport.updateMany({ where: { technicalIssueId: input.id, status: 'SUBMITTED' }, data: { status: 'ACCEPTED', version: { increment: 1 } } });
+      return tx.payment.create({ data: { technical_issue_id: input.id, method: 'BANK_TRANSFER', amount: input.actualCost, currency: 'VND', type: 'SERVICE', purpose: 'MAINTENANCE_COST', direction: 'OUT' } });
+    },
+  };
+  const ports = { '@/server/db/client': dbPort, '@/domains/event/server/business-event-transaction': transactionPort, '../issue-board': commands };
+  try {
+    const permission = await db.permission.upsert({ where: { code: 'VENDOR_TECHNICAL_ACCESS' }, create: { code: 'VENDOR_TECHNICAL_ACCESS' }, update: {} });
+    const role = await db.role.create({ data: { name: `VENDOR_FIXTURE_${suffix}`, permissions: { connect: { id: permission.id } } } });
+    const staffRole = await db.role.create({ data: { name: `STAFF_FIXTURE_${suffix}`, permissions: { create: [{ code: `FIXTURE_UNUSED_${suffix}` }] } } });
+    const admin = await db.user.create({ data: { email: `admin-${suffix}@example.test`, roles: { connectOrCreate: { where: { name: 'ADMIN' }, create: { name: 'ADMIN' } } } } });
+    const vendors = await Promise.all(['a','b'].map(key => db.vendor.create({ data: { name: `Vendor ${key} ${suffix}`, role: 'SERVICE' } })));
+    const users = await Promise.all(['a','b'].map(key => db.user.create({ data: { email: `vendor-${key}-${suffix}@example.test`, name: `Vendor ${key}`, roles: { connect: { id: role.id } } } })));
+    await Promise.all(users.map((user, index) => db.vendorTechnicalAccount.create({ data: { userId: user.id, vendorId: vendors[index].id } })));
+    const product = await db.product.create({ data: { title: `Watch ${suffix}`, type: 'WATCH', postContent: 'PRIVATE_MARGIN_987654321' } });
+    const service = await db.serviceRequest.create({ data: { productId: product.id, refNo: `SR-${suffix}`, notes: 'PRIVATE_CUSTOMER_PHONE_12345' } });
+    const assessment = await db.technicalAssessment.create({ data: { serviceRequestId: service.id } });
+    const detail = await db.technicalDetailCatalog.create({ data: { area: 'GENERAL', code: `FIXTURE_${suffix}`, name: 'Thay pin' } });
+    const issues = await Promise.all([{ vendorId: vendors[0].id, actionMode: 'VENDOR' }, { vendorId: vendors[1].id, actionMode: 'VENDOR' }, { vendorId: vendors[0].id, actionMode: 'INTERNAL' }].map((scope, index) => db.technicalIssue.create({ data: { ...scope, assessmentId: assessment.id, serviceRequestId: service.id, openedAt: new Date(), executionStatus: 'IN_PROGRESS', isConfirmed: true, technicalDetailCatalogId: detail.id, summary: `Issue ${index}`, note: 'PRIVATE_INTERNAL_NOTE', estimatedCost: 987654321 } })));
+    const serviceModule = await load('src/domains/service/server/vendor-portal/vendor-technical.service.ts', ports);
+    const queryModule = await load('src/domains/service/server/vendor-portal/vendor-technical.query.ts', ports);
+    const reviewModule = await load('src/domains/service/server/vendor-portal/vendor-review.service.ts', { ...ports, './vendor-technical.service': serviceModule });
+    const accountModule = await load('src/domains/service/server/vendor-portal/vendor-account.service.ts', { ...ports, './vendor-technical.service': serviceModule });
+    const vendorC = await db.vendor.create({ data: { name: `Vendor c ${suffix}`, role: 'SERVICE' } });
+    const accountInput = { name: 'External fixture', email: `new-vendor-${suffix}@example.test`, password: 'Fixture-only-vendor-password-2026' };
+    await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, roleIds: ['ADMIN'] }), error => error.status === 400);
+    const createdAccount = await accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, accountInput);
+    assert(!JSON.stringify(createdAccount).includes(accountInput.password)); assert(!JSON.stringify(createdAccount).includes('passwordHash'));
+    const createdUser = await db.user.findUnique({ where: { id: createdAccount.userId }, include: { roles: { include: { permissions: true } } } });
+    assert.deepEqual(createdUser.roles.map(role => role.name), ['EXTERNAL_VENDOR_TECHNICIAN']);
+    assert.deepEqual(createdUser.roles.flatMap(role => role.permissions.map(permission => permission.code)), ['VENDOR_TECHNICAL_ACCESS']);
+    assert(await require('bcryptjs').compare(accountInput.password, createdUser.passwordHash));
+    await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, email: `second-${suffix}@example.test` }), error => error.status === 409);
+    await accountModule.updateVendorTechnicalAccount(admin.id, vendorC.id, { isActive: false });
+    await assert.rejects(() => queryModule.getVendorTechnicalPage(createdAccount.userId, new URLSearchParams(), db), error => error.status === 403);
+    const actor = users[0].id, issue = issues[0];
+    const page = await queryModule.getVendorTechnicalPage(actor, new URLSearchParams(), db);
+    assert.deepEqual(page.items.map(item => item.id), [issue.id]); assert.equal(page.total, 1); assert.equal(page.counts.active, 1);
+    for (const privateValue of ['PRIVATE_MARGIN', 'PRIVATE_CUSTOMER', 'PRIVATE_INTERNAL', '987654321', users[1].email]) assert(!JSON.stringify(page).includes(privateValue));
+    const command = { action: 'submit', issueVersion: issue.updatedAt.toISOString(), reportVersion: 0, progressNote: 'Đã xử lý', resolutionNote: 'Đã thay pin và kiểm tra', proposedCost: 150000 };
+    for (const denied of [issues[1], issues[2]]) await assert.rejects(() => serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: denied.id, command: { ...command, issueVersion: denied.updatedAt.toISOString() }, deferConsumers: work => deferred.push(work) }), error => error.status === 404);
+    await serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: issue.id, command, deferConsumers: work => deferred.push(work) });
+    assert.equal((await db.technicalIssue.findUnique({ where: { id: issue.id } })).executionStatus, 'IN_PROGRESS');
+    assert.equal(await db.payment.count({ where: { technical_issue_id: issue.id } }), 0); assert.equal(completeCalls, 0);
+    await serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: issue.id, command, deferConsumers: () => {} });
+    assert.equal(emitted.filter(event => event.eventKey === 'technical_issue.vendor_report.submitted').length, 1, 'double submit has no duplicate milestone');
+    await assert.rejects(() => serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: issue.id, command: { ...command, action: 'save', reportVersion: 1, progressNote: 'edited while submitted' }, deferConsumers: () => {} }), error => error.status === 409);
+    const review = await reviewModule.getStaffVendorReport(admin.id, issue.id);
+    await reviewModule.reviewVendorTechnicalReport({ actorId: admin.id, issueId: issue.id, command: { action: 'return', issueVersion: review.issueVersion, reportVersion: review.report.version, note: 'Kiểm tra thêm độ kín nước' }, deferConsumers: () => {} });
+    let report = await db.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: vendors[0].id } } });
+    await serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: issue.id, command: { ...command, reportVersion: report.version, resolutionNote: 'Đã kiểm tra bổ sung' }, deferConsumers: () => {} });
+    const inbox = await load('src/domains/notification/server/business-inbox.service.ts');
+    const persistedEvent = await db.businessEventLog.findUnique({ where: { eventKey_targetType_targetId: { eventKey: 'technical_issue.vendor_report.submitted', targetType: 'TECHNICAL_ISSUE', targetId: issue.id } } });
+    const firstSubmission = emitted.find(event => event.eventKey === 'technical_issue.vendor_report.submitted');
+    const newSubmission = emitted.filter(event => event.eventKey === 'technical_issue.vendor_report.submitted').at(-1);
+    assert.equal(await inbox.queueBusinessInbox(db, { ...persistedEvent, metadataJson: firstSubmission.payload }), 1);
+    assert.equal(await inbox.queueBusinessInbox(db, { ...persistedEvent, metadataJson: firstSubmission.payload }), 0);
+    assert.equal(await inbox.queueBusinessInbox(db, { ...persistedEvent, metadataJson: newSubmission.payload }), 1, 'resubmission needs a new actionable notification without repeating ordinary saves');
+    const ready = await reviewModule.getStaffVendorReport(admin.id, issue.id);
+    const accept = { actorId: admin.id, issueId: issue.id, command: { action: 'accept', issueVersion: ready.issueVersion, reportVersion: ready.report.version, actualCost: 140000, note: 'Đã kiểm tra' }, deferConsumers: () => {} };
+    failPayment = true;
+    await assert.rejects(() => reviewModule.reviewVendorTechnicalReport(accept), /Controlled payment failure/);
+    assert.equal((await db.technicalIssue.findUnique({ where: { id: issue.id } })).executionStatus, 'IN_PROGRESS');
+    assert.equal((await db.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: vendors[0].id } } })).status, 'SUBMITTED');
+    assert.equal(await db.payment.count({ where: { technical_issue_id: issue.id } }), 0);
+    failPayment = false; completeCalls = 0;
+    await Promise.allSettled([reviewModule.reviewVendorTechnicalReport(accept), reviewModule.reviewVendorTechnicalReport(accept)]);
+    assert.equal(completeCalls, 1); assert.equal(await db.payment.count({ where: { technical_issue_id: issue.id } }), 1);
+    assert.equal(Number((await db.technicalIssue.findUnique({ where: { id: issue.id } })).actualCost), 140000);
+    // Reassignment racing a mutation must win under the issue row lock, not just a preflight UI check.
+    const racingIssue = await db.technicalIssue.create({ data: { vendorId: vendors[0].id, actionMode: 'VENDOR', assessmentId: assessment.id, serviceRequestId: service.id, openedAt: new Date(), executionStatus: 'IN_PROGRESS', isConfirmed: true, technicalDetailCatalogId: detail.id } });
+    let releaseMove, moved;
+    const moveGate = new Promise(resolve => { releaseMove = resolve; });
+    const moveReady = new Promise(resolve => { moved = resolve; });
+    const move = db.$transaction(async tx => { await tx.technicalIssue.update({ where: { id: racingIssue.id }, data: { vendorId: vendors[1].id } }); moved(); await moveGate; });
+    await moveReady;
+    const racingWrite = serviceModule.updateVendorTechnicalReport({ userId: actor, issueId: racingIssue.id, command: { ...command, action: 'save', issueVersion: racingIssue.updatedAt.toISOString() }, deferConsumers: () => {} });
+    const deniedRace = assert.rejects(() => racingWrite, error => error.status === 404);
+    await new Promise(resolve => setTimeout(resolve, 10)); releaseMove(); await move; await deniedRace;
+    assert.equal(await db.vendorTechnicalReport.count({ where: { technicalIssueId: racingIssue.id } }), 0);
+    await db.technicalIssue.update({ where: { id: issue.id }, data: { vendorId: vendors[1].id } });
+    assert.equal((await queryModule.getVendorTechnicalPage(actor, new URLSearchParams({ view: 'ALL' }), db)).total, 0, 'reassignment revokes previous vendor immediately');
+    const nextPage = await queryModule.getVendorTechnicalPage(users[1].id, new URLSearchParams({ view: 'ALL' }), db);
+    const reassigned = nextPage.items.find(item => item.id === issue.id); assert.equal(reassigned.report.progressNote, '', 'new vendor cannot see previous vendor report');
+    await db.vendorTechnicalAccount.update({ where: { userId: actor }, data: { isActive: false } });
+    await assert.rejects(() => queryModule.getVendorTechnicalPage(actor, new URLSearchParams(), db), error => error.status === 403);
+    // Even an accidentally broadened staff role cannot enter internal review commands.
+    await db.user.update({ where: { id: users[1].id }, data: { roles: { connect: { id: staffRole.id } } } });
+    await assert.rejects(() => reviewModule.getStaffVendorReport(users[1].id, issue.id), error => error.status === 403);
+    report = await db.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: vendors[0].id } } }); assert.equal(report.status, 'ACCEPTED');
+    console.log('PostgreSQL vendor scope, private DTO, double submit, shop-only completion, concurrent review, reassignment and revocation checks passed. Payment/worker ports are isolated; owning-command regression runs separately.');
+  } finally { await db.$disconnect(); }
+}
+
+(async () => { await unit(); if (process.argv.includes('--database')) await database(); })().catch(error => { console.error(error); process.exitCode = 1; });

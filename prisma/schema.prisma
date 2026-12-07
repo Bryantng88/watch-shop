@@ -1533,6 +1533,7 @@ model TechnicalAssessment {
 }
 
 model TechnicalIssue {
+  vendorReports VendorTechnicalReport[]
   customerOrderItem OrderItem? @relation("OrderServiceSourceIssue")
   id                       String                        @id @default(dbgenerated("gen_random_uuid()"))
   assessmentId             String
@@ -1611,6 +1612,8 @@ model TechnicalDetailCatalog {
 }
 
 model User {
+  vendorTechnicalAccount VendorTechnicalAccount?
+  vendorTechnicalReportUpdates VendorTechnicalReport[] @relation("VendorReportUpdater")
   personalChecklistShares PersonalChecklistShare[]
   benPushSubscriptions BenPushSubscription[]
   customerAssistantConversations CustomerAssistantConversation[]
@@ -1676,6 +1679,8 @@ model Permission {
 }
 
 model Vendor {
+  technicalAccount VendorTechnicalAccount?
+  technicalReports VendorTechnicalReport[]
   id                  String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   name                String                @unique
   role                VendorRole            @default(SUPPLIER)
@@ -4172,4 +4177,46 @@ model PersonalWorkUpdateView {
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   @@unique([activityId,userId])
   @@index([userId,firstViewedAt])
+}
+
+
+// External identity is deliberately separate from staff permissions and technicianId.
+model VendorTechnicalAccount {
+  userId String @id
+  vendorId String @unique
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+}
+
+enum VendorTechnicalReportStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  ACCEPTED
+}
+
+model VendorTechnicalReport {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  technicalIssueId String
+  vendorId String
+  instructions String @default("")
+  progressNote String @default("")
+  resolutionNote String @default("")
+  proposedCost Decimal? @db.Decimal(18, 2)
+  status VendorTechnicalReportStatus @default(DRAFT)
+  version Int @default(0)
+  submittedAt DateTime?
+  reviewNote String?
+  reviewedAt DateTime?
+  updatedByUserId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  technicalIssue TechnicalIssue @relation(fields: [technicalIssueId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  updatedByUser User? @relation("VendorReportUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  @@unique([technicalIssueId, vendorId])
+  @@index([vendorId, status])
 }

@@ -32,6 +32,7 @@ export function isAdminAccessAllowed(
 }
 
 export function getAdminApiPolicy(pathname: string, method: string): AdminAccessPolicy | null {
+    if (/^\/api\/admin\/vendors\/[^/]+\/technical-access$/.test(pathname)) return {anyOf:[PERMISSIONS.USER_MANAGE],allOf:[PERMISSIONS.SERVICE_UPDATE]};
     if (/^\/api\/admin\/technical-issues\/[^/]+\/order-follow-up$/.test(pathname)) {
         if (["GET","HEAD","OPTIONS"].includes(method.toUpperCase())) return {anyOf:[PERMISSIONS.SERVICE_VIEW],allOf:[PERMISSIONS.ORDER_VIEW]};
         if(method.toUpperCase()==="POST") return {anyOf:[PERMISSIONS.SERVICE_UPDATE],allOf:[PERMISSIONS.ORDER_UPDATE,PERMISSIONS.SERVICE_VIEW,PERMISSIONS.ORDER_VIEW]};

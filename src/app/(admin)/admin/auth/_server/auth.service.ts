@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import * as authRepo from "./auth.repo";
-import { authSessionMaxAge, createAuthToken } from "@/server/auth/auth-token";
+import { authSessionMaxAge, createAuthToken, createVendorAuthToken } from "@/server/auth/auth-token";
 import { isAuthCookieSecure } from "@/server/auth/auth-cookie";
 
 const loginInput = z.object({
@@ -28,10 +28,16 @@ export async function loginService(rawInput: unknown) {
         throw new Error("mật khẩu không đúng");
     }
 
+    if (user.vendorTechnicalAccount && (!user.vendorTechnicalAccount.isActive || !user.vendorTechnicalAccount.vendor.isActive
+        || !user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"))))
+        throw new Error("Tài khoản kỹ thuật không còn quyền truy cập.");
+
     // Keep the signed expiry and persistent cookie lifetime aligned.
     const cookieStore = await cookies();
 
-    cookieStore.set("auth_token", createAuthToken(user.id, Date.now(), input.rememberDevice), {
+    const external = Boolean(user.vendorTechnicalAccount);
+    cookieStore.set(external ? "auth_token" : "vendor_auth_token", "", { path: "/", maxAge: 0 });
+    cookieStore.set(external ? "vendor_auth_token" : "auth_token", (external ? createVendorAuthToken : createAuthToken)(user.id, Date.now(), input.rememberDevice), {
         httpOnly: true,
         sameSite: "lax",
         secure: isAuthCookieSecure(),
@@ -46,6 +52,7 @@ export async function loginService(rawInput: unknown) {
         id: user.id,
         email: user.email,
         name: user.name,
-        roles: user.roles.map(r => r.name),
+        roles: user.vendorTechnicalAccount ? ["EXTERNAL_VENDOR_TECHNICIAN"] : user.roles.map(r => r.name),
+        homePath: user.vendorTechnicalAccount ? "/vendor/technical" : "/admin/dashboard",
     };
 }

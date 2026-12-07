@@ -54,6 +54,7 @@ function isBusinessBindingTargetType(
 
 export function getTimelineTitle(eventKey: string) {
     const titles: Record<string, string> = {
+        "technical_issue.vendor_report.submitted": "Vendor báo hoàn tất · chờ shop nghiệm thu",
         "watch.content.submitted": "Đã gửi duyệt nội dung",
         "watch.content.rejected": "Content watch bị trả về",
         "watch.content.approved": "Content watch đã được duyệt",

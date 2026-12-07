@@ -1,6 +1,6 @@
 import type {Prisma} from "@prisma/client";
 import {BUSINESS_INBOX_EVENTS,businessInboxRecipient,paymentInboxPermissions} from "./business-inbox-policy";
-export async function queueBusinessInbox(db:Prisma.TransactionClient,event:{id:string;eventKey:string;targetType:string;targetId:string;actorUserId?:string|null}){
+export async function queueBusinessInbox(db:Prisma.TransactionClient,event:{id:string;eventKey:string;targetType:string;targetId:string;actorUserId?:string|null;metadataJson?:Prisma.JsonValue|null}){
  const policy=BUSINESS_INBOX_EVENTS[event.eventKey];if(!policy||policy.target!==event.targetType)return 0;
  const id=event.targetId,e=encodeURIComponent(id);let reference=id,route="",permissions=[policy.permission];
  switch(event.targetType){
@@ -13,9 +13,12 @@ export async function queueBusinessInbox(db:Prisma.TransactionClient,event:{id:s
  case "ORDER":{const item=await db.order.findUnique({where:{id},select:{refNo:true}});if(!item)return 0;reference=item.refNo||id;route=`/admin/orders/${e}`;break;}
  default:return 0;
  }
+ if(event.eventKey === "technical_issue.vendor_report.submitted") route=`/admin/services/vendor-reports/${e}`;
  const users=await db.user.findMany({where:{isActive:true},select:{id:true,roles:{select:{name:true,permissions:{select:{code:true}}}}}});
  const recipients=users.filter(user=>businessInboxRecipient({roles:user.roles.map(role=>role.name),permissions:user.roles.flatMap(role=>role.permissions.map(p=>p.code))},permissions));
  // Event/user uniqueness survives worker retries and concurrent enqueue. No money/customer details are copied.
- const result=await db.notification.createMany({data:recipients.map(user=>({userId:user.id,dedupeKey:`business:${event.id}:${user.id}`,type:event.eventKey,title:policy.label,message:reference.slice(0,220),metadata:{businessEventLogId:event.id,targetType:event.targetType,targetId:id,route,requiredPermissions:permissions}})),skipDuplicates:true});
+ const payload=event.metadataJson&&typeof event.metadataJson==="object"&&!Array.isArray(event.metadataJson)?event.metadataJson:{};
+ const instance=event.eventKey==="technical_issue.vendor_report.submitted"&&typeof payload.eventInstanceId==="string"?payload.eventInstanceId:event.id;
+ const result=await db.notification.createMany({data:recipients.map(user=>({userId:user.id,dedupeKey:`business:${instance}:${user.id}`,type:event.eventKey,title:policy.label,message:reference.slice(0,220),metadata:{businessEventLogId:event.id,targetType:event.targetType,targetId:id,route,requiredPermissions:permissions}})),skipDuplicates:true});
  return result.count;
 }

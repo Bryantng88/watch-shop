@@ -698,6 +698,13 @@ export async function completeTechnicalIssue(input: {
             } as any,
         });
 
+        if (updated.actionMode === "VENDOR" && updated.vendorId) {
+            await tx.vendorTechnicalReport.updateMany({
+                where: { technicalIssueId: id, vendorId: updated.vendorId, status: "SUBMITTED" },
+                data: { status: "ACCEPTED", reviewedAt: new Date(), updatedByUserId: cleanId(input.actorId), version: { increment: 1 } },
+            });
+        }
+
         const createdPayment =
             input.createPayment !== false
                 ? await ensureTechnicalIssuePaymentEventSeed(tx as any, id)

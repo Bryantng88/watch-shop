@@ -1,0 +1,67 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Exercise real vendor/staff components with controlled HTTP ports. */
+const assert = require('node:assert/strict'), http = require('node:http'), path = require('node:path'), fs = require('node:fs/promises');
+const esbuild = require('./lib/admin-fixture-esbuild.cjs');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const root = path.resolve(__dirname, '..');
+(async () => {
+  const entry = `import React from 'react';import{createRoot}from'react-dom/client';import Workspace from './src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace';import Account from './src/domains/service/ui/vendor-portal/VendorTechnicalAccountPanel';import Review from './src/domains/service/ui/vendor-portal/VendorReportReview';
+const report={version:0,instructions:'Thay pin và kiểm tra hoạt động.',progressNote:'',resolutionNote:'',proposedCost:null,status:'DRAFT',reviewNote:null,submittedAt:null};const base={watchTitle:'Seiko vintage',sku:'SK-01',reference:'SR-01',detail:'Thay pin',dueAt:'2026-12-10T03:00:00Z',issueVersion:'2026-12-07T03:00:00Z',finalCost:null,report};const data={items:[{...base,id:'a',title:'Thay pin',stage:'PROCESSING'},{...base,id:'b',title:'Vệ sinh vỏ',stage:'WAITING_REVIEW',report:{...report,status:'SUBMITTED',version:1,proposedCost:150000,resolutionNote:'Đã xong'}},{...base,id:'c',title:'Sửa khóa',stage:'DONE',finalCost:140000,report:{...report,status:'ACCEPTED',version:2,proposedCost:150000}}],total:3,page:1,pageSize:25,q:'',view:'ACTIVE',vendorName:'Vendor thử nghiệm',counts:{active:2,waiting:1,done:1}};
+window.__requests=[];window.__refresh=0;window.__review={issueId:'a',title:'Thay pin',vendorName:'Vendor thử nghiệm',executionStatus:'IN_PROGRESS',issueVersion:base.issueVersion,finalCost:null,report:{...report,status:'SUBMITTED',version:1,proposedCost:150000,progressNote:'Đã thay pin',resolutionNote:'Kiểm tra hoạt động tốt'}};window.__account=null;
+window.fetch=async(url,options={})=>{const method=options.method||'GET';if(method==='GET')return Response.json(String(url).includes('technical-access')?{account:window.__account}:window.__review);const body=JSON.parse(options.body);window.__requests.push({url,method,body});if(window.__fail)return Response.json({message:'Chưa xác nhận được kết quả. Tải lại để kiểm tra.'},{status:500});if(String(url).includes('technical-access')){window.__account={userId:'external',vendorId:'v',isActive:body.isActive??true,user:{email:body.email||'vendor@example.test',name:body.name||'Vendor'}};return Response.json({account:window.__account});}if(String(url).includes('vendor-report')){window.__review={...window.__review,executionStatus:body.action==='accept'?'DONE':'IN_PROGRESS',finalCost:body.actualCost??null,report:{...window.__review.report,status:body.action==='accept'?'ACCEPTED':'RETURNED',version:2}};}return Response.json({ok:true});};
+const mode=new URLSearchParams(location.search).get('mode');createRoot(document.getElementById('root')).render(mode==='account'?<Account vendorId="v"/>:mode==='review'?<Review issueId="a"/>:<Workspace data={data}/>);`;
+  const bundle = await esbuild.build({ stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, jsx: 'automatic', format: 'iife', write: false, plugins: [{ name: 'vendor-fixture', setup(build) {
+    build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'navigation', namespace: 'vendor-port' }));
+    build.onResolve({ filter: /^@\/domains\/shared\/ui\/admin-design-contract$/ }, () => ({ path: 'foundation', namespace: 'vendor-port' }));
+    build.onLoad({ filter: /.*/, namespace: 'vendor-port' }, args => ({ loader: 'js', resolveDir: root, contents: args.path === 'navigation' ? 'export const useRouter=()=>({push:path=>window.__push=path,refresh:()=>window.__refresh++})' : `export {AdminPageCanvas,AdminPageHeader} from '${root}/src/domains/shared/ui/admin-design-contract/AdminPage.tsx';export {ADMIN_UI} from '${root}/src/domains/shared/ui/admin-design-contract/admin-ui.tokens.ts'` }));
+  } }] });
+  const js = bundle.outputFiles.find(file => file.path.endsWith('.js')).text;
+  const css = (await require('postcss')([require('tailwindcss')({ ...require(path.join(root, 'tailwind.config.js')), content: [path.join(root, 'src/domains/service/ui/vendor-portal/*.tsx'), path.join(root, 'src/domains/shared/ui/admin-design-contract/*.tsx'), path.join(root, 'src/domains/shared/ui/signals/*.tsx')] })]).process('@tailwind base;@tailwind components;@tailwind utilities;', { from: undefined })).css;
+  const server = http.createServer((_request, response) => { response.setHeader('content-type', 'text/html;charset=utf-8'); response.end('<meta name="viewport" content="width=device-width"><style>' + css + '</style><div id="root"></div><script>' + js + '</script>'); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}) });
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const url = 'http://127.0.0.1:' + server.address().port;
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 1000 }); await page.goto(url);
+      await page.getByRole('button', { name: /Thay pin.*Seiko/ }).click();
+      await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).click();
+      assert.equal(await page.evaluate(() => window.__requests.length), 0, 'missing result/cost must not submit');
+      await page.getByLabel('Cập nhật xử lý', { exact: true }).fill('Đã thay pin');
+      await page.getByLabel('Kết quả công việc', { exact: true }).fill('Đã kiểm tra hoạt động');
+      await page.getByLabel('Tiền công/chi phí của bạn (VND)', { exact: true }).fill('150000');
+      if (process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR) { await fs.mkdir(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR, { recursive: true }); await page.screenshot({ path: path.join(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR, `vendor-report-${width}.png`), fullPage: true }); }
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no page overflow');
+      await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).click();
+      await page.waitForFunction(() => window.__requests.length === 1 && window.__refresh === 1);
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      const command = await page.evaluate(() => window.__requests[0].body);
+      assert.equal(command.action, 'submit'); assert.equal(command.proposedCost, 150000); assert.equal(command.createPayment, undefined); assert.equal(command.vendorId, undefined); assert.equal(command.actualCost, undefined);
+      await page.getByRole('button', { name: /Vệ sinh vỏ.*Seiko/ }).click();
+      await page.getByRole('dialog').waitFor();
+      assert(await page.getByRole('textbox', { name: /^Kết quả công việc/ }).isDisabled());
+      assert.equal(await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).count(), 0);
+      await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+      assert.equal(await page.getByRole('button', { name: /Nghiệm thu & chốt/ }).count(), 0);
+    }
+    await page.goto(url + '?mode=account');
+    await page.getByLabel('Tên người sử dụng', { exact: true }).fill('Vendor');
+    await page.getByLabel('Email đăng nhập', { exact: true }).fill('vendor@example.test');
+    await page.getByLabel('Mật khẩu đăng nhập', { exact: true }).fill('Fixture-only-vendor-password-2026');
+    await page.getByRole('button', { name: 'Tạo tài khoản vendor', exact: true }).click();
+    await page.getByRole('button', { name: 'Khóa truy cập', exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Mật khẩu mới (để trống nếu giữ nguyên)', { exact: true }).inputValue(), '');
+    await page.getByRole('button', { name: 'Khóa truy cập', exact: true }).click();
+    await page.getByRole('button', { name: 'Mở truy cập', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__requests.at(-1).body.isActive), false);
+    await page.goto(url + '?mode=review');
+    await page.getByLabel('Chi phí shop chốt (VND)', { exact: true }).fill('140000');
+    await page.getByRole('button', { name: 'Nghiệm thu & chốt chi phí', exact: true }).click();
+    await page.getByText('Shop đã chốt: 140.000 ₫', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__requests[0].body.actualCost), 140000);
+    assert.deepEqual(errors, []);
+    console.log('Vendor mobile/desktop report, read-only submitted state, separate account/lock and staff acceptance browser checks passed.');
+  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

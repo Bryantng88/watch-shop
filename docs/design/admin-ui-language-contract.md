@@ -2109,3 +2109,13 @@ An active VIEWER or EDITOR checklist share grants read-only access to common fil
 - Bấm chuông mở popover tương tác theo foundation, tối đa 10 thông báo mới nhất theo ngày tạo; không điều hướng ngay và không tự đánh dấu đã đọc.
 - Hiển thị tiêu đề, trích nội dung, nhóm, thời gian và chấm xanh cho chưa đọc. Có trạng thái tải/lỗi/thử lại/trống, đóng bằng Escape hoặc bấm ngoài; giới hạn chiều cao và cuộn trong khung trên mobile.
 - Bấm một thông báo mở đúng chi tiết tại trung tâm thông báo; áp dụng cơ chế đánh dấu đã đọc hiện có sau khi tải được chi tiết. Footer “Xem tất cả thông báo” mở danh sách.
+
+
+### External vendor technical list
+
+Use a dedicated flat, responsive list for externally assigned technical issues.
+Show issue/watch identity, due date, status and that vendor’s own charge; use the
+shared dot-and-text status signal with blue for active work. Progress and completion
+reporting open in a focused editor. Keep shop acceptance and final charge controls
+in the internal review surface. No external admin navigation or customer/financial
+columns are included. Reuse shared action controls, spacing and focus surfaces.

@@ -1,13 +1,16 @@
+import { externalVendorRoute } from "@/domains/service/shared/vendor-technical";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyAuthToken } from "@/server/auth/auth-token";
+import { verifyAuthToken, verifyVendorAuthToken } from "@/server/auth/auth-token";
 import { getAdminApiPolicy, getAdminPagePolicy, isAdminAccessAllowed } from "@/server/auth/admin-api-policy";
 import { findUserById } from "@/app/(admin)/admin/auth/_server/auth.repo";
 
 export async function middleware(req: NextRequest) {
     const token = req.cookies.get("auth_token")?.value;
-    const session = verifyAuthToken(token);
+    const vendorSession = verifyVendorAuthToken(req.cookies.get("vendor_auth_token")?.value);
+    const session = vendorSession ?? verifyAuthToken(token);
     const protectedApi =
+        req.nextUrl.pathname.startsWith("/api/vendor") ||
         req.nextUrl.pathname.startsWith("/api/admin") ||
         req.nextUrl.pathname.startsWith("/api/media");
 
@@ -17,6 +20,22 @@ export async function middleware(req: NextRequest) {
             return protectedApi
                 ? NextResponse.json({ message: "Unauthorized" }, { status: 401 })
                 : NextResponse.redirect(new URL("/login", req.url));
+        }
+
+        if (vendorSession && !user.vendorTechnicalAccount) {
+            return protectedApi ? NextResponse.json({ message: "Forbidden" }, { status: 403 }) : NextResponse.redirect(new URL("/403", req.url));
+        }
+        if (user.vendorTechnicalAccount) {
+            const account = user.vendorTechnicalAccount;
+            const permitted = account.isActive && account.vendor.isActive
+                && user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"));
+            const decision = externalVendorRoute(req.nextUrl.pathname, req.method);
+            if (permitted && decision === "HOME") return NextResponse.redirect(new URL("/vendor/technical", req.url));
+            if (permitted && decision === "PORTAL") return NextResponse.next();
+            return protectedApi ? NextResponse.json({ message: "Forbidden" }, { status: 403 }) : NextResponse.redirect(new URL("/403", req.url));
+        }
+        if (req.nextUrl.pathname.startsWith("/vendor/") || req.nextUrl.pathname.startsWith("/api/vendor/")) {
+            return protectedApi ? NextResponse.json({ message: "Forbidden" }, { status: 403 }) : NextResponse.redirect(new URL("/403", req.url));
         }
 
         const policy = protectedApi
@@ -55,7 +74,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/admin/:path*", "/api/admin/:path*", "/api/media/:path*"],
+    matcher: ["/admin/:path*", "/api/admin/:path*", "/api/media/:path*", "/vendor/:path*", "/api/vendor/:path*"],
 };
 
 export const runtime = "nodejs";

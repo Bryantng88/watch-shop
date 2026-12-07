@@ -1,3 +1,4 @@
+import { VENDOR_TECHNICAL_EVENT_CONTRACTS } from "@/domains/service/contract/vendor-technical.events";
 import { WATCH_BUSINESS_EVENT_DEFINITIONS } from "@/domains/watch/server/events/watch-business-event.contract";
 import {
   contractToBusinessEventDefinition,
@@ -20,6 +21,7 @@ const WATCH_BUSINESS_EVENT_CONTRACTS = WATCH_BUSINESS_EVENT_DEFINITIONS.map(
 );
 
 export const BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] = [
+  ...VENDOR_TECHNICAL_EVENT_CONTRACTS,
   ...WATCH_BUSINESS_EVENT_CONTRACTS,
   ...SHIPMENT_BUSINESS_EVENT_CONTRACTS,
   ...ORDER_BUSINESS_EVENT_CONTRACTS,

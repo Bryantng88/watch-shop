@@ -5,6 +5,7 @@ export async function findUserByEmail(email: string) {
     return prisma.user.findUnique({
         where: { email },
         include: {
+            vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true } } } },
             roles: {
                 include: {
                     permissions: true,
@@ -26,6 +27,7 @@ export async function findUserById(id: string) {
     return prisma.user.findUnique({
         where: { id },
         include: {
+            vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true } } } },
             roles: {
                 include: {
                     permissions: true,
