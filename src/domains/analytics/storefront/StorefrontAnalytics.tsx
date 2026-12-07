@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 import type { StorefrontAnalyticsContext, StorefrontAnalyticsEventName } from "./storefront-analytics.contract";
+import { isAnalyticsCrawler } from "./storefront-analytics.shared";
 
 const ANONYMOUS_KEY = "vintic.analytics.anonymous.v2";
 const SESSION_KEY = "vintic.analytics.session.v2";
@@ -54,6 +55,7 @@ export function getStorefrontAnalyticsContext(): StorefrontAnalyticsContext | nu
 }
 
 export async function trackStorefrontEvent(eventName: StorefrontAnalyticsEventName, productId?: string) {
+  if (typeof navigator !== "undefined" && isAnalyticsCrawler(navigator.userAgent)) return false;
   const context = getStorefrontAnalyticsContext();
   if (!context) return false;
   const body = JSON.stringify({ events: [{ eventId: uuid(), eventName, occurredAt: new Date().toISOString(), productId, path: `${location.pathname}${location.search}`, referrer: document.referrer || undefined, context }] });

@@ -136,6 +136,8 @@ export default function CatalogFilters({
   ) =>
     items.map((item) => (
       <Link
+        prefetch={false}
+        rel="nofollow"
         key={item.value}
         href={hrefFor({ [key]: selected === item.value ? undefined : item.value })}
         scroll={false}
@@ -225,6 +227,8 @@ export default function CatalogFilters({
         <div className="max-h-60 overflow-y-auto pr-1">
           {facets.brands.map((brand) => (
             <Link
+              prefetch={false}
+              rel="nofollow"
               key={brand.slug}
               href={hrefFor({ brand: query.brand === brand.slug ? undefined : brand.slug })}
               scroll={false}
