@@ -23,7 +23,10 @@ invalidation. A new instance starts cold. No database migration is required.
 An audit observed 196 eligible watches plus 46 brands per facet load; the cache
 does not turn this into a database aggregate. It removes repeated loads within
 the cache window. The unit experiment verifies 20 simultaneous and 20 warm
-reads cause one loader call; it is not a measurement of production bytes saved.
+reads cause one loader call. A separate measurement on an isolated restored
+database observed 5 SQL statements for 20 concurrent cold requests, 0 for 20
+warm requests, 5 after invalidation and 10 for two explicit-client reads. All
+concurrent results were equal. Neither result measures production bytes saved.
 
 ## Validation and release acceptance
 
@@ -32,6 +35,11 @@ reads cause one loader call; it is not a measurement of production bytes saved.
 - Facet service test: explicit clients are fresh and preserve size counts and
   exclusion of sold/hidden prices from bounds.
 - Existing eligibility tests remain unchanged.
+- `scripts/smoke-storefront-facet-cache-db.ts` repeats the actual SQL-count
+  experiment using `STOREFRONT_FACET_TEST_DATABASE_URL`. It rejects remote/live
+  database names, performs reads only, and prints no query text or connection
+  details. Use an isolated test database or the production shadow clone, never
+  the production application runtime.
 - After a separately authorized rollout, compare `pg_stat_statements` counter
   deltas for repeated `/products` requests with no concurrent mutations. Record
   instance count, cold/warm state and eligibility flags. Do not equate global
