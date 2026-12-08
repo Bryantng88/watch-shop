@@ -36,7 +36,7 @@ No vendor-facing endpoint accepts an actor/vendor ID or a final payment amount.
 
 Deployment requires the forward Prisma migration before application rollout.
 No automatic account seeding or production account creation is performed. Staff
-creates the account in user management and sends credentials through their normal
+creates the account from the vendor information dialog and sends credentials through their normal
 private channel. Disable access there to revoke it; do not delete the account to
 convert it into a staff user. Keep the additive tables if rolling back app code.
 
@@ -62,10 +62,23 @@ fall back to the scalar classification. Older edits without businessRoles preser
 all explicit roles; role-aware saves synchronize the compatible scalar while
 retaining PRIVATE_SELLER identity when there is no technical role.
 
-Authorized staff can follow “Quản lý tài khoản” from vendor information to
-user management, with the same USER_MANAGE plus SERVICE_UPDATE (or ADMIN)
-permission guards as before. Choosing a business role
+Authorized staff open “Tài khoản đăng nhập” in vendor information. Account
+creation and management stay in a compact dialog on that detail route, with the
+same USER_MANAGE plus SERVICE_UPDATE (or ADMIN) guards. Choosing a business role
 does not create an account, grant permissions, reassign a TI or emit an event.
+
+Only active vendors with TECHNICAL are eligible to create or enable technical
+access; combinations with TRADE/STRAP are supported. An active linked account
+must be locked before TECHNICAL can be removed. Locked accounts retain their
+identity/history; restoring TECHNICAL does not automatically enable them. Existing
+ineligible accounts can always be disabled. Login, middleware, dedicated session
+identity and every portal command/query enforce current technical eligibility.
+
+Provisioning/enabling and role changes lock Vendor before reading the account.
+Vendor contact saves use ReadCommitted so the eligibility check sees accounts
+committed while waiting for that lock; customer duplicate-phone handling retains
+Serializable. Portal writes take Vendor SHARE, account SHARE, then issue UPDATE
+locks, preserving the same ordering and serializing role revocation with writes.
 
 
 ## Username login and account management (2026-12-08)
@@ -77,12 +90,13 @@ Existing usernames are not guessed or backfilled: existing email/password login
 continues, and staff can assign a username through user editing. Session signatures,
 expiry and separate vendor/staff cookies retain their existing behavior.
 
-Account administration lives in Người dùng. Vendor detail only links from its
-information section to `/admin/users?vendorId=…`; it does not embed account forms
-or place account controls in the identity header. The users route and owning API
-retain the dedicated account-management permission and external-identity guards.
-Vendor create requires username/password and derives display name from the Vendor.
-Email remains optional contact information and does not broaden any access.
+Account administration is available through the “Tài khoản đăng nhập” dialog in
+vendor information; it never redirects to or injects a form above the Users list.
+The dialog uses shared AdminFormDialog geometry/focus handling, preserves route
+and scroll context and guards dismissal during requests. User management remains
+the central account list. The owning APIs retain dedicated account-management
+permission and external-identity guards. Vendor creation requires username/password
+and derives display name from the Vendor. Email remains optional contact data.
 
 Directory tables use a separate vendor-role column and explicit “Xem N giao dịch”
 controls. Customer order counts use the same visible action wording.

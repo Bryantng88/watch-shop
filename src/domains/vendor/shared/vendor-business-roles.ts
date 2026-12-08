@@ -18,3 +18,8 @@ export function legacyVendorRole(roles: readonly VendorBusinessRole[], previousR
   if (!roles.includes("TECHNICAL") && previousRole === "PRIVATE_SELLER") return "PRIVATE_SELLER";
   return roles.includes("TECHNICAL") ? roles.some(role => role !== "TECHNICAL") ? "BOTH" : "SERVICE" : "SUPPLIER";
 }
+
+/** Business eligibility is separate from the explicit account grant. */
+export function hasVendorTechnicalRole(vendor: Parameters<typeof vendorBusinessRoles>[0]) {
+  return vendorBusinessRoles(vendor).includes("TECHNICAL");
+}

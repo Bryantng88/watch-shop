@@ -1,3 +1,4 @@
+import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import { usernameInput, optionalAccountEmail } from "@/domains/user/shared/login-identity";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -21,8 +22,10 @@ export async function createVendorTechnicalAccount(actorId: string, vendorId: st
   const { password, ...identity } = parsed.data;
   const passwordHash = await bcrypt.hash(password, 10);
   return prisma.$transaction(async tx => {
-    const vendor = await tx.vendor.findFirst({ where: { id: vendorId, isActive: true }, select: { id: true, name: true } });
+    await tx.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${vendorId} FOR UPDATE`;
+    const vendor = await tx.vendor.findFirst({ where: { id: vendorId, isActive: true }, select: { id: true, name: true, role: true, businessRoles: true } });
     if (!vendor) throw new VendorPortalError("Không tìm thấy vendor đang hoạt động.", 404);
+    if (!hasVendorTechnicalRole(vendor)) throw new VendorPortalError("Chỉ NCC có vai trò Kỹ thuật mới được tạo tài khoản đăng nhập.", 403);
     if (await tx.vendorTechnicalAccount.findUnique({ where: { vendorId } })) throw new VendorPortalError("Vendor đã có tài khoản kỹ thuật.", 409);
     if (identity.email && await tx.user.findUnique({ where: { email: identity.email }, select: { id: true } })) throw new VendorPortalError("Email đã được sử dụng. Cần email riêng cho tài khoản vendor.", 409);
     if (await tx.user.findUnique({ where: { username: identity.username }, select: { id: true } })) throw new VendorPortalError("Username đã được sử dụng.", 409);
@@ -42,6 +45,10 @@ export async function updateVendorTechnicalAccount(actorId: string, vendorId: st
   if (!parsed.success) throw new VendorPortalError("Thông tin tài khoản chưa hợp lệ.");
   const passwordHash = parsed.data.password ? await bcrypt.hash(parsed.data.password, 10) : null;
   return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${vendorId} FOR UPDATE`;
+    const vendor = await tx.vendor.findUnique({where:{id:vendorId},select:{isActive:true,role:true,businessRoles:true}});
+    if (!vendor) throw new VendorPortalError("Không tìm thấy NCC.",404);
+    if (parsed.data.isActive && (!vendor.isActive || !hasVendorTechnicalRole(vendor))) throw new VendorPortalError("NCC cần đang hoạt động và có vai trò Kỹ thuật để mở truy cập.",403);
     await tx.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "vendorId" = ${vendorId} FOR UPDATE`;
     const account = await tx.vendorTechnicalAccount.findUnique({ where: { vendorId }, select: { userId: true } });
     if (!account) throw new VendorPortalError("Vendor chưa có tài khoản kỹ thuật.", 404);

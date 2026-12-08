@@ -1,6 +1,7 @@
 // app/(admin)/admin/auth/_server/auth.service.ts
 "use server";
 
+import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { cookies } from "next/headers";
@@ -29,7 +30,7 @@ export async function loginService(rawInput: unknown) {
         throw new Error("mật khẩu không đúng");
     }
 
-    if (user.vendorTechnicalAccount && (!user.vendorTechnicalAccount.isActive || !user.vendorTechnicalAccount.vendor.isActive
+    if (user.vendorTechnicalAccount && (!user.vendorTechnicalAccount.isActive || !user.vendorTechnicalAccount.vendor.isActive || !hasVendorTechnicalRole(user.vendorTechnicalAccount.vendor)
         || !user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"))))
         throw new Error("Tài khoản kỹ thuật không còn quyền truy cập.");
 

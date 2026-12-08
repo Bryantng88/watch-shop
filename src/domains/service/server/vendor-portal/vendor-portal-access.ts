@@ -1,3 +1,4 @@
+import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import type { DB } from "@/server/db/client";
 import { VENDOR_TECHNICAL_PERMISSION } from "../../shared/vendor-technical";
 
@@ -8,7 +9,7 @@ export class VendorPortalError extends Error {
 export async function vendorPortalIdentity(db: DB, userId: string) {
   return db.vendorTechnicalAccount.findUnique({
     where: { userId }, select: { userId: true, vendorId: true, isActive: true,
-      vendor: { select: { isActive: true, name: true } },
+      vendor: { select: { isActive: true, name: true, role: true, businessRoles: true } },
       user: { select: { isActive: true, name: true, roles: { select: { permissions: { select: { code: true } } } } } },
     },
   });
@@ -16,7 +17,7 @@ export async function vendorPortalIdentity(db: DB, userId: string) {
 
 export async function requireVendorPortalAccount(db: DB, userId: string) {
   const account = await vendorPortalIdentity(db, userId);
-  if (!account?.isActive || !account.vendor.isActive || !account.user.isActive
+  if (!account?.isActive || !account.vendor.isActive || !hasVendorTechnicalRole(account.vendor) || !account.user.isActive
     || !account.user.roles.some(role => role.permissions.some(permission => permission.code === VENDOR_TECHNICAL_PERMISSION)))
     throw new VendorPortalError("Tài khoản kỹ thuật không còn quyền truy cập.", 403);
   return account;
@@ -27,6 +28,10 @@ export function vendorIssueScope(vendorId: string) {
 }
 
 export async function lockVendorIssue(db: DB, userId: string, issueId: string) {
+  // Use the same Vendor -> account order as role edits and account commands.
+  const identity = await db.vendorTechnicalAccount.findUnique({where:{userId},select:{vendorId:true}});
+  if(!identity) throw new VendorPortalError("Tài khoản kỹ thuật không còn quyền truy cập.",403);
+  await db.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${identity.vendorId} FOR SHARE`;
   // Revocation and reassignment serialize with writes, including privileged staff updates.
   await db.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "userId" = ${userId} FOR SHARE`;
   const account = await requireVendorPortalAccount(db, userId);

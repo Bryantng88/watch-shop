@@ -1,4 +1,4 @@
-import { legacyVendorRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { legacyVendorRole, hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { contactInput, type ContactKind, type ContactPage, type DirectoryView, type DirectorySort, type VendorReadScope } from "../shared/contact-directory";
@@ -25,7 +25,14 @@ export async function saveContact(raw: unknown) {
   const data = { name: input.name, phone: input.phone || null, email: input.email || null, address: input.address || null };
   const vendorSelect = { ...select, role: true, businessRoles: true, isActive: true } as const;
   return prisma.$transaction(async tx => {
-    const previous = input.kind === "vendors" && input.id && input.businessRoles ? await tx.vendor.findUnique({ where: { id: input.id }, select: { role: true } }) : null;
+    // ReadCommitted gives the account check a fresh snapshot after any wait on the Vendor lock.
+    // Vendor locks precede account locks in provisioning, re-enable and role edits.
+    if (input.kind === "vendors" && input.id && input.businessRoles) await tx.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${input.id} FOR UPDATE`;
+    const previous = input.kind === "vendors" && input.id && input.businessRoles ? await tx.vendor.findUnique({ where: { id: input.id }, select: { role: true, businessRoles: true } }) : null;
+    if (previous && hasVendorTechnicalRole(previous) && input.businessRoles && !input.businessRoles.includes("TECHNICAL")) {
+      const account = await tx.vendorTechnicalAccount.findUnique({where:{vendorId:input.id},select:{isActive:true}});
+      if(account?.isActive) throw new ContactDirectoryError("Khóa tài khoản đăng nhập của NCC trước khi bỏ vai trò Kỹ thuật.",409);
+    }
     const vendorData = { ...data, ...(input.businessRoles ? { businessRoles: input.businessRoles, role: legacyVendorRole(input.businessRoles, previous?.role) } : {}) };
     if (input.kind === "customers" && input.phone) {
       const duplicate = await tx.customer.findFirst({ where: { phone: input.phone, ...(input.id ? { id: { not: input.id } } : {}) }, select: { id: true } });
@@ -42,6 +49,6 @@ export async function saveContact(raw: unknown) {
     const result = input.kind === "customers" ? await tx.customer.updateMany({ where, data }) : await tx.vendor.updateMany({ where, data: vendorData });
     if (result.count !== 1) throw new ContactDirectoryError("Thông tin đã được thay đổi ở nơi khác. Tải lại liên hệ rồi kiểm tra bản đang sửa.", 409);
     return input.kind === "customers" ? tx.customer.findUniqueOrThrow({ where: { id: input.id }, select }) : tx.vendor.findUniqueOrThrow({ where: { id: input.id }, select: vendorSelect });
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, { isolationLevel: input.kind === "vendors" ? Prisma.TransactionIsolationLevel.ReadCommitted : Prisma.TransactionIsolationLevel.Serializable });
 }
 

@@ -26,6 +26,7 @@ async function unit() {
   const command = { action: 'submit', issueVersion: new Date().toISOString(), reportVersion: 0, progressNote: 'Done', resolutionNote: 'Result', proposedCost: 150000 };
   for (const extra of [{ vendorId: 'other' }, { userId: 'other' }, { actualCost: 1 }, { createPayment: true }, { executionStatus: 'DONE' }, { action: 'complete' }]) assert.equal(shared.vendorReportCommand.safeParse({ ...command, ...extra }).success, false);
   const businessRoles = await load('src/domains/vendor/shared/vendor-business-roles.ts');
+  for (const [vendor, expected] of [[{role:'SERVICE'},true],[{role:'BOTH'},true],[{businessRoles:['TRADE','TECHNICAL']},true],[{role:'SERVICE',businessRoles:['STRAP']},false],[{businessRoles:['TRADE']},false]]) assert.equal(businessRoles.hasVendorTechnicalRole(vendor),expected);
   const contacts = await load('src/domains/contacts/shared/contact-directory.ts');
   assert.deepEqual(businessRoles.vendorBusinessRoles({ role: 'BOTH' }), ['TRADE', 'TECHNICAL']);
   assert.deepEqual(businessRoles.vendorBusinessRoles({ role: 'SERVICE', businessRoles: [] }), ['TECHNICAL']);
@@ -54,7 +55,7 @@ async function unit() {
   assert.equal(tokens.verifyVendorAuthToken(vendorToken, now).userId, 'vendor');
   assert.equal(tokens.verifyVendorAuthToken(vendorToken, now + 13 * 3600000), null);
   assert.equal(tokens.verifyVendorAuthToken(vendorToken + 'tamper', now), null);
-  const account = { isActive: true, vendorId: 'v', vendor: { isActive: true } };
+  const account = { isActive: true, vendorId: 'v', vendor: { isActive: true, role: 'SERVICE', businessRoles: [] } };
   const vendorIdentity = { id: 'vendor', name: 'Vendor', isActive: true, roles: [{ permissions: [{ code: 'VENDOR_TECHNICAL_ACCESS' }] }], vendorTechnicalAccount: account };
   const dedicatedAuth = await load('src/server/auth/getVendorCurrentUser.ts', {
     'next/headers': { cookies: async () => ({ get: name => name === 'vendor_auth_token' ? { value: vendorToken } : undefined }) },
@@ -74,6 +75,10 @@ async function unit() {
   for (const route of ['/api/admin/users', '/api/media/download', '/api/admin/technical-issues/other']) assert.equal((await middleware.middleware(request(route))).status, 403, 'broad roles cannot bypass external route fence');
   assert.equal((await middleware.middleware(request('/api/vendor/technical'))).status, 200);
   assert.equal((await middleware.middleware(request('/admin/dashboard'))).headers.get('location'), 'https://fixture.test/vendor/technical');
+  account.vendor.businessRoles = ['STRAP'];
+  assert.equal(await dedicatedAuth.getVendorCurrentUser(), null);
+  assert.equal((await middleware.middleware(request('/api/vendor/technical'))).status, 403);
+  account.vendor.businessRoles = [];
   account.isActive = false;
   assert.equal((await middleware.middleware(request('/api/vendor/technical'))).status, 403);
   const query = await load('src/domains/service/server/vendor-portal/vendor-technical.query.ts', { '@/server/db/client': { prisma: {} } });
@@ -177,6 +182,7 @@ async function database() {
     await assert.rejects(() => contactsModule.saveContact({ kind: 'vendors', id: roleVendor.id, updatedAt: roleVendor.updatedAt.toISOString(), name: 'Stale edit', phone: '', email: '', address: '', businessRoles: ['TECHNICAL'] }), error => error.status === 409);
     const legacyEdit = await contactsModule.saveContact({ kind: 'vendors', id: changed.id, updatedAt: changed.updatedAt.toISOString(), name: 'Legacy name edit ' + suffix, phone: '', email: '', address: '' });
     assert.deepEqual(legacyEdit.businessRoles, ['STRAP'], 'older clients must preserve explicit roles');
+    await assert.rejects(()=>accountModule.createVendorTechnicalAccount(admin.id,roleVendor.id,{username:'denied-'+suffix,password:'Fixture-only-password-2026'}),error=>error.status===403);
     const vendorC = await db.vendor.create({ data: { name: `Vendor c ${suffix}`, role: 'SERVICE' } });
     const accountInput = { username: `new-vendor-${suffix}`, password: 'Fixture-only-vendor-password-2026' };
     await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, roleIds: ['ADMIN'] }), error => error.status === 400);
@@ -188,6 +194,47 @@ async function database() {
     assert.equal(createdUser.email, null); assert.equal(createdUser.username, accountInput.username);
     assert(await require('bcryptjs').compare(accountInput.password, createdUser.passwordHash));
     await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, username: `second-${suffix}` }), error => error.status === 409);
+    const removeTechnical = async () => {
+      const fresh = await db.vendor.findUnique({where:{id:vendorC.id}});
+      return contactsModule.saveContact({kind:'vendors',id:fresh.id,updatedAt:fresh.updatedAt.toISOString(),name:fresh.name,phone:'',email:'',address:'',businessRoles:['TRADE']});
+    };
+    await assert.rejects(removeTechnical,error=>error.status===409);
+    await accountModule.updateVendorTechnicalAccount(admin.id,vendorC.id,{isActive:false});
+    await removeTechnical();
+    await assert.rejects(()=>accountModule.updateVendorTechnicalAccount(admin.id,vendorC.id,{isActive:true}),error=>error.status===403);
+    await assert.rejects(()=>queryModule.getVendorTechnicalPage(createdAccount.userId,new URLSearchParams(),db),error=>error.status===403);
+    await db.vendor.update({where:{id:vendorC.id},data:{businessRoles:['TRADE','TECHNICAL']}});
+    assert.equal((await db.vendorTechnicalAccount.findUnique({where:{vendorId:vendorC.id}})).isActive,false);
+    await accountModule.updateVendorTechnicalAccount(admin.id,vendorC.id,{isActive:true});
+    // A provisioning transaction that already holds Vendor must commit before a
+    // waiting role edit checks account state (fresh ReadCommitted snapshot).
+    const raceVendor = await db.vendor.create({data:{name:'Role race '+suffix,role:'SERVICE'}});
+    let unlockVendor, lockedVendor;
+    const vendorGate = new Promise(resolve=>{unlockVendor=resolve});
+    const vendorReady = new Promise(resolve=>{lockedVendor=resolve});
+    const grantRace = db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${raceVendor.id} FOR UPDATE`;
+      lockedVendor(); await vendorGate;
+      const raceUser=await tx.user.create({data:{username:'race-'+suffix}});
+      await tx.vendorTechnicalAccount.create({data:{userId:raceUser.id,vendorId:raceVendor.id}});
+    });
+    await vendorReady;
+    const roleRace=contactsModule.saveContact({kind:'vendors',id:raceVendor.id,updatedAt:raceVendor.updatedAt.toISOString(),name:raceVendor.name,phone:'',email:'',address:'',businessRoles:['TRADE']});
+    const deniedRoleRace=assert.rejects(()=>roleRace,error=>error.status===409);
+    await new Promise(resolve=>setTimeout(resolve,20));unlockVendor();await grantRace;await deniedRoleRace;
+    assert.equal((await db.vendor.findUnique({where:{id:raceVendor.id}})).role,'SERVICE');
+
+    // Conversely an eligibility change committed while provisioning waits must
+    // deny account creation; no orphan User or account may be inserted.
+    const deniedVendor=await db.vendor.create({data:{name:'Create race '+suffix,role:'SERVICE'}});
+    let releaseRole, roleChanged;
+    const roleGate=new Promise(resolve=>{releaseRole=resolve});
+    const roleReady=new Promise(resolve=>{roleChanged=resolve});
+    const removeRace=db.$transaction(async tx=>{await tx.vendor.update({where:{id:deniedVendor.id},data:{role:'SUPPLIER',businessRoles:['TRADE']}});roleChanged();await roleGate;});
+    await roleReady;
+    const deniedCreate=assert.rejects(()=>accountModule.createVendorTechnicalAccount(admin.id,deniedVendor.id,{username:'denied-race-'+suffix,password:accountInput.password}),error=>error.status===403);
+    await new Promise(resolve=>setTimeout(resolve,20));releaseRole();await removeRace;await deniedCreate;
+    assert.equal(await db.user.count({where:{username:'denied-race-'+suffix}}),0);
     const actualAuthRepo = await load('src/app/(admin)/admin/auth/_server/auth.repo.ts', { '@/server/db/client': dbPort });
     const sessionCookies = [];
     const actualLogin = await load('src/app/(admin)/admin/auth/_server/auth.service.ts', {

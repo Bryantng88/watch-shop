@@ -6,9 +6,9 @@ const root = path.resolve(__dirname, '..');
 (async () => {
   const entry = `import React from 'react';import{createRoot}from'react-dom/client';import Workspace from './src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace';import Account from './src/domains/service/ui/vendor-portal/VendorTechnicalAccountPanel';import Review from './src/domains/service/ui/vendor-portal/VendorReportReview';import Detail from './src/domains/contacts/client/CustomerDetail';import Users from './src/app/(admin)/admin/users/_client/ListUser';import Login from './src/app/(admin)/login/_client/LoginForm';import{ContactDirectoryTable}from './src/domains/contacts/ui/ContactDirectoryTable';
 const report={version:0,instructions:'Thay pin và kiểm tra hoạt động.',progressNote:'',resolutionNote:'',proposedCost:null,status:'DRAFT',reviewNote:null,submittedAt:null};const base={watchTitle:'Seiko vintage',sku:'SK-01',reference:'SR-01',detail:'Thay pin',dueAt:'2026-12-10T03:00:00Z',issueVersion:'2026-12-07T03:00:00Z',finalCost:null,report};const data={items:[{...base,id:'a',title:'Thay pin',stage:'PROCESSING'},{...base,id:'b',title:'Vệ sinh vỏ',stage:'WAITING_REVIEW',report:{...report,status:'SUBMITTED',version:1,proposedCost:150000,resolutionNote:'Đã xong'}},{...base,id:'c',title:'Sửa khóa',stage:'DONE',finalCost:140000,report:{...report,status:'ACCEPTED',version:2,proposedCost:150000}}],total:3,page:1,pageSize:25,q:'',view:'ACTIVE',vendorName:'Vendor thử nghiệm',counts:{active:2,waiting:1,done:1}};
-const vendor={id:'v',name:'Vendor nhiều vai trò',phone:null,email:null,address:null,updatedAt:'2026-12-07T03:00:00.000Z',createdAt:'2026-12-07T03:00:00.000Z',role:'SUPPLIER',businessRoles:['TRADE'],isActive:true,isAuthorized:false};window.__requests=[];window.__refresh=0;window.__review={issueId:'a',title:'Thay pin',vendorName:'Vendor thử nghiệm',executionStatus:'IN_PROGRESS',issueVersion:base.issueVersion,finalCost:null,report:{...report,status:'SUBMITTED',version:1,proposedCost:150000,progressNote:'Đã thay pin',resolutionNote:'Kiểm tra hoạt động tốt'}};window.__account=null;
+const vendor={id:'v',name:'Vendor nhiều vai trò',phone:null,email:null,address:null,updatedAt:'2026-12-07T03:00:00.000Z',createdAt:'2026-12-07T03:00:00.000Z',role:'SUPPLIER',businessRoles:['TRADE','TECHNICAL'],isActive:true,isAuthorized:false};window.__requests=[];window.__refresh=0;window.__review={issueId:'a',title:'Thay pin',vendorName:'Vendor thử nghiệm',executionStatus:'IN_PROGRESS',issueVersion:base.issueVersion,finalCost:null,report:{...report,status:'SUBMITTED',version:1,proposedCost:150000,progressNote:'Đã thay pin',resolutionNote:'Kiểm tra hoạt động tốt'}};window.__account=null;
 window.fetch=async(url,options={})=>{const method=options.method||'GET';if(method==='GET')return Response.json(String(url).includes('technical-access')?{account:window.__account}:window.__review);const body=JSON.parse(options.body);window.__requests.push({url,method,body});if(String(url)==='/api/auth/login'){await window.__captureLogin(body);return Response.json({user:{homePath:'/vendor/technical'}});}if(String(url)==='/api/admin/contacts')return Response.json({item:{...vendor,...body,updatedAt:new Date().toISOString()}});if(window.__fail)return Response.json({message:'Chưa xác nhận được kết quả. Tải lại để kiểm tra.'},{status:500});if(String(url).includes('technical-access')){window.__account={userId:'external',vendorId:'v',isActive:body.isActive??true,user:{username:body.username||'vendor',email:null,name:'Vendor'}};return Response.json({account:window.__account});}if(String(url).includes('vendor-report')){window.__review={...window.__review,executionStatus:body.action==='accept'?'DONE':'IN_PROGRESS',finalCost:body.actualCost??null,report:{...window.__review.report,status:body.action==='accept'?'ACCEPTED':'RETURNED',version:2}};}return Response.json({ok:true});};
-const mode=new URLSearchParams(location.search).get('mode');createRoot(document.getElementById('root')).render(mode==='login'?<Login/>:mode==='username-user'?<Users items={[]} roles={[{id:'r',name:'STAFF',description:null,permissions:[]}]} total={0} page={1} pageSize={20} totalPages={1} rawSearchParams={{create:'1'}} canCreate canUpdate canManageRoles/>:mode==='roles'?<Detail customer={vendor} kind="vendors" canUpdate canReadOrders technicalAccountHref="/admin/users?vendorId=v"/>:mode==='role-list'?<ContactDirectoryTable kind="vendors" items={[{...vendor,businessRoles:['TRADE','TECHNICAL','STRAP'],orderCount:3}]} canUpdate canReadTransactions pending={false} onDetail={()=>{}} onPreview={()=>{}} onEdit={()=>{}}/>:mode==='account'?<Account vendorId="v"/>:mode==='review'?<Review issueId="a"/>:<Workspace data={data}/>);`;
+const mode=new URLSearchParams(location.search).get('mode');if(mode==='ineligible')vendor.businessRoles=['TRADE'];createRoot(document.getElementById('root')).render(mode==='login'?<Login/>:mode==='username-user'?<Users items={[]} roles={[{id:'r',name:'STAFF',description:null,permissions:[]}]} total={0} page={1} pageSize={20} totalPages={1} rawSearchParams={{create:'1'}} canCreate canUpdate canManageRoles/>:(mode==='roles'||mode==='ineligible')?<Detail customer={vendor} kind="vendors" canUpdate canReadOrders canManageTechnicalAccount/>:mode==='role-list'?<ContactDirectoryTable kind="vendors" items={[{...vendor,businessRoles:['TRADE','TECHNICAL','STRAP'],orderCount:3}]} canUpdate canReadTransactions pending={false} onDetail={()=>{}} onPreview={()=>{}} onEdit={()=>{}}/>:mode==='account'?<Account vendorId="v" eligible/>:mode==='review'?<Review issueId="a"/>:<Workspace data={data}/>);`;
   const bundle = await esbuild.build({ stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, jsx: 'automatic', format: 'iife', write: false, plugins: [{ name: 'vendor-fixture', setup(build) {
     const ports = {
       '@/domains/shared/feedback/AppDialogProvider': 'export const useAppDialog=()=>({confirm:async()=>true})',
@@ -58,7 +58,11 @@ const mode=new URLSearchParams(location.search).get('mode');createRoot(document.
     }
     for (const width of [390,1440]) {
       await page.setViewportSize({width,height:1000}); await page.goto(url+'?mode=roles');
-      assert.equal(await page.getByRole('link',{name:'Quản lý tài khoản',exact:true}).getAttribute('href'),'/admin/users?vendorId=v');
+      await page.getByRole('button',{name:'Tài khoản đăng nhập',exact:true}).click();
+      const accountDialog=page.getByRole('dialog',{name:'Tài khoản đăng nhập · Vendor nhiều vai trò',exact:true});
+      await accountDialog.getByLabel('Tên đăng nhập',{exact:true}).waitFor();
+      assert(!page.url().includes('/admin/users'),'account management stays in vendor detail');
+      await accountDialog.getByRole('button',{name:'Đóng hộp thoại',exact:true}).click();
       assert.equal(await page.getByRole('textbox',{name:'Tên đăng nhập',exact:true}).count(),0,'vendor business detail must not embed account creation');
       await page.getByRole('button',{name:'Sửa nhà cung cấp',exact:true}).click();
       await page.getByRole('checkbox',{name:'Kỹ thuật',exact:true}).check();
@@ -70,6 +74,11 @@ const mode=new URLSearchParams(location.search).get('mode');createRoot(document.
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR,`vendor-detail-${width}.png`),fullPage:true});
     }
+    await page.goto(url+'?mode=ineligible');
+    await page.getByRole('button',{name:'Tài khoản đăng nhập',exact:true}).click();
+    await page.getByRole('dialog').getByText('NCC cần đang hoạt động và có vai trò Kỹ thuật mới được tạo tài khoản đăng nhập.',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('textbox',{name:'Tên đăng nhập',exact:true}).count(),0);
+    assert.equal(await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).count(),0);
     await page.goto(url+'?mode=role-list');
     await page.getByRole('columnheader',{name:'Vai trò',exact:true}).waitFor();
     await page.getByText('Mua bán · Kỹ thuật · Dây',{exact:true}).waitFor();
@@ -95,7 +104,7 @@ const mode=new URLSearchParams(location.search).get('mode');createRoot(document.
     await page.getByLabel('Tên đăng nhập', { exact: true }).fill('vendor');
     assert.equal(await page.getByLabel('Email đăng nhập',{exact:true}).count(),0);
     await page.getByLabel('Mật khẩu đăng nhập', { exact: true }).fill('Fixture-only-vendor-password-2026');
-    await page.getByRole('button', { name: 'Tạo tài khoản vendor', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
     await page.getByRole('button', { name: 'Khóa truy cập', exact: true }).waitFor();
     assert.equal(await page.getByLabel('Mật khẩu mới (để trống nếu giữ nguyên)', { exact: true }).inputValue(), '');
     await page.getByRole('button', { name: 'Khóa truy cập', exact: true }).click();

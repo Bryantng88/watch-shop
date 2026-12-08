@@ -1,3 +1,4 @@
+import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import { externalVendorRoute } from "@/domains/service/shared/vendor-technical";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -27,7 +28,7 @@ export async function middleware(req: NextRequest) {
         }
         if (user.vendorTechnicalAccount) {
             const account = user.vendorTechnicalAccount;
-            const permitted = account.isActive && account.vendor.isActive
+            const permitted = account.isActive && account.vendor.isActive && hasVendorTechnicalRole(account.vendor)
                 && user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"));
             const decision = externalVendorRoute(req.nextUrl.pathname, req.method);
             if (permitted && decision === "HOME") return NextResponse.redirect(new URL("/vendor/technical", req.url));
