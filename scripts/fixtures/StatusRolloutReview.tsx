@@ -33,8 +33,8 @@ export default function StatusRolloutReview() {
     <h1 className="text-2xl font-semibold text-slate-950">Trạng thái · Mua bán & vận hành</h1>
     <p className="mt-2 text-sm text-slate-500">Mẫu local dùng đúng component đang áp dụng trong danh sách. Không tạo hoặc cập nhật giao dịch.</p>
     <section aria-label="Completion variants" className="my-4 flex flex-wrap gap-4">
-      <span data-completion-case="payment"><PaymentStatusSignal displayState="paid" /></span>
-      <span data-completion-case="settled"><PaymentStatusSignal displayState="settled" /></span>
+      <span data-payment-badge-case="payment"><PaymentStatusSignal displayState="paid" /></span>
+      <span data-payment-badge-case="settled"><PaymentStatusSignal displayState="settled" /></span>
       <span data-completion-case="acquisition"><AcquisitionStatusSignal status="POSTED" /></span>
       <span data-completion-case="workflow"><WorkflowStatusSignal status="DONE" /></span>
       <span data-completion-case="shipment"><ShipmentLiveRouteSignal variant="progress" status="DELIVERED" /></span>

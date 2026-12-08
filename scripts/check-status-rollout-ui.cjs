@@ -33,6 +33,11 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
     assert.equal(await completed.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','completed detail/preview has no badge fill');
     assert.equal(await completed.locator('svg').count(),0,'completed detail/preview has no success icon');
    }
+   for(const badge of await page.locator('[data-payment-badge-case] > span').all()){
+    assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(236, 253, 245)','paid/settled badge keeps its soft success fill');
+    assert.equal(await badge.evaluate(el=>getComputedStyle(el).color),'rgb(4, 120, 87)','paid/settled badge keeps semantic success text');
+    assert.equal(await badge.locator('svg').count(),0,'payment badge remains text-only');
+   }
    for(const attention of await page.locator('[data-attention-case] > span').all()){
     assert.notEqual(await attention.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)','warnings and SOLD remain emphasized');
    }
