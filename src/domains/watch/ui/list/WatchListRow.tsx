@@ -1,5 +1,7 @@
 "use client";
 
+import WatchSaleStatusBadge from "../signals/WatchSaleStatusBadge";
+
 import { MediaProcessingIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
 import { ADMIN_UI_FOUNDATION as F } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
@@ -25,7 +27,6 @@ import RowActions from "@/domains/shared/ui/list/RowActions";
 import { useAdHocWorkRowAction } from "@/domains/task/ui/ad-hoc-work/AdHocWorkRowAction";
 import {
     VisualStatusSignal,
-    type VisualStatusIcon,
     type VisualStatusTone,
 } from "@/domains/shared/ui/signals";
 
@@ -164,68 +165,6 @@ function WatchStatusSignal({
         detailClassName={detailClassName}
         onClick={onClick ?? undefined}
     />;
-}
-
-function SaleStatusBadge({
-    label,
-    status,
-}: {
-    label: string;
-    status?: string | null;
-}) {
-    const normalized = upper(status);
-    const config = (() => {
-        switch (normalized) {
-            case "READY":
-                return {
-                    icon: "sale" as VisualStatusIcon,
-                    tone: "slate" as BadgeTone,
-                    detail: "Sẵn sàng bán",
-                };
-            case "HOLD":
-                return {
-                    icon: "reserved" as VisualStatusIcon,
-                    tone: "amber" as BadgeTone,
-                    detail: "Đang giữ hàng",
-                };
-            case "SOLD":
-                return {
-                    icon: "success" as VisualStatusIcon,
-                    tone: "emerald" as BadgeTone,
-                    detail: "Đã hoàn tất bán",
-                };
-            case "CONSIGNED":
-            case "CONSIGNED_TO":
-                return {
-                    icon: "consignment" as VisualStatusIcon,
-                    tone: "blue" as BadgeTone,
-                    detail: "Đang ký gửi",
-                };
-            case "PROCESSING":
-                return {
-                    icon: "waiting" as VisualStatusIcon,
-                    tone: "slate" as BadgeTone,
-                    detail: "Đang chuẩn bị bán",
-                };
-            default:
-                return {
-                    icon: "neutral" as VisualStatusIcon,
-                    tone: "slate" as BadgeTone,
-                    detail: "Chưa sẵn sàng bán",
-                };
-        }
-    })();
-
-    return (
-        <VisualStatusSignal
-            variant="badge"
-            label={({ READY: "Chưa bán", SOLD: "Đã bán", HOLD: "Giữ hàng", PROCESSING: "Chưa bán · Đang chuẩn bị", CONSIGNED: "Đang ký gửi", CONSIGNED_TO: "Đang ký gửi" } as Record<string, string>)[normalized] ?? (label || "Chưa rõ trạng thái bán")}
-            detail={config.detail}
-            tone={config.tone}
-            icon={config.icon}
-            singleLine
-        />
-    );
 }
 
 function legacyMediaStatus(row: WatchRow) {
@@ -569,7 +508,7 @@ export default function WatchListRow({
             </td>
 
             <td className="px-3 py-3 align-middle">
-                <SaleStatusBadge label={sale.label} status={product.v2Row?.saleStatus ?? product.saleState} />
+                <WatchSaleStatusBadge label={sale.label} status={product.v2Row?.saleStatus ?? product.saleState} />
             </td>
 
             <td className="px-3 py-3 align-middle">

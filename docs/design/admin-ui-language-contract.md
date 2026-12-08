@@ -1565,6 +1565,19 @@ Chưa bán (kể cả đang chuẩn bị) xám slate như Chưa chốt giá tr�
 Đã bán emerald, Ký gửi xanh dương. Đây là
 ngoại lệ có chủ đích cho nhận diện thanh toán/bán hàng, không đổi Media/Kỹ thuật.
 
+Danh sách Đơn hàng và Phiếu nhập chọn badge cho cột Thanh toán giống modal
+nhà cung cấp. Bán hàng ở danh sách, chi tiết và header chỉnh sửa Watch dùng
+chung WatchSaleStatusBadge; không dùng nhãn nhị phân khiến Giữ hàng thành
+Chưa bán, không lặp lại một dòng trạng thái tương đương dưới badge.
+
+Ký gửi và Trạng thái phiếu nhập cũng dùng badge chữ nhật nhẹ trên các surface
+hiện hành. Nháp/đã trả lại dùng slate, đang ký gửi dùng blue, chờ quyết toán
+dùng amber, đã nhập kho/đã quyết toán dùng emerald, đã hủy dùng rose.
+OrderStatusBadge dùng cùng primitive: Hoàn tất emerald, Nháp slate, Đã hủy
+rose; các trạng thái giữ hàng còn lại giữ amber. Chỉ đổi trình bày, không thay
+quy tắc giữ/bán/tồn kho. Các ngoại lệ thương mại này thay thế quy tắc hoàn tất
+thành chữ thường ở các mục cũ; Media/Kỹ thuật/tiến độ không đổi.
+
 Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
 (xem nhanh lẫn chi tiết) dùng `PaymentStatusSignal variant="badge"`. Đây cũng là
 mặc định cho các consumer còn truyền `inline`/`default`: không duy trì hình thức
