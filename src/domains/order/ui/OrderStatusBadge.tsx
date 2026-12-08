@@ -1,11 +1,13 @@
-import { orderStatusMeta, cx } from "./order-ui.helpers";
+import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
+import { normalizeOrderStatus } from "../shared/order-status";
+import { orderStatusMeta } from "./order-ui.helpers";
 
 export default function OrderStatusBadge({ status }: { status?: string | null }) {
   const meta = orderStatusMeta(status);
-  if (String(status ?? "").trim().toUpperCase() === "COMPLETED") return <span className="text-xs font-medium leading-5 text-slate-500">{meta.label}</span>;
-  return (
-    <span className={cx("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset", meta.badgeClass)}>
-      {meta.label}
-    </span>
-  );
+  const key = normalizeOrderStatus(status);
+  const tone = key === "COMPLETED" ? "emerald"
+    : key === "CANCELLED" ? "rose"
+    : key === "DRAFT" ? "slate"
+    : meta.effect === "HOLD" ? "amber" : "slate";
+  return <VisualStatusSignal variant="badge" label={meta.label} tone={tone} />;
 }

@@ -44,7 +44,7 @@ function pushText(value,limit){return typeof value==="string"?Array.from(value.r
 self.addEventListener("push", event => {
   let payload = {};
   try { const data = event.data?.json(); if (data && typeof data === "object" && !Array.isArray(data)) payload = data; } catch {}
-  const labels = { ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
+  const labels = { SYSTEM_STOREFRONT: "Có cập nhật tình trạng website", ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
   const label = Object.prototype.hasOwnProperty.call(labels, payload.kind) ? labels[payload.kind] : undefined;
   const isWork = payload.type === "assignment" || payload.type === "work" || Boolean(label);
   event.waitUntil(pushChain=pushChain.catch(()=>{}).then(async()=>{

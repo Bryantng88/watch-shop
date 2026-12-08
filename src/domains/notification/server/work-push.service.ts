@@ -6,6 +6,7 @@ import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import { benPushVapid, pushEndpoint } from "@/domains/ai-assistant/server/ben-push";
 import { workRoute, reminderKey } from "./work-push-policy";
 import { notificationText, workUpdatePresentation } from "./work-push-presentation";
+import { monitorPushDisplay } from "./storefront-monitor-state";
 
 // Call with the same transaction as the business mutation. No network before commit.
 type WorkNotificationInput = {
@@ -41,6 +42,29 @@ async function queueWorkRecipient(db:DB,input:WorkNotificationInput) {
   const subscriptions = await db.benPushSubscription.findMany({ where: { userId: input.userId } });
   await db.workPushDelivery.createMany({ data: subscriptions.map(s => ({ notificationKey: input.key, userId: input.userId,
     taskItemId: input.taskItemId, checklistItemId:input.checklistItemId, kind: input.kind, route: input.route, endpoint: s.endpoint, subscriptionVersion: s.updatedAt })), skipDuplicates: true });
+}
+
+// Called only after attachment verification, inside the upload finalization transaction.
+// Common files are also readable by entry-only recipients; use their shared entry
+// as the delivery context so live share revocation still fences inbox and Ben.
+export async function queueWorkAttachment(db:DB,input:{taskItemId:string;checklistItemId?:string;actorId:string;activityId:string}){
+ const item=await db.taskItem.findUniqueOrThrow({where:{id:input.taskItemId},include:{task:true,personalShares:true,checklists:{include:{personalShares:true},orderBy:{id:"asc"}}}});
+ const activity=await db.taskItemActivity.findFirstOrThrow({where:{id:input.activityId,taskItemId:item.id,actorUserId:input.actorId},include:{actorUser:{select:{name:true}}}});
+ const metadata=activity.metadataJson as Record<string,unknown>|null;
+ if(!metadata?.attachmentId||!["image","document"].includes(String(metadata.attachmentKind))||metadata.checklistItemId!==input.checklistItemId)throw new Error("Invalid attachment activity");
+ const admins=await adminWorkRecipients(db);
+ const personal=Boolean(item.personalOwnerUserId)||item.task?.kind==="PERSONAL";
+ const full=new Set<string>([...admins,...item.personalShares.map(s=>s.userId),...(personal?[item.personalOwnerUserId,item.task?.kind==="PERSONAL"?item.task.createdByUserId:null,item.task?.kind==="PERSONAL"?item.task.assignedToUserId:null]:[item.assignedToUserId,item.userId,item.task?.assignedToUserId,...String(item.note??"").split(/\r?\n/).filter(line=>line.startsWith("sharedUserIds:")).flatMap(line=>line.slice(14).split(",").map(v=>v.trim()))])].filter((id):id is string=>Boolean(id)));
+ const target=input.checklistItemId?item.checklists.find(entry=>entry.id===input.checklistItemId):undefined;
+ if(input.checklistItemId&&!target)throw new Error("Invalid attachment entry");
+ const partial=new Map<string,{id:string;title:string}>();
+ for(const entry of target?[target]:item.checklists)for(const share of entry.personalShares)if(!full.has(share.userId)&&!partial.has(share.userId))partial.set(share.userId,entry);
+ const actor=notificationText(activity.actorUser?.name||"Người phụ trách",40);
+ for(const userId of new Set([...full,...partial.keys()])){
+  if(userId===input.actorId&&!admins.includes(userId))continue;
+  const entry=partial.get(userId)??target;
+  await queueWorkRecipient(db,{key:`work:UPDATED:${activity.id}:${userId}`,userId,actorId:input.actorId,taskItemId:item.id,checklistItemId:entry?.id,kind:"UPDATED",title:item.title,route:workRoute(item.id,true,entry?.id),presentation:{title:notificationText(full.has(userId)?`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`:entry?.title,110),body:notificationText(`${actor} đính kèm ${metadata.attachmentKind==="image"?"ảnh":"tài liệu"}${target?` vào “${notificationText(target.title,70)}”`:" vào công việc"}: ${notificationText(activity.body,140)}`,220),actor,scope:full.has(userId)?"FULL":"ENTRY"}});
+ }
 }
 
 // The activity ID makes repeated enqueue idempotent without coalescing distinct updates.
@@ -124,14 +148,16 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId))));
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
+      const systemMonitor = row.kind === "SYSTEM_STOREFRONT";
+      const monitorDisplay = monitorPushDisplay(row.kind, notification, Boolean(adminObserver));
       const metadata = notification?.metadata as {presentation?:{title:string;body:string;actor:string;scope:string}} | null;
       const presentation = metadata?.presentation;
       const presentationAllowed = !presentation || (presentation.scope === "FULL" ? fullRead : entryShared || fullRead);
       const staleAssignment=item?.status==="CANCELLED"&&["ASSIGNED","SHARED","CHANGED","UPDATED"].includes(row.kind);
       const staleReminder = row.kind === "REMINDER" && (!item?.dueAt || item.reminderMinutes===null || ["DONE","CANCELLED"].includes(item.status) || reminderKey(item.id,row.userId,item.dueAt,item.reminderMinutes??0) !== row.notificationKey || item.dueAt.getTime()-(item.reminderMinutes??0)*60000 < Date.now()-15*60000);
-      if (subscription && notification && (!row.taskItemId || canRead) && presentationAllowed && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
+      if (subscription && notification && (!systemMonitor || monitorDisplay) && (!row.taskItemId || canRead) && presentationAllowed && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
         // Resolve non-update work labels only after current access has been checked.
-        const display = presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
+        const display = monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
           JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
         sent++;
