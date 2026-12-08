@@ -74,6 +74,7 @@ const mode=new URLSearchParams(location.search).get('mode');createRoot(document.
     await page.getByRole('columnheader',{name:'Vai trò',exact:true}).waitFor();
     await page.getByText('Mua bán · Kỹ thuật · Dây',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Xem 3 giao dịch của Vendor nhiều vai trò',exact:true}).waitFor();
+    assert((await page.getByRole('button',{name:'Xem 3 giao dịch của Vendor nhiều vai trò',exact:true}).boundingBox()).height<=44,'transaction action stays on one line');
     await page.goto(url+'?mode=username-user');
     await page.getByLabel('Tên đăng nhập',{exact:true}).fill('staff.user');
     assert.equal(await page.getByLabel('Email (không bắt buộc)',{exact:true}).evaluate(input=>input.required),false);

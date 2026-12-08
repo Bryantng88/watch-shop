@@ -23,3 +23,6 @@
 .address { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:var(--admin-list-meta-size); color:var(--admin-list-muted); }
 .table .action { text-align:center; }
 
+
+.vendorTable .countColumn { width:160px; }
+.transactionAction { white-space:nowrap; }
