@@ -78,7 +78,7 @@ export function ContactEditorForm({state}: {state: ReturnType<typeof useContactE
       </div>
         {kind === "vendors" && <fieldset className="mt-4" aria-describedby={fieldErrors.businessRoles ? "vendor-role-error" : undefined}>
           <legend className="text-xs font-medium text-slate-600">Vai trò nhà cung cấp</legend>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">{VENDOR_BUSINESS_ROLES.map(role => <label key={role} className="flex min-h-9 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={draft.businessRoles?.includes(role) || false} onChange={event => setDraft({ ...draft, businessRoles: event.target.checked ? [...(draft.businessRoles || []), role] : draft.businessRoles?.filter(value => value !== role) })} />{VENDOR_BUSINESS_ROLE_LABELS[role]}</label>)}</div>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">{VENDOR_BUSINESS_ROLES.map(role => <label key={role} className="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={draft.businessRoles?.includes(role) || false} onChange={event => setDraft({ ...draft, businessRoles: event.target.checked ? [...(draft.businessRoles || []), role] : draft.businessRoles?.filter(value => value !== role) })} />{VENDOR_BUSINESS_ROLE_LABELS[role]}</label>)}</div>
           {fieldErrors.businessRoles && <p id="vendor-role-error" className={s.error}>{fieldErrors.businessRoles[0]}</p>}
         </fieldset>}
       </fieldset>
