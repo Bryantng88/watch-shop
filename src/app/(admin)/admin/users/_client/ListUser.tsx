@@ -21,6 +21,7 @@ type Role = { id: string; name: string; description: string | null; permissions:
 type UserItem = {
     id: string;
     email: string;
+    username?: string | null;
     name: string | null;
     roles: Array<{ id: string; name: string }>;
     isActive: boolean;
@@ -29,6 +30,7 @@ type UserItem = {
 };
 type EditorState = {
     id?: string;
+    username: string;
     email: string;
     name: string;
     password: string;
@@ -73,7 +75,8 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
         <fieldset disabled={busy} className={s.form}>
             <div className={s.grid}>
                 <Field label="Tên hiển thị" value={state.name} onChange={event => onChange({ name: event.target.value })} autoComplete="off" />
-                <Field label="Email (bắt buộc)" type="email" required value={state.email} onChange={event => onChange({ email: event.target.value })} autoComplete="off" />
+                <Field label="Tên đăng nhập" required={!state.id} value={state.username} onChange={event => onChange({ username: event.target.value })} autoComplete="off" />
+                <Field label="Email (không bắt buộc)" type="email" value={state.email} onChange={event => onChange({ email: event.target.value })} autoComplete="off" />
                 <Field label={state.id ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (bắt buộc)"} type="password" required={!state.id} minLength={8} value={state.password} onChange={event => onChange({ password: event.target.value })} autoComplete="new-password" />
             </div>
             <label className={s.checkRow}><input type="checkbox" checked={state.isActive} onChange={event => onChange({ isActive: event.target.checked })} /><span><strong>Tài khoản hoạt động</strong><span className={s.metadata}>Cho phép đăng nhập và sử dụng hệ thống.</span></span></label>
@@ -92,7 +95,7 @@ export default function UserListPageClient(props: PageProps) {
     const dialog = useAppDialog();
     const [editor, setEditor] = useState<EditorState | null>(() =>
         canCreate && rawSearchParams.create === "1"
-            ? { email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true }
+            ? { username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true }
             : null
     );
     const [busy, setBusy] = useState(false);
@@ -133,17 +136,17 @@ export default function UserListPageClient(props: PageProps) {
     }
 
     function createUser() {
-        openEditor({ email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true });
+        openEditor({ username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true });
     }
 
     function editUser(user: UserItem) {
-        openEditor({ id: user.id, email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive });
+        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive });
     }
 
     async function saveUser() {
         if (!editor || busyRef.current) return;
-        if (!editor.email.trim() || (!editor.id && editor.password.length < 8) || !editor.roleIds.length) {
-            setSaveError("Vui lòng nhập email, mật khẩu tối thiểu 8 ký tự và chọn ít nhất một vai trò.");
+        if ((!editor.id && !editor.username.trim()) || (!editor.id && editor.password.length < 8) || !editor.roleIds.length) {
+            setSaveError("Vui lòng nhập tên đăng nhập, mật khẩu tối thiểu 8 ký tự và chọn ít nhất một vai trò.");
             return;
         }
         busyRef.current = true; setBusy(true); setSaveError("");
@@ -170,7 +173,7 @@ export default function UserListPageClient(props: PageProps) {
         {canCreate && <Button primary onClick={createUser}><Plus aria-hidden="true" />Tạo người dùng</Button>}
     </>}>
         <form data-admin-form action="/admin/users" className={`${s.toolbar} ${s.plainToolbar}`} role="search">
-            <label className={s.searchField}><span className="sr-only">Tìm theo tên, email hoặc vai trò</span><input type="search" name="q" defaultValue={currentQuery ?? ""} className={s.input} placeholder="Tìm theo tên, email hoặc vai trò…" /></label>
+            <label className={s.searchField}><span className="sr-only">Tìm theo tên, username, email hoặc vai trò</span><input type="search" name="q" defaultValue={currentQuery ?? ""} className={s.input} placeholder="Tìm theo tên, username, email hoặc vai trò…" /></label>
             <Button type="submit">Tìm</Button>{currentQuery && <AdminLinkAction variant="secondary" href="/admin/users" className={s.button}>Xóa tìm</AdminLinkAction>}
             <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
             <AdminRefreshAction onRefresh={() => router.refresh()} />
@@ -178,7 +181,7 @@ export default function UserListPageClient(props: PageProps) {
         {editor && <UserEditor key={editor.id || "new"} state={editor} roles={roles} busy={busy} dirty={dirty} error={saveError} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
-            <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={user.email}>{user.email}</p></div></div>
+            <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={user.username || user.email}>{user.username || user.email}</p></div></div>
             <div className={`${s.metadata} ${s.roleList}`}>{user.roles.length ? user.roles.map(role => <span key={role.id} title={role.name}>{role.name}</span>) : "Chưa gán vai trò"}</div>
             <div><p className={`${s.metadata} ${s.status}`} data-active={user.isActive}>{user.isActive ? "Hoạt động" : "Đã khóa"}</p><p className={s.metadata}>Cập nhật {dateText(user.updatedAt)}</p></div>
             {canUpdate && <Button className={s.rowAction} aria-label={`Sửa ${user.name || user.email}`} onClick={() => editUser(user)}>Sửa</Button>}
@@ -186,3 +189,4 @@ export default function UserListPageClient(props: PageProps) {
         <AdminListFooter total={total} unit="người dùng" page={page} totalPages={totalPages} previousHref={pageHref(Math.max(1,page-1))} nextHref={pageHref(Math.min(totalPages,page+1))} />
     </AdminManagementSection>;
 }
+

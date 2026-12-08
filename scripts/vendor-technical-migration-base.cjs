@@ -6,6 +6,7 @@ for (const [kind, name] of [['model','VendorTechnicalAccount'], ['model','Vendor
   if (!pattern.test(schema)) throw new Error(`Missing ${name}`);
   schema = schema.replace(pattern, '');
 }
+schema = schema.replace(/^\s*username\s+String\?\s+@unique\s*$/m, '').replace('email        String?  @unique','email        String   @unique');
 schema = schema.split('\n').filter(line => !/^\s*businessRoles\s+VendorBusinessRole\[\]/.test(line)).filter(line => !/^\s*(vendorTechnicalAccount|vendorTechnicalReportUpdates|technicalAccount|technicalReports|vendorReports)\s+VendorTechnical(?:Account|Report)/.test(line)).join('\n');
 fs.mkdirSync('.generated', {recursive:true});
 fs.writeFileSync('.generated/vendor-migration-base.prisma', schema);

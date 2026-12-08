@@ -66,7 +66,7 @@ export async function createStandaloneExpensePayment(input: CreateStandaloneExpe
   }
 
   return runBusinessEventTransaction(async (tx, delivery) => {
-    let payeeUser: { id: string; name: string | null; email: string } | null = null;
+    let payeeUser: { id: string; name: string | null; email: string | null } | null = null;
     let category: { id: string; code: string; name: string } | null = null;
     if (kind === "SALARY") {
       const payeeUserId = clean(input.payeeUserId);
@@ -144,3 +144,4 @@ export async function createStandaloneExpensePayment(input: CreateStandaloneExpe
     return toPlain(payment);
   });
 }
+

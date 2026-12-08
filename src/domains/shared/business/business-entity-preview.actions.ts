@@ -145,7 +145,7 @@ async function loadPreviewActivity(input: {
         viewerUserId: getAuthUserId(input.auth),
         mentionableUsers: users.map((user) => ({
             id: user.id,
-            label: user.name || user.email,
+            label: user.name || user.email || "Người dùng",
             avatarUrl: user.avatarUrl,
         })),
         items,
@@ -689,7 +689,7 @@ export async function getBusinessEntityPreviewAction(input: {
                 mentionableUsers: canEditActivity
                     ? mentionableUsers.map((user) => ({
                         id: user.id,
-                        label: user.name || user.email,
+                        label: user.name || user.email || "Người dùng",
                         avatarUrl: user.avatarUrl,
                     }))
                     : [],
@@ -932,3 +932,4 @@ export async function correctDoneTechnicalIssueCostAction(input: {
 
     return { ok: true };
 }
+

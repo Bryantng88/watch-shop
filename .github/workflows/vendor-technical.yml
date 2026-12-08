@@ -5,6 +5,8 @@ on:
       - 'src/domains/service/**'
       - 'src/domains/contacts/**'
       - 'src/domains/vendor/shared/**'
+      - 'src/domains/user/shared/**'
+      - 'src/app/(admin)/admin/users/**'
       - 'src/server/auth/**'
       - 'src/middleware.ts'
       - 'src/constants/permissions.ts'
@@ -57,6 +59,7 @@ jobs:
       - run: node scripts/check-vendor-role-migration.cjs seed
       - run: npx prisma db execute --file prisma/migrations/20261208100000_vendor_business_roles/migration.sql --schema prisma/schema.prisma
       - run: node scripts/check-vendor-role-migration.cjs verify
+      - run: npx prisma db execute --file prisma/migrations/20261208150000_username_login/migration.sql --schema prisma/schema.prisma
       - run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: node scripts/check-vendor-technical.cjs --database
       - run: npm install --prefix /tmp/vendor-browser --no-package-lock playwright

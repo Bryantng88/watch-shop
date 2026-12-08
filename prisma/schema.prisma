@@ -1620,7 +1620,8 @@ model User {
   orderCodexProposals OrderCodexProposal[]
   personalCodexRuns PersonalCodexRun[] @relation("PersonalCodexRequester")
   id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
-  email        String   @unique
+  email        String?  @unique
+  username     String?  @unique
   passwordHash String?
   name         String?
   avatarUrl    String?

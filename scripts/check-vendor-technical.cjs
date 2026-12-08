@@ -83,6 +83,20 @@ async function unit() {
   }
   console.log('Vendor route confinement, staff-session isolation, strict command and list-scope checks passed.');
 
+  const loginCookies = [], loginLookups = [];
+  const loginUser = { id:'staff',name:'Staff',username:'staff',email:null,isActive:true,passwordHash:'fixture-hash',roles:[],vendorTechnicalAccount:null };
+  const login = await load('src/app/(admin)/admin/auth/_server/auth.service.ts', {
+    './auth.repo': {findUserByLogin:async value=>{loginLookups.push(value);return loginUser},updateLastLogin:async()=>{}},
+    'next/headers': {cookies:async()=>({set:(...args)=>loginCookies.push(args)})},
+    'bcryptjs': {compare:async()=>true}, '@/server/auth/auth-cookie':{isAuthCookieSecure:()=>false},
+  });
+  assert.equal((await login.loginService({identifier:'staff',password:'fixture'})).homePath,'/admin/dashboard');
+  assert.equal((await login.loginService({email:'legacy@example.test',password:'fixture'})).id,'staff');
+  assert.deepEqual(loginLookups,['staff','legacy@example.test']);
+  assert(loginCookies.some(cookie=>cookie[0]==='auth_token'&&cookie[2].httpOnly));
+  const identity=await load('src/domains/user/shared/login-identity.ts');
+  assert.equal(identity.usernameInput.parse(' Vendor.Name '),'vendor.name');
+  for(const invalid of ['a@b.test','space name','../bad','x']) assert(!identity.usernameInput.safeParse(invalid).success);
   let status = 'IN_PROGRESS', paymentCalls = 0, reportWrites = 0;
   const ownerDb = {
     $queryRaw: async () => [],
@@ -164,15 +178,38 @@ async function database() {
     const legacyEdit = await contactsModule.saveContact({ kind: 'vendors', id: changed.id, updatedAt: changed.updatedAt.toISOString(), name: 'Legacy name edit ' + suffix, phone: '', email: '', address: '' });
     assert.deepEqual(legacyEdit.businessRoles, ['STRAP'], 'older clients must preserve explicit roles');
     const vendorC = await db.vendor.create({ data: { name: `Vendor c ${suffix}`, role: 'SERVICE' } });
-    const accountInput = { name: 'External fixture', email: `new-vendor-${suffix}@example.test`, password: 'Fixture-only-vendor-password-2026' };
+    const accountInput = { username: `new-vendor-${suffix}`, password: 'Fixture-only-vendor-password-2026' };
     await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, roleIds: ['ADMIN'] }), error => error.status === 400);
     const createdAccount = await accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, accountInput);
     assert(!JSON.stringify(createdAccount).includes(accountInput.password)); assert(!JSON.stringify(createdAccount).includes('passwordHash'));
     const createdUser = await db.user.findUnique({ where: { id: createdAccount.userId }, include: { roles: { include: { permissions: true } } } });
     assert.deepEqual(createdUser.roles.map(role => role.name), ['EXTERNAL_VENDOR_TECHNICIAN']);
     assert.deepEqual(createdUser.roles.flatMap(role => role.permissions.map(permission => permission.code)), ['VENDOR_TECHNICAL_ACCESS']);
+    assert.equal(createdUser.email, null); assert.equal(createdUser.username, accountInput.username);
     assert(await require('bcryptjs').compare(accountInput.password, createdUser.passwordHash));
-    await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, email: `second-${suffix}@example.test` }), error => error.status === 409);
+    await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, username: `second-${suffix}` }), error => error.status === 409);
+    const actualAuthRepo = await load('src/app/(admin)/admin/auth/_server/auth.repo.ts', { '@/server/db/client': dbPort });
+    const sessionCookies = [];
+    const actualLogin = await load('src/app/(admin)/admin/auth/_server/auth.service.ts', {
+      './auth.repo': actualAuthRepo,
+      'next/headers': {cookies:async()=>({set:(...args)=>sessionCookies.push(args)})},
+      '@/server/auth/auth-cookie': {isAuthCookieSecure:()=>false},
+    });
+    const signedIn = await actualLogin.loginService({identifier:accountInput.username.toUpperCase(),password:accountInput.password});
+    assert.equal(signedIn.id, createdAccount.userId); assert.equal(signedIn.homePath,'/vendor/technical');
+    assert(sessionCookies.some(cookie=>cookie[0]==='vendor_auth_token'&&cookie[2].httpOnly));
+    await assert.rejects(()=>actualLogin.loginService({identifier:accountInput.username,password:'wrong-password'}));
+    const vendorD=await db.vendor.create({data:{name:'Second username-only '+suffix,role:'SERVICE'}});
+    await assert.rejects(()=>accountModule.createVendorTechnicalAccount(admin.id,vendorD.id,{...accountInput,username:accountInput.username.toUpperCase()}),error=>error.status===409);
+    const secondAccount=await accountModule.createVendorTechnicalAccount(admin.id,vendorD.id,{...accountInput,username:'second-'+suffix});
+    assert.equal(secondAccount.user.email,null);
+    const staffUsers=await load('src/app/(admin)/admin/users/_server/user.service.ts', {'@/server/db/client':dbPort});
+    const usernameStaff=await staffUsers.createAdminUser({username:'staff-'+suffix,password:accountInput.password,roleIds:[staffRole.id]});
+    assert.equal(usernameStaff.email,null);
+    assert.equal((await actualLogin.loginService({identifier:'staff-'+suffix,password:accountInput.password})).homePath,'/admin/dashboard');
+    const legacyPassword='Legacy-fixture-password-2026';
+    await db.user.update({where:{id:users[0].id},data:{passwordHash:await require('bcryptjs').hash(legacyPassword,10)}});
+    assert.equal((await actualLogin.loginService({email:users[0].email,password:legacyPassword})).id,users[0].id,'legacy email-only login survives migration');
     await accountModule.updateVendorTechnicalAccount(admin.id, vendorC.id, { isActive: false });
     await assert.rejects(() => queryModule.getVendorTechnicalPage(createdAccount.userId, new URLSearchParams(), db), error => error.status === 403);
     const actor = users[0].id, issue = issues[0];

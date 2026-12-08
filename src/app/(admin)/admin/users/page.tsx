@@ -1,3 +1,6 @@
+import VendorTechnicalAccountPanel from "@/domains/service/ui/vendor-portal/VendorTechnicalAccountPanel";
+import { prisma } from "@/server/db/client";
+import { assertInternalTechnicalActor } from "@/domains/service/server/vendor-portal/vendor-technical.service";
 // app/(admin)/admin/users/page.tsx
 import { requireAnyPermission } from "@/server/auth/requirePermission";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -22,10 +25,16 @@ export default async function UsersPage({
         getAllRoles(),
     ]);
 
+    const vendorId=typeof resolvedSearchParams.vendorId === "string" ? resolvedSearchParams.vendorId : null;
+    let accountVendor: {id:string;name:string}|null=null;
+    if(vendorId && (isAdmin || permissionSet.has(PERMISSIONS.USER_MANAGE) && permissionSet.has(PERMISSIONS.SERVICE_UPDATE))) {
+        await assertInternalTechnicalActor(user.id,true);
+        accountVendor=await prisma.vendor.findUnique({where:{id:vendorId},select:{id:true,name:true}});
+    }
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
     return (
-        <DirectoryWorkspace entries={directoryEntries(user)} selected="/admin/users"><UserListPageClient
+        <DirectoryWorkspace entries={directoryEntries(user)} selected="/admin/users">{accountVendor && <VendorTechnicalAccountPanel vendorId={accountVendor.id} vendorName={accountVendor.name}/>}<UserListPageClient
             items={items}
             total={total}
             page={page}
@@ -41,3 +50,4 @@ export default async function UsersPage({
 
 
 }
+

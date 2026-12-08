@@ -41,7 +41,7 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
         setSubmitting(true);
         try {
             const res = await fetch("/api/auth/login", {
-                method: "POST", body: JSON.stringify({ email, password, rememberDevice }),
+                method: "POST", body: JSON.stringify({ identifier: email, password, rememberDevice }),
                 headers: { "Content-Type": "application/json" },
             });
             if (!res.ok) {
@@ -60,16 +60,16 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
             onSubmit={onSubmit}
             className="w-80 bg-white p-6 rounded shadow space-y-4"
         >
-            <h1 className="text-lg font-semibold text-center">Admin Login</h1>
+            <h1 className="text-lg font-semibold text-center">Đăng nhập</h1>
             {autoLoggingIn && <p role="status" className="text-sm text-center text-gray-600">Đang đăng nhập local…</p>}
 
             {error && <div className="text-sm text-red-600">{error}</div>}
 
             <input
-                type="email"
+                type="text"
                 disabled={autoLoggingIn||submitting}
-                aria-label="Email" autoComplete="username" required
-                placeholder="Email"
+                aria-label="Tên đăng nhập" autoComplete="username" required
+                placeholder="Tên đăng nhập hoặc email"
                 className="w-full border rounded px-3 py-2 text-base"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -96,3 +96,4 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
         </form>
     );
 }
+

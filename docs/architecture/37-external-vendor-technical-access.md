@@ -36,7 +36,7 @@ No vendor-facing endpoint accepts an actor/vendor ID or a final payment amount.
 
 Deployment requires the forward Prisma migration before application rollout.
 No automatic account seeding or production account creation is performed. Staff
-creates the account in vendor detail and sends credentials through their normal
+creates the account in user management and sends credentials through their normal
 private channel. Disable access there to revoke it; do not delete the account to
 convert it into a staff user. Keep the additive tables if rolling back app code.
 
@@ -62,7 +62,27 @@ fall back to the scalar classification. Older edits without businessRoles preser
 all explicit roles; role-aware saves synchronize the compatible scalar while
 retaining PRIVATE_SELLER identity when there is no technical role.
 
-Authorized staff can open “Tài khoản kỹ thuật” from the vendor detail header.
-The account section is before transactions, with the same USER_MANAGE plus
-SERVICE_UPDATE (or ADMIN) permission guards as before. Choosing a business role
+Authorized staff can follow “Quản lý tài khoản” from vendor information to
+user management, with the same USER_MANAGE plus SERVICE_UPDATE (or ADMIN)
+permission guards as before. Choosing a business role
 does not create an account, grant permissions, reassign a TI or emit an event.
+
+
+## Username login and account management (2026-12-08)
+
+`User.username` is a unique, normalized lowercase login identifier (2–40 ASCII
+letters/digits/dot/hyphen/underscore, no @). User.email is optional. New account
+forms prioritize username + password; no synthetic email addresses are created.
+Existing usernames are not guessed or backfilled: existing email/password login
+continues, and staff can assign a username through user editing. Session signatures,
+expiry and separate vendor/staff cookies retain their existing behavior.
+
+Account administration lives in Người dùng. Vendor detail only links from its
+information section to `/admin/users?vendorId=…`; it does not embed account forms
+or place account controls in the identity header. The users route and owning API
+retain the dedicated account-management permission and external-identity guards.
+Vendor create requires username/password and derives display name from the Vendor.
+Email remains optional contact information and does not broaden any access.
+
+Directory tables use a separate vendor-role column and explicit “Xem N giao dịch”
+controls. Customer order counts use the same visible action wording.

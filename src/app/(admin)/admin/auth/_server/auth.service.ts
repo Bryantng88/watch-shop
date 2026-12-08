@@ -9,18 +9,19 @@ import { authSessionMaxAge, createAuthToken, createVendorAuthToken } from "@/ser
 import { isAuthCookieSecure } from "@/server/auth/auth-cookie";
 
 const loginInput = z.object({
-    email: z.string().email(),
+    identifier: z.string().trim().min(1).max(254).optional(),
+    email: z.string().trim().min(1).max(254).optional(),
     password: z.string().min(1),
     rememberDevice: z.boolean().optional().default(false),
-}).strict();
+}).strict().refine(value => Boolean(value.identifier || value.email), "Nhập tên đăng nhập.");
 
 export async function loginService(rawInput: unknown) {
     const parsed = loginInput.safeParse(rawInput);
     if (!parsed.success) throw new Error("Thông tin đăng nhập không hợp lệ");
     const input = parsed.data;
-    const user = await authRepo.findUserByEmail(input.email);
+    const user = await authRepo.findUserByLogin(input.identifier || input.email!);
     if (!user || !user.isActive || !user.passwordHash) {
-        throw new Error("Email hoặc mật khẩu không đúng");
+        throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
     }
 
     const ok = await bcrypt.compare(input.password, user.passwordHash);
@@ -56,3 +57,4 @@ export async function loginService(rawInput: unknown) {
         homePath: user.vendorTechnicalAccount ? "/vendor/technical" : "/admin/dashboard",
     };
 }
+

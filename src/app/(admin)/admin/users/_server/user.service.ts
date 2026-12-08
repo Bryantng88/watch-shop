@@ -1,3 +1,4 @@
+import { usernameInput, optionalAccountEmail } from "@/domains/user/shared/login-identity";
 // src/app/(admin)/admin/users/_server/user.service.ts
 import * as userRepo from "./user.repo";
 import bcrypt from "bcryptjs";
@@ -36,7 +37,8 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
 
     const rows = items.map((u) => ({
         id: u.id,
-        email: u.email,
+        email: u.email || "",
+        username: u.username,
         name: u.name,
         isActive: u.isActive,
         roles: u.roles.map((r) => ({ id: r.id, name: r.name })),
@@ -53,25 +55,27 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
 }
 
 export async function createAdminUser(input: {
-    email: string;
+    email?: string;
+    username?: string;
     name?: string;
     password: string;
     roleId?: string;
     roleIds?: string[];
     isActive?: boolean;
 }) {
-    if (!input.email || !input.password) {
-        throw new Error("Thiếu email hoặc mật khẩu");
-    }
+    const username = input.username ? usernameInput.parse(input.username) : undefined;
+    const email = optionalAccountEmail.parse(input.email) || null;
+    if ((!username && !email) || !input.password) throw new Error("INVALID_INPUT");
+    if (username && await prisma.user.findUnique({where:{username},select:{id:true}})) throw new Error("USERNAME_EXISTS");
 
     if (input.password.length < 8) {
         throw new Error("Mật khẩu tối thiểu 6 ký tự");
     }
 
-    const existed = await prisma.user.findUnique({
-        where: { email: input.email.trim().toLowerCase() },
+    const existed = email ? await prisma.user.findUnique({
+        where: { email },
         select: { id: true },
-    });
+    }) : null;
 
     if (existed) {
         throw new Error("Email đã tồn tại");
@@ -82,8 +86,9 @@ export async function createAdminUser(input: {
     if (!roleIds.length) throw new Error("INVALID_INPUT");
 
     return userRepo.createUserRepo({
-        email: input.email.trim().toLowerCase(),
-        name: input.name,
+        email,
+        username,
+        name: input.name?.trim() || username || email || undefined,
         passwordHash,
         roleIds,
         isActive: input.isActive !== false,
@@ -94,13 +99,20 @@ export async function updateUserService(
     userId: string,
     input: {
         email?: string;
+        username?: string;
         name?: string;
         isActive?: boolean;
         password?: string;
         roleIds?: string[];
     }
 ) {
-    const email = input.email?.trim().toLowerCase();
+    const email = input.email !== undefined ? optionalAccountEmail.parse(input.email) || null : undefined;
+    const username = input.username ? usernameInput.parse(input.username) : undefined;
+    if (username && await prisma.user.findFirst({where:{username,id:{not:userId}},select:{id:true}})) throw new Error("USERNAME_EXISTS");
+    if (email !== undefined || username !== undefined) {
+        const current=await prisma.user.findUniqueOrThrow({where:{id:userId},select:{email:true,username:true}});
+        if (!(username || current.username) && !(email === undefined ? current.email : email)) throw new Error("INVALID_INPUT");
+    }
     if (email) {
         const duplicate = await prisma.user.findFirst({
             where: { email, id: { not: userId } },
@@ -112,8 +124,9 @@ export async function updateUserService(
     if (Array.isArray(input.roleIds) && input.roleIds.length === 0) throw new Error("ROLE_REQUIRED");
 
     return userRepo.updateUserRepo(prisma, userId, {
-        ...(email ? { email } : {}),
-        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(email !== undefined ? { email } : {}),
+        ...(username ? { username } : {}),
+        ...(input.name !== undefined ? { name: input.name.trim() || username || "" } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         ...(input.password ? { passwordHash: await bcrypt.hash(input.password, 10) } : {}),
         ...(Array.isArray(input.roleIds) ? { roleIds: Array.from(new Set(input.roleIds)) } : {}),
@@ -353,3 +366,4 @@ export async function updatePermissionService(
         description: input.description,
     });
 }
+

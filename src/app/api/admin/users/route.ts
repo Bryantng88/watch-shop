@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 // app/api/admin/users/route.ts
 import { NextResponse } from "next/server";
 
@@ -15,12 +16,14 @@ export async function POST(req: Request) {
 
         return NextResponse.json(user, { status: 201 });
     } catch (err: any) {
+        if (err instanceof ZodError) return NextResponse.json({message:err.issues[0]?.message || "Dữ liệu không hợp lệ"},{status:400});
         console.error("CREATE_USER_ERROR:", err);
 
         if (err?.message === "EMAIL_EXISTS" || err?.message === "Email đã tồn tại") {
             return NextResponse.json({ message: "Email đã tồn tại" }, { status: 409 });
         }
 
+        if (err?.message === "USERNAME_EXISTS") return NextResponse.json({message:"Tên đăng nhập đã được sử dụng"},{status:409});
         if (err?.message === "INVALID_INPUT") {
             return NextResponse.json({ message: "Thiếu dữ liệu bắt buộc" }, { status: 400 });
         }
@@ -31,3 +34,4 @@ export async function POST(req: Request) {
         );
     }
 }
+
