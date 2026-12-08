@@ -179,7 +179,7 @@ function SaleStatusBadge({
             case "READY":
                 return {
                     icon: "sale" as VisualStatusIcon,
-                    tone: "blue" as BadgeTone,
+                    tone: "slate" as BadgeTone,
                     detail: "Sẵn sàng bán",
                 };
             case "HOLD":
@@ -198,13 +198,13 @@ function SaleStatusBadge({
             case "CONSIGNED_TO":
                 return {
                     icon: "consignment" as VisualStatusIcon,
-                    tone: "violet" as BadgeTone,
+                    tone: "blue" as BadgeTone,
                     detail: "Đang ký gửi",
                 };
             case "PROCESSING":
                 return {
                     icon: "waiting" as VisualStatusIcon,
-                    tone: "blue" as BadgeTone,
+                    tone: "slate" as BadgeTone,
                     detail: "Đang chuẩn bị bán",
                 };
             default:

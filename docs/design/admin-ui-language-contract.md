@@ -1561,7 +1561,8 @@ nền emerald nhạt như các badge thanh toán khác; không áp dụng quy t�
 thành chữ xám lên biến thể này. Danh sách chọn variant="dot" vẫn giữ hoàn tất
 trung tính. Cột Bán hàng của Đồng hồ dùng VisualStatusSignal variant="badge"
 cho tất cả trạng thái, cùng kích thước 12/16px, padding 4px 8px, radius 6px;
-Chưa bán xanh dương, Giữ hàng amber, Đã bán emerald, Ký gửi violet. Đây là
+Chưa bán (kể cả đang chuẩn bị) xám slate như Chưa chốt giá trị, Giữ hàng amber,
+Đã bán emerald, Ký gửi xanh dương. Đây là
 ngoại lệ có chủ đích cho nhận diện thanh toán/bán hàng, không đổi Media/Kỹ thuật.
 
 Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
