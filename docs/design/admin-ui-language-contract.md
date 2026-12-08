@@ -2109,3 +2109,11 @@ An active VIEWER or EDITOR checklist share grants read-only access to common fil
 - Bấm chuông mở popover tương tác theo foundation, tối đa 10 thông báo mới nhất theo ngày tạo; không điều hướng ngay và không tự đánh dấu đã đọc.
 - Hiển thị tiêu đề, trích nội dung, nhóm, thời gian và chấm xanh cho chưa đọc. Có trạng thái tải/lỗi/thử lại/trống, đóng bằng Escape hoặc bấm ngoài; giới hạn chiều cao và cuộn trong khung trên mobile.
 - Bấm một thông báo mở đúng chi tiết tại trung tâm thông báo; áp dụng cơ chế đánh dấu đã đọc hiện có sau khi tải được chi tiết. Footer “Xem tất cả thông báo” mở danh sách.
+
+### Watch sale-state badges (2026-12-07)
+
+The Watch list sale-state column uses the shared VisualStatusSignal badge variant
+for scanability: READY blue, HOLD amber, SOLD emerald, consignment violet and
+unknown/unready neutral. Preserve the existing sale labels, tooltips and business
+mapping. This is a sale-identity exception to quiet completed workflow statuses;
+Media/technical processing signals and other status columns retain their rules.
