@@ -18,8 +18,8 @@ export async function findUserByEmail(email: string) {
 /** Username excludes @, so the legacy email fallback is unambiguous. */
 export async function findUserByLogin(identifier: string) {
     const normalized = identifier.trim().toLowerCase();
-    return prisma.user.findFirst({
-        where: normalized.includes("@") ? { email: { equals: normalized, mode: "insensitive" } } : { username: normalized },
+    return prisma.user.findUnique({
+        where: normalized.includes("@") ? { email: identifier.trim() } : { username: normalized },
         include: { vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true } } } }, roles: { include: { permissions: true } } },
     });
 }
