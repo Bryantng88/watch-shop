@@ -45,3 +45,24 @@ milestone for staff notification; retries deduplicate, while a later resubmissio
 after return is a new instance. Staff acceptance remains the owning TI completion
 command and existing payment transaction. Vendor cannot access unrestricted media
 or customer/order APIs; attachment handling is outside this initial portal scope.
+
+
+
+## Vendor business roles (2026-12-08)
+
+`Vendor.businessRoles` is multi-select: TRADE (Mua bán), TECHNICAL (Kỹ thuật),
+and STRAP (Dây). Business roles classify the supplier and do not grant login or
+staff permissions. One vendor may have any nonempty combination. The contact
+editor, directory rows and detail facts use the same labels.
+
+The forward migration preserves vendor IDs and relationships and maps existing
+SUPPLIER/PRIVATE_SELLER to TRADE, SERVICE to TECHNICAL, BOTH to TRADE + TECHNICAL.
+The scalar role remains for legacy callers. Empty arrays from older create paths
+fall back to the scalar classification. Older edits without businessRoles preserve
+all explicit roles; role-aware saves synchronize the compatible scalar while
+retaining PRIVATE_SELLER identity when there is no technical role.
+
+Authorized staff can open “Tài khoản kỹ thuật” from the vendor detail header.
+The account section is before transactions, with the same USER_MANAGE plus
+SERVICE_UPDATE (or ADMIN) permission guards as before. Choosing a business role
+does not create an account, grant permissions, reassign a TI or emit an event.

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminDetailSection } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
 import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
 
 type Account = { userId: string; vendorId: string; isActive: boolean; user: { email: string; name: string | null } };
@@ -20,8 +21,7 @@ export default function VendorTechnicalAccountPanel({ vendorId }: { vendorId: st
     finally { setBusy(false); }
   }
   const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 text-sm";
-  return <section className="mx-6 my-6 border-t border-slate-100 pt-6">
-    <h2 className={ADMIN_UI.sectionTitle}>Tài khoản kỹ thuật ngoài</h2>
+  return <AdminDetailSection title="Tài khoản kỹ thuật ngoài">
     <p className={ADMIN_UI.sectionDescription}>Một tài khoản riêng cho vendor, chỉ truy cập phiếu kỹ thuật đang được giao. Shop nghiệm thu và chốt tiền.</p>
     {loading ? <p className="mt-3 text-sm text-slate-500">Đang tải...</p> : <form className="mt-4 max-w-2xl space-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
@@ -30,5 +30,6 @@ export default function VendorTechnicalAccountPanel({ vendorId }: { vendorId: st
       <div className="flex flex-wrap gap-2"><AdminButton type="submit" variant="primary" disabled={busy}>{account ? "Lưu tài khoản" : "Tạo tài khoản vendor"}</AdminButton>{account && <AdminButton type="button" variant="secondary" disabled={busy} onClick={() => void save(!account.isActive)}>{account.isActive ? "Khóa truy cập" : "Mở truy cập"}</AdminButton>}</div>
       {account && <p className={ADMIN_UI.metadata}>Đăng nhập tại /login để mở danh sách /vendor/technical.</p>}
     </form>}
-  </section>;
+  </AdminDetailSection>;
 }
+

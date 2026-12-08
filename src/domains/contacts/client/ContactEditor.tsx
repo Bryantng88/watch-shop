@@ -6,8 +6,9 @@ import { useNotify } from "@/domains/shared/feedback/AppToastProvider";
 import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
 import { PageEditingState } from "@/domains/shared/feedback/PageFeedback";
 import { AdminManagementButton as Button, AdminManagementField as Field, ADMIN_MANAGEMENT as s, ADMIN_MANAGEMENT_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
+import { VENDOR_BUSINESS_ROLES, VENDOR_BUSINESS_ROLE_LABELS, vendorBusinessRoles, type VendorBusinessRole } from "@/domains/vendor/shared/vendor-business-roles";
 import type { ContactKind, DirectoryContact } from "../shared/contact-directory";
-type Draft = { id?: string; updatedAt?: string; name: string; phone: string; email: string; address: string };
+type Draft = { id?: string; updatedAt?: string; name: string; phone: string; email: string; address: string; businessRoles?: VendorBusinessRole[] };
 const empty = (): Draft => ({ name: "", phone: "", email: "", address: "" });
 export function useContactEditor(kind: ContactKind) {
   const dialog = useAppDialog();
@@ -47,7 +48,7 @@ export function useContactEditor(kind: ContactKind) {
   }, [dirty, canLeave, router]);
   async function open(item?: DirectoryContact) {
     if (savingRef.current || !await canLeave()) return;
-    const value = item ? { id: item.id, updatedAt: item.updatedAt, name: item.name, phone: item.phone || "", email: item.email || "", address: item.address || "" } : empty();
+    const value = item ? { id: item.id, updatedAt: item.updatedAt, name: item.name, phone: item.phone || "", email: item.email || "", address: item.address || "", ...(kind === "vendors" ? { businessRoles: vendorBusinessRoles(item) } : {}) } : { ...empty(), ...(kind === "vendors" ? { businessRoles: ["TRADE" as const] } : {}) };
     setDraft(value); setInitial(JSON.stringify(value)); setSaveError(""); setFieldErrors({}); setMessage("");
     requestAnimationFrame(() => { editor.current?.scrollIntoView({ block: "nearest" }); editor.current?.querySelector<HTMLInputElement>("input")?.focus(); });
   }
@@ -74,10 +75,17 @@ export function ContactEditorForm({state}: {state: ReturnType<typeof useContactE
       <div className={s.editorHeading}><h3 className={s.sectionTitle}>{draft.id ? `Sửa ${draft.name}` : "Thêm liên hệ"}</h3><PageEditingState dirty={dirty} saving={saving} /></div>
       <fieldset disabled={saving}><div className={s.grid}>
         {([['name','Tên liên hệ'],['phone','Số điện thoại'],['email','Email'],['address','Địa chỉ']] as const).map(([key,label]) => <Field key={key} label={label} type={key === "email" ? "email" : key === "phone" ? "tel" : "text"} required={key === "name" || (kind === "customers" && key === "phone")} maxLength={key === "name" ? 200 : key === "phone" ? 32 : key === "email" ? 254 : 1000} value={draft[key]} error={fieldErrors[key]?.[0]} onChange={event => setDraft({ ...draft, [key]: event.target.value })} />)}
-      </div></fieldset>
+      </div>
+        {kind === "vendors" && <fieldset className="mt-4" aria-describedby={fieldErrors.businessRoles ? "vendor-role-error" : undefined}>
+          <legend className="text-xs font-medium text-slate-600">Vai trò nhà cung cấp</legend>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">{VENDOR_BUSINESS_ROLES.map(role => <label key={role} className="flex min-h-9 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={draft.businessRoles?.includes(role) || false} onChange={event => setDraft({ ...draft, businessRoles: event.target.checked ? [...(draft.businessRoles || []), role] : draft.businessRoles?.filter(value => value !== role) })} />{VENDOR_BUSINESS_ROLE_LABELS[role]}</label>)}</div>
+          {fieldErrors.businessRoles && <p id="vendor-role-error" className={s.error}>{fieldErrors.businessRoles[0]}</p>}
+        </fieldset>}
+      </fieldset>
       {saveError && <p role="alert" className={s.error}>{saveError} {draft.id && <Button disabled={saving} onClick={() => { setReload(v => v + 1); setMessage("Đã yêu cầu tải lại danh sách. Bản đang sửa vẫn được giữ để đối chiếu."); }}>Tải lại danh sách</Button>}</p>}
       <div className={s.actions}><Button disabled={saving} onClick={() => { void (async () => { if (await canLeave()) setDraft(null); })(); }}>Hủy</Button><Button type="submit" primary pending={saving} pendingLabel="Đang lưu…">Lưu liên hệ</Button></div>
     </form>}
     {message && <p role="status" className={s.metadata}>{message}</p>}
   </div>;
 }
+

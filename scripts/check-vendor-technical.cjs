@@ -25,6 +25,17 @@ async function unit() {
   assert.equal(shared.externalVendorRoute('/vendor/technical', 'GET'), 'PORTAL');
   const command = { action: 'submit', issueVersion: new Date().toISOString(), reportVersion: 0, progressNote: 'Done', resolutionNote: 'Result', proposedCost: 150000 };
   for (const extra of [{ vendorId: 'other' }, { userId: 'other' }, { actualCost: 1 }, { createPayment: true }, { executionStatus: 'DONE' }, { action: 'complete' }]) assert.equal(shared.vendorReportCommand.safeParse({ ...command, ...extra }).success, false);
+  const businessRoles = await load('src/domains/vendor/shared/vendor-business-roles.ts');
+  const contacts = await load('src/domains/contacts/shared/contact-directory.ts');
+  assert.deepEqual(businessRoles.vendorBusinessRoles({ role: 'BOTH' }), ['TRADE', 'TECHNICAL']);
+  assert.deepEqual(businessRoles.vendorBusinessRoles({ role: 'SERVICE', businessRoles: [] }), ['TECHNICAL']);
+  assert.deepEqual(businessRoles.vendorBusinessRoles({ role: 'SERVICE', businessRoles: ['STRAP', 'TRADE'] }), ['TRADE', 'STRAP']);
+  assert.equal(businessRoles.legacyVendorRole(['STRAP']), 'SUPPLIER');
+  assert.equal(businessRoles.legacyVendorRole(['TRADE'], 'PRIVATE_SELLER'), 'PRIVATE_SELLER');
+  const contact = { kind: 'vendors', name: 'Vendor', phone: '', email: '', address: '', businessRoles: ['TRADE', 'TECHNICAL', 'STRAP'] };
+  assert(contacts.contactInput.safeParse(contact).success);
+  for (const invalid of [[], ['ADMIN'], ['TRADE','TRADE']]) assert(!contacts.contactInput.safeParse({ ...contact, businessRoles: invalid }).success);
+  assert(!contacts.contactInput.safeParse({ ...contact, kind: 'customers', phone: '0900000000' }).success);
   const roles = [{ name: 'ADMIN', permissions: [{ code: 'SERVICE_UPDATE' }, { code: 'USER_MANAGE' }] }];
   const auth = await load('src/server/auth/getCurrentUser.ts', {
     'next/headers': { cookies: async () => ({ get: () => ({ value: 'fixture' }) }) },
@@ -137,6 +148,21 @@ async function database() {
     const queryModule = await load('src/domains/service/server/vendor-portal/vendor-technical.query.ts', ports);
     const reviewModule = await load('src/domains/service/server/vendor-portal/vendor-review.service.ts', { ...ports, './vendor-technical.service': serviceModule });
     const accountModule = await load('src/domains/service/server/vendor-portal/vendor-account.service.ts', { ...ports, './vendor-technical.service': serviceModule });
+    const contactsModule = await load('src/domains/contacts/server/contact-directory.service.ts', ports);
+    const detailModule = await load('src/domains/contacts/server/vendor-transactions.service.ts', ports);
+    const roleVendor = await contactsModule.saveContact({ kind: 'vendors', name: `Multi-role ${suffix}`, phone: '', email: '', address: '', businessRoles: ['TRADE','TECHNICAL','STRAP'] });
+    assert.equal(roleVendor.role, 'BOTH'); assert.deepEqual(roleVendor.businessRoles, ['TRADE','TECHNICAL','STRAP']);
+    const roleDetail = await detailModule.getVendorDetail(roleVendor.id, false, false, db);
+    assert.deepEqual(roleDetail.businessRoles, roleVendor.businessRoles);
+    const nonFinancial = await contactsModule.listContacts('vendors', `Multi-role ${suffix}`, 1);
+    assert.deepEqual(nonFinancial.items[0].businessRoles, roleVendor.businessRoles);
+    const financial = await contactsModule.listContacts('vendors', `Multi-role ${suffix}`, 1, false, 'all', 'nameAsc', { acquisitions: 'all', services: true });
+    assert.deepEqual(financial.items[0].businessRoles, roleVendor.businessRoles);
+    const changed = await contactsModule.saveContact({ kind: 'vendors', id: roleVendor.id, updatedAt: roleVendor.updatedAt.toISOString(), name: roleVendor.name, phone: '', email: '', address: '', businessRoles: ['STRAP'] });
+    assert.equal(changed.id, roleVendor.id); assert.equal(changed.role, 'SUPPLIER'); assert.deepEqual(changed.businessRoles, ['STRAP']);
+    await assert.rejects(() => contactsModule.saveContact({ kind: 'vendors', id: roleVendor.id, updatedAt: roleVendor.updatedAt.toISOString(), name: 'Stale edit', phone: '', email: '', address: '', businessRoles: ['TECHNICAL'] }), error => error.status === 409);
+    const legacyEdit = await contactsModule.saveContact({ kind: 'vendors', id: changed.id, updatedAt: changed.updatedAt.toISOString(), name: 'Legacy name edit ' + suffix, phone: '', email: '', address: '' });
+    assert.deepEqual(legacyEdit.businessRoles, ['STRAP'], 'older clients must preserve explicit roles');
     const vendorC = await db.vendor.create({ data: { name: `Vendor c ${suffix}`, role: 'SERVICE' } });
     const accountInput = { name: 'External fixture', email: `new-vendor-${suffix}@example.test`, password: 'Fixture-only-vendor-password-2026' };
     await assert.rejects(() => accountModule.createVendorTechnicalAccount(admin.id, vendorC.id, { ...accountInput, roleIds: ['ADMIN'] }), error => error.status === 400);
@@ -209,3 +235,4 @@ async function database() {
 }
 
 (async () => { await unit(); if (process.argv.includes('--database')) await database(); })().catch(error => { console.error(error); process.exitCode = 1; });
+

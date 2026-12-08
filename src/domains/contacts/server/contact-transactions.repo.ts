@@ -52,7 +52,7 @@ export async function contactTransactionDirectoryRepo(db: DB,kind:ContactKind,q:
   const text=q?Prisma.sql`(c.name ILIKE ${`%${q}%`} OR c.phone ILIKE ${`%${q}%`} OR c.email ILIKE ${`%${q}%`})`:Prisma.sql`TRUE`;
   const selected=transactionViewSql(view);
   const order=sort==="ordersAsc"?Prisma.sql`"orderCount" ASC,name ASC,id ASC`:sort==="ordersDesc"?Prisma.sql`"orderCount" DESC,name ASC,id ASC`:Prisma.sql`name ASC,id ASC`;
-  const extra=kind==="vendors"?Prisma.sql`c.role,c."isActive",`:Prisma.empty;
+  const extra=kind==="vendors"?Prisma.sql`c.role,c."businessRoles",c."isActive",`:Prisma.empty;
   const result=await db.$queryRaw<{data:ContactPage}[]>(Prisma.sql`WITH transactions AS (${contactTransactionsSql(kind,scope)}),
     contacts AS (SELECT c.id,c.name,c.phone,c.email,c.address,c."updatedAt",${extra}
       COUNT(t.id) FILTER (WHERE ${selected})::int AS "orderCount",
@@ -80,3 +80,4 @@ export async function contactTransactionDirectoryRepo(db: DB,kind:ContactKind,q:
   const data=result[0].data;
   return {...data,items:data.items.map(item=>({...item,updatedAt:new Date(item.updatedAt).toISOString()}))};
 }
+
