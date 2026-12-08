@@ -14,7 +14,7 @@ export function vendorBusinessRoleLabel(vendor: Parameters<typeof vendorBusiness
   return vendorBusinessRoles(vendor).map(role => VENDOR_BUSINESS_ROLE_LABELS[role]).join(" · ");
 }
 /** Keep older procurement/service consumers compatible without treating STRAP as technical work. */
-export function legacyVendorRole(roles: readonly VendorBusinessRole[], previousRole?: string) {
+export function legacyVendorRole(roles: readonly VendorBusinessRole[], previousRole?: string): "SUPPLIER" | "SERVICE" | "BOTH" | "PRIVATE_SELLER" {
   if (!roles.includes("TECHNICAL") && previousRole === "PRIVATE_SELLER") return "PRIVATE_SELLER";
   return roles.includes("TECHNICAL") ? roles.some(role => role !== "TECHNICAL") ? "BOTH" : "SERVICE" : "SUPPLIER";
 }
