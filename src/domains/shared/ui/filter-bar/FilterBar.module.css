@@ -1,0 +1,33 @@
+.compact .panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+}
+.compact .panel input,
+.compact .panel select {
+  width: 100%;
+  height: var(--filter-control-height);
+  min-height: var(--filter-control-height);
+  padding: 0 8px;
+  border-radius: var(--filter-control-radius);
+  font-size: 12px;
+  font-weight: 400;
+}
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+@media (min-width: 768px) {
+  .compact .panel { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+}
+@media (pointer: coarse) {
+  .compact .panel input,
+  .compact .panel select {
+    height: var(--filter-touch-height);
+    min-height: var(--filter-touch-height);
+  }
+}

@@ -310,6 +310,7 @@ async function findActivePhotoshootWatchIds(db: DB, watchIds: string[]) {
 export async function requestWatchPhotoshoot(
   input: {
     watchIds: string[];
+    batchId?: string | null;
     actorUserId?: string | null;
     note?: string | null;
     deferConsumers?: (work: () => Promise<void>) => void;
@@ -413,7 +414,8 @@ export async function requestWatchPhotoshoot(
       {
         watch: toWatchEventSnapshot(watch),
         actorUserId: input.actorUserId ?? null,
-        sourceId: `photoshoot:${watch.id}:${new Date().toISOString()}`,
+        sourceId: input.batchId ? `photoshoot:${input.batchId}:${watch.id}` : `photoshoot:${watch.id}:${new Date().toISOString()}`,
+        batchId: input.batchId ?? null,
         note: input.note ?? null,
       },
       {
@@ -736,6 +738,7 @@ export async function markWatchMediaAssetAttachedFromQueueItem(
 export async function markWatchMediaAssetAttachedFromWatch(
   input: {
     productId: string;
+    batchId?: string | null;
     actorUserId?: string | null;
     note?: string | null;
     origin?: "WATCH_LIST" | "WATCH_DETAIL";
@@ -804,7 +807,8 @@ export async function markWatchMediaAssetAttachedFromWatch(
         // media workflow was completed. Include this intake occurrence in the
         // event identity so the outbox does not deduplicate the reopen against
         // the watch's first gallery intake.
-        sourceId: `media-intake:gallery:${watch.id}:${attachedAt}`,
+        sourceId: input.batchId ? `media-intake:gallery:${input.batchId}:${watch.id}` : `media-intake:gallery:${watch.id}:${attachedAt}`,
+        batchId: input.batchId ?? null,
         note: input.note ?? null,
         mediaSource: "GALLERY",
         intakeRoute: "DIRECT_TO_MEDIA_PROCESSING",
@@ -826,6 +830,8 @@ export async function markWatchMediaAssetAttachedFromWatch(
     };
   }
 
+  // Batch intake must not attach/review the same assets again on an already active item.
+  if (input.batchId) return { ok: true, skipped: true, reason: "WATCH_ALREADY_IN_ACTIVE_MEDIA_PROCESSING" };
   return markWatchMediaAssetAttachedFromQueueItem(
     {
       bindingId: binding.id,
@@ -930,8 +936,12 @@ async function saveMediaProgressLocked(
         ? input.parts.cover
         : currentParts.cover,
   };
-  const updatedAt = new Date().toISOString();
   const completed = mediaWorkCompletedLabel(nextParts);
+  if (Object.keys(nextParts).every(key => nextParts[key as keyof typeof nextParts] === currentParts[key as keyof typeof currentParts])
+    && (clean(currentProgress.note) || null) === (clean(input.note) || null)) {
+    return { ok: true, skipped: false, unchanged: true, bindingId: binding.id, parts: nextParts, completed, updatedAt: clean(currentProgress.updatedAt) || null };
+  }
+  const updatedAt = new Date().toISOString();
 
   await updateBusinessBindingMetadata(db, binding.id, {
     ...metadata,

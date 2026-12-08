@@ -99,6 +99,7 @@ function buildInitialWatchListInput(searchParams: SearchParams) {
         storefrontStatus: firstValue(searchParams.storefrontStatus),
         serviceStatus: firstValue(searchParams.serviceStatus),
         saleStatus: firstValue(searchParams.saleStatus),
+        consignmentStatus: firstValue(searchParams.consignmentStatus),
         priceStatus: firstValue(searchParams.priceStatus),
         pricePreset: firstValue(searchParams.pricePreset),
         priceMin: firstValue(searchParams.priceMin),
@@ -157,3 +158,4 @@ export default async function WatchesPage({
         </AdminRouteWorkspace>
     );
 }
+

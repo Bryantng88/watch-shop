@@ -1,4 +1,6 @@
 import {queueBusinessInbox} from "./business-inbox.service";
+import { isManagedMediaEvent, MEDIA_ACTIONABLE_EVENTS } from "./media-inbox-policy";
+import { queueMediaInbox } from "./media-inbox.service";
 
 import type { Prisma } from "@prisma/client";
 import { createNotification } from "../notification.repo";
@@ -460,15 +462,17 @@ export async function consumeBusinessEventForNotification(
         };
     }
 
-    const inboxCreated=await queueBusinessInbox(client,eventLog);
-    abortSignal?.throwIfAborted();
-    eventLog = await enrichNotificationEvent(client, eventLog);
+    const managedMedia = eventLog.targetType === "WATCH" && isManagedMediaEvent(eventLog.eventKey);
+    if (managedMedia && !MEDIA_ACTIONABLE_EVENTS[eventLog.eventKey]) return { ok: true, skipped: true, reason: "MEDIA_ACTIVITY_ONLY" };
+    const inboxCreated = managedMedia ? await queueMediaInbox(client, eventLog) : await queueBusinessInbox(client,eventLog);
     abortSignal?.throwIfAborted();
 
     const rules = await client.notificationRule.findMany({
         where: {
             enabled: true,
             eventKey: eventLog.eventKey,
+            // Media inbox has a single policy; configured external-channel rules remain explicit overrides.
+            ...(managedMedia ? { channel: { not: "IN_APP" } } : {}),
         },
         orderBy: [{ createdAt: "asc" }],
     });
@@ -484,6 +488,8 @@ export async function consumeBusinessEventForNotification(
         };
     }
 
+    eventLog = await enrichNotificationEvent(client, eventLog);
+    abortSignal?.throwIfAborted();
     const results:Record<string,unknown>[] = inboxCreated?[{ok:true,channel:"IN_APP",created:inboxCreated}]:[];
 
     for (const rule of rules) {

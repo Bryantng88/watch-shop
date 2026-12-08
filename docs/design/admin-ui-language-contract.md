@@ -2109,3 +2109,33 @@ An active VIEWER or EDITOR checklist share grants read-only access to common fil
 - Bấm chuông mở popover tương tác theo foundation, tối đa 10 thông báo mới nhất theo ngày tạo; không điều hướng ngay và không tự đánh dấu đã đọc.
 - Hiển thị tiêu đề, trích nội dung, nhóm, thời gian và chấm xanh cho chưa đọc. Có trạng thái tải/lỗi/thử lại/trống, đóng bằng Escape hoặc bấm ngoài; giới hạn chiều cao và cuộn trong khung trên mobile.
 - Bấm một thông báo mở đúng chi tiết tại trung tâm thông báo; áp dụng cơ chế đánh dấu đã đọc hiện có sau khi tải được chi tiết. Footer “Xem tất cả thông báo” mở danh sách.
+
+### Compact Watch filter panel (2026-12-07)
+
+FilterBar density="compact" is opt-in: use shared 32px compact controls and 44px
+coarse-pointer controls, a responsive narrow-field grid and a single content-sized
+Apply/Save view action row. Default density on other consumers stays unchanged.
+Keep visible field labels and native selected-value tooltips for clipped text.
+
+Watch advanced filters include the same saleStatus choices as its sidebar and a
+separate consignmentStatus control. Ký gửi refers to current Product status:
+CONSIGNED_FROM = receiving, CONSIGNED_TO = sent to a partner; ANY includes both,
+NONE excludes both. This is not historical consignment/settlement reporting.
+Use the same live Product state for projection and source reads; preserve existing
+saleStatus semantics. Carry both dimensions through URL, SSR/API, query mapper,
+active chips, pagination, clear/reset and saved view state. No projection payload
+version or rebuild is needed for this live-state filter.
+
+### Media batch feedback and notifications (2026-12-07)
+
+Batch operation progress uses the shared blue fill; row success/error icons retain
+their semantic tones. Distinguish “Đã lưu · đang chuyển” from a completed handoff:
+the latter requires successful workflow barriers and read-model reconciliation.
+Stopping a batch prevents new chunks; committed items continue processing.
+
+Media inbox items represent work requiring attention, not every successful save
+or intermediate approval. Group a bulk intake by stable actor-scoped batch and
+milestone, once per eligible recipient. Show the current member count and link
+to that recipient's exact committed members. Additional members/retries do not
+reset read state or reorder the notification. Read state never completes work.
+Use the existing flat list, typography and page primitives for batch details.

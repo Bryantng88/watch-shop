@@ -14,4 +14,8 @@ test("all notification milestones reach the registered consumer, ordinary saves 
  for(const key of Object.keys(BUSINESS_INBOX_EVENTS))assert.equal(isBusinessEventConsumerAllowed(key,"notification"),true,key);
  assert.equal(BUSINESS_INBOX_EVENTS["shipment.updated"],undefined);
  assert.equal(BUSINESS_INBOX_EVENTS["watch.spec.updated"],undefined);
+ for(const key of ["watch.content.approved","watch.image.approved","watch.saleStage.posted"]){
+  assert.equal(BUSINESS_INBOX_EVENTS[key],undefined,key);
+  assert.equal(isBusinessEventConsumerAllowed(key,"notification"),false,key);
+ }
 });

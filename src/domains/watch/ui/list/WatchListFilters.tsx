@@ -20,6 +20,7 @@ type Filters = {
     storefrontStatus: string;
     serviceStatus: string;
     saleStatus: string;
+    consignmentStatus: string;
     priceStatus: string;
     pricePreset: string;
     priceMin: string;
@@ -33,12 +34,12 @@ const sortField: FilterBarField = {
     type: "select",
     defaultValue: "updatedDesc",
     options: [
-        { label: "Sắp xếp: Cập nhật mới nhất", value: "updatedDesc" },
-        { label: "Sắp xếp: Cập nhật cũ nhất", value: "updatedAsc" },
-        { label: "Sắp xếp: Tạo mới nhất", value: "createdDesc" },
-        { label: "Sắp xếp: Giá tăng dần", value: "priceAsc" },
-        { label: "Sắp xếp: Giá giảm dần", value: "priceDesc" },
-        { label: "Sắp xếp: Tên A-Z", value: "titleAsc" },
+        { label: "Cập nhật mới nhất", value: "updatedDesc" },
+        { label: "Cập nhật cũ nhất", value: "updatedAsc" },
+        { label: "Tạo mới nhất", value: "createdDesc" },
+        { label: "Giá tăng dần", value: "priceAsc" },
+        { label: "Giá giảm dần", value: "priceDesc" },
+        { label: "Tên A-Z", value: "titleAsc" },
     ],
 };
 
@@ -48,9 +49,9 @@ const advancedFields: FilterBarField[] = [
         label: "Gallery",
         type: "select",
         options: [
-            { label: "Gallery: Tất cả", value: "" },
-            { label: "Gallery: Có ảnh", value: "yes" },
-            { label: "Gallery: Chưa có ảnh", value: "no" },
+            { label: "Tất cả", value: "" },
+            { label: "Có ảnh", value: "yes" },
+            { label: "Chưa có ảnh", value: "no" },
         ],
     },
     {
@@ -73,9 +74,9 @@ const advancedFields: FilterBarField[] = [
         label: "Storefront",
         type: "select",
         options: [
-            { label: "Storefront: Tất cả", value: "" },
-            { label: "Storefront: Đang hiển thị", value: "PUBLISHED" },
-            { label: "Storefront: Đang ẩn", value: "HIDDEN" },
+            { label: "Tất cả", value: "" },
+            { label: "Đang hiển thị", value: "PUBLISHED" },
+            { label: "Đang ẩn", value: "HIDDEN" },
         ],
     },
     {
@@ -160,17 +161,31 @@ export default function WatchListFilters({
     onSaveView?: () => void;
 }) {
     const primaryFields: FilterBarField[] = [
+        { key: "saleStatus", label: "Bán hàng", type: "select", options: [
+            { label: "Tất cả", value: "" },
+            { label: "Chưa bán", value: "READY" },
+            { label: "Giữ hàng", value: "HOLD" },
+            { label: "Đã bán", value: "SOLD" },
+            { label: "Đang ký gửi", value: "CONSIGNED" },
+        ] },
+        { key: "consignmentStatus", label: "Ký gửi", type: "select", options: [
+            { label: "Tất cả", value: "" },
+            { label: "Có ký gửi", value: "ANY" },
+            { label: "Nhận ký gửi", value: "IN" },
+            { label: "Gửi đối tác", value: "OUT" },
+            { label: "Không ký gửi", value: "NONE" },
+        ] },
         {
             key: "brandId",
-            label: "Brand",
+            label: "Thương hiệu",
             type: "select",
-            options: [{ label: "Brand: Tất cả", value: "" }, ...brandOptions],
+            options: [{ label: "Tất cả", value: "" }, ...brandOptions],
         },
         {
             key: "vendorId",
-            label: "Vendor",
+            label: "Nhà cung cấp",
             type: "select",
-            options: [{ label: "Vendor: Tất cả", value: "" }, ...vendorOptions],
+            options: [{ label: "Tất cả", value: "" }, ...vendorOptions],
         },
     ];
 
@@ -178,7 +193,7 @@ export default function WatchListFilters({
         <>
         <AdminWorkspaceFilter label="Tình trạng bán đồng hồ" value={filters.saleStatus} disabled={pending} onChange={onStatusChange}
             options={[{ value: "", label: "Tất cả", count: saleCounts?.all ?? null }, { value: "READY", label: "Chưa bán", count: saleCounts?.ready ?? null }, { value: "HOLD", label: "Giữ hàng", count: saleCounts?.hold ?? null }, { value: "SOLD", label: "Đã bán", count: saleCounts?.sold ?? null }, { value: "CONSIGNED", label: "Đang ký gửi", count: saleCounts?.consigned ?? null }]} />
-        <BusinessListFilterBar variant="flat"
+        <BusinessListFilterBar variant="flat" density="compact"
             values={filters}
             total={total}
             visibleCount={visibleCount}
@@ -195,3 +210,4 @@ export default function WatchListFilters({
         </>
     );
 }
+

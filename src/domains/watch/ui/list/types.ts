@@ -182,6 +182,7 @@ export type WatchListFilters = {
     storefrontStatus?: string;
     serviceStatus?: string;
     saleStatus?: string;
+    consignmentStatus?: string;
     priceStatus?: string;
     pricePreset?: string;
     priceMin?: string | number;
@@ -212,3 +213,4 @@ export type WatchListPageProps = {
     brands?: WatchListOption[];
     vendors?: WatchListOption[];
 };
+

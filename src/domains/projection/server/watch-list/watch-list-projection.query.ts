@@ -1,3 +1,4 @@
+import { watchConsignmentFilter } from "@/domains/watch/shared/watch-consignment-filter";
 import { Prisma } from "@prisma/client";
 import type { WatchSaleMenuCounts } from "@/domains/watch/shared/watch-sale-menu-counts";
 import { dbOrTx, type DB } from "@/server/db/client";
@@ -268,6 +269,14 @@ function filterConditions(input: NormalizedProjectionInput) {
   }
   if (serviceCondition) conditions.push(serviceCondition);
   if (saleCondition) conditions.push(saleCondition);
+  const consignment = watchConsignmentFilter(input.consignmentStatus);
+  if (consignment) {
+    const statuses = Prisma.join(consignment.statuses);
+    conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM "Product" cf
+      WHERE cf.id = ${jsonText("productId")} AND ${consignment.exclude
+        ? Prisma.sql`cf.status::text NOT IN (${statuses})`
+        : Prisma.sql`cf.status::text IN (${statuses})`})`);
+  }
   if (priceCondition) conditions.push(priceCondition);
   if (priceRangeCondition) conditions.push(priceRangeCondition);
   if (quickFilterCondition) conditions.push(quickFilterCondition);
@@ -520,3 +529,4 @@ export async function listWatchListProjection(
     summary: summary ?? (undefined as unknown as WatchListResult["summary"]),
   };
 }
+

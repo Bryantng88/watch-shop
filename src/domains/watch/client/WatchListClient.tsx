@@ -37,6 +37,7 @@ import type {
   WatchRow,
 } from "../ui/list/types";
 import {
+  intakeWatchMediaBatchAction,
   markWatchMediaAssetAttachedFromWatchAction,
   requestWatchPhotoshootAction,
 } from "./media-work/watch-media-work.actions";
@@ -92,6 +93,7 @@ type WatchFilterFormState = {
   storefrontStatus: string;
   serviceStatus: string;
   saleStatus: string;
+  consignmentStatus: string;
   priceStatus: string;
   pricePreset: string;
   priceMin: string;
@@ -165,6 +167,7 @@ function filterStateFromParams(params: URLSearchParams): WatchFilterFormState {
     storefrontStatus: params.get("storefrontStatus") ?? "",
     serviceStatus: params.get("serviceStatus") ?? "",
     saleStatus: params.get("saleStatus") ?? "",
+    consignmentStatus: params.get("consignmentStatus") ?? "",
     priceStatus: params.get("priceStatus") ?? "",
     pricePreset: params.get("pricePreset") ?? "",
     priceMin: params.get("priceMin") ?? "",
@@ -187,6 +190,7 @@ function emptyFilterState(): WatchFilterFormState {
     storefrontStatus: "",
     serviceStatus: "",
     saleStatus: "",
+    consignmentStatus: "",
     priceStatus: "",
     pricePreset: "",
     priceMin: "",
@@ -535,6 +539,7 @@ export default function WatchListClient(props: WatchListClientProps) {
         setParam(next, "storefrontStatus", nextFilters.storefrontStatus);
         setParam(next, "serviceStatus", nextFilters.serviceStatus);
         setParam(next, "saleStatus", nextFilters.saleStatus);
+        setParam(next, "consignmentStatus", nextFilters.consignmentStatus);
         setParam(next, "priceStatus", nextFilters.priceStatus);
         setParam(next, "pricePreset", nextFilters.pricePreset);
         setParam(next, "priceMin", nextFilters.priceMin);
@@ -571,6 +576,7 @@ export default function WatchListClient(props: WatchListClientProps) {
           "storefrontStatus",
           "serviceStatus",
           "saleStatus",
+          "consignmentStatus",
           "priceStatus",
           "pricePreset",
           "priceMin",
@@ -1123,155 +1129,67 @@ export default function WatchListClient(props: WatchListClientProps) {
   }
 
   async function sendSelectedToMediaSpace() {
-    if (!selectedRows.length || photoshootSubmitting || mediaReviewSubmitting)
-      return;
-
+    if (!selectedRows.length || photoshootSubmitting || mediaReviewSubmitting) return;
     setMediaReviewSubmitting(true);
+    const rows = [...selectedRows];
+    const requestId = crypto.randomUUID();
     let cancelled = false;
-    const steps: AppProgressStep[] = selectedRows.map((row) => ({
-      id: row.id,
-      label: row.title || row.sku || row.productId,
-      detail: row.hasImages
-        ? "Chờ đưa vào Xử lý Media"
-        : "Chờ đưa vào Chụp ảnh",
-      status: "pending",
-    }));
-
-    progress.show({
-      title: "Đang đưa vào Space Media",
-      message: `0/${selectedRows.length} watch hoàn tất`,
-      percent: 0,
-      steps,
-      cancellable: true,
-      cancelLabel: "Dừng batch",
-      onCancel: () => {
-        cancelled = true;
-        setMediaReviewSubmitting(false);
-      },
-    });
-
     let completed = 0;
     let skipped = 0;
-    for (let index = 0; index < selectedRows.length; index += 1) {
-      if (cancelled) break;
-      const row = selectedRows[index];
-      steps[index] = {
-        ...steps[index],
-        status: "running",
-        detail: "Đang xử lý...",
-      };
-      progress.update({
-        message: `${index}/${selectedRows.length} watch hoàn tất`,
-        percent: Math.round((index / selectedRows.length) * 100),
-        steps: [...steps],
-      });
-
-      try {
-        if (row.hasImages) {
-          const result = await markWatchMediaAssetAttachedFromWatchAction({
-            productId: row.productId,
-            note: "Requested Media Workspace from Watch list bulk action.",
-            origin: "WATCH_LIST",
-          });
-          if (!result.skipped) {
-            await waitForWatchMediaDelivery(result, {
+    let failed = 0;
+    const steps: AppProgressStep[] = rows.map(row => ({ id: row.id, label: row.title || row.sku || row.productId, detail: "Chờ đưa vào Media", status: "pending" }));
+    const update = () => { if (!cancelled) progress.update({ message: `${completed} hoàn tất · ${skipped} bỏ qua · ${failed} cần kiểm tra`, percent: Math.round(((completed + skipped + failed) / rows.length) * 100), steps: [...steps] }); };
+    progress.show({ title: "Đang đưa vào Space Media", message: `0/${rows.length} watch hoàn tất`, percent: 0, steps, cancellable: true, cancelLabel: "Dừng batch", onCancel: () => { cancelled = true; } });
+    try {
+      for (let offset = 0; offset < rows.length && !cancelled; offset += 4) {
+        const chunk = rows.slice(offset, offset + 4);
+        for (let i = 0; i < chunk.length; i++) steps[offset + i] = { ...steps[offset + i], status: "running", detail: "Đang lưu yêu cầu..." };
+        update();
+        try {
+          const result = await intakeWatchMediaBatchAction({ requestId, watchIds: chunk.map(row => row.id) });
+          const accepted: Array<{ projectionDeliveryKey: string; stepIndex: number; stage: string }> = [];
+          for (let i = 0; i < chunk.length; i++) {
+            const index = offset + i;
+            const item = result.items.find(item => item.watchId === chunk[i].id);
+            if (item?.status === "ACCEPTED" && item.projectionDeliveryKey) {
+              accepted.push({ projectionDeliveryKey: item.projectionDeliveryKey, stepIndex: index, stage: item.stage });
+              steps[index] = { ...steps[index], detail: "Đã lưu · đang chuyển vào Workspace..." };
+            } else {
+              const error = !item || item.status === "FAILED" || item.status === "ACCEPTED";
+              if (error) failed++; else skipped++;
+              steps[index] = { ...steps[index], status: error ? "error" : "skipped", detail: item?.reason || "Cần tải lại để kiểm tra kết quả." };
+            }
+          }
+          update();
+          // The server chooses the stage from current Gallery state. A single poll checks the chunk.
+          try {
+            await waitForBulkProjectionDeliveries(accepted, {
               cancelled: () => cancelled,
-              onStatus: (status) => {
-                steps[index] = {
-                  ...steps[index],
-                  detail:
-                    status === "BLOCKED"
-                      ? "Đang cập nhật Workspace Media..."
-                      : status === "PROCESSING"
-                        ? "Đang đồng bộ danh sách và bộ đếm..."
-                        : "Đang chờ đồng bộ dữ liệu...",
-                };
-                progress.update({
-                  message: `${index}/${selectedRows.length} watch hoàn tất`,
-                  percent: Math.round((index / selectedRows.length) * 100),
-                  steps: [...steps],
-                });
+              onSettled: ({ item, status, error }) => {
+                if (status === "SUCCEEDED") completed++; else failed++;
+                steps[item.stepIndex] = { ...steps[item.stepIndex], status: status === "SUCCEEDED" ? "done" : "error", detail: status === "SUCCEEDED" ? (item.stage === "photography" ? "Đã đưa vào Workspace Chụp ảnh." : "Đã đưa vào Workspace Xử lý Media.") : error instanceof Error ? error.message : "Đã lưu, đồng bộ cần kiểm tra." };
+                update();
               },
             });
+          } catch (error) {
+            // Terminal item failures have already been reported; a transport failure leaves committed items visible as pending.
+            if (!cancelled) for (const item of accepted) if (steps[item.stepIndex].status === "running") {
+              failed++;
+              steps[item.stepIndex] = { ...steps[item.stepIndex], status: "error", detail: error instanceof Error ? error.message : "Đã lưu, cần kiểm tra đồng bộ." };
+            }
+            update();
           }
-          if (result.skipped) {
-            skipped += 1;
-            steps[index] = {
-              ...steps[index],
-              status: "skipped",
-              detail: result.reason ?? "Watch đã được bỏ qua.",
-            };
-          } else {
-            completed += 1;
-            steps[index] = {
-              ...steps[index],
-              status: "done",
-              detail: "Đã đưa vào Workspace Xử lý Media.",
-            };
+        } catch (error) {
+          for (let i = 0; i < chunk.length; i++) {
+            failed++;
+            steps[offset + i] = { ...steps[offset + i], status: "error", detail: error instanceof Error ? error.message : "Chưa xác nhận được kết quả; tải lại trước khi thử tiếp." };
           }
-        } else {
-          const result = await requestWatchPhotoshootAction({
-            watchIds: [row.id],
-            note: "Requested Photoshoot Workspace from Watch list bulk action.",
-          });
-          const item = result.items[0];
-          if (item?.status !== "REQUESTED") {
-            skipped += 1;
-            steps[index] = {
-              ...steps[index],
-              status: "skipped",
-              detail: item?.reason ?? "Watch đã được bỏ qua.",
-            };
-          } else {
-            await waitForBulkProjectionDeliveries([item], {
-              cancelled: () => cancelled,
-            });
-            completed += 1;
-            steps[index] = {
-              ...steps[index],
-              status: "done",
-              detail: "Đã đưa vào Workspace Chụp ảnh.",
-            };
-          }
+          update();
         }
-      } catch (error) {
-        if (cancelled) break;
-        skipped += 1;
-        steps[index] = {
-          ...steps[index],
-          status: "error",
-          detail:
-            error instanceof Error
-              ? error.message
-              : "Không thể cập nhật Space Media.",
-        };
       }
-
-      if (cancelled) break;
-      progress.update({
-        message: `${index + 1}/${selectedRows.length} watch hoàn tất`,
-        percent: Math.round(((index + 1) / selectedRows.length) * 100),
-        steps: [...steps],
-      });
-    }
-
-    try {
-      if (cancelled) {
-        notify.info({
-          title: "Đã dừng batch",
-          message:
-            "Không nhận thêm item mới. Item đang gửi trước lúc dừng có thể vẫn hoàn tất ở server.",
-        });
-        await loadList(new URLSearchParams(params.toString()), {
-          meta: "lite",
-        });
-        return;
-      }
-      notify.success({
-        title: "Đã xử lý Space Media",
-        message: `${completed} watch được đưa vào luồng, ${skipped} watch bỏ qua.`,
-      });
-      clearSelection();
+      if (cancelled) notify.info({ title: "Đã dừng batch", message: "Không gửi thêm watch. Những yêu cầu đã lưu vẫn tiếp tục xử lý ở server." });
+      else if (failed) notify.error({ title: "Một số watch cần kiểm tra", message: `${completed} hoàn tất, ${skipped} bỏ qua, ${failed} cần kiểm tra.` });
+      else { notify.success({ title: "Đã xử lý Space Media", message: `${completed} watch được đưa vào luồng, ${skipped} watch bỏ qua.` }); clearSelection(); }
       await loadList(new URLSearchParams(params.toString()), { meta: "lite" });
     } finally {
       setMediaReviewSubmitting(false);

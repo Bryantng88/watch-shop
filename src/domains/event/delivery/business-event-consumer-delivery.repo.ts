@@ -76,34 +76,29 @@ export async function enqueueBusinessEventConsumerDeliveries(
   },
 ) {
   const client = dbOrTx(db);
-  for (const consumerKey of [...new Set(input.consumerKeys)]) {
-    const idempotencyKey = `${input.operationKey}:${consumerKey}`;
-    await client.$executeRaw(Prisma.sql`
-      INSERT INTO "BusinessEventConsumerDelivery" (
-        "idempotencyKey", "operationKey", "businessEventLogId", "consumerKey",
-        "eventKey", "targetType", "targetId", "actorUserId", "effect",
-        "revokeEventKey", "targetAliasIds", "eventInstanceId", "payloadJson",
-        "status", "nextAttemptAt", "createdAt", "updatedAt"
-      )
-      VALUES (
-        ${idempotencyKey}, ${input.operationKey},
-        ${clean(input.businessEventLogId) || null}, ${consumerKey},
-        ${input.eventKey}, ${input.targetType}, ${input.targetId},
-        ${clean(input.actorUserId) || null}, ${input.effect},
-        ${clean(input.revokeEventKey) || null},
-        ${JSON.stringify(input.targetAliasIds ?? [])}::jsonb,
-        ${clean(input.eventInstanceId) || null},
-        ${JSON.stringify(input.payload ?? {})}::jsonb,
-        'PENDING', NOW(), NOW(), NOW()
-      )
-      ON CONFLICT ("idempotencyKey") DO NOTHING
-    `);
-  }
+  const keys = [...new Set(input.consumerKeys)];
+  if (!keys.length) return;
+  const values = keys.map(consumerKey => Prisma.sql`(
+    ${`${input.operationKey}:${consumerKey}`}, ${input.operationKey},
+    ${clean(input.businessEventLogId) || null}, ${consumerKey},
+    ${input.eventKey}, ${input.targetType}, ${input.targetId},
+    ${clean(input.actorUserId) || null}, ${input.effect}, ${clean(input.revokeEventKey) || null},
+    ${JSON.stringify(input.targetAliasIds ?? [])}::jsonb, ${clean(input.eventInstanceId) || null},
+    ${JSON.stringify(input.payload ?? {})}::jsonb, 'PENDING', NOW(), NOW(), NOW()
+  )`);
+  await client.$executeRaw(Prisma.sql`
+    INSERT INTO "BusinessEventConsumerDelivery" (
+      "idempotencyKey", "operationKey", "businessEventLogId", "consumerKey", "eventKey", "targetType", "targetId",
+      "actorUserId", "effect", "revokeEventKey", "targetAliasIds", "eventInstanceId", "payloadJson",
+      "status", "nextAttemptAt", "createdAt", "updatedAt"
+    ) VALUES ${Prisma.join(values)}
+    ON CONFLICT ("idempotencyKey") DO NOTHING
+  `);
 }
 
 export async function claimBusinessEventConsumerDeliveries(
   db: DB,
-  input: { operationKey?: string; limit?: number; lockTimeoutMinutes?: number } = {},
+  input: { operationKey?: string; limit?: number; lockTimeoutMinutes?: number; consumerKeys?: DurableBusinessEventConsumerKey[] } = {},
 ) {
   const limit = Math.max(1, Math.min(100, Math.trunc(input.limit ?? 20)));
   const lockTimeoutMinutes = Math.max(
@@ -123,6 +118,16 @@ export async function claimBusinessEventConsumerDeliveries(
         )
       )
       AND "attempts" < 8
+      -- Media notification recipients depend on the final handoff, not a half-written workflow.
+      AND NOT (
+        "consumerKey" = 'notification' AND "targetType" = 'WATCH'
+        AND EXISTS (
+          SELECT 1 FROM "BusinessEventConsumerDelivery" AS workflow
+          WHERE workflow."operationKey" = "BusinessEventConsumerDelivery"."operationKey"
+            AND workflow."consumerKey" = 'workflow'
+            AND workflow."status" NOT IN ('SUCCEEDED', 'SKIPPED')
+        )
+      )
       AND NOT (
         "consumerKey" <> 'coordination'
         AND EXISTS (
@@ -135,6 +140,7 @@ export async function claimBusinessEventConsumerDeliveries(
         )
       )
       ${operationKey ? Prisma.sql`AND "operationKey" = ${operationKey}` : Prisma.empty}
+      ${input.consumerKeys?.length ? Prisma.sql`AND "consumerKey" IN (${Prisma.join(input.consumerKeys)})` : Prisma.empty}
       ORDER BY "nextAttemptAt" ASC, "createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT ${limit}

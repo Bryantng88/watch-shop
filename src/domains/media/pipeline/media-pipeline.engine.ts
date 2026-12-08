@@ -62,6 +62,7 @@ export async function routeWatchToMedia(
 export async function routeWatchesToMedia(
   input: {
     watchIds: string[];
+    batchId?: string | null;
     actorUserId?: string | null;
     reason?: string | null;
     deferConsumers?: (work: () => Promise<void>) => void;
@@ -88,6 +89,7 @@ export async function routeWatchesToMedia(
   return requestWatchPhotoshoot(
     {
       watchIds,
+      batchId: input.batchId ?? null,
       actorUserId: input.actorUserId ?? null,
       note: input.reason ?? null,
       deferConsumers: input.deferConsumers,
