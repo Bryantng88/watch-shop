@@ -44,6 +44,29 @@ async function queueWorkRecipient(db:DB,input:WorkNotificationInput) {
     taskItemId: input.taskItemId, checklistItemId:input.checklistItemId, kind: input.kind, route: input.route, endpoint: s.endpoint, subscriptionVersion: s.updatedAt })), skipDuplicates: true });
 }
 
+// Called only after attachment verification, inside the upload finalization transaction.
+// Common files are also readable by entry-only recipients; use their shared entry
+// as the delivery context so live share revocation still fences inbox and Ben.
+export async function queueWorkAttachment(db:DB,input:{taskItemId:string;checklistItemId?:string;actorId:string;activityId:string}){
+ const item=await db.taskItem.findUniqueOrThrow({where:{id:input.taskItemId},include:{task:true,personalShares:true,checklists:{include:{personalShares:true},orderBy:{id:"asc"}}}});
+ const activity=await db.taskItemActivity.findFirstOrThrow({where:{id:input.activityId,taskItemId:item.id,actorUserId:input.actorId},include:{actorUser:{select:{name:true}}}});
+ const metadata=activity.metadataJson as Record<string,unknown>|null;
+ if(!metadata?.attachmentId||!["image","document"].includes(String(metadata.attachmentKind))||metadata.checklistItemId!==input.checklistItemId)throw new Error("Invalid attachment activity");
+ const admins=await adminWorkRecipients(db);
+ const personal=Boolean(item.personalOwnerUserId)||item.task?.kind==="PERSONAL";
+ const full=new Set<string>([...admins,...item.personalShares.map(s=>s.userId),...(personal?[item.personalOwnerUserId,item.task?.kind==="PERSONAL"?item.task.createdByUserId:null,item.task?.kind==="PERSONAL"?item.task.assignedToUserId:null]:[item.assignedToUserId,item.userId,item.task?.assignedToUserId,...String(item.note??"").split(/\r?\n/).filter(line=>line.startsWith("sharedUserIds:")).flatMap(line=>line.slice(14).split(",").map(v=>v.trim()))])].filter((id):id is string=>Boolean(id)));
+ const target=input.checklistItemId?item.checklists.find(entry=>entry.id===input.checklistItemId):undefined;
+ if(input.checklistItemId&&!target)throw new Error("Invalid attachment entry");
+ const partial=new Map<string,{id:string;title:string}>();
+ for(const entry of target?[target]:item.checklists)for(const share of entry.personalShares)if(!full.has(share.userId)&&!partial.has(share.userId))partial.set(share.userId,entry);
+ const actor=notificationText(activity.actorUser?.name||"Người phụ trách",40);
+ for(const userId of new Set([...full,...partial.keys()])){
+  if(userId===input.actorId&&!admins.includes(userId))continue;
+  const entry=partial.get(userId)??target;
+  await queueWorkRecipient(db,{key:`work:UPDATED:${activity.id}:${userId}`,userId,actorId:input.actorId,taskItemId:item.id,checklistItemId:entry?.id,kind:"UPDATED",title:item.title,route:workRoute(item.id,true,entry?.id),presentation:{title:notificationText(full.has(userId)?`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`:entry?.title,110),body:notificationText(`${actor} đính kèm ${metadata.attachmentKind==="image"?"ảnh":"tài liệu"}${target?` vào “${notificationText(target.title,70)}”`:" vào công việc"}: ${notificationText(activity.body,140)}`,220),actor,scope:full.has(userId)?"FULL":"ENTRY"}});
+ }
+}
+
 // The activity ID makes repeated enqueue idempotent without coalescing distinct updates.
 export async function queuePersonalUpdate(db: DB, input: {taskItemId:string;checklistItemId?:string;actorId:string;activityId:string}) {
   const item = await db.taskItem.findUnique({where:{id:input.taskItemId},include:{personalShares:true,task:true}});
