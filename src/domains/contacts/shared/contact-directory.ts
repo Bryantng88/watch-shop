@@ -14,6 +14,7 @@ export type DirectoryContact = {
   transactionSummary?: ContactTransactionSummary;
   transactionCounts?: VendorTransactionCounts;
   id: string; name: string; phone: string | null; email: string | null;
+  bankName?: string | null; bankAcc?: string | null;
   address: string | null; updatedAt: string; role?: string; businessRoles?: string[]; isActive?: boolean; orderCount?: number; totalOrderValue?: number | null; orderCurrency?: string | null;
 };
 export type CustomerDetailContact = DirectoryContact & {ward: string | null; district: string | null; city: string | null; createdAt: string};
@@ -30,8 +31,11 @@ export const contactInput = z.object({
   phone: optionalText(32),
   email: optionalText(254).refine(v => !v || z.email().safeParse(v).success, "Email không hợp lệ."),
   address: optionalText(1000),
+  bankName: optionalText(200).optional(),
+  bankAcc: optionalText(100).optional(),
   businessRoles: z.array(z.enum(VENDOR_BUSINESS_ROLES)).min(1, "Chọn ít nhất một vai trò.").max(3).refine(roles => new Set(roles).size === roles.length, "Vai trò bị trùng.").optional(),
 }).strict().superRefine((value, context) => {
+  if (value.kind === "customers" && (value.bankName !== undefined || value.bankAcc !== undefined)) context.addIssue({ code: "custom", path: ["bankAcc"], message: "Tài khoản ngân hàng chỉ áp dụng cho nhà cung cấp." });
   if (value.kind === "customers" && value.businessRoles !== undefined) context.addIssue({ code: "custom", path: ["businessRoles"], message: "Vai trò chỉ áp dụng cho nhà cung cấp." });
   if (value.kind === "customers" && !value.phone) context.addIssue({ code: "custom", path: ["phone"], message: "Nhập số điện thoại khách hàng." });
   if (value.id && !value.updatedAt) context.addIssue({ code: "custom", path: ["updatedAt"], message: "Tải lại thông tin trước khi sửa." });

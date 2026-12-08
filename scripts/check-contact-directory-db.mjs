@@ -38,6 +38,14 @@ try{
  const legacy=await db.customer.create({data:{name:'Legacy shared phone',phone:fields.phone}});await new Promise(resolve=>setTimeout(resolve,10));assert.equal((await saveContact({...fields,id:legacy.id,updatedAt:legacy.updatedAt.toISOString(),name:'Legacy renamed'})).name,'Legacy renamed');
  await db.customer.createMany({data:Array.from({length:35},(_,n)=>({name:'Paging '+String(n).padStart(2,'0'),phone:'paging-'+n}))});const page=await listContacts('customers','Paging',2);assert.equal(page.total,35);assert.equal(page.items.length,5);
  await saveContact({kind:'vendors',name:'Vendor unique',phone:'',email:'',address:''});await assert.rejects(saveContact({kind:'vendors',name:'Vendor unique',phone:'',email:'',address:''}),error=>error.code==='P2002');
- console.log('PASS owned PostgreSQL fixture: contact paging, concurrent duplicate creates, concurrent stale edits, historical shared phone, preserved unrelated fields and vendor uniqueness. Disposable schema only.');
+ const vendorFields={kind:'vendors',name:'Vendor bank fixture',phone:'',email:'',address:''};
+ const bank=await saveContact({...vendorFields,bankName:'  Vietcombank  ',bankAcc:'  001234567890  '});
+ assert.equal(bank.bankName,'Vietcombank');assert.equal(bank.bankAcc,'001234567890');
+ const legacyBank=await saveContact({...vendorFields,id:bank.id,updatedAt:bank.updatedAt.toISOString(),name:'Vendor bank renamed'});
+ assert.equal('bankAcc' in legacyBank,false,'unrequested banking fields stay out of the response');
+ const preservedBank=await db.vendor.findUniqueOrThrow({where:{id:bank.id}});assert.equal(preservedBank.bankAcc,'001234567890');assert.equal(preservedBank.bankName,'Vietcombank');
+ const cleared=await saveContact({...vendorFields,id:bank.id,updatedAt:preservedBank.updatedAt.toISOString(),bankName:'',bankAcc:''});assert.equal(cleared.bankAcc,null);assert.equal(cleared.bankName,null);
+ await assert.rejects(saveContact({...fields,bankAcc:'001234'}),'customer input cannot write vendor bank details');
+ console.log('PASS owned PostgreSQL fixture: contact paging, concurrent/stale edits, preserved fields, vendor uniqueness and banking create/preserve/clear with leading zeros. Disposable schema only.');
 }finally{await db.$disconnect();if(created)await owner.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);await owner.$disconnect()}
 

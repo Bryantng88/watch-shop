@@ -8,7 +8,7 @@ import { PageEditingState } from "@/domains/shared/feedback/PageFeedback";
 import { AdminManagementButton as Button, AdminManagementField as Field, ADMIN_MANAGEMENT as s, ADMIN_MANAGEMENT_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import { VENDOR_BUSINESS_ROLES, VENDOR_BUSINESS_ROLE_LABELS, vendorBusinessRoles, type VendorBusinessRole } from "@/domains/vendor/shared/vendor-business-roles";
 import type { ContactKind, DirectoryContact } from "../shared/contact-directory";
-type Draft = { id?: string; updatedAt?: string; name: string; phone: string; email: string; address: string; businessRoles?: VendorBusinessRole[] };
+type Draft = { id?: string; updatedAt?: string; name: string; phone: string; email: string; address: string; businessRoles?: VendorBusinessRole[]; bankName?: string; bankAcc?: string };
 const empty = (): Draft => ({ name: "", phone: "", email: "", address: "" });
 export function useContactEditor(kind: ContactKind) {
   const dialog = useAppDialog();
@@ -48,7 +48,7 @@ export function useContactEditor(kind: ContactKind) {
   }, [dirty, canLeave, router]);
   async function open(item?: DirectoryContact) {
     if (savingRef.current || !await canLeave()) return;
-    const value = item ? { id: item.id, updatedAt: item.updatedAt, name: item.name, phone: item.phone || "", email: item.email || "", address: item.address || "", ...(kind === "vendors" ? { businessRoles: vendorBusinessRoles(item) } : {}) } : { ...empty(), ...(kind === "vendors" ? { businessRoles: ["TRADE" as const] } : {}) };
+    const value = item ? { id: item.id, updatedAt: item.updatedAt, name: item.name, phone: item.phone || "", email: item.email || "", address: item.address || "", ...(kind === "vendors" ? { businessRoles: vendorBusinessRoles(item), ...(item.bankName !== undefined ? {bankName:item.bankName || ""} : {}), ...(item.bankAcc !== undefined ? {bankAcc:item.bankAcc || ""} : {}) } : {}) } : { ...empty(), ...(kind === "vendors" ? { businessRoles: ["TRADE" as const], bankName:"", bankAcc:"" } : {}) };
     setDraft(value); setInitial(JSON.stringify(value)); setSaveError(""); setFieldErrors({}); setMessage("");
     requestAnimationFrame(() => { editor.current?.scrollIntoView({ block: "nearest" }); editor.current?.querySelector<HTMLInputElement>("input")?.focus(); });
   }
@@ -75,6 +75,10 @@ export function ContactEditorForm({state}: {state: ReturnType<typeof useContactE
       <div className={s.editorHeading}><h3 className={s.sectionTitle}>{draft.id ? `Sửa ${draft.name}` : "Thêm liên hệ"}</h3><PageEditingState dirty={dirty} saving={saving} /></div>
       <fieldset disabled={saving}><div className={s.grid}>
         {([['name','Tên liên hệ'],['phone','Số điện thoại'],['email','Email'],['address','Địa chỉ']] as const).map(([key,label]) => <Field key={key} label={label} type={key === "email" ? "email" : key === "phone" ? "tel" : "text"} required={key === "name" || (kind === "customers" && key === "phone")} maxLength={key === "name" ? 200 : key === "phone" ? 32 : key === "email" ? 254 : 1000} value={draft[key]} error={fieldErrors[key]?.[0]} onChange={event => setDraft({ ...draft, [key]: event.target.value })} />)}
+        {kind === "vendors" && draft.bankAcc !== undefined && <>
+          <Field label="Ngân hàng" maxLength={200} value={draft.bankName || ""} error={fieldErrors.bankName?.[0]} onChange={event => setDraft({...draft,bankName:event.target.value})}/>
+          <Field label="Số tài khoản ngân hàng" type="text" maxLength={100} value={draft.bankAcc} error={fieldErrors.bankAcc?.[0]} onChange={event => setDraft({...draft,bankAcc:event.target.value})}/>
+        </>}
       </div>
         {kind === "vendors" && <fieldset className="mt-4" aria-describedby={fieldErrors.businessRoles ? "vendor-role-error" : undefined}>
           <legend className="text-xs font-medium text-slate-600">Vai trò nhà cung cấp</legend>

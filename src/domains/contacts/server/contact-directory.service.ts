@@ -23,7 +23,7 @@ export async function listContacts(kind: ContactKind, q: string, page: number, i
 export async function saveContact(raw: unknown) {
   const input = contactInput.parse(raw);
   const data = { name: input.name, phone: input.phone || null, email: input.email || null, address: input.address || null };
-  const vendorSelect = { ...select, role: true, businessRoles: true, isActive: true } as const;
+  const vendorSelect = { ...select, role: true, businessRoles: true, isActive: true, ...(input.bankName !== undefined ? {bankName:true as const} : {}), ...(input.bankAcc !== undefined ? {bankAcc:true as const} : {}) } as const;
   return prisma.$transaction(async tx => {
     // ReadCommitted gives the account check a fresh snapshot after any wait on the Vendor lock.
     // Vendor locks precede account locks in provisioning, re-enable and role edits.
@@ -33,7 +33,7 @@ export async function saveContact(raw: unknown) {
       const account = await tx.vendorTechnicalAccount.findUnique({where:{vendorId:input.id},select:{isActive:true}});
       if(account?.isActive) throw new ContactDirectoryError("Khóa tài khoản đăng nhập của NCC trước khi bỏ vai trò Kỹ thuật.",409);
     }
-    const vendorData = { ...data, ...(input.businessRoles ? { businessRoles: input.businessRoles, role: legacyVendorRole(input.businessRoles, previous?.role) } : {}) };
+    const vendorData = { ...data, ...(input.bankName !== undefined ? {bankName:input.bankName || null} : {}), ...(input.bankAcc !== undefined ? {bankAcc:input.bankAcc || null} : {}), ...(input.businessRoles ? { businessRoles: input.businessRoles, role: legacyVendorRole(input.businessRoles, previous?.role) } : {}) };
     if (input.kind === "customers" && input.phone) {
       const duplicate = await tx.customer.findFirst({ where: { phone: input.phone, ...(input.id ? { id: { not: input.id } } : {}) }, select: { id: true } });
       if (duplicate) {
