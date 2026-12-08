@@ -30,9 +30,11 @@ export const getCurrentUser = cache(async function getCurrentUser() {
     return {
         id: user.id,
         email: user.email,
+        username: user.username,
         name: user.name,
         avatarUrl: user.avatarUrl,
         roles: user.roles.map((r) => r.name),
         permissions: [...permissions],
     };
 });
+

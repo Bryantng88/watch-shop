@@ -86,3 +86,8 @@ Email remains optional contact information and does not broaden any access.
 
 Directory tables use a separate vendor-role column and explicit “Xem N giao dịch”
 controls. Customer order counts use the same visible action wording.
+
+After username-only users exist, keep a client compatible with nullable email
+when rolling back application code. Restoring an older Prisma client that requires
+email would fail to read those accounts. Existing emails/passwords are never
+rewritten and no fake email backfill is performed.

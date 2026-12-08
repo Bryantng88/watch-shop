@@ -10,7 +10,7 @@ import ProfileForm from "./ProfileForm";
 import ChangePasswordForm from "./ChangePasswordForm";
 import styles from "./ProfileWorkspace.module.css";
 
-export type ProfileUser = { id: string; email: string; name: string | null; avatarUrl: string | null; roles: string[] };
+export type ProfileUser = { id: string; email: string | null; username?: string | null; name: string | null; avatarUrl: string | null; roles: string[] };
 export default function ProfileWorkspace({ user, permissions }: { user: ProfileUser; permissions: { code: string; description: string | null }[] }) {
   const { profile, setProfile } = useAdminNavigationProfile(user.id);
   const [query, setQuery] = useState("");
@@ -19,7 +19,7 @@ export default function ProfileWorkspace({ user, permissions }: { user: ProfileU
   return <AdminManagementPage title="Thông tin tài khoản"><div className={styles.layout}>
     <aside className={styles.identity} aria-label="Tài khoản hiện tại">
       <strong>{user.name || "Chưa đặt tên"}</strong>
-      <span className={styles.metadata}>{user.email}</span>
+      <span className={styles.metadata}>{user.username || user.email || "—"}</span>
       <span className={styles.metadata}>{user.roles.join(" · ") || "Chưa gán vai trò"}</span>
     </aside>
     <div className={styles.content}>
@@ -49,3 +49,4 @@ export default function ProfileWorkspace({ user, permissions }: { user: ProfileU
     </div>
   </div></AdminManagementPage>;
 }
+

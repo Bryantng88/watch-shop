@@ -42,6 +42,7 @@ export async function updateVendorTechnicalAccount(actorId: string, vendorId: st
   if (!parsed.success) throw new VendorPortalError("Thông tin tài khoản chưa hợp lệ.");
   const passwordHash = parsed.data.password ? await bcrypt.hash(parsed.data.password, 10) : null;
   return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "vendorId" = ${vendorId} FOR UPDATE`;
     const account = await tx.vendorTechnicalAccount.findUnique({ where: { vendorId }, select: { userId: true } });
     if (!account) throw new VendorPortalError("Vendor chưa có tài khoản kỹ thuật.", 404);
     if (parsed.data.username && await tx.user.findFirst({where:{username:parsed.data.username,id:{not:account.userId}},select:{id:true}})) throw new VendorPortalError("Username đã được sử dụng.",409);
