@@ -2119,3 +2119,16 @@ shared dot-and-text status signal with blue for active work. Progress and comple
 reporting open in a focused editor. Keep shop acceptance and final charge controls
 in the internal review surface. No external admin navigation or customer/financial
 columns are included. Reuse shared action controls, spacing and focus surfaces.
+
+
+### Text actions in table cells (2026-12-08)
+
+Use shared `AdminTextAction` for a count or short label that opens related content
+in place, such as “3 giao dịch” or “2 đơn”. It retains native button semantics,
+refs, keyboard activation, disabled state and ARIA dialog attributes. The shared
+component owns foundation link/focus colors, compact/touch height, decorative
+arrow, transparent background, no border and hover underline. Do not repeat this
+presentation in domain CSS. The arrow is an interaction cue, not a promise to open
+a new tab. Real route navigation keeps anchor/Next Link semantics. Domain code
+supplies authorized count, accessible name, tooltip and existing callback; read
+permissions and preview behavior are unchanged.
