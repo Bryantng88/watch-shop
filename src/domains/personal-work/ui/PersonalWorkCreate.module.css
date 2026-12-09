@@ -65,3 +65,14 @@
   .toolbar[data-kind="CONTINUOUS"] > select,.toolbar[data-kind="EVENT"][data-expanded="true"] > input[type="date"] { grid-column:1 / -1; }
 }
 @media(max-width:640px) and (pointer:coarse) { .kind select { min-height:44px; } }
+
+/* Date, all-day and time range share one editable schedule summary. */
+.toolbar > .scheduleSummary { display:inline-flex; max-width:240px; min-width:0; margin-left:0; white-space:nowrap; }
+.scheduleSummary span { overflow:hidden; text-overflow:ellipsis; }
+@media(max-width:640px) {
+  .toolbar > .scheduleSummary { display:none !important; grid-column:1 / -1; grid-row:4; width:100%; max-width:none; justify-content:flex-start; }
+  .toolbar[data-expanded="true"] > .scheduleSummary { display:inline-flex !important; }
+  .toolbar > .kind { grid-column:2 / -1; grid-row:3; }
+  .toolbar[data-has-kind="false"] > select { grid-column:1 / -1; }
+  .toolbar[data-kind="EVENT"] > .scheduleSummary { grid-row:3; }
+}
