@@ -57,5 +57,5 @@ export async function reviewVendorTechnicalReport(input: { actorId: string; acto
     }
     // The owner completion command also synchronizes reports for other internal completion entry points.
     return { ok: true };
-  }, { allowNoEvents: true, deferConsumers: input.deferConsumers });
+  }, { allowNoEvents: true, timeout:30000, deferConsumers: input.deferConsumers });
 }

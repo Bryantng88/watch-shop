@@ -105,3 +105,32 @@ After username-only users exist, keep a client compatible with nullable email
 when rolling back application code. Restoring an older Prisma client that requires
 email would fail to read those accounts. Existing emails/passwords are never
 rewritten and no fake email backfill is performed.
+
+## Itemized vendor work (2026-12-09)
+
+The original TI summary, area and catalog are retained as “Đề xuất từ shop”.
+Vendor may choose other active TechnicalDetailCatalog entries across all areas,
+add/remove up to 20 distinct operations and enter a VND cost and completion state
+for each line in the same form. Draft completion is saved explicitly. Submit
+requires every active line completed and priced (zero is valid); totals are
+computed on the server. Source labels are derived from the shop snapshot.
+
+The first active operation maps to the original TI; additional operations use
+canonical TIs in the same assessment/SR and vendor through the existing owning
+commands. Removed operations are canceled rather than deleted. Permanent parent
+report links keep generated TIs grouped in this vendor's portal; reassignment
+revokes old-vendor access and allows the new assignee to work independently.
+Versions and parent/child row locks serialize vendor edits and shop acceptance.
+
+Shop accepts or returns the entire report. Prices remain vendor-owned. Acceptance
+completes each canonical TI at its submitted line cost in one transaction using
+the existing payment/outbox path, children before the original TI. There is one
+payable per operation, with no extra total payable. Failure rolls back the whole
+acceptance. Direct completion of an itemized TI requires its report's acceptance
+context, so staff cannot bypass the submitted costs. Price insights use canonical
+per-operation TI costs; the vendor/report view displays the total.
+
+The additive migration snapshots existing suggestions and backfills a primary
+line for existing reports with a catalog. Older clients can read the prior fields;
+editing an itemized report requires reloading the new form. Rollback retains the
+new tables and existing history. No new public route or permission is introduced.
