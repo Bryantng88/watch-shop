@@ -1,7 +1,8 @@
+import { normalizeTechnicalArea } from "../../shared/technical-area";
 import { prisma } from "@/server/db/client";
 import { expandPermissions } from "@/server/auth/permission-implications";
 import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
-import { startTechnicalIssue } from "../issue-board";
+import { startTechnicalIssue, updateTechnicalIssue } from "../issue-board";
 import { vendorReportCommand } from "../../shared/vendor-technical";
 import { lockVendorIssue, VendorPortalError } from "./vendor-portal-access";
 
@@ -15,31 +16,42 @@ export async function updateVendorTechnicalReport(input: { userId: string; issue
     if (issue.updatedAt.getTime() !== new Date(command.issueVersion).getTime()) throw new VendorPortalError("Phiếu vừa thay đổi. Vui lòng tải lại trước khi cập nhật.", 409);
     const where = { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: account.vendorId } };
     const current = await tx.vendorTechnicalReport.findUnique({ where });
-    const fields = { progressNote: command.progressNote.trim(), resolutionNote: command.resolutionNote.trim(), proposedCost: command.proposedCost };
-    const unchanged = current && current.progressNote === fields.progressNote && current.resolutionNote === fields.resolutionNote
-      && (current.proposedCost == null ? null : Number(current.proposedCost)) === fields.proposedCost;
+    const fields = { progressNote: command.progressNote.trim(), resolutionNote: command.resolutionNote.trim(), proposedCost: command.proposedCost, replacementPartCodes: command.replacementPartCodes ?? current?.replacementPartCodes ?? [] };
+    const unchanged = current && (!command.technicalDetailCatalogId || command.technicalDetailCatalogId === issue.technicalDetailCatalogId) && current.progressNote === fields.progressNote && current.resolutionNote === fields.resolutionNote
+      && (current.proposedCost == null ? null : Number(current.proposedCost)) === fields.proposedCost
+      && JSON.stringify(current.replacementPartCodes || []) === JSON.stringify(fields.replacementPartCodes);
     if (command.action === "submit" && current?.status === "SUBMITTED" && unchanged) return { ok: true, unchanged: true };
     if ((current?.version || 0) !== command.reportVersion) throw new VendorPortalError("Bản cập nhật vừa thay đổi. Vui lòng tải lại.", 409);
     if (current && ["SUBMITTED", "ACCEPTED"].includes(current.status)) throw new VendorPortalError("Báo cáo đang chờ shop hoặc đã nghiệm thu, không thể sửa.", 409);
-    if (command.action === "start") {
-      if (issue.executionStatus === "IN_PROGRESS") throw new VendorPortalError("Phiếu đã bắt đầu. Vui lòng tải lại.", 409);
-      if ((!issue.isConfirmed && issue.executionStatus !== "CONFIRMED") || !issue.technicalDetailCatalogId)
-        throw new VendorPortalError("Shop cần xác nhận hạng mục kỹ thuật trước khi bắt đầu.", 409);
-      await startTechnicalIssue({ id: issue.id, actorId: account.userId, actorName: account.user.name,
-        actionMode: "VENDOR", vendorId: account.vendorId, technicalArea: issue.area,
-        technicalDetailCatalogId: issue.technicalDetailCatalogId, expectedWorkingDays: command.expectedWorkingDays || 1,
-        replacementPartCodes: command.replacementPartCodes || [], startedNote: fields.progressNote, deferConsumers: input.deferConsumers,
-      }, tx);
+    const firstUpdate = !current?.startedAt;
+    const detailId = command.technicalDetailCatalogId || issue.technicalDetailCatalogId;
+    const detail = detailId ? await tx.technicalDetailCatalog.findFirst({where:{id:detailId,isActive:true,area:normalizeTechnicalArea(issue.area) || "GENERAL"},select:{id:true,code:true}}) : null;
+    if (!detail) throw new VendorPortalError("Vui lòng chọn danh mục kỹ thuật phù hợp với khu vực được giao.");
+    if (detail.code === "MOVEMENT_REPLACE_PARTS" && !fields.replacementPartCodes.length) throw new VendorPortalError("Vui lòng chọn linh kiện máy cần thay.");
+    if(detail.code !== "MOVEMENT_REPLACE_PARTS") fields.replacementPartCodes=[];
+    if (firstUpdate) {
+      const days = command.expectedWorkingDays || issue.expectedWorkingDays || 1;
+      if (issue.executionStatus === "IN_PROGRESS") {
+        await updateTechnicalIssue({id:issue.id,actorId:account.userId,technicalDetailCatalogId:detail.id,expectedWorkingDays:days,replacementPartCodes:fields.replacementPartCodes,deferConsumers:input.deferConsumers},tx);
+      } else {
+        await startTechnicalIssue({ id: issue.id, actorId: account.userId, actorName: account.user.name,
+          actionMode: "VENDOR", vendorId: account.vendorId, technicalArea: issue.area,
+          technicalDetailCatalogId: detail.id, expectedWorkingDays: days,
+          replacementPartCodes: command.replacementPartCodes || [], startedNote: fields.progressNote, deferConsumers: input.deferConsumers,
+        }, tx);
+      }
+    } else if (detail.id !== issue.technicalDetailCatalogId || JSON.stringify(current?.replacementPartCodes || []) !== JSON.stringify(fields.replacementPartCodes)) {
+      await updateTechnicalIssue({id:issue.id,actorId:account.userId,technicalDetailCatalogId:detail.id,replacementPartCodes:fields.replacementPartCodes,deferConsumers:input.deferConsumers},tx);
     }
     if (command.action === "submit") {
-      if (issue.executionStatus !== "IN_PROGRESS") throw new VendorPortalError("Chỉ báo hoàn tất phiếu đang xử lý.", 409);
+      if (!firstUpdate && issue.executionStatus !== "IN_PROGRESS") throw new VendorPortalError("Chỉ báo hoàn tất phiếu đang xử lý.", 409);
       if (fields.proposedCost === null || !fields.resolutionNote) throw new VendorPortalError("Cần nhập kết quả và tiền công/chi phí của bạn (có thể bằng 0).");
     }
-    if (command.action === "save" && unchanged) return { ok: true, unchanged: true };
+    if (command.action === "save" && unchanged && !firstUpdate && detail.id === issue.technicalDetailCatalogId) return { ok: true, unchanged: true };
     const report = await tx.vendorTechnicalReport.upsert({ where,
-      create: { technicalIssueId: issue.id, vendorId: account.vendorId, ...fields, version: 1, updatedByUserId: account.userId,
+      create: { technicalIssueId: issue.id, vendorId: account.vendorId, ...fields, startedAt: new Date(), version: 1, updatedByUserId: account.userId,
         ...(command.action === "submit" ? { status: "SUBMITTED", submittedAt: new Date() } : {}) },
-      update: { ...fields, version: { increment: 1 }, updatedByUserId: account.userId,
+      update: { ...fields, ...(firstUpdate ? {startedAt:new Date()} : {}), version: { increment: 1 }, updatedByUserId: account.userId,
         ...(command.action === "submit" ? { status: "SUBMITTED", submittedAt: new Date(), reviewNote: null, reviewedAt: null } : {}) },
     });
     if (command.action === "submit") {

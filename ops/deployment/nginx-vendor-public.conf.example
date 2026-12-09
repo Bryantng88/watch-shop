@@ -36,6 +36,11 @@ server {
         limit_req zone=vendor_api burst=20 nodelay;
         proxy_pass http://vendor_app;
     }
+    location ~ "^/api/vendor/technical/[A-Za-z0-9_-]{1,100}/image$" {
+        limit_except GET { deny all; }
+        limit_req zone=vendor_api burst=30 nodelay;
+        proxy_pass http://vendor_app;
+    }
     location ~ "^/api/vendor/technical/[A-Za-z0-9_-]{1,100}$" {
         limit_except POST { deny all; }
         limit_req zone=vendor_api burst=10 nodelay;

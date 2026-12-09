@@ -36,7 +36,7 @@ export async function lockVendorIssue(db: DB, userId: string, issueId: string) {
   await db.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "userId" = ${userId} FOR SHARE`;
   const account = await requireVendorPortalAccount(db, userId);
   await db.$queryRaw`SELECT "id" FROM "TechnicalIssue" WHERE "id" = ${issueId} AND "vendorId" = ${account.vendorId} AND "actionMode" = 'VENDOR' FOR UPDATE`;
-  const issue = await db.technicalIssue.findFirst({ where: { id: issueId, ...vendorIssueScope(account.vendorId) }, select: { id: true, updatedAt: true, executionStatus: true, isConfirmed: true, area: true, technicalDetailCatalogId: true } });
+  const issue = await db.technicalIssue.findFirst({ where: { id: issueId, ...vendorIssueScope(account.vendorId) }, select: { id: true, updatedAt: true, executionStatus: true, isConfirmed: true, area: true, expectedWorkingDays: true, technicalDetailCatalogId: true } });
   if (!issue) throw new VendorPortalError("Không tìm thấy phiếu được giao.", 404);
   return { account, issue };
 }

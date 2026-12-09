@@ -12,6 +12,7 @@ export const vendorReportCommand = z.object({
   progressNote: z.string().max(4000).default(""),
   resolutionNote: z.string().max(4000).default(""),
   proposedCost: z.number().finite().int().min(0).max(999999999999).nullable(),
+  technicalDetailCatalogId: z.string().min(1).max(100).optional(),
   expectedWorkingDays: z.number().int().min(1).max(365).optional(),
   replacementPartCodes: z.array(z.enum(["MOVEMENT_COMPLETE", "MAINSPRING", "GEAR", "BALANCE_WHEEL", "BALANCE_STAFF", "HAIRSPRING"])).max(6).optional(),
 }).strict();
@@ -19,16 +20,20 @@ export type VendorReportCommand = z.infer<typeof vendorReportCommand>;
 export type VendorTechnicalItem = {
   id: string; title: string; watchTitle: string; sku: string | null; reference: string;
   stage: "READY" | "PROCESSING" | "WAITING_REVIEW" | "RETURNED" | "DONE" | "CANCELED" | "WAITING_SHOP";
+  area?: string; technicalDetailCatalogId?: string | null; imageUrl?: string;
   detail: string | null; dueAt: string | null; issueVersion: string;
   finalCost: number | null;
-  report: { version: number; instructions: string; progressNote: string; resolutionNote: string; proposedCost: number | null; status: string; reviewNote: string | null; submittedAt: string | null };
+  report: { replacementPartCodes?: string[]; version: number; instructions: string; progressNote: string; resolutionNote: string; proposedCost: number | null; status: string; reviewNote: string | null; submittedAt: string | null };
 };
-export type VendorTechnicalPage = { items: VendorTechnicalItem[]; total: number; page: number; pageSize: number; q: string; view: VendorTechnicalView; vendorName: string; counts: { active: number; waiting: number; done: number } };
+export type VendorTechnicalPage = { items: VendorTechnicalItem[]; total: number; page: number; pageSize: number; q: string; view: VendorTechnicalView; details?: Array<{id:string;area:string;code:string;name:string}>; vendorName: string; counts: { active: number; waiting: number; done: number } };
 
 /** Extra staff roles cannot broaden an external account's HTTP surface. */
 export function externalVendorRoute(pathname: string, method: string) {
   if ((pathname === "/admin" || pathname === "/admin/dashboard") && ["GET", "HEAD"].includes(method)) return "HOME";
   if (["GET", "HEAD"].includes(method) && (pathname === VENDOR_TECHNICAL_HOME || pathname === "/api/vendor/technical")) return "PORTAL";
+  if (["GET", "HEAD"].includes(method) && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}\/image$/.test(pathname)) return "PORTAL";
   if (method === "POST" && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}$/.test(pathname)) return "PORTAL";
   return "DENY";
 }
+
+export const TECHNICAL_PART_LABELS:Record<string,string> = {MOVEMENT_COMPLETE:"Bộ máy",MAINSPRING:"Dây cót",GEAR:"Bánh răng",BALANCE_WHEEL:"Bánh lắc",BALANCE_STAFF:"Trục lắc",HAIRSPRING:"Dây tóc"};
