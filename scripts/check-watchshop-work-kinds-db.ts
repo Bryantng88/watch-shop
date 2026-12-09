@@ -9,9 +9,15 @@ if(!["localhost","127.0.0.1"].includes(url.hostname)||!/test/i.test(url.pathname
  const users=await Promise.all([0,1].map(()=>prisma.user.create({data:{email:`kinds-${randomUUID()}@example.invalid`,name:"Kind fixture"}})));
  const [owner,other]=users;let itemId:string|undefined;
  try{
-  const initial=await listPersonalCategories(owner.id);assert(initial.some(kind=>kind.key==="WATCHSHOP_MEDIA"&&kind.parentKey==="WATCHSHOP"));assert(initial.some(kind=>kind.key==="WATCHSHOP_ORDER"));
+  const initial=await listPersonalCategories(owner.id);assert.equal(await prisma.personalWorkCategory.count({where:{userId:owner.id}}),0,"catalog reads do not seed rows");assert(initial.some(kind=>kind.key==="WATCHSHOP_MEDIA"&&kind.parentKey==="WATCHSHOP"));assert(initial.some(kind=>kind.key==="WATCHSHOP_ORDER"));
   await savePersonalCategory({key:"WATCHSHOP_ORDER",label:"Xử lý đơn hàng",color:"#f59e0b",parentKey:"WATCHSHOP"},owner);
   assert.equal((await listPersonalCategories(owner.id)).find(kind=>kind.key==="WATCHSHOP_ORDER")!.color,"#f59e0b");
+  const before=await prisma.personalWorkCategory.findUniqueOrThrow({where:{userId_key:{userId:owner.id,key:"WATCHSHOP_ORDER"}}});
+  await new Promise(resolve=>setTimeout(resolve,20));await resolvePersonalCategory(owner.id,"WATCHSHOP_ORDER");
+  assert.equal((await prisma.personalWorkCategory.findUniqueOrThrow({where:{id:before.id}})).updatedAt.getTime(),before.updatedAt.getTime(),"resolving an existing kind does not write it");
+  const racing=await Promise.all(Array.from({length:3},()=>resolvePersonalCategory(other.id,"WATCHSHOP_MEDIA")));
+  assert.equal(new Set(racing.map(kind=>kind.id)).size,1,"concurrent first selection retains one user kind");
+
   assert.equal((await listPersonalCategories(other.id)).find(kind=>kind.key==="WATCHSHOP_ORDER")!.color,"#2563eb");
   await savePersonalCategory({label:"Xử lý bảo hành",color:"#10b981",parentKey:"WATCHSHOP"},owner);
   const kind=(await listPersonalCategories(owner.id)).find(kind=>kind.label==="Xử lý bảo hành")!;

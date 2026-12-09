@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState, useTransition } from "react";
 import { X, Trash2, Pencil, Plus, LockKeyhole, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -47,7 +47,10 @@ export function PersonalWorkCategoryManager({
   } | null>(null);
   const [deleting, setDeleting] = useState<PersonalWorkCategory | null>(null);
   const [replacement, setReplacement] = useState("GENERAL");
-  const custom = categories.filter((c) => !c.isDefault);
+  const custom = categories.filter((c) => !c.isDefault && !c.parentKey);
+  const kinds = categories.filter(category=>category.parentKey==="WATCHSHOP");
+  const mainGroups = new Set(["GENERAL","WORK","WATCHSHOP"]);
+  const legacyGroups = categories.filter(category=>category.isDefault&&!mainGroups.has(category.key));
 
   function run(action: () => Promise<unknown>, message: string) {
     setError("");
@@ -192,14 +195,18 @@ export function PersonalWorkCategoryManager({
         </header>
         <div className="overflow-y-auto px-5 pb-4">
           <div className="mb-1 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Mặc định</span>
+            <span>Nhóm công việc</span>
             <span className="font-normal normal-case tracking-normal">
               Dùng chung · Chỉ admin đổi màu
             </span>
           </div>
-          {categories.filter((c) => c.isDefault).map(row)}
+          {categories.filter((c) => c.isDefault&&mainGroups.has(c.key)).map(row)}
+          <div className="mb-1 mt-4 border-t border-slate-100 px-2 pt-3 text-xs font-semibold text-slate-700">Dạng việc trong WatchShop</div>
+          <p className="mb-2 px-2 text-xs text-slate-500">Tên và màu của bạn · Dùng chung cấu trúc đầu việc, tiến độ và hoàn tất.</p>
+          {kinds.map(row)}
+          {!!legacyGroups.length&&<details className="mt-3 px-2 text-xs text-slate-500"><AdminDisclosureSummary className="cursor-pointer">Nhóm nghiệp vụ cũ</AdminDisclosureSummary>{legacyGroups.map(row)}</details>}
           <div className="mb-1 mt-4 border-t border-slate-100 px-2 pt-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Dạng việc & nhóm của tôi {custom.length > 0 && `· ${custom.length}`}
+            Nhóm riêng {custom.length > 0 && `· ${custom.length}`}
           </div>
           {custom.length ? (
             custom.map(row)

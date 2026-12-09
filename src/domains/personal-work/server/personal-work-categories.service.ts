@@ -92,9 +92,8 @@ export async function resolvePersonalCategory(userId: string, key: string) {
   );
   if (defaultCategory) return { domain: defaultCategory.domain, id: null };
   const builtin = watchShopWorkKind(key);
-  const row = builtin ? await prisma.personalWorkCategory.upsert({where:{userId_key:{userId,key}},create:{userId,key,label:builtin.label,color:builtin.color,parentKey:"WATCHSHOP"},update:{parentKey:"WATCHSHOP"}}) : await prisma.personalWorkCategory.findUnique({
-    where: { userId_key: { userId, key } },
-  });
+  let row = await prisma.personalWorkCategory.findUnique({where:{userId_key:{userId,key}}});
+  if (!row && builtin) row = await prisma.personalWorkCategory.upsert({where:{userId_key:{userId,key}},create:{userId,key,label:builtin.label,color:builtin.color,parentKey:"WATCHSHOP"},update:{}});
   if (!row)
     throw new Error(
       "Loại công việc không tồn tại hoặc không thuộc danh mục của chủ công việc",
@@ -178,7 +177,7 @@ export async function deletePersonalCategory(
       (c) => c.key === input.replacementKey,
     );
     const builtinReplacement=watchShopWorkKind(input.replacementKey);
-    const replacement = builtinReplacement ? await tx.personalWorkCategory.upsert({where:{userId_key:{userId,key:builtinReplacement.key}},create:{userId,key:builtinReplacement.key,label:builtinReplacement.label,color:builtinReplacement.color,parentKey:"WATCHSHOP"},update:{parentKey:"WATCHSHOP"}}) : defaultReplacement
+    const replacement = builtinReplacement ? await tx.personalWorkCategory.upsert({where:{userId_key:{userId,key:builtinReplacement.key}},create:{userId,key:builtinReplacement.key,label:builtinReplacement.label,color:builtinReplacement.color,parentKey:"WATCHSHOP"},update:{}}) : defaultReplacement
       ? null
       : await tx.personalWorkCategory.findUnique({
           where: { userId_key: { userId, key: input.replacementKey } },
