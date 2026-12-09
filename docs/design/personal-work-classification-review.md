@@ -73,3 +73,5 @@ staging, inspect the active admin ingress limit before changing deployed configu
 Original local files are untouched; uploaded work images remain optimized attachments.
 
 Mobile follow-up: native date/time controls and their grid labels can shrink to zero min-width; touch inputs use 16px text to avoid iOS focus zoom. Responsive create coverage includes touch widths 320/360/375/390/414 and 640×360 landscape plus 768px, checking page/form/popup horizontal overflow, popup vertical bounds, collapsed height, all three item types and saved payloads.
+
+Task rows give the title its own two-line area. Parent/kind, sharing, schedule and progress stay in metadata. Default labels shorten to Media / Đơn hàng without renaming stored categories. Media watch counts are unique IDs from actual watch executions and validated daily checklist context, scoped to the viewer's visible parent/entries. Multiple steps for one watch count once. Automatic media/day titles display Xử lý N đồng hồ when a real count exists; custom batch names remain intact, and unknown counts do not manufacture a total. Stored titles and detail/editor titles are unchanged.

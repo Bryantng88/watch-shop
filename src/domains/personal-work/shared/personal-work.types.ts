@@ -113,6 +113,7 @@ export type PersonalWorkItem = {
   cancellationReason?: string | null;
   domain: PersonalWorkDomain;
   mediaWork?: boolean;
+  mediaWatchCount?: number;
   category: PersonalWorkCategory;
   workKind?: PersonalWorkCategory | null;
   workType: string | null;

@@ -106,7 +106,7 @@ if (require.main === module) (async () => {
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `page overflow ${width}`);
-      assert.ok(await page.locator('[data-work-row]').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1 && row.querySelector('[data-work-meta]').scrollWidth <= row.querySelector('[data-work-meta]').clientWidth + 1 && row.querySelector('[data-work-headline]').getBoundingClientRect().height <= 33)), `row overflow or extra title line ${width}`);
+      assert.ok(await page.locator('[data-work-row]').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1 && row.querySelector('[data-work-meta]').scrollWidth <= row.querySelector('[data-work-meta]').clientWidth + 1 && row.querySelector('[data-work-headline]').getBoundingClientRect().height <= 48)), `row overflow or more than two title lines ${width}`);
       const filter = page.getByRole('button', { name: /^Bộ lọc công việc:/ });
       assert.ok(await filter.isVisible());
       const ref = await row(28).locator('[data-work-code]').textContent(); assert.equal(ref, 'CV-28');

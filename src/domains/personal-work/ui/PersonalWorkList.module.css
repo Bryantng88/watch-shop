@@ -70,3 +70,11 @@
 .row[data-completed="true"] .track > span { background: #94a3b8; }
 @keyframes work-status-halo { 0% { transform: scale(.7); opacity: .7; } 75%, 100% { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .statusOpen::after { animation: none; opacity: .35; transform: none; } }
+
+/* Preview: give the task title its own line and keep classification in metadata. */
+.headline .title { flex:1; white-space:normal; }
+.titleText { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; }
+.kindLabel { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.meta .progress { position:static; flex-direction:row; align-items:center; align-self:center; gap:5px; margin-top:0; padding:0; }
+.meta .track { width:36px; }
+.row:has(.progress) .meta { padding-right:0; }

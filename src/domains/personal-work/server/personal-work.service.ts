@@ -365,6 +365,10 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
         cancellationReason:item.status==="CANCELLED"?item.activities.find(a=>(a.metadataJson as Prisma.JsonObject|null)?.status==="CANCELLED")?.body??null:null,
         domain,
         mediaWork,
+        mediaWatchCount: mediaWork ? new Set([
+          ...(adminObserver || owned || share ? item.executions.map(targetFromExecution).filter((target): target is PersonalWorkTarget => Boolean(target && target.type === "WATCH")).map(target=>target.id) : []),
+          ...item.checklists.filter(entry=>adminObserver || owned || share || entry.personalShares.some(s=>s.userId===userId)).map(entry=>mediaChecklistContext(entry.note)?.productId).filter((id):id is string=>Boolean(id)),
+        ]).size : undefined,
         workKind: item.personalCategory?.parentKey === "WATCHSHOP" ? categoryFromRow(item.personalCategory) : mediaWork ? ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP_MEDIA") ?? watchShopWorkKind("WATCHSHOP_MEDIA") : storedDomain === "WATCHSHOP" && item.executions.some(execution=>execution.targetType==="PURCHASE_REQUEST") ? ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP_ORDER") ?? watchShopWorkKind("WATCHSHOP_ORDER") : null,
         category: item.personalCategory?.parentKey === "WATCHSHOP" ? (ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP") ?? defaultPersonalCategories().find(c=>c.key==="WATCHSHOP")!) : item.personalCategory && storedDomain !== "MEDIA" ? categoryFromRow(item.personalCategory) : (ownerCategories.get(owner.id)?.find(c => c.key === domain) ?? defaultPersonalCategories().find(c => c.key === domain)!),
         workType,
