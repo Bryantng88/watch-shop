@@ -40,6 +40,12 @@ const mode=new URLSearchParams(location.search).get('mode');if(mode==='ineligibl
       await page.getByRole('button', { name: /Thay pin.*Seiko/ }).click();
       assert(await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).isDisabled());
       assert.equal(await page.evaluate(() => window.__requests.length), 0, 'missing result/cost must not submit');
+      await page.getByLabel('Chi phí hạng mục 1 (VND)',{exact:true}).fill('1.5');
+      await page.getByRole('button',{name:'Lưu cập nhật',exact:true}).click();
+      await page.locator('dialog footer').getByRole('alert').waitFor();
+      assert.equal(await page.evaluate(()=>window.__requests.length),0,'decimal input is rejected without silently changing the amount');
+      await page.goto(url);await page.getByRole('button',{name:/Thay pin.*Seiko/}).click();
+
       await page.getByLabel('Cập nhật xử lý', { exact: true }).fill('Đã thay pin');
       await page.getByLabel('Kết quả / ghi chú thêm', { exact: true }).fill('Đã kiểm tra hoạt động');
       await page.getByLabel('Chi phí hạng mục 1 (VND)', { exact: true }).fill('150000');
