@@ -37,5 +37,8 @@ try{
  assert.equal((await query(db,'v1',{...base,group:'SC:oil',page:2})).samples.length,0);
  assert.equal((await query(db,'v1',{...base,period:'all'})).groups.find(g=>g.key==='SC:oil'&&g.currency==='VND').count,6);
  assert.equal((await query(db,'nobody',base)).total,0);
+ await db.$executeRawUnsafe(`INSERT INTO "ServiceRequest" (id,"vendorId",status,servicecatalogid) VALUES ('mixed','v1','COMPLETED','oil')`);
+ await db.$executeRawUnsafe(`INSERT INTO "MaintenanceRecord" (id,"vendorId","serviceRequestId","serviceCatalogId","eventType","totalCost",currency) VALUES ('mixed','v1','mixed','oil','COST',999,'MIXED')`);
+ const invalidCurrency=await query(db,'v1',base);assert.equal(invalidCurrency.total,3);assert.equal(invalidCurrency.unpriced,3);assert.equal(invalidCurrency.groups.find(g=>g.key==='SC:oil'&&g.currency==='VND').average,144);
  console.log('PASS technical pricing insights: authoritative TI costs, no log double count, approved legacy costs, completion snapshots, classification, zero/missing costs, currency isolation, time filters, scoped vendor and bounded drill-down');
 }finally{await db.$disconnect();if(created)await owner.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);await owner.$disconnect();}

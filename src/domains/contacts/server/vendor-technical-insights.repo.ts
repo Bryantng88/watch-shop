@@ -54,7 +54,7 @@ export async function vendorTechnicalInsightsRepo(db:DB,vendorId:string,query:Te
   LEFT JOIN "ServiceCatalog" sc ON sc.id=m.catalog
  ), sources AS (SELECT * FROM ti UNION ALL SELECT * FROM legacy_rows),
  bounded AS (SELECT * FROM sources WHERE ${period}),
- priced AS (SELECT * FROM bounded WHERE amount>=0 AND ${selection}),
+ priced AS (SELECT * FROM bounded WHERE amount>=0 AND currency ~ '^[A-Z]{3}$' AND ${selection}),
  grouped AS (
   SELECT key,MAX(name) AS name,currency,COUNT(*)::int AS count,AVG(amount) AS average,
    MIN(amount) AS minimum,MAX(amount) AS maximum,
@@ -67,8 +67,8 @@ export async function vendorTechnicalInsightsRepo(db:DB,vendorId:string,query:Te
   'samples',CASE WHEN ${Boolean(query.group)} THEN COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY "completedAt" DESC,id DESC) FROM sample_page p),'[]'::jsonb) ELSE '[]'::jsonb END,
   'total',CASE WHEN ${Boolean(query.group)} THEN (SELECT COUNT(*)::int FROM priced) ELSE (SELECT COUNT(*)::int FROM grouped) END,
   'page',${query.page},'pageSize',${pageSize},
-  'unclassified',(SELECT COUNT(*)::int FROM bounded WHERE key IS NULL AND amount>=0),
-  'unpriced',(SELECT COUNT(*)::int FROM bounded WHERE amount IS NULL OR amount<0)
+  'unclassified',(SELECT COUNT(*)::int FROM bounded WHERE key IS NULL AND amount>=0 AND currency ~ '^[A-Z]{3}$'),
+  'unpriced',(SELECT COUNT(*)::int FROM bounded WHERE amount IS NULL OR amount<0 OR currency !~ '^[A-Z]{3}$')
  ) AS data`);
  return result[0].data;
 }
