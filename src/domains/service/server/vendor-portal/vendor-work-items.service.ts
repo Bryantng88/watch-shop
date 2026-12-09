@@ -1,11 +1,11 @@
+import type { BusinessEventTransactionDelivery } from "@/domains/event/server/business-event-transaction";
 import type { DB } from "@/server/db/client";
 import type { VendorReportCommand } from "../../shared/vendor-technical";
 import { createTechnicalIssue, startTechnicalIssue, updateTechnicalIssue, cancelTechnicalIssue } from "../issue-board";
 import { lockVendorIssue, VendorPortalError } from "./vendor-portal-access";
 
 type Context=Awaited<ReturnType<typeof lockVendorIssue>>;
-type Delivery={emit:(event:{eventKey:string;targetType:string;targetId:string;actorUserId:string;payload:Record<string,unknown>})=>Promise<unknown>};
-export async function updateVendorWorkItems(db:DB,delivery:Delivery,input:Context & {
+export async function updateVendorWorkItems(db:DB,delivery:BusinessEventTransactionDelivery,input:Context & {
  current:{id:string;status:string;version:number;startedAt:Date|null;shopProposal:unknown}|null;
  command:VendorReportCommand;deferConsumers:(work:()=>Promise<void>)=>void;
 }) {
@@ -58,7 +58,7 @@ export async function updateVendorWorkItems(db:DB,delivery:Delivery,input:Contex
   const data={technicalIssueId:id,isActive:true,isPrimary:position===0,position,cost:item.cost,completedAt:item.completed?(previous?.completedAt || new Date()):null,replacementPartCodes:item.replacementPartCodes};
   await db.vendorTechnicalReportItem.upsert({where:{reportId_technicalDetailCatalogId:{reportId:report.id,technicalDetailCatalogId:item.technicalDetailCatalogId}},create:{reportId:report.id,technicalDetailCatalogId:item.technicalDetailCatalogId,...data},update:data});
  }
- const updated=await db.vendorTechnicalReport.update({where:{id:report.id},data:{shopProposal:current?.shopProposal?undefined:proposal,startedAt:current?.startedAt || new Date(),progressNote:command.progressNote.trim(),resolutionNote:command.resolutionNote.trim() || items.filter(item=>item.completed).map(item=>catalogs.find(c=>c.id===item.technicalDetailCatalogId)!.name).join("; "),proposedCost:total,version:{increment:1},updatedByUserId:account.userId,...(command.action==="submit"?{status:"SUBMITTED",submittedAt:new Date(),reviewNote:null,reviewedAt:null}:{})}});
+ const updated=await db.vendorTechnicalReport.update({where:{id:report.id},data:{shopProposal:current?.shopProposal?undefined:proposal,startedAt:current?.startedAt || new Date(),replacementPartCodes:items[0].replacementPartCodes,progressNote:command.progressNote.trim(),resolutionNote:command.resolutionNote.trim() || items.filter(item=>item.completed).map(item=>catalogs.find(c=>c.id===item.technicalDetailCatalogId)!.name).join("; "),proposedCost:total,version:{increment:1},updatedByUserId:account.userId,...(command.action==="submit"?{status:"SUBMITTED",submittedAt:new Date(),reviewNote:null,reviewedAt:null}:{})}});
  if(command.action==="submit")await delivery.emit({eventKey:"technical_issue.vendor_report.submitted",targetType:"TECHNICAL_ISSUE",targetId:issue.id,actorUserId:account.userId,payload:{reportId:report.id,vendorId:account.vendorId,sourceId:`vendor-report:${report.id}:${updated.version}`,eventInstanceId:`vendor-report:${report.id}:${updated.version}`}});
  return {ok:true,unchanged:false};
 }
