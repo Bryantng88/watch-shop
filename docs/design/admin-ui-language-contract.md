@@ -2139,3 +2139,21 @@ presentation in domain CSS. The arrow is an interaction cue, not a promise to op
 a new tab. Real route navigation keeps anchor/Next Link semantics. Domain code
 supplies authorized count, accessible name, tooltip and existing callback; read
 permissions and preview behavior are unchanged.
+
+### Vendor technical work form (2026-12-09)
+
+Use the shared AdminFormDialog workspace layout for this focused editor: maximum
+800px width, 64px watch identity image, full name/ref/status, stable header/footer
+and one scrolling body. On narrow screens retain 8px outer gutters and 16px
+padding; desktop uses 20px padding. Existing content dialogs retain their layout.
+
+Shop suggestions use one compact blue comparison surface. Vendor operations are
+flat rows with a labeled completion checkbox, catalog selector, right-aligned
+VND input and shared quiet icon action for removal. Price input formats thousands
+when unfocused, retaining numeric VND payloads and invalid-value validation.
+Notes use two columns when space allows and stack on mobile. Keep the computed
+total, completion count and Save/Report completion actions accessible in the footer.
+The vendor sees “Báo hoàn tất” and its own report status; shop acceptance controls
+and acceptance instructions belong to the internal review surface. This applies
+to the vendor form only; migration of the internal TI list requires a separate
+product decision.
