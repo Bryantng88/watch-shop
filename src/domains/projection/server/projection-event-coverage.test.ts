@@ -59,3 +59,9 @@ test("INLINE thumbnail updates never enter Media workflow", () => {
   assert.equal(builders.includes("media-operation-board"), false);
   assert.equal(builders.includes("watch-media-queue"), false);
 });
+
+test("gallery copy receipt relies on the accompanying created event instead of requesting an unregistered projection",()=>{
+ const contracts=listBusinessEventContracts();
+ assert.equal(contracts.find(event=>event.key==="media.post.watch.gallery.copied")?.knownConsumers?.includes("projection"),false);
+ assert.ok(listProjectionBuildersForEvent({eventKey:"media.post.created",targetType:"MEDIA_POST"}).some(builder=>builder.key==="media-operation-board"));
+});

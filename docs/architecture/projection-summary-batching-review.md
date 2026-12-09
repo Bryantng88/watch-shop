@@ -16,3 +16,5 @@ Verification:
 Local PostgreSQL verification is unavailable: the environment has no database service/image and Docker Hub returns Service Unavailable. CI provisions PostgreSQL explicitly. No production data or deployment was changed.
 
 Remaining audit items are separate from this optimization: versioned/atomic full rebuild publication, empty-store bootstrap on read, readiness freshness, and measured query/index tuning. They should not be mixed into this change without their own consistency tests.
+
+Coverage audit also found `media.post.watch.gallery.copied` declared a projection consumer without a matching builder. It is an audit receipt emitted in the same transaction as `media.post.created`; the created event already updates the media board. Removing only the receipt's redundant projection requirement avoids failed/retried no-builder deliveries while preserving the receipt and other consumers. Registry coverage tests assert both sides.

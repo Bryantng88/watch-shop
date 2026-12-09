@@ -6,6 +6,7 @@ on:
       - 'src/domains/report/finance/**'
       - 'src/domains/dashboard/**'
       - 'src/domains/event/**'
+      - 'src/domains/media-post/server/events/**'
       - 'prisma/schema.prisma'
       - 'scripts/check-projection-summary-batch-db.ts'
       - '.github/workflows/projection-summary-batch.yml'
@@ -40,6 +41,6 @@ jobs:
       - run: npm ci
       - run: npx prisma generate --generator client
       - run: npx prisma db push --skip-generate
-      - run: npx tsx --test src/domains/projection/server/projection-batch.test.ts
+      - run: npx tsx --test src/domains/projection/server/projection-batch.test.ts src/domains/projection/server/projection-event-coverage.test.ts src/domains/projection/server/watch-list/watch-list-projection.subscription.test.ts
       - run: npx tsx scripts/check-projection-summary-batch-db.ts
       - run: npx tsc --noEmit

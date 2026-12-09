@@ -19,7 +19,11 @@ export const MEDIA_POST_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] =
       targetType: "MEDIA_POST",
       group: "Media Post",
       producer: "MediaPost",
-      knownConsumers: ["coordination", "workflow", "timeline", "projection", "notification"],
+      // Gallery-copy is an audit receipt emitted beside media.post.created in
+      // the same transaction; the created event already refreshes the board.
+      knownConsumers: key === "media.post.watch.gallery.copied"
+        ? ["coordination", "workflow", "timeline", "notification"]
+        : ["coordination", "workflow", "timeline", "projection", "notification"],
       payload: {
         name: "MediaPostBusinessEventPayload",
         version: 1,
