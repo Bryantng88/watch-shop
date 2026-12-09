@@ -2135,6 +2135,13 @@ An active VIEWER or EDITOR checklist share grants read-only access to common fil
 
 ### External vendor technical list
 
+Trong chi tiết NCC kỹ thuật nội bộ, thống kê chi phí thực tế dùng bảng phẳng và
+các shared detail/table/footer/text-action hiện có. Hiện nghiệp vụ, số lượt,
+giá trung bình, thấp nhất–cao nhất và gần nhất; số lượt mở xem nhanh hồ sơ nguồn.
+Có lọc thời gian, trạng thái tải/lỗi/thử lại/trống và phân trang. Đây là insight
+chỉ đọc từ TI/service, không tạo form nhập bảng giá hay tự điền chi phí phiếu.
+Không hiển thị ở danh sách NCC hoặc cho tài khoản kỹ thuật bên ngoài.
+
 Use a dedicated flat, responsive list for externally assigned technical issues.
 Show issue/watch identity, due date, status and that vendor’s own charge; use the
 shared dot-and-text status signal with blue for active work. Progress and completion

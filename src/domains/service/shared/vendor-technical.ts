@@ -28,6 +28,7 @@ export type VendorTechnicalPage = { items: VendorTechnicalItem[]; total: number;
 /** Extra staff roles cannot broaden an external account's HTTP surface. */
 export function externalVendorRoute(pathname: string, method: string) {
   if ((pathname === "/admin" || pathname === "/admin/dashboard") && ["GET", "HEAD"].includes(method)) return "HOME";
-  if (pathname === VENDOR_TECHNICAL_HOME || /^\/api\/vendor\/technical(?:\/[^/]+)?$/.test(pathname)) return "PORTAL";
+  if (["GET", "HEAD"].includes(method) && (pathname === VENDOR_TECHNICAL_HOME || pathname === "/api/vendor/technical")) return "PORTAL";
+  if (method === "POST" && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}$/.test(pathname)) return "PORTAL";
   return "DENY";
 }

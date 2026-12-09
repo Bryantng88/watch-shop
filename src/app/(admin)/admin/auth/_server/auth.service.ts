@@ -16,12 +16,12 @@ const loginInput = z.object({
     rememberDevice: z.boolean().optional().default(false),
 }).strict().refine(value => Boolean(value.identifier || value.email), "Nhập tên đăng nhập.");
 
-export async function loginService(rawInput: unknown) {
+async function authenticate(rawInput: unknown, vendorOnly: boolean) {
     const parsed = loginInput.safeParse(rawInput);
     if (!parsed.success) throw new Error("Thông tin đăng nhập không hợp lệ");
     const input = parsed.data;
     const user = await authRepo.findUserByLogin(input.identifier || input.email!);
-    if (!user || !user.isActive || !user.passwordHash) {
+    if (!user || !user.isActive || !user.passwordHash || (vendorOnly && !user.vendorTechnicalAccount)) {
         throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
     }
 
@@ -59,3 +59,12 @@ export async function loginService(rawInput: unknown) {
     };
 }
 
+
+export async function loginService(rawInput: unknown) {
+    return authenticate(rawInput, process.env.APP_SURFACE === "vendor");
+}
+
+/** Separate public authentication boundary: never issues a staff session. */
+export async function vendorLoginService(rawInput: unknown) {
+    return authenticate(rawInput, true);
+}
