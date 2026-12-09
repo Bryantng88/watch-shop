@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma } from "@prisma/client";
 
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -100,7 +101,7 @@ function buildResult(
   };
 }
 
-export async function buildPaymentListProjectionRow(db: DB, paymentId: string) {
+async function buildPaymentListProjectionRowUnpublished(db: DB, paymentId: string) {
   const payment = await dbOrTx(db).payment.findUnique({
     where: { id: paymentId },
     select: {
@@ -387,3 +388,7 @@ export const paymentListProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildPaymentListProjectionRow(...[db,...args]:Parameters<typeof buildPaymentListProjectionRowUnpublished>){
+ return atomicProjectionUpdate(db,PAYMENT_LIST_PROJECTION_KEY,tx=>buildPaymentListProjectionRowUnpublished(tx,...args));
+}

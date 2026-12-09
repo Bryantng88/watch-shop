@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import type { DB } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import { getProjectionBuilder, listProjectionBuildersForEvent } from "./projection.registry";
@@ -111,7 +112,8 @@ export async function runProjectionBuildersForEvent(
           }
           try {
             return await perfStep("projection", `${event.eventKey}:${builder.key}`, () =>
-              builder.buildFromEvent!(db, {
+              atomicProjectionUpdate(db,builder.key,async tx=>{
+                const result=await builder.buildFromEvent!(tx, {
                 projectionKey: builder.key,
                 projectionVersion: builder.version,
                 sourceKind: "BUSINESS_EVENT",
@@ -120,6 +122,9 @@ export async function runProjectionBuildersForEvent(
                   targetType: event.targetType,
                   targetId: event.targetId,
                 },
+              });
+                if(!result.ok)throw Error(result.error??result.reason??"PROJECTION_BUILD_FAILED");
+                return result;
               }),
             );
           } catch (error) {
@@ -182,12 +187,16 @@ export async function rebuildProjection(
   }
 
   try {
-    return await builder.rebuild(db, {
+    return await atomicProjectionUpdate(db,builder.key,async tx=>{
+    const result=await builder.rebuild!(tx, {
       projectionKey: builder.key,
       projectionVersion: builder.version,
       sourceKind: "SOURCE_REBUILD",
       sourceEvent: null,
       scope,
+    });
+    if(!result.ok)throw new Error(result.error??result.reason??"PROJECTION_REBUILD_FAILED");
+    return result;
     });
   } catch (error) {
     return failedResult({ builder, error, scope });

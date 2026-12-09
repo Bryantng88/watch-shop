@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma, TaskStatus } from "@prisma/client";
 
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -96,7 +97,7 @@ function result(
   };
 }
 
-export async function buildCoordinationWorkspaceSummaryRow(db: DB, taskItemId: string) {
+async function buildCoordinationWorkspaceSummaryRowUnpublished(db: DB, taskItemId: string) {
   const client = dbOrTx(db);
   const row = await client.taskItem.findUnique({
     where: { id: taskItemId },
@@ -278,3 +279,7 @@ export const coordinationWorkspaceSummaryProjectionBuilder: ProjectionBuilder = 
   buildFromEvent,
   rebuild,
 };
+
+export async function buildCoordinationWorkspaceSummaryRow(...[db,...args]:Parameters<typeof buildCoordinationWorkspaceSummaryRowUnpublished>){
+ return atomicProjectionUpdate(db,COORDINATION_WORKSPACE_SUMMARY_PROJECTION_KEY,tx=>buildCoordinationWorkspaceSummaryRowUnpublished(tx,...args));
+}

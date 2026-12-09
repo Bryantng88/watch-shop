@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "../projection-write.service";
 import type { DB } from "@/server/db/client";
 import { dbOrTx } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -117,7 +118,7 @@ async function sourceRows(db: DB, variantIds?: string[]) {
   });
 }
 
-export async function rebuildStrapListRows(db: DB, variantIds?: string[]) {
+async function rebuildStrapListRowsUnpublished(db: DB, variantIds?: string[]) {
   const rows = await sourceRows(db, variantIds);
   if (!variantIds?.length) await deleteProjectionRecords(db, { projectionKey: STRAP_LIST_PROJECTION_KEY });
   for (const row of rows) {
@@ -158,3 +159,5 @@ export const strapListProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function rebuildStrapListRows(...[db,...args]:Parameters<typeof rebuildStrapListRowsUnpublished>){return atomicProjectionUpdate(db,STRAP_LIST_PROJECTION_KEY,tx=>rebuildStrapListRowsUnpublished(tx,...args));}

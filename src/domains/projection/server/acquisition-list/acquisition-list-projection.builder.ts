@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "../projection-write.service";
 import type { DB } from "@/server/db/client";
 import { dbOrTx } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -79,7 +80,7 @@ async function resolveAcquisitionIds(db: DB, targetType: unknown, targetId: unkn
   return payment?.acquisition_id ? [payment.acquisition_id] : [];
 }
 
-export async function rebuildAcquisitionListProjectionRows(
+async function rebuildAcquisitionListProjectionRowsUnpublished(
   db: DB,
   input: { acquisitionIds?: string[]; limit?: number | null } = {},
 ) {
@@ -159,3 +160,7 @@ export const acquisitionListProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function rebuildAcquisitionListProjectionRows(...[db,...args]:Parameters<typeof rebuildAcquisitionListProjectionRowsUnpublished>){
+  return atomicProjectionUpdate(db,ACQUISITION_LIST_PROJECTION_KEY,tx=>rebuildAcquisitionListProjectionRowsUnpublished(tx,...args));
+}

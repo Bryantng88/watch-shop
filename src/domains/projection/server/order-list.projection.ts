@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma } from "@prisma/client";
 import type { StageStatisticsRow } from "./operation-stage-statistics.query";
 
@@ -66,7 +67,7 @@ function isTerminalShipment(status: unknown) {
   return ["RETURNED", "CANCELLED", "CANCELED"].includes(clean(status).toUpperCase());
 }
 
-export async function buildOrderListProjectionRow(
+async function buildOrderListProjectionRowUnpublished(
   db: DB,
   orderId: string,
 ): Promise<OrderListProjectionRow | null> {
@@ -258,7 +259,7 @@ async function resolveOrderId(db: DB, targetType: unknown, targetId: unknown) {
   return null;
 }
 
-export async function rebuildOrderListProjectionRows(
+async function rebuildOrderListProjectionRowsUnpublished(
   db: DB,
   input: { orderIds?: string[]; limit?: number | null } = {},
 ) {
@@ -558,4 +559,12 @@ export async function queryOrderListProjection(
       },
     },
   };
+}
+
+export async function buildOrderListProjectionRow(...[db,...args]:Parameters<typeof buildOrderListProjectionRowUnpublished>){
+  return atomicProjectionUpdate(db,ORDER_LIST_PROJECTION_KEY,tx=>buildOrderListProjectionRowUnpublished(tx,...args));
+}
+
+export async function rebuildOrderListProjectionRows(...[db,...args]:Parameters<typeof rebuildOrderListProjectionRowsUnpublished>){
+  return atomicProjectionUpdate(db,ORDER_LIST_PROJECTION_KEY,tx=>rebuildOrderListProjectionRowsUnpublished(tx,...args));
 }

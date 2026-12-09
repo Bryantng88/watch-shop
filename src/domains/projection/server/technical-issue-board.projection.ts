@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import {
   Prisma,
   TaskExecutionActionType,
@@ -121,7 +122,7 @@ const replacementPartLabels: Record<string, string> = {
   HAIRSPRING: "Thay cả dây tóc",
 };
 
-export async function buildTechnicalIssueBoardRow(
+async function buildTechnicalIssueBoardRowUnpublished(
   db: DB,
   issueId: string,
   source: "DOMAIN_EVENT" | "BACKFILL" = "DOMAIN_EVENT",
@@ -590,4 +591,8 @@ export async function queryTechnicalIssueBoardInsightCounts(db: DB, now = new Da
       AND NULLIF("dataJson"->>'expectedCompletionAt', '')::timestamptz < ${now}
   `);
   return { overdue: Number(rows[0]?.overdue ?? 0) };
+}
+
+export async function buildTechnicalIssueBoardRow(...[db,...args]:Parameters<typeof buildTechnicalIssueBoardRowUnpublished>){
+  return atomicProjectionUpdate(db,TECHNICAL_ISSUE_BOARD_PROJECTION_KEY,tx=>buildTechnicalIssueBoardRowUnpublished(tx,...args));
 }

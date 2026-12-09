@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { PaymentDirection, PaymentStatus } from "@prisma/client";
 
 import { dbOrTx, type DB } from "@/server/db/client";
@@ -99,7 +100,7 @@ async function ownerFinancialFacts(db: DB, ownerType: PaymentOwnerType, ownerId:
   return { totalDue: 0, depositRequired: 0 };
 }
 
-export async function buildPaymentOwnerSummary(db: DB, ownerType: PaymentOwnerType, ownerId: string) {
+async function buildPaymentOwnerSummaryUnpublished(db: DB, ownerType: PaymentOwnerType, ownerId: string) {
   const client = dbOrTx(db);
   const [facts, payments] = await Promise.all([
     ownerFinancialFacts(db, ownerType, ownerId),
@@ -225,3 +226,7 @@ export const paymentOwnerSummaryProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildPaymentOwnerSummary(...[db,...args]:Parameters<typeof buildPaymentOwnerSummaryUnpublished>){
+  return atomicProjectionUpdate(db,PAYMENT_OWNER_SUMMARY_PROJECTION_KEY,tx=>buildPaymentOwnerSummaryUnpublished(tx,...args));
+}

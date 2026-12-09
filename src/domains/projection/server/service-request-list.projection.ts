@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma, ServiceRequestStatus } from "@prisma/client";
 
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -125,7 +126,7 @@ function toProjectionRow(row: Awaited<ReturnType<typeof repo.getServiceRequestLi
   } satisfies ServiceRequestListProjectionRow;
 }
 
-export async function buildServiceRequestListProjectionRow(db: DB, serviceRequestId: string) {
+async function buildServiceRequestListProjectionRowUnpublished(db: DB, serviceRequestId: string) {
   const { rows } = await repo.getServiceRequestList(
     { id: serviceRequestId },
     { updatedAt: "desc" },
@@ -346,3 +347,7 @@ export const serviceRequestListProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildServiceRequestListProjectionRow(...[db,...args]:Parameters<typeof buildServiceRequestListProjectionRowUnpublished>){
+  return atomicProjectionUpdate(db,SERVICE_REQUEST_LIST_PROJECTION_KEY,tx=>buildServiceRequestListProjectionRowUnpublished(tx,...args));
+}
