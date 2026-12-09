@@ -17,6 +17,8 @@ import type { WatchServiceProjection } from "@/domains/watch/shared/watch-detail
 
 export default function ServiceCard({
     projection,
+    renderCard = true,
+    onCreateRequest,
     flat = false,
     flatTitle = "Kỹ thuật",
     productId,
@@ -26,6 +28,8 @@ export default function ServiceCard({
     onIssuePreview,
 }: {
     projection: WatchServiceProjection;
+    renderCard?: boolean;
+    onCreateRequest?: () => void;
     flat?: boolean;
     flatTitle?: string;
     productId?: string | null;
@@ -47,13 +51,14 @@ export default function ServiceCard({
     const watchLabel = title || sku || cleanProductId || "watch";
 
     useEffect(() => {
+        if (onCreateRequest) return;
         const openCreate = () => {
             setError(null);
             setIntakeOpen(true);
         };
         window.addEventListener("watch:create-service", openCreate);
         return () => window.removeEventListener("watch:create-service", openCreate);
-    }, []);
+    }, [onCreateRequest]);
 
     function openServiceBoard() {
         router.push("/admin/services/operation");
@@ -206,7 +211,7 @@ export default function ServiceCard({
 
     return (
         <>
-        <aside id="service" className={flat ? detailUi.section : "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"}>
+        {renderCard && <aside id="service" className={flat ? detailUi.section : "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"}>
                 {flat ? <AdminDetailSectionHeader title={flatTitle} description={`${projection.activeRequestCount} yêu cầu đang mở · ${projection.activeIssueCount} lỗi đang mở`} /> : (
                 <Header
                     icon={<Wrench className="h-4 w-4" />}
@@ -299,6 +304,7 @@ export default function ServiceCard({
                         <AdminButton variant="secondary" density="compact"
                             type="button"
                             onClick={() => {
+                                if (onCreateRequest) { onCreateRequest(); return; }
                                 setError(null);
                                 setIntakeOpen(true);
                             }}
@@ -314,7 +320,7 @@ export default function ServiceCard({
                         </AdminButton>
                     </div>
                 </div>
-            </aside>
+            </aside>}
 
             {intakeOpen && typeof document !== "undefined" ? createPortal(
                 <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
