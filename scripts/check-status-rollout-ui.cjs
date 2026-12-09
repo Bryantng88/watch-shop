@@ -44,7 +44,8 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
    for(const attention of await page.locator('[data-attention-case] > span').all()){
     assert.notEqual(await attention.evaluate(el=>getComputedStyle(el).color),'rgb(100, 116, 139)','warnings and SOLD remain emphasized');
    }
-   for(const group of ['Phiếu nhập','Ký gửi']) { for(const badge of await page.getByRole('table',{name:'Mẫu '+group,exact:true}).locator('tbody td:nth-child(2) > span').all()) { assert.notEqual(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','all commercial states remain badges'); assert.equal(await badge.locator('svg').count(),0); } }
+   for(const signal of await page.getByRole('table',{name:'Mẫu Phiếu nhập',exact:true}).locator('tbody td:nth-child(2) > span').all())assert.equal(await signal.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','document lifecycle stays outside commercial badges');
+   for(const row of await consignment.locator('tbody tr').all()){const commercial=['ACTIVE','SOLD','SETTLED'].includes(await row.getAttribute('data-status'));const bg=await row.locator('td:nth-child(2) > span').evaluate(el=>getComputedStyle(el).backgroundColor);assert.equal(bg!=='rgba(0, 0, 0, 0)',commercial,'only sale/settlement consignment states have badge fills');}
    const unpaid=payment.locator('tbody tr[data-status="unpaid"]').locator('td').nth(1).locator(':scope > span');
    assert.notEqual(await unpaid.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','outstanding payments retain attention');
    await page.screenshot({path:path.join(screenshots,`status-rollout-${width}.png`),fullPage:true});

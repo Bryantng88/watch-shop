@@ -1570,13 +1570,16 @@ nhà cung cấp. Bán hàng ở danh sách, chi tiết và header chỉnh sửa 
 chung WatchSaleStatusBadge; không dùng nhãn nhị phân khiến Giữ hàng thành
 Chưa bán, không lặp lại một dòng trạng thái tương đương dưới badge.
 
-Ký gửi và Trạng thái phiếu nhập cũng dùng badge chữ nhật nhẹ trên các surface
-hiện hành. Nháp/đã trả lại dùng slate, đang ký gửi dùng blue, chờ quyết toán
-dùng amber, đã nhập kho/đã quyết toán dùng emerald, đã hủy dùng rose.
-OrderStatusBadge dùng cùng primitive: Hoàn tất emerald, Nháp slate, Đã hủy
-rose; các trạng thái giữ hàng còn lại giữ amber. Chỉ đổi trình bày, không thay
-quy tắc giữ/bán/tồn kho. Các ngoại lệ thương mại này thay thế quy tắc hoàn tất
-thành chữ thường ở các mục cũ; Media/Kỹ thuật/tiến độ không đổi.
+Badge nghiệp vụ chỉ dùng cho thanh toán, bán hàng và trạng thái trực tiếp ảnh hưởng
+khả năng bán/giữ hàng. Tình trạng phiếu nhập (Nháp/Đã nhập kho/Đã hủy) là vòng đời
+chứng từ: giữ các biến thể dot/inline/default cũ, không đổi thành badge. Ký gửi chỉ
+ACTIVE/SOLD/SETTLED dùng badge vì biểu thị đang bán/chờ quyết toán/đã quyết toán;
+Nháp/Đã hủy/Đã trả lại dùng kiểu dot trung tính cũ. Đơn hàng giữ badge cho trạng thái
+giữ hàng/bán hàng; Đã hủy trở lại text/dot. Media/Kỹ thuật/vận chuyển không đổi.
+Trong danh bạ khách hàng/NCC, trạng thái còn phải xử lý dùng một màu xanh dương
+(kể cả chưa thanh toán, thanh toán một phần, cần đối chiếu và chưa chốt giá trị).
+Trạng thái đã xong vẫn là text trung tính, không chấm; không áp dụng palette badge
+thanh toán chi tiết lên cột tóm tắt danh bạ. Không đổi ý nghĩa, số liệu hay quyền.
 
 Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
 (xem nhanh lẫn chi tiết) dùng `PaymentStatusSignal variant="badge"`. Đây cũng là

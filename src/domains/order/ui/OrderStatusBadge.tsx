@@ -9,5 +9,5 @@ export default function OrderStatusBadge({ status }: { status?: string | null })
     : key === "CANCELLED" ? "rose"
     : key === "DRAFT" ? "slate"
     : meta.effect === "HOLD" ? "amber" : "slate";
-  return <VisualStatusSignal variant="badge" label={meta.label} tone={tone} />;
+  return <VisualStatusSignal variant={key === "CANCELLED" ? "dot" : "badge"} label={meta.label} tone={tone} indicator={false} />;
 }

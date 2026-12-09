@@ -189,7 +189,7 @@ export default function AcquisitionListRow({
                 </div>
             </td>
             <td className="px-4 py-4">
-                <AcquisitionStatusSignal variant="badge" status={item.approvalStatus} />
+                <AcquisitionStatusSignal variant="inline" status={item.approvalStatus} />
             </td>
             <td className={canViewFinancials ? "px-4 py-4" : "hidden"}>
                 <div className="flex items-center">

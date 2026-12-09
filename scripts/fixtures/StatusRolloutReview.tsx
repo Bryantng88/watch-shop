@@ -37,7 +37,7 @@ export default function StatusRolloutReview() {
     <section aria-label="Completion variants" className="my-4 flex flex-wrap gap-4">
       <span data-payment-badge-case="payment"><PaymentStatusSignal displayState="paid" /></span>
       <span data-payment-badge-case="settled"><PaymentStatusSignal displayState="settled" /></span>
-      <span data-success-badge-case="acquisition"><AcquisitionStatusSignal status="POSTED" /></span>
+      <span data-completion-case="acquisition"><AcquisitionStatusSignal status="POSTED" /></span>
       <span data-completion-case="workflow"><WorkflowStatusSignal status="DONE" /></span>
       <span data-completion-case="shipment"><ShipmentLiveRouteSignal variant="progress" status="DELIVERED" /></span>
       <span data-success-badge-case="order"><OrderStatusBadge status="COMPLETED" /></span>
