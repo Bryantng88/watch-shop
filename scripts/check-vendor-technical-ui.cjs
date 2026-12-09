@@ -27,39 +27,56 @@ const mode=new URLSearchParams(location.search).get('mode');if(mode==='ineligibl
   const js = bundle.outputFiles.find(file => file.path.endsWith('.js')).text;
   const css = (await require('postcss')([require('tailwindcss')({ ...require(path.join(root, 'tailwind.config.js')), content: [path.join(root, 'src/domains/service/ui/vendor-portal/*.tsx'), path.join(root, 'src/domains/contacts/client/*.tsx'), path.join(root, 'src/domains/shared/ui/admin-design-contract/*.tsx'), path.join(root, 'src/domains/shared/ui/signals/*.tsx')] })]).process('@tailwind base;@tailwind components;@tailwind utilities;', { from: undefined })).css;
   const server = http.createServer((_request, response) => { response.setHeader('content-type', 'text/html;charset=utf-8'); response.end('<meta name="viewport" content="width=device-width"><style>' + css + '</style><div id="root"></div><script>' + js + '</script>'); });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  await new Promise(resolve => server.listen(Number(process.env.VENDOR_TECHNICAL_PREVIEW_PORT || 0), '127.0.0.1', resolve));
+  if(process.env.VENDOR_TECHNICAL_PREVIEW_PORT){console.log('Vendor UI fixture preview: http://127.0.0.1:'+server.address().port+'/?mode=unstarted');return;}
   let browser;
   try {
     browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}) });
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const url = 'http://127.0.0.1:' + server.address().port;
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 1000 }); await page.goto(url);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: width===320?640:1000 }); await page.goto(url);
       await page.getByRole('button', { name: /Thay pin.*Seiko/ }).click();
-      assert(await page.getByRole('button', { name: 'Gửi shop nghiệm thu', exact: true }).isDisabled());
+      assert(await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).isDisabled());
       assert.equal(await page.evaluate(() => window.__requests.length), 0, 'missing result/cost must not submit');
+      await page.getByLabel('Chi phí hạng mục 1 (VND)',{exact:true}).fill('1.5');
+      await page.getByRole('button',{name:'Lưu cập nhật',exact:true}).click();
+      await page.locator('dialog footer').getByRole('alert').waitFor();
+      assert.equal(await page.evaluate(()=>window.__requests.length),0,'decimal input is rejected without silently changing the amount');
+      await page.goto(url);await page.getByRole('button',{name:/Thay pin.*Seiko/}).click();
+
       await page.getByLabel('Cập nhật xử lý', { exact: true }).fill('Đã thay pin');
       await page.getByLabel('Kết quả / ghi chú thêm', { exact: true }).fill('Đã kiểm tra hoạt động');
       await page.getByLabel('Chi phí hạng mục 1 (VND)', { exact: true }).fill('150000');
       await page.getByRole('checkbox',{name:'Hoàn thành hạng mục 1',exact:true}).check();
-      await page.getByRole('button',{name:'+ Thêm hạng mục',exact:true}).click();
+      await page.getByRole('button',{name:'Thêm hạng mục',exact:true}).click();
       await page.getByLabel('Hạng mục 2',{exact:true}).selectOption('case');
       await page.getByLabel('Chi phí hạng mục 2 (VND)',{exact:true}).fill('50000');
       await page.getByRole('checkbox',{name:'Hoàn thành hạng mục 2',exact:true}).check();
-      await page.getByText('200.000 ₫',{exact:true}).waitFor();
+      await page.locator('dialog footer').getByText('200.000',{exact:true}).waitFor();
       if (process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR) { await fs.mkdir(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR, { recursive: true }); await page.screenshot({ path: path.join(process.env.VENDOR_TECHNICAL_SCREENSHOT_DIR, `vendor-report-${width}.png`), fullPage: true }); }
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no page overflow');
-      await page.getByRole('button', { name: 'Gửi shop nghiệm thu', exact: true }).click();
+      const frame=await page.locator('dialog').boundingBox(),footer=await page.locator('dialog footer').boundingBox();
+      assert(footer.y+footer.height<=await page.evaluate(()=>innerHeight) && footer.y>=frame.y,'footer stays in the viewport');
+      assert.equal(await page.getByText(/Shop nghiệm thu cả phiếu/).count(),0,'vendor does not see shop acceptance instructions');
+      assert.equal(await page.getByRole('button',{name:'Xác nhận nghiệm thu',exact:true}).count(),0);
+      await page.getByLabel('Chi phí hạng mục 2 (VND)',{exact:true}).focus();
+      assert.equal(await page.getByLabel('Chi phí hạng mục 2 (VND)',{exact:true}).inputValue(),'50000');
+      await page.getByLabel('Kết quả / ghi chú thêm',{exact:true}).focus();
+      assert.equal(await page.getByLabel('Chi phí hạng mục 2 (VND)',{exact:true}).inputValue(),'50.000');
+
+      await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).click();
       await page.waitForFunction(() => window.__requests.length === 1 && window.__refresh === 1);
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       const command = await page.evaluate(() => window.__requests[0].body);
       assert.equal(command.action, 'submit'); assert.equal(command.proposedCost, 200000);assert.equal(command.items.length,2);assert.equal(command.items[1].cost,50000); assert.equal(command.createPayment, undefined); assert.equal(command.vendorId, undefined); assert.equal(command.actualCost, undefined);
       await page.getByRole('button', { name: /Vệ sinh vỏ.*Seiko/ }).click();
       await page.getByRole('dialog').waitFor();
-      assert(await page.getByRole('textbox', { name: /^Kết quả \/ ghi chú thêm/ }).isDisabled());
-      assert.equal(await page.getByRole('button', { name: 'Gửi shop nghiệm thu', exact: true }).count(), 0);
-      await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await page.getByRole('dialog').getByText('Đã xong',{exact:true}).waitFor();
+      assert.equal(await page.getByRole('dialog').getByRole('textbox').count(),0,'submitted report is displayed as read-only text');
+      assert.equal(await page.getByRole('button', { name: 'Báo hoàn tất', exact: true }).count(), 0);
+      await page.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).click();
       assert.equal(await page.getByRole('button', { name: /Nghiệm thu & chốt/ }).count(), 0);
     }
     for (const width of [390,1440]) {
