@@ -36,8 +36,9 @@ test("withdrawn Watch is removed instead of becoming a legacy Done row", async (
     $executeRaw: async (sql: { sql: string }) => { writes.push(sql.sql); return 1; },
   } as unknown as DB;
   assert.equal(await buildMediaOperationBoardRow(db, { watchId: "watch" }), null);
-  assert.equal(writes.length, 1);
-  assert.match(writes[0], /DELETE FROM "ProjectionRecord"/);
+  assert.equal(writes.length, 2);
+  assert.match(writes[0], /pg_advisory_xact_lock/);
+  assert.match(writes[1], /DELETE FROM "ProjectionRecord"/);
 });
 
 test("stale manual workflow commands cannot mutate a retired media binding", async () => {
