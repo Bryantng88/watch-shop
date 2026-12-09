@@ -29,3 +29,4 @@ FROM "VendorTechnicalReport" r JOIN "TechnicalIssue" t ON t.id=r."technicalIssue
 ALTER TABLE "TechnicalIssue" ADD COLUMN "vendorReportParentId" TEXT;
 ALTER TABLE "TechnicalIssue" ADD CONSTRAINT "TechnicalIssue_vendorReportParentId_fkey" FOREIGN KEY ("vendorReportParentId") REFERENCES "VendorTechnicalReport"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 CREATE INDEX "TechnicalIssue_vendorReportParentId_idx" ON "TechnicalIssue"("vendorReportParentId");
+ALTER TABLE "VendorTechnicalReportItem" ALTER COLUMN "updatedAt" DROP DEFAULT;
