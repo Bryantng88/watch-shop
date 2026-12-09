@@ -1,0 +1,48 @@
+# Included in nginx http {}. Tunnel origin must point ONLY at this listener.
+# Dedicated app upstream must run APP_SURFACE=vendor, never the admin container.
+limit_req_zone $binary_remote_addr zone=vendor_login:10m rate=5r/m;
+limit_req_zone $binary_remote_addr zone=vendor_api:10m rate=60r/m;
+upstream vendor_app { server vendor-app:3000; keepalive 8; }
+server {
+    listen 8080;
+    server_name vendor.vinticwatches.vn;
+    client_max_body_size 32k;
+    limit_req_status 429;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 20s;
+    proxy_send_timeout 20s;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_hide_header X-Powered-By;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    # No proxy cache: sessions and work lists are private.
+    location = / { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /login { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /vendor/login { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /vendor/technical { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /api/vendor/auth/login {
+        limit_except POST { deny all; }
+        client_max_body_size 4k;
+        limit_req zone=vendor_login burst=5 nodelay;
+        proxy_pass http://vendor_app;
+    }
+    location = /api/vendor/auth/logout { limit_except POST { deny all; } proxy_pass http://vendor_app; }
+    location = /api/vendor/technical {
+        limit_except GET { deny all; }
+        limit_req zone=vendor_api burst=20 nodelay;
+        proxy_pass http://vendor_app;
+    }
+    location ~ "^/api/vendor/technical/[A-Za-z0-9_-]{1,100}$" {
+        limit_except POST { deny all; }
+        limit_req zone=vendor_api burst=10 nodelay;
+        proxy_pass http://vendor_app;
+    }
+    location ^~ /_next/static/ { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    # /admin, general auth, internal APIs, health, optimizer and Server Action
+    # POSTs on page URLs are deliberately not routed.
+    location / { return 404; }
+}

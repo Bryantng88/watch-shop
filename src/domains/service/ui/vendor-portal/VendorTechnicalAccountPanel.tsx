@@ -34,7 +34,7 @@ export default function VendorTechnicalAccountPanel({ vendorId, vendorName, elig
       <label className="block text-xs text-slate-600">{account ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu đăng nhập"}<input disabled={!eligible || busy} type="password" required={!account} minLength={12} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" className={input} /></label>
       <div className="flex flex-wrap gap-2">{eligible && <AdminButton type="submit" variant="primary" disabled={busy}>{account ? "Lưu tài khoản" : "Tạo tài khoản"}</AdminButton>}{account && (account.isActive || eligible) && <AdminButton type="button" variant="secondary" disabled={busy} onClick={() => void save(!account.isActive)}>{account.isActive ? "Khóa truy cập" : "Mở truy cập"}</AdminButton>}</div>
       {message && <p role="status" className="text-sm text-slate-600">{message}</p>}
-      {account && <p className={ADMIN_UI.metadata}>Đăng nhập tại /login để mở danh sách /vendor/technical.</p>}
+      {account && <p className={ADMIN_UI.metadata}>Mỗi NCC dùng tài khoản riêng tại cổng kỹ thuật đối tác. Khóa truy cập sẽ chặn cả phiên đang đăng nhập; mở lại không đổi mật khẩu.</p>}
     </form>}
   </>;
   return embedded ? content : <AdminManagementSection title={vendorName ? `Tài khoản NCC · ${vendorName}` : "Tài khoản NCC"}>{content}</AdminManagementSection>;
