@@ -109,6 +109,7 @@ export const adminDashboardSummaryProjectionBuilder: ProjectionBuilder = {
   description: "Global admin dashboard metrics, pipelines and recent activity.",
   sourceEvents: [...SOURCE_EVENTS],
   targetTypes: ["WATCH", "ACQUISITION", "ORDER", "SHIPMENT", "PAYMENT"],
+  batchAcrossEvents: true,
   buildFromEvent,
   rebuild,
 };

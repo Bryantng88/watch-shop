@@ -59,25 +59,26 @@ function failedResult(input: {
 export async function runProjectionBuildersForEvent(
   db: DB,
   event: BusinessEventDispatchContext,
-  options?: { skipProjectionKeys?: string[] },
+  options?: { skipProjectionKeys?: string[]; onlyProjectionKeys?: string[] },
 ): Promise<ProjectionConsumerResult> {
   const skipKeys = new Set(
     (options?.skipProjectionKeys ?? [])
       .map((key) => clean(key).toLowerCase())
       .filter(Boolean),
   );
-  const builders = listProjectionBuildersForEvent({
+  const candidates = listProjectionBuildersForEvent({
     eventKey: event.eventKey,
     targetType: event.targetType,
-  }).filter((builder) => !skipKeys.has(clean(builder.key).toLowerCase()));
+  });
+  const builders = candidates.filter((builder) => !skipKeys.has(clean(builder.key).toLowerCase()) && (!options?.onlyProjectionKeys || options.onlyProjectionKeys.includes(builder.key)));
 
   if (!builders.length) {
     const projectionRequired =
       getBusinessEventContract(event.eventKey)?.knownConsumers?.includes("projection") === true;
     return {
-      ok: !projectionRequired,
-      skipped: !projectionRequired,
-      reason: projectionRequired
+      ok: !projectionRequired || candidates.length > 0,
+      skipped: !projectionRequired || candidates.length > 0,
+      reason: candidates.length ? "PROJECTION_BUILDERS_FILTERED" : projectionRequired
         ? "PROJECTION_BUILDER_REQUIRED"
         : "NO_PROJECTION_BUILDER",
       builders: [],

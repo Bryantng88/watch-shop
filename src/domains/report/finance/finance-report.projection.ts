@@ -584,6 +584,7 @@ export const financeReportProjectionBuilder: ProjectionBuilder = {
     "acquisition.created", "acquisition.updated", "acquisition.posted", "acquisition.canceled",
   ],
   targetTypes: ["ORDER", "PAYMENT", "SHIPMENT", "TECHNICAL_ISSUE", "ACQUISITION", "WATCH"],
+  batchAcrossEvents: true,
   buildFromEvent,
   rebuild,
 };
