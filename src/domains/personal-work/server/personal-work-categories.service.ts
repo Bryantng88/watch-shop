@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { AppTagTargetType } from "@prisma/client";
 import { setTargetTagsRepo } from "@/domains/task/server/tag/task-tag.repo";
 import { hydrateTaskItemsWithTagsRepo } from "@/domains/task/server/tag/task-tag.repo";
-import { prisma } from "@/server/db/client";
+import { prisma, type DB } from "@/server/db/client";
 import { getAuthUserId } from "@/server/auth/auth-user-id";
 import {
   PERSONAL_WORK_DOMAINS,
@@ -86,6 +86,16 @@ export function mergePersonalCategories(
   ];
 }
 
+/** PostgreSQL conflict handling also works inside a caller's transaction. */
+async function materializeBuiltinKind(userId:string,key:string,db:DB=prisma) {
+  const kind=watchShopWorkKind(key);
+  if(!kind)throw new Error("Dạng việc mẫu không hợp lệ.");
+  await db.$executeRaw`INSERT INTO "PersonalWorkCategory" ("id","userId","key","label","color","parentKey","createdAt","updatedAt")
+    VALUES (${randomUUID()},${userId},${key},${kind.label},${kind.color},'WATCHSHOP',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+    ON CONFLICT ("userId","key") DO NOTHING`;
+  return db.personalWorkCategory.findUniqueOrThrow({where:{userId_key:{userId,key}}});
+}
+
 export async function resolvePersonalCategory(userId: string, key: string) {
   const defaultCategory = defaultPersonalCategories().find(
     (c) => c.key === key,
@@ -93,7 +103,7 @@ export async function resolvePersonalCategory(userId: string, key: string) {
   if (defaultCategory) return { domain: defaultCategory.domain, id: null };
   const builtin = watchShopWorkKind(key);
   let row = await prisma.personalWorkCategory.findUnique({where:{userId_key:{userId,key}}});
-  if (!row && builtin) row = await prisma.personalWorkCategory.upsert({where:{userId_key:{userId,key}},create:{userId,key,label:builtin.label,color:builtin.color,parentKey:"WATCHSHOP"},update:{}});
+  if (!row && builtin) row = await materializeBuiltinKind(userId,key);
   if (!row)
     throw new Error(
       "Loại công việc không tồn tại hoặc không thuộc danh mục của chủ công việc",
@@ -177,7 +187,7 @@ export async function deletePersonalCategory(
       (c) => c.key === input.replacementKey,
     );
     const builtinReplacement=watchShopWorkKind(input.replacementKey);
-    const replacement = builtinReplacement ? await tx.personalWorkCategory.upsert({where:{userId_key:{userId,key:builtinReplacement.key}},create:{userId,key:builtinReplacement.key,label:builtinReplacement.label,color:builtinReplacement.color,parentKey:"WATCHSHOP"},update:{}}) : defaultReplacement
+    const replacement = builtinReplacement ? await materializeBuiltinKind(userId,builtinReplacement.key,tx) : defaultReplacement
       ? null
       : await tx.personalWorkCategory.findUnique({
           where: { userId_key: { userId, key: input.replacementKey } },
