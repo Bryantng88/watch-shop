@@ -45,14 +45,19 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   await schedule.getByLabel('Giờ kết thúc',{exact:true}).fill('10:30');await schedule.getByRole('button',{name:'Xong',exact:true}).click();
   assert.ok((await scheduleTrigger.textContent()).includes('Ngày mai · 09:00–10:30'));
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
-  await form.getByRole('button',{name:'Tùy chọn tạo việc',exact:true}).click();
-  assert.equal(await page.getByText('Gắn tag codex',{exact:true}).count(),0);
-  await page.getByRole('button',{name:'Xong',exact:true}).click();
+  assert.equal(await form.getByRole('button',{name:'Tùy chọn tạo việc',exact:true}).count(),0,'one shared schedule/options control');
+  if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
+  await scheduleTrigger.click();assert.equal(await page.getByText('Gắn tag codex',{exact:true}).count(),0);
+  await schedule.getByLabel('Số ngày dự kiến',{exact:true}).fill('2');
+  await schedule.getByLabel('Nhắc lịch',{exact:true}).selectOption('15');
+  await schedule.getByLabel('Nhãn bổ sung',{exact:true}).fill('gấp');
+  await schedule.getByRole('button',{name:'Xong',exact:true}).click();
+  if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
 
   if(process.env.WORK_MOBILE_CREATE_SCREENSHOTS){await fs.mkdir(process.env.WORK_MOBILE_CREATE_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.WORK_MOBILE_CREATE_SCREENSHOTS,`create-${width}.png`),fullPage:true});}
   await page.evaluate(()=>window.__createFail=true);await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await page.getByRole('alert').waitFor();assert.ok(await form.isVisible());assert.equal(await title.inputValue(),'Gọi khách xác nhận lịch');await page.evaluate(()=>window.__createFail=false);await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await form.waitFor({state:'hidden'});
   const created=await page.evaluate(()=>window.__actions.filter(action=>action.name==='createPersonalWorkAction').at(-1).input);
-  assert.equal(created.categoryKey,'WATCHSHOP_ORDER');assert.equal(created.domain,'WATCHSHOP');assert.equal(created.workType,'GENERAL_TASK');assert.deepEqual(created.targets,[]);
+  assert.equal(created.categoryKey,'WATCHSHOP_ORDER');assert.equal(created.domain,'WATCHSHOP');assert.equal(created.workType,'GENERAL_TASK');assert.deepEqual(created.targets,[]);assert.equal(created.estimatedDays,2);assert.equal(created.reminderMinutes,15);assert.deepEqual(created.tags,['gấp']);
   assert.ok(created.dueAt.endsWith('T02:00:00.000Z'));assert.ok(created.scheduledEndAt.endsWith('T03:30:00.000Z'));
   await trigger.click();await title.fill('Việc chưa đặt lịch');if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   await scheduleTrigger.click();await schedule.getByRole('button',{name:'Bỏ lịch',exact:true}).click();assert.ok((await scheduleTrigger.textContent()).includes('Chưa có lịch'));

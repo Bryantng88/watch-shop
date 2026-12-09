@@ -50,7 +50,6 @@ import {
   Link2,
   Plus,
   Check,
-  Settings2,
   MoreHorizontal,
   ChevronLeft,
   ChevronRight,
@@ -227,9 +226,6 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [estimatedDays, setEstimatedDays] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
   const [messageIsError, setMessageIsError] = useState(false);
-  const [quickOptionsOpen, setQuickOptionsOpen] = useState(false);
-  const quickOptionsTrigger = useRef<HTMLButtonElement>(null);
-  const closeQuickOptions = useCallback(() => setQuickOptionsOpen(false), []);
   const [quickTimingOpen,setQuickTimingOpen]=useState(false);
   const [quickTimingError,setQuickTimingError]=useState<string|null>(null);
   const quickTimingTrigger=useRef<HTMLButtonElement>(null);
@@ -238,7 +234,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const today=localInputDate(new Date());
   const tomorrow=localInputDate(new Date(Date.now()+86400000));
   const quickDayLabel=dueAt===today?"Hôm nay":dueAt===tomorrow?"Ngày mai":dueAt.split("-").reverse().join("/");
-  const quickTimingLabel=!dueAt?"Chưa có lịch":`${quickDayLabel} · ${!quickStartTime&&!quickEndTime?"Cả ngày":quickStartTime+(quickEndTime?`–${quickEndTime}`:"")}`;
+  const quickTimingLabel=!dueAt?"Chưa có lịch":`${quickDayLabel} · ${!quickStartTime&&!quickEndTime?"Cả ngày":quickStartTime+(quickEndTime?`–${quickEndTime}`:"")}${estimatedDays>1?` · ${estimatedDays} ngày`:""}`;
   const [calendarOpen, setCalendarOpen] = useState(true);
   const [calendarSettingsOpen, setCalendarSettingsOpen] = useState(false);
   const calendarSettingsTrigger = useRef<HTMLButtonElement>(null);
@@ -558,7 +554,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
   const mediaMergeAction = <PersonalMediaMerge items={calendar.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
-    <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickOptionsOpen(false);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={
+    <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={
       <div className={listStyles.summary}><span><b className="font-semibold tabular-nums text-slate-800">{openCount}</b> đang mở</span>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}{overdue > 0 && <span className="text-amber-700"><b className="font-semibold tabular-nums">{overdue}</b> quá hạn</span>}</div>
     } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}<AdminButton variant="quiet" density="compact" type="button" aria-label="Hiển thị lịch công việc"
       aria-expanded={calendarOpen} aria-controls="personal-google-calendar-agenda" onClick={() => setCalendarOpen(open => !open)}>
@@ -603,7 +599,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={listOnly&&!compactCreateOpen} className={listOnly&&!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
         <form
           className="flex min-w-0 flex-col px-1 pt-3"
-          onKeyDown={event=>{if(listOnly&&event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickTimingOpen){setQuickTimingOpen(false);quickTimingTrigger.current?.focus();return;}if(quickOptionsOpen){setQuickOptionsOpen(false);quickOptionsTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
+          onKeyDown={event=>{if(listOnly&&event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickTimingOpen){setQuickTimingOpen(false);quickTimingTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
           onSubmit={(event) => {
             event.preventDefault();
             const nextTitle = title.trim();
@@ -638,7 +634,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               () => {
                 setTitle("");
                 setQuickTimingOpen(false);setQuickTimingError(null);
-                if(listOnly){setCompactCreateOpen(false);setQuickOptionsOpen(false);compactCreateTrigger.current?.focus();}
+                if(listOnly){setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}
                 setEstimatedDays(1);
                 setNewTags("");
                 setTargetQuery("");
@@ -677,8 +673,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             </select>
             )}
             {!creatingEvent&&!creatingContinuous&&newDomain==="WATCHSHOP"&&<div className={createStyles.kind}><PersonalWorkKindSelect compact categories={data.categories} categoryKey={newCategoryKey} onChange={key=>{setNewCategoryKey(key);changeDomain("WATCHSHOP");}}/></div>}
-            {!creatingContinuous&&<AdminButton ref={quickTimingTrigger} type="button" variant="secondary" density="compact" className={createStyles.scheduleSummary} title={quickTimingLabel} aria-label={`Lịch thực hiện: ${quickTimingLabel}`} aria-expanded={quickTimingOpen} aria-controls={quickTimingId} onClick={()=>{setQuickOptionsOpen(false);setQuickTimingOpen(open=>!open);}}><CalendarDays className="h-4 w-4"/><span>{quickTimingLabel}</span></AdminButton>}
-            {!creatingContinuous && <AdminButton ref={quickOptionsTrigger} iconOnly variant="quiet" density="compact" type="button" aria-label="Tùy chọn tạo việc" title="Tùy chọn tạo việc" aria-expanded={quickOptionsOpen} onClick={()=>{setQuickTimingOpen(false);setQuickOptionsOpen(open=>!open);}}><Settings2 className="h-4 w-4"/>{(estimatedDays!==1||reminderMinutes!==0||newTags.trim())&&<span className="h-1.5 w-1.5 rounded-full bg-blue-600" aria-label="Đã chỉnh tùy chọn"/>}</AdminButton>}
+            {!creatingContinuous&&<AdminButton ref={quickTimingTrigger} type="button" variant="secondary" density="compact" className={createStyles.scheduleSummary} title={quickTimingLabel} aria-label={`Lịch thực hiện: ${quickTimingLabel}`} aria-expanded={quickTimingOpen} aria-controls={quickTimingId} onClick={()=>setQuickTimingOpen(open=>!open)}><CalendarDays className="h-4 w-4"/><span>{quickTimingLabel}</span>{(estimatedDays!==1||reminderMinutes!==0||newTags.trim())&&<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Đã chỉnh tùy chọn"/>}</AdminButton>}
+
             <AdminButton variant="primary"
               type="submit"
               disabled={pending}
@@ -687,21 +683,17 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {creatingContinuous?"Thêm việc duy trì":creatingEvent?"Thêm sự kiện":"Thêm việc"}
             </AdminButton>
           </div>
-          {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className="space-y-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
-            <h3 className="text-sm font-semibold text-slate-950">Lịch thực hiện</h3>
+          {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className="max-h-[calc(100dvh_-_24px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+            <h3 className="text-sm font-semibold text-slate-950">Lịch & tùy chọn</h3>
             {quickTimingError&&<p role="alert" className="text-xs text-rose-700">{quickTimingError}</p>}
             <label className="block space-y-1.5 text-xs text-slate-600">Ngày dự kiến<input aria-label="Ngày dự kiến" type="date" value={dueAt} onChange={event=>{setDueAt(event.target.value);setQuickTimingError(null);}} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"/></label>
             <div className="flex gap-2"><AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt(today);setQuickTimingError(null);}}>Hôm nay</AdminButton><AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt(tomorrow);setQuickTimingError(null);}}>Ngày mai</AdminButton></div>
             <PersonalWorkTimeFields endOptional start={quickStartTime} end={quickEndTime} onChange={(start,end)=>{setQuickStartTime(start);setQuickEndTime(end);setQuickTimingError(null);}}/>
-            <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">{!creatingEvent?<AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt("");setQuickStartTime("");setQuickEndTime("");setQuickTimingError(null);closeQuickTiming();quickTimingTrigger.current?.focus();}}>Bỏ lịch</AdminButton>:<span/>}<AdminButton type="button" variant="secondary" density="compact" onClick={()=>{closeQuickTiming();quickTimingTrigger.current?.focus();}}>Xong</AdminButton></div>
-          </PersonalWorkFloatingPanel>}
-          {quickOptionsOpen && !creatingContinuous && <PersonalWorkFloatingPanel anchor={quickOptionsTrigger.current} onClose={closeQuickOptions} label="Tùy chọn tạo việc" className="rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
-            <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-950">Tùy chọn tạo việc</h3><AdminButton variant="quiet" density="compact" type="button" onClick={()=>{closeQuickOptions();quickOptionsTrigger.current?.focus();}}>Xong</AdminButton></div>
             <div className="space-y-3">
-              {!creatingContinuous&&<><label className="flex items-center justify-between gap-3 text-xs text-slate-600">
+              <label className="flex items-center justify-between gap-3 text-xs text-slate-600">
                 Số ngày dự kiến
                 <input type="number" min={1} max={365} value={estimatedDays}
-                  onChange={event => setEstimatedDays(Number(event.target.value) || 1)}
+                  onChange={event => {setEstimatedDays(Number(event.target.value) || 1);setQuickTimingError(null);}}
                   className="h-9 w-20 rounded-lg border border-slate-200 px-2" />
               </label>
               <label className="flex items-center justify-between gap-3 text-xs text-slate-600">Nhắc lịch
@@ -710,9 +702,11 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   {[10,15,30,60].map(m=><option key={m} value={m}>Trước {m} phút</option>)}
                 </select>
               </label>
-              </>}<PersonalWorkTagsField value={newTags} onChange={setNewTags} />
+              <PersonalWorkTagsField value={newTags} onChange={setNewTags} />
             </div>
+            <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">{!creatingEvent?<AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt("");setQuickStartTime("");setQuickEndTime("");setQuickTimingError(null);closeQuickTiming();quickTimingTrigger.current?.focus();}}>Bỏ lịch</AdminButton>:<span/>}<AdminButton type="button" variant="secondary" density="compact" onClick={()=>{closeQuickTiming();quickTimingTrigger.current?.focus();}}>Xong</AdminButton></div>
           </PersonalWorkFloatingPanel>}
+
           {!isContinuousWork(workType)&&!isPersonalEvent(workType) && (PERSONAL_WORK_TYPES[newDomain].length > 1 || domainTargets[newDomain].length > 0) && (
             <div data-expanded={quickScheduleOpen} className={`${createStyles.classification} mt-3 grid gap-3 md:grid-cols-[220px_180px_minmax(0,1fr)_auto]`}>
               <label className="space-y-1">
