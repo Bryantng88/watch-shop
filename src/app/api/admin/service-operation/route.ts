@@ -1,3 +1,5 @@
+import { listTechnicalCases } from "@/domains/projection/server/technical-case-list.query";
+import { getTechnicianCase } from "@/domains/service/server/technician/technician-workspace.query";
 import { after, NextResponse } from "next/server";
 
 import {
@@ -40,6 +42,16 @@ function numberParam(value: string | null, fallback: number) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  if(["technical-cases","technical-case"].includes(url.searchParams.get("mode")||"")){
+    const auth=await requirePermissionApi(PERMISSIONS.SERVICE_VIEW);if(isAuthResponse(auth))return auth;
+    try{
+      if(url.searchParams.get("mode")==="technical-case"){
+        const id=url.searchParams.get("serviceRequestId")?.trim();const issueId=url.searchParams.get("issueId")?.trim();if((!id&&!issueId) || (id?.length||0)>100 || (issueId?.length||0)>100)return NextResponse.json({error:"Mã phiếu không hợp lệ."},{status:400});
+        return NextResponse.json(await getTechnicianCase({page:Math.max(1,Math.trunc(numberParam(url.searchParams.get("page"),1))),serviceRequestId:id,issueId}),{headers:{"Cache-Control":"private, no-store"}});
+      }
+      return NextResponse.json(await listTechnicalCases(url.searchParams,auth.id),{headers:{"Cache-Control":"private, no-store"}});
+    }catch{return NextResponse.json({error:"Chưa tải được hồ sơ kỹ thuật. Vui lòng thử lại."},{status:500});}
+  }
   const q = url.searchParams.get("q")?.trim() ?? "";
   const range = normalizeRange(url.searchParams.get("range"));
   const anchorDate = url.searchParams.get("anchorDate") ?? null;

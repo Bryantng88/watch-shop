@@ -2179,3 +2179,13 @@ The vendor sees “Báo hoàn tất” and its own report status; shop acceptanc
 and acceptance instructions belong to the internal review surface. This applies
 to the vendor form only; migration of the internal TI list requires a separate
 product decision.
+
+
+### Hồ sơ kỹ thuật theo đồng hồ
+
+- Danh sách kỹ thuật gom theo đồng hồ và phiếu dịch vụ (SR); hai SR của cùng đồng hồ vẫn là hai dòng. Đếm và phân trang theo hồ sơ, không theo TI.
+- Tiến độ dùng toàn bộ TI chưa hủy trong SR. Trạng thái tổng ưu tiên đang xử lý, kiểm tra, chờ xử lý, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
+- Chi phí cộng giá thực tế từng TI, nếu chưa có thì dùng giá dự kiến; giá bằng 0 là giá xác định. Hiển thị riêng số TI chưa có giá.
+- Mở hồ sơ bằng modal dùng chung, mỗi TI là một phần có tiêu đề nền trung tính, phần đang mở nền xanh nhạt và có trạng thái riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
+- Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC chỉ thực hiện tại TI gốc của báo cáo.
+- Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.

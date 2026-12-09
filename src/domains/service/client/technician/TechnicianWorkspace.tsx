@@ -1,4 +1,5 @@
 "use client";
+import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -75,19 +76,25 @@ function IssuePhoto({ item }: { item: TechnicianIssue }) {
     </span>
   );
 }
-function IssueDetail({
+export function IssueDetail({
   item,
   data,
+  embedded=false,
+  onBusyChange,onDirtyChange,confirmCompletion,
   onClose,
   onSaved,
   onReload,
 }: {
+  embedded?:boolean;
+  confirmCompletion?:(cost:number)=>Promise<boolean>;
+  onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;
   item: TechnicianIssue;
   data: TechnicianData;
   onClose: () => void;
   onSaved: () => void;
   onReload: () => void;
 }) {
+  const [reportBusy,setReportBusy]=useState(false),[reportDirty,setReportDirty]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     inFlight = useRef(false);
   const [busy, setBusy] = useState(false),
@@ -109,13 +116,18 @@ function IssueDetail({
     ended = stage === "DONE" || item.executionStatus === "CANCELED";
   const selectedDetail = data.details.find((option) => option.id === detail);
   useEffect(() => {
+    if(embedded)return;
     const node = dialog.current;
     node?.showModal();
     return () => node?.close();
-  }, []);
+  }, [embedded]);
+  const dirty=note!==item.note || resolution!==item.resolutionNote || cost!==(item.actualCost===null?"":String(item.actualCost/1000)) || detail!==(item.technicalDetailCatalogId||"") || days!==String(item.expectedWorkingDays||1) || mode!==(item.actionMode==="VENDOR"?"VENDOR":"INTERNAL") || vendor!==(item.vendorId||"") || replacement.length>0 || !!startedNote;
+  useEffect(()=>{onBusyChange?.(busy||reportBusy);},[busy,reportBusy,onBusyChange]);
+  useEffect(()=>{onDirtyChange?.(dirty||reportDirty);},[dirty,reportDirty,onDirtyChange]);
   async function run(command: TechnicianCommand) {
     if (inFlight.current) return;
     inFlight.current = true;
+    if(command.action==="complete" && confirmCompletion && !await confirmCompletion(command.actualCost)){inFlight.current=false;return;}
     setBusy(true);
     setError("");
     try {
@@ -141,51 +153,9 @@ function IssueDetail({
   };
   const input =
     ADMIN_UI.input + " min-h-11 w-full px-3 text-sm disabled:bg-slate-50";
-  return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="technician-detail-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
-      className="fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl"
-    >
-      <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <AdminButton variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={onClose}
-          className="flex min-h-11 items-center gap-1 text-sm text-slate-600 disabled:opacity-50"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Danh sách phiếu
-        </AdminButton>
-        <div className="flex gap-3">
-          <IssuePhoto item={item} />
-          <div className="min-w-0">
-            <h2
-              id="technician-detail-title"
-              className="text-base font-bold text-slate-950"
-            >
-              {item.summary}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {item.serviceRequest.productTitle} · {item.serviceRequest.refNo}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div className="space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={"rounded px-2 py-1 " + ADMIN_DOMAIN_TONE.TECHNICAL.soft}
-          >
-            {item.executionStatus === "CANCELED" ? "Đã hủy" : stageLabel[stage]}
-          </span>
+  const body=(      <div className={embedded?"space-y-5 py-4":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
+        {!embedded && <div className="flex flex-wrap items-center gap-2 text-xs">
+          <VisualStatusSignal variant="dot" label={item.executionStatus==="CANCELED"?"Đã hủy":stageLabel[stage]} tone={stage==="IN_PROGRESS"?"blue":"slate"} indicator={stage==="IN_PROGRESS"} />
           {item.expectedCompletionAt && (
             <span className="text-slate-500">
               Dự kiến {date(item.expectedCompletionAt)}
@@ -194,7 +164,7 @@ function IssueDetail({
           {item.technicianName && (
             <span className="text-slate-500">{item.technicianName}</span>
           )}
-        </div>
+        </div>}
         {error && (
           <div
             role="alert"
@@ -237,7 +207,7 @@ function IssueDetail({
             </AdminButton>
           )}
         </section>
-        {data.canUpdate && !ended && (
+        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -450,7 +420,8 @@ function IssueDetail({
             )}
           </div>
         )}
-        {data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && <VendorReportReview issueId={item.id} onSaved={onSaved} />}
+        {data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && (!item.vendorReportIssueId || item.vendorReportIssueId===item.id) && <VendorReportReview issueId={item.id} onSaved={onSaved} embedded={embedded} onBusyChange={setReportBusy} onDirtyChange={setReportDirty} />}
+        {item.vendorReportIssueId && item.vendorReportIssueId!==item.id && <p className="text-sm text-slate-500">Hạng mục thuộc báo cáo NCC. Nghiệm thu cả phiếu tại hạng mục chính.</p>}
         <Link
           href={"/admin/services/" + encodeURIComponent(item.serviceRequest.id)}
           className="inline-flex min-h-11 items-center gap-1 text-sm text-blue-700"
@@ -458,7 +429,47 @@ function IssueDetail({
           Mở phiếu dịch vụ
           <ChevronRight className="h-4 w-4" />
         </Link>
+      </div>);
+  if(embedded)return body;
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="technician-detail-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+      className="fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl"
+    >
+      <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <AdminButton variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={onClose}
+          className="flex min-h-11 items-center gap-1 text-sm text-slate-600 disabled:opacity-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Danh sách phiếu
+        </AdminButton>
+        <div className="flex gap-3">
+          <IssuePhoto item={item} />
+          <div className="min-w-0">
+            <h2
+              id="technician-detail-title"
+              className="text-base font-bold text-slate-950"
+            >
+              {item.summary}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {item.serviceRequest.productTitle} · {item.serviceRequest.refNo}
+            </p>
+          </div>
+        </div>
       </div>
+      {body}
     </dialog>
   );
 }

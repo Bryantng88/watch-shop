@@ -281,7 +281,7 @@ const TECHNICAL_AREAS = [
     ["HANDS_MARKERS", "Kim cọc"],
 ] as const;
 
-function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }) {
+export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,onBusyChange,onDirtyChange }: { preview: BusinessEntityPreview;onSaved?:()=>void;embedded?:boolean;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void }) {
     const router = useRouter();
     const edit = preview.edit;
     const [editing, setEditing] = useState(false);
@@ -295,6 +295,9 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
         setError(null);
     }, [edit, preview.id]);
 
+    useEffect(()=>{onBusyChange?.(saving);},[saving,onBusyChange]);
+    useEffect(()=>{onDirtyChange?.(editing && JSON.stringify(values)!==JSON.stringify(preview.edit?.values));},[editing,values,preview.edit?.values,onDirtyChange]);
+    useEffect(()=>()=>{onBusyChange?.(false);onDirtyChange?.(false);},[onBusyChange,onDirtyChange]);
     if (!edit || !values) return null;
     const inputClass = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100";
 
@@ -316,7 +319,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
             });
             if (!result.ok) { setError(result.message); return; }
             setEditing(false);
-            router.refresh();
+            router.refresh();onSaved?.();
         } catch (saveError) {
             setError(uiFeedbackMessage(saveError, "Chưa lưu được TI. Vui lòng thử lại."));
         } finally {
@@ -325,7 +328,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
     }
 
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className={embedded?"space-y-4":"rounded-xl border border-slate-200 bg-white p-4"}>
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <div className="text-sm font-semibold text-slate-950">Thông tin Technical Issue</div>
@@ -481,7 +484,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
     );
 }
 
-function DoneTechnicalIssueCostPanel({
+export function DoneTechnicalIssueCostPanel({
     preview,
     onSaved,
 }: {
@@ -535,7 +538,7 @@ function DoneTechnicalIssueCostPanel({
     );
 }
 
-function BusinessEntityActivityPanel({
+export function BusinessEntityActivityPanel({
     preview,
     onActivityChanged,
 }: {

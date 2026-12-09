@@ -98,7 +98,7 @@ import { ADMIN_OPERATION_LIST as operationListStyles, ADMIN_OPERATION_LIST_STYLE
 import { ADMIN_PRIMARY_ACTION, ADMIN_PRIMARY_ACTION_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminPrimaryAction";
 import { OperationWorkspaceLayout } from "./OperationWorkspaceLayout";
 import FlowItemListView from "./FlowItemListView";
-import TechnicalIssueListView from "./TechnicalIssueListView";
+import TechnicalCaseList from "@/domains/service/ui/technical/TechnicalCaseList";
 import {
   DEFAULT_TI_LIST_STATE,
   technicalIssueLayoutUrl,
@@ -768,6 +768,7 @@ export default function OperationCoordinationWorkspace({
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [technicalFilterResetKey, setTechnicalFilterResetKey] = useState(0);
+  const [technicalCaseCounts,setTechnicalCaseCounts]=useState<Record<string,number>|null>(null);
   const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>(DEFAULT_TI_LIST_STATE);
   const [technicalLayout, setTechnicalLayout] = useState<"board" | "list">(
     () => searchParams.get("tiLayout") === "list" ? "list" : "board",
@@ -1849,7 +1850,7 @@ export default function OperationCoordinationWorkspace({
   const visibleTechnicalIssueBoardSummary = useMemo(() => technicalBoardSummary(visibleTechnicalIssueItems), [visibleTechnicalIssueItems]);
   const technicalStagesInMenu = isUnifiedOperation && isTechnicalIssueBoardView && technicalLayout === "list";
   const navigationStages = technicalStagesInMenu
-    ? technicalIssueListNavigation(visibleTechnicalIssueItems, asyncTechnicalIssueBoard?.columnPagination ?? {}, technicalListState, !!filterQuery || technicalIssuePriorityFilter !== "ALL" || technicalIssueCommentFilter !== "ALL")
+    ? technicalIssueListNavigation(visibleTechnicalIssueItems, asyncTechnicalIssueBoard?.columnPagination ?? {}, technicalListState, !!filterQuery || technicalIssuePriorityFilter !== "ALL" || technicalIssueCommentFilter !== "ALL").map(stage=>({...stage,count:technicalCaseCounts?.[stage.key]??0}))
     : flowNavigationStages;
 
   useEffect(() => {
@@ -2525,6 +2526,7 @@ export default function OperationCoordinationWorkspace({
           {isTechnicalIssueBoardView ? (
             <TechnicalIssueBoardView
               layout={technicalLayout}
+              onCaseCountsChange={setTechnicalCaseCounts}
               listState={technicalListState}
               setListState={setTechnicalListState}
               stageNavigation={technicalStagesInMenu ? "external" : "inline"}
@@ -3421,6 +3423,7 @@ function MediaBoardCard({ item, pending = false, onPreview }: { item: MediaBoard
 }
 
 function TechnicalIssueBoardView({
+  onCaseCountsChange,
   layout,
   listState,
   setListState,
@@ -3444,6 +3447,7 @@ function TechnicalIssueBoardView({
   onDoneRangeChange,
 }: {
   layout: "board" | "list";
+  onCaseCountsChange:(counts:Record<string,number>)=>void;
   listState: TechnicalIssueListState;
   setListState: Dispatch<SetStateAction<TechnicalIssueListState>>;
   stageNavigation: "inline" | "external";
@@ -3799,34 +3803,7 @@ function TechnicalIssueBoardView({
 
   return (
     <div className={cn("min-w-0 max-w-full border-t border-slate-100 px-3 py-4 sm:px-4",layout==="list"?"bg-white":"bg-slate-50/80")}>
-      {layout === "list" ? <TechnicalIssueListView
-        stageNavigation={stageNavigation}
-        items={visibleItems}
-        state={listState}
-        focusMemory={listFocusMemory}
-        filtered={priorityFilter!=="ALL"||commentFilter!=="ALL"}
-        loading={loading}
-        onStateChange={setListState}
-        query={query}
-        isPriorityPendingFor={id=>priorityMutation.isPending(`technical-priority:${id}`)}
-        pagination={columnPagination}
-        loadingColumn={loadingColumn}
-        focusedIssueId={focusedIssueId}
-        pending={isMovePending || isCostApprovalPending}
-        priorityPendingIssueId={isPriorityPending ? priorityIssueId : null}
-        doneRange={doneRange}
-        onDoneRangeChange={onDoneRangeChange}
-        onLoadMore={onLoadMore}
-        onPreview={item => previewState.openPreview({ type: "TECHNICAL_ISSUE", id: item.id, refNo: item.serviceRequest.refNo, title: item.summary, subtitle: item.serviceRequest.refNo ? `SR: ${item.serviceRequest.refNo}` : null, status: item.executionStatus, imageUrl: item.serviceRequest.imageUrl })}
-        onMove={requestTechnicalIssueMove}
-        onTogglePriority={togglePriority}
-        moveOptions={item => columns.flatMap(column => {
-          const action = technicalBoardActionForMove({ from: item.stage, to: column.key, actions });
-          return action && item.workspaceTaskItemId ? [{ stage: column.key, label: action.label }] : [];
-        })}
-        areaLabel={technicalAreaLabel}
-        ownerLabel={technicalOwnerLabel}
-      /> : (
+      {layout === "list" ? <TechnicalCaseList state={listState} onStateChange={setListState} query={query} priorityFilter={priorityFilter} commentFilter={commentFilter} doneRange={doneRange} onDoneRangeChange={onDoneRangeChange} onUpdated={()=>void onReloadRequested()} focusedIssueId={focusedIssueId} stageNavigation={stageNavigation} onCountsChange={onCaseCountsChange} /> : (
       <div className="max-w-full overflow-x-auto overscroll-x-contain pb-2">
           <div className="grid w-full min-w-[960px] grid-cols-4 gap-3">
             {columns.map((column) => {

@@ -6,10 +6,12 @@ import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
 import type { getStaffVendorReport } from "../../server/vendor-portal/vendor-review.service";
 
 type ReviewData = Awaited<ReturnType<typeof getStaffVendorReport>>;
-export default function VendorReportReview({ issueId, onSaved }: { issueId: string; onSaved?: () => void }) {
+export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDirtyChange,embedded=false }: { issueId: string; onSaved?: () => void;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;embedded?:boolean }) {
   const endpoint = `/api/admin/technical-issues/${encodeURIComponent(issueId)}/vendor-report`;
   const [data, setData] = useState<ReviewData | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [instructions, setInstructions] = useState(""), [note, setNote] = useState("");
+  useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
+  useEffect(()=>{onDirtyChange?.(!!data && (instructions!==(data.report?.instructions||"") || !!note.trim()));},[data,instructions,note,onDirtyChange]);
   const load = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch(endpoint, { cache: "no-store", signal });
     const result = await response.json();
@@ -32,7 +34,7 @@ export default function VendorReportReview({ issueId, onSaved }: { issueId: stri
   }
   const ended = data && ["DONE", "CANCELED"].includes(data.executionStatus);
   const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 py-2 text-sm";
-  return <section className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+  return <section className={embedded?"space-y-4 border-t border-slate-100 pt-4":"space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4"}>
     <div><h3 className={ADMIN_UI.sectionTitle}>Cập nhật từ vendor</h3>{data && <p className="mt-1 text-sm font-medium text-slate-950">{data.title}</p>}{data && <p className={ADMIN_UI.sectionDescription}>{data.vendorName || "Vendor được giao"} · {data.report?.status === "SUBMITTED" ? "Chờ nghiệm thu" : data.report?.status === "ACCEPTED" ? "Đã nghiệm thu" : data.report?.status === "RETURNED" ? "Đã yêu cầu bổ sung" : "Chưa báo hoàn tất"}</p>}</div>
     {error && <p role="alert" className="text-sm text-rose-700">{error} <AdminButton density="compact" variant="quiet" disabled={busy} onClick={() => void load().catch(cause => setError(cause.message))}>Tải lại</AdminButton></p>}
     {!data ? <p className={ADMIN_UI.metadata}>Đang tải báo cáo...</p> : <>
