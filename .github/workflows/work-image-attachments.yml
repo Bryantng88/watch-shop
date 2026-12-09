@@ -16,8 +16,13 @@ on:
       - 'src/app/api/admin/personal-work/files/**'
       - 'src/app/api/media/sign/route.ts'
       - 'prisma/schema.prisma'
+      - 'prisma/migrations/20261209100000_watchshop_work_kinds/**'
+      - 'src/domains/personal-work/server/personal-work-categories.service.ts'
+      - 'src/domains/personal-work/shared/watchshop-work-kinds.ts'
+      - 'scripts/check-watchshop-work-kinds-db.ts'
       - 'prisma/migrations/20261123110000_work_image_owners/**'
       - 'scripts/check-work-media*'
+      - 'scripts/check-work-image-upload.cjs'
       - 'scripts/check-work-viewed-db.ts'
       - 'scripts/work-media-retention.ts'
       - '.github/workflows/work-image-attachments.yml'
@@ -52,7 +57,11 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate --generator client
-      - run: npx prisma db push --skip-generate
+      - run: node -e 'const fs=require("fs");fs.mkdirSync(".generated",{recursive:true});fs.writeFileSync(".generated/work-kind-base.prisma",fs.readFileSync("prisma/schema.prisma","utf8").replace("  parentKey String?\n",""));'
+      - run: npx prisma db push --schema .generated/work-kind-base.prisma --skip-generate
+      - run: npx prisma db execute --file prisma/migrations/20261209100000_watchshop_work_kinds/migration.sql --schema prisma/schema.prisma
+      - run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: npx tsx scripts/check-watchshop-work-kinds-db.ts
       - run: npx prisma db execute --file prisma/migrations/20261123110000_work_image_owners/migration.sql --schema prisma/schema.prisma
       - run: >-
           npx eslint src/domains/work-media
@@ -77,6 +86,9 @@ jobs:
       - run: npm run check:admin-buttons
       - run: npm install --prefix /tmp/work-media-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/work-media-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-work-image-upload.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/work-media-browser/node_modules/playwright
       - run: node scripts/check-work-media-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/work-media-browser/node_modules/playwright

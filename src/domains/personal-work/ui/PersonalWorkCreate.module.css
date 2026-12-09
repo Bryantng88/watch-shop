@@ -38,3 +38,19 @@
 @media (max-width: 640px) and (pointer: coarse) {
   .toolbar > input, .toolbar > select, .range .timeLabel input, .times > label { min-height: 44px; }
 }
+
+/* Mobile starts with title + a summary/actions row; schedule stays editable on demand. */
+.toolbar > .mobileSummary { display:none; }
+@media(max-width:640px) {
+  .toolbar { grid-template-columns:minmax(0,1fr) auto auto; }
+  .toolbar > .mobileSummary { display:inline-flex; align-items:center; gap:4px; grid-column:1; grid-row:2; min-width:0; width:100%; padding:0; margin:0; text-align:left; font-size:12px; color:inherit; }
+  .mobileSummary span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mobileSummary svg { flex-shrink:0; }
+  .toolbar > button[type="submit"],.toolbar[data-kind="CONTINUOUS"] > button[type="submit"] { grid-column:3; grid-row:2; width:auto; }
+  .toolbar > button[aria-label="Tùy chọn tạo việc"] { grid-column:2; grid-row:2; }
+  .toolbar > select,.toolbar > input[type="date"],.toolbar > .times,.classification { display:none; }
+  .toolbar[data-expanded="true"] > select { display:block; grid-column:1; }
+  .toolbar[data-expanded="true"] > input[type="date"] { display:block; grid-column:2 / -1; }
+  .toolbar[data-expanded="true"] > .times { display:grid; }
+  .classification[data-expanded="true"] { display:grid; }
+}

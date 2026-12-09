@@ -1,3 +1,4 @@
+import { WATCHSHOP_WORK_KINDS, watchShopWorkKind } from "../shared/watchshop-work-kinds";
 import { personalWorkTagOwner } from "./personal-work-access";
 import { randomUUID } from "node:crypto";
 import { AppTagTargetType } from "@prisma/client";
@@ -26,6 +27,7 @@ export function categoryFromRow(row: {
   key: string;
   label: string;
   color: string;
+  parentKey?: string | null;
 }): PersonalWorkCategory {
   const fallback = defaultPersonalCategories().find((c) => c.key === row.key);
   return {
@@ -36,6 +38,7 @@ export function categoryFromRow(row: {
       isDefault: false,
     }),
     color: row.color,
+    ...(row.parentKey === "WATCHSHOP" ? {parentKey:"WATCHSHOP",domain:"WATCHSHOP" as const,isBuiltin:Boolean(watchShopWorkKind(row.key))} : {}),
   };
 }
 
@@ -67,7 +70,7 @@ export async function canManageDefaultCategories(userId: string) {
 }
 
 export function mergePersonalCategories(
-  rows: { key: string; label: string; color: string }[],
+  rows: { key: string; label: string; color: string; parentKey?: string | null }[],
   globalColors: { key: string; color: string }[] = [],
 ) {
   const defaults = defaultPersonalCategories().map((c) => ({
@@ -76,6 +79,7 @@ export function mergePersonalCategories(
   }));
   return [
     ...defaults.filter(category => category.key !== "MEDIA"),
+    ...WATCHSHOP_WORK_KINDS.filter(kind=>!rows.some(row=>row.key===kind.key)),
     ...rows
       .filter((r) => r.key !== "MEDIA" && !defaults.some((c) => c.key === r.key))
       .map(categoryFromRow),
@@ -87,18 +91,19 @@ export async function resolvePersonalCategory(userId: string, key: string) {
     (c) => c.key === key,
   );
   if (defaultCategory) return { domain: defaultCategory.domain, id: null };
-  const row = await prisma.personalWorkCategory.findUnique({
+  const builtin = watchShopWorkKind(key);
+  const row = builtin ? await prisma.personalWorkCategory.upsert({where:{userId_key:{userId,key}},create:{userId,key,label:builtin.label,color:builtin.color,parentKey:"WATCHSHOP"},update:{parentKey:"WATCHSHOP"}}) : await prisma.personalWorkCategory.findUnique({
     where: { userId_key: { userId, key } },
   });
   if (!row)
     throw new Error(
       "Loại công việc không tồn tại hoặc không thuộc danh mục của chủ công việc",
     );
-  return { domain: "GENERAL" as PersonalWorkDomain, id: row.id };
+  return { domain: row.parentKey === "WATCHSHOP" ? "WATCHSHOP" as const : "GENERAL" as PersonalWorkDomain, id: row.id };
 }
 
 export async function savePersonalCategory(
-  input: { key?: string; label: string; color: string },
+  input: { key?: string; label: string; color: string; parentKey?:string|null },
   auth: unknown,
 ) {
   const userId = authId(auth);
@@ -124,12 +129,16 @@ export async function savePersonalCategory(
     });
     return;
   }
+  if(input.parentKey != null && input.parentKey !== "WATCHSHOP") throw new Error("Nhóm của dạng việc không hợp lệ.");
   if (input.key) await resolvePersonalCategory(userId, key);
+  const current=input.key?await prisma.personalWorkCategory.findUnique({where:{userId_key:{userId,key}}}):null;
+  const parentKey=watchShopWorkKind(key)?"WATCHSHOP":input.parentKey===undefined?current?.parentKey??null:input.parentKey;
+
   const duplicates = await listPersonalCategories(userId);
   if (
     duplicates.some(
       (c) =>
-        c.key !== key &&
+        c.key !== key && (c.parentKey ?? null) === parentKey &&
         c.label.toLocaleLowerCase() === label.toLocaleLowerCase(),
     )
   )
@@ -141,10 +150,12 @@ export async function savePersonalCategory(
       key,
       label,
       color: input.color.toLowerCase(),
+      parentKey,
     },
     update: {
       label,
       color: input.color.toLowerCase(),
+      parentKey,
     },
   });
 }
@@ -154,7 +165,7 @@ export async function deletePersonalCategory(
   auth: unknown,
 ) {
   const userId = authId(auth);
-  if (defaultPersonalCategories().some((c) => c.key === input.key))
+  if (watchShopWorkKind(input.key) || defaultPersonalCategories().some((c) => c.key === input.key))
     throw new Error("Không thể xóa loại mặc định");
   if (input.key === input.replacementKey)
     throw new Error("Hãy chọn loại thay thế khác");
@@ -166,7 +177,8 @@ export async function deletePersonalCategory(
     const defaultReplacement = defaultPersonalCategories().find(
       (c) => c.key === input.replacementKey,
     );
-    const replacement = defaultReplacement
+    const builtinReplacement=watchShopWorkKind(input.replacementKey);
+    const replacement = builtinReplacement ? await tx.personalWorkCategory.upsert({where:{userId_key:{userId,key:builtinReplacement.key}},create:{userId,key:builtinReplacement.key,label:builtinReplacement.label,color:builtinReplacement.color,parentKey:"WATCHSHOP"},update:{parentKey:"WATCHSHOP"}}) : defaultReplacement
       ? null
       : await tx.personalWorkCategory.findUnique({
           where: { userId_key: { userId, key: input.replacementKey } },
@@ -187,7 +199,7 @@ export async function deletePersonalCategory(
         targetType: AppTagTargetType.TASK_ITEM,
         targetId: item.id,
         names: [
-          defaultReplacement?.domain ?? "GENERAL",
+          defaultReplacement?.domain ?? (replacement?.parentKey === "WATCHSHOP" ? "WATCHSHOP" : "GENERAL"),
           ...item.tags
             .map((t) => t.name)
             .filter((name) => !defaultKeys.has(name.toUpperCase())),

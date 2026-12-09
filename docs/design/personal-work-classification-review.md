@@ -1,0 +1,64 @@
+# Personal Work classification and quick creation review — 2026-12-09
+
+The requested distinction is a named checklist kind within a group. WatchShop
+remains the parent group; Xử lý media and Xử lý đơn hàng are the two built-in kinds.
+The separate legacy ORDER domain/ORDER_PROCESSING selector is not this catalog.
+The catalog is name/color/classification, not an executable workflow editor: media
+requests and purchase-request handling retain their existing source-owned behavior.
+
+The additive nullable PersonalWorkCategory.parentKey field reuses existing category
+ownership and the TaskItem.personalCategoryId relationship. Null preserves existing
+top-level custom categories. WATCHSHOP identifies a user-owned child kind; no other
+parent is accepted in this release. The migration includes a database CHECK.
+
+The two presets are virtual until a user selects/customizes one. Reads do not seed
+accounts or data. Selected presets materialize a row for that user. Users can rename
+and recolor their own presets and create/manage additional named kinds. Presets
+cannot be deleted; custom kinds require a replacement when deleted. Existing task
+IDs, titles, checklists and history are preserved. Group colors retain their
+existing ADMIN-only global policy; child-kind colors are private to their owner.
+
+Projection returns both category (WatchShop) and workKind (child label/color).
+Legacy media and source-linked purchase-request work receive the appropriate kind
+presentation without rewriting their stored type or classification. No arbitrary
+title-prefix inference determines classification. Source-owned media/order tasks
+keep their existing classification safeguards. User kinds use the common checklist,
+progress and completion format; defining one never grants operational permissions
+or creates business requests/automation rules.
+
+The visible Loại việc & màu action opens management directly, rather than hiding it
+inside filters. Creation/edit/calendar expose a Dạng việc selector within WatchShop.
+Rows show the structured label/color as a title prefix and do not duplicate an
+already matching generated prefix. Filters match both parent group and child kind;
+colors follow the kind in rows/calendar. Supplementary free-text tags are separate.
+
+Codex's tagging checkbox, worker/configuration copy, task panel, and new-create
+category are temporarily absent from the Personal Work UI. Stored historical tags,
+runs, backend configuration, and active job execution are not rewritten or disabled.
+
+On viewports up to 640px quick creation starts with title and one summary/actions
+row. Lịch và phân loại expands category/date/time and business classification.
+Values persist across collapsing, errors, and retries. Required event date validation
+reopens a collapsed date before focusing it. Advanced reminders/tags remain in the
+existing floating options panel. Desktop keeps the editable fields visible.
+
+## Image upload 413
+
+The pictured text is emitted specifically on HTTP 413. The source picker permits
+10 MiB, while a proxy can reject the request before the application/Sharp handler.
+The checked-in staging admin proxy permits 32 MiB; the live gateway configuration
+has not been inspected or changed in this task. Repeatedly sending the same original
+file does not address a gateway size limit.
+
+Large source images are now prepared in the browser before FormData submission:
+up to 2048px on the long edge, WebP quality steps, and at most 900 KiB with room for
+multipart headers below a 1 MiB ingress budget. Smaller files are unchanged; source
+validation still permits JPEG/PNG/WebP up to 10 MiB. Preserve filename, orientation,
+transparency and the prepared File for idempotent retry. Reject animated WebP/PNG rather
+than flattening it. The server still owns authorization, limit checks, image decode,
+EXIF/GPS removal, final Sharp output and storage verification. No upload event/worker
+or API permission change is introduced.
+
+This reduces payloads; it does not prove every live proxy limit. If 413 persists on
+staging, inspect the active admin ingress limit before changing deployed configuration.
+Original local files are untouched; uploaded work images remain optimized attachments.

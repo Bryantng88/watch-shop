@@ -2880,6 +2880,7 @@ model TaskItem {
 }
 
 model PersonalWorkCategory {
+  parentKey String?
   id String @id @default(cuid())
   userId String
   key String

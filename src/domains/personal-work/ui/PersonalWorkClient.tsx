@@ -1,4 +1,5 @@
 "use client";
+import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
 import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
 import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
@@ -32,7 +33,6 @@ import {PersonalWorkKindField} from "./PersonalWorkKindField";
 import {isPersonalEvent,personalEventLabel,personalItemScheduleInput,personalEventTiming} from "../shared/personal-event";
 
 import PersonalWorkTagsField, { parsePersonalWorkTags } from "./PersonalWorkTagsField";
-import PersonalCodexPanel from "./PersonalCodexPanel";
 
 import { usePersonalCalendar } from "./use-personal-calendar";
 import createStyles from "./PersonalWorkCreate.module.css";
@@ -100,7 +100,7 @@ const externalCalendarStyle = {
   dot: "bg-sky-500",
 };
 
-const quickCategoryKeys = new Set(["GENERAL", "WORK", "WATCHSHOP", "CODEX_WORK"]);
+const quickCategoryKeys = new Set(["GENERAL", "WORK", "WATCHSHOP"]);
 
 const domainTargets: Record<PersonalWorkDomain, { type: PersonalWorkTargetType; label: string }[]> = {
   WATCHSHOP: [],
@@ -202,6 +202,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [view, setView] = useState<"TODAY" | "UPCOMING" | "ALL" | "DONE" | "EVENTS" | "OVERDUE" | "CANCELLED">(listOnly ? "ALL" : "TODAY");
   const [scope, setScope] = useState<"MINE" | "SHARED" | "ALL">("ALL");
   const [domain, setDomain] = useState<string>("ALL");
+  const [quickScheduleOpen,setQuickScheduleOpen] = useState(false);
   const [newCategoryKey, setNewCategoryKey] = useState("GENERAL");
   const [editCategoryKey, setEditCategoryKey] = useState("GENERAL");
   const [calendarCategoryKey, setCalendarCategoryKey] = useState("GENERAL");
@@ -268,9 +269,9 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const editingItemId = editingItem?.id;
   const editCategories = editingItem?.access === "OWNER"
     ? data.categories
-    : [...data.categories.filter(c => c.isDefault), ...(editingItem && !editingItem.category.isDefault ? [editingItem.category] : [])];
+    : [...data.categories.filter(c => c.isDefault), ...(editingItem && !editingItem.category.isDefault ? [editingItem.category] : []), ...(editingItem?.workKind ? [editingItem.workKind] : [])];
   const filterCategories = [...new Map(
-    [...data.categories, ...workItems.map(item => item.category)].map(c => [c.key, c]),
+    [...data.categories, ...workItems.map(item => item.category), ...workItems.flatMap(item=>item.workKind?[item.workKind]:[])].map(c => [c.key, c]),
   ).values()];
   useEffect(() => {
     if (!data.categories.some(c => c.key === newCategoryKey)) {
@@ -285,7 +286,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     }
   }, [data.categories, newCategoryKey, calendarCategoryKey]);
   useEffect(() => {
-    if (domain !== "ALL" && !data.categories.some(c => c.key === domain) && !workItems.some(item => item.category.key === domain)) setDomain("ALL");
+    if (domain !== "ALL" && !data.categories.some(c => c.key === domain) && !workItems.some(item => (item.category.key === domain || item.workKind?.key === domain))) setDomain("ALL");
   }, [data.categories, workItems, domain]);
   const [editTitle, setEditTitle] = useState("");
   const [editReminder,setEditReminder]=useState<number|null>(0);
@@ -327,7 +328,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const overdue = workItems.filter(
     (item) => !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && !["DONE","CANCELLED"].includes(item.status) && isPastDueDate(item.scheduledEndAt || item.dueAt, now),
   ).length;
-  const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&item.status!=="CANCELLED"&&(scope!=="MINE"||item.access==="OWNER"||item.assignedToMe)&&(scope!=="SHARED"||item.access!=="OWNER")&&(domain==="ALL"||item.category.key===domain));
+  const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&item.status!=="CANCELLED"&&(scope!=="MINE"||item.access==="OWNER"||item.assignedToMe)&&(scope!=="SHARED"||item.access!=="OWNER")&&(domain==="ALL"||item.category.key===domain||item.workKind?.key===domain));
   const calendarDays = useMemo(() => monthCells(calendarCursor), [calendarCursor]);
   const visibleCalendarEvents = useMemo(() => buildPersonalCalendarEvents(workItems, calendar.events), [workItems, calendar.events]);
   const eventsByDay = useMemo(() => groupCalendarEvents(visibleCalendarEvents, calendarDays.map(localDayKey)), [visibleCalendarEvents, calendarDays]);
@@ -500,7 +501,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     setEditUpdateBody("");
 
     setEditDomain(item.domain);
-    setEditCategoryKey(item.category.key);
+    setEditCategoryKey(item.workKind && !item.mediaWork && !item.targets.some(target=>target.type==="PURCHASE_REQUEST") ? item.workKind.key : item.category.key);
     setEditDueAt(item.dueAt ? scheduleDate(item.dueAt) : "");
     setEditStartTime(personalEventTiming(item).timed && item.dueAt ? scheduleTime(item.dueAt) : "");
     setEditEndTime(item.scheduledEndAt ? scheduleTime(item.scheduledEndAt) : "");
@@ -587,11 +588,12 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             <p className="mt-2 text-xs text-slate-500">Kết nối Google Calendar chưa sẵn sàng. Bạn vẫn dùng được lịch công việc.</p>
           )}
       </PersonalWorkFloatingPanel>}
-      {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}
+      {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories.filter(category=>category.key!=="CODEX_WORK")} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}
 
       <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={listOnly&&!compactCreateOpen} className={listOnly&&!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
         <form
           className="flex min-w-0 flex-col px-1 pt-3"
+          onInvalidCapture={event=>{const input=event.target;if(input instanceof HTMLInputElement && input.type==="date" && !input.getClientRects().length){event.preventDefault();setQuickScheduleOpen(true);requestAnimationFrame(()=>input.reportValidity());}}}
           onKeyDown={event=>{if(listOnly&&event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickOptionsOpen){setQuickOptionsOpen(false);quickOptionsTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
           onSubmit={(event) => {
             event.preventDefault();
@@ -636,7 +638,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             onValueChange={value => setWorkType(value === "CONTINUOUS"?"CONTINUOUS":value === "EVENT" ? "EVENT" : PERSONAL_WORK_TYPES[newDomain][0].key)}
             className="mb-2 max-w-sm"
           />
-          <div className={createStyles.toolbar} data-kind={creatingContinuous?"CONTINUOUS":creatingEvent?"EVENT":"TASK"}>
+          <div className={createStyles.toolbar} data-expanded={quickScheduleOpen} data-kind={creatingContinuous?"CONTINUOUS":creatingEvent?"EVENT":"TASK"}>
             <input
               ref={quickCreateTitle}
               required
@@ -646,18 +648,15 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               placeholder={creatingContinuous?"Việc cần duy trì...":creatingEvent?"Tên sự kiện...":"Việc cần làm..."}
               className="h-11 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             />
+            <AdminButton variant="contextual" className={createStyles.mobileSummary} type="button" aria-label="Lịch và phân loại" aria-expanded={quickScheduleOpen} onClick={()=>setQuickScheduleOpen(value=>!value)}><span>{creatingEvent?"Sự kiện":data.categories.find(category=>category.key===newCategoryKey)?.label || "Cá nhân"}{!creatingContinuous && ` · ${dueAt ? dueAt.split("-").reverse().slice(0,2).join("/") : "Chưa có lịch"}`}</span><ChevronRight size={14} aria-hidden="true"/></AdminButton>
             {!creatingEvent && (
             <select
               aria-label="Nhóm công việc"
-              value={newCategoryKey}
+              value={data.categories.find(category=>category.key===newCategoryKey)?.parentKey || newCategoryKey}
               onChange={(e) => { setNewCategoryKey(e.target.value); changeDomain(data.categories.find(c => c.key === e.target.value)?.domain || "GENERAL"); }}
               className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm"
             >
-              {data.categories.filter(item => !item.isDefault || quickCategoryKeys.has(item.key)).map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
+              {data.categories.filter(item=>!item.parentKey&&(!item.isDefault||quickCategoryKeys.has(item.key))).map(item=><option key={item.key} value={item.key}>{item.label}</option>)}
             </select>
             )}
             {!creatingContinuous&&<>
@@ -696,14 +695,16 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   {[10,15,30,60].map(m=><option key={m} value={m}>Trước {m} phút</option>)}
                 </select>
               </label>
-              </>}<PersonalWorkTagsField allowCodex={!creatingEvent&&!creatingContinuous} value={newTags} onChange={setNewTags} configuration={data.codex} />
+              </>}<PersonalWorkTagsField value={newTags} onChange={setNewTags} />
             </div>
           </PersonalWorkFloatingPanel>}
-          {!isContinuousWork(workType)&&!isPersonalEvent(workType) && domainTargets[newDomain].length > 0 && (
-            <div className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-3 md:grid-cols-[220px_180px_minmax(0,1fr)_auto]">
+          {!creatingEvent&&!creatingContinuous && <div data-expanded={quickScheduleOpen} className={`${createStyles.classification} mt-3 max-w-sm`}><PersonalWorkKindSelect categories={data.categories} categoryKey={newCategoryKey} onChange={key=>{setNewCategoryKey(key);changeDomain("WATCHSHOP");}}/></div>}
+          {!isContinuousWork(workType)&&!isPersonalEvent(workType) && (PERSONAL_WORK_TYPES[newDomain].length > 1 || domainTargets[newDomain].length > 0) && (
+            <div data-expanded={quickScheduleOpen} className={`${createStyles.classification} mt-3 grid gap-3 md:grid-cols-[220px_180px_minmax(0,1fr)_auto]`}>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Loại công việc</span>
                 <select
+                  aria-label="Loại công việc"
                   value={workType}
                   onChange={(e) => setWorkType(e.target.value)}
                   className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
@@ -902,7 +903,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                               const linkedTask = event.linkedTaskItemId
                                 ? itemMap.get(event.linkedTaskItemId)
                                 : null;
-                              const category = linkedTask?.category;
+                              const category = linkedTask?.workKind || linkedTask?.category;
                               const isOverdue = Boolean(
                                 linkedTask && !isPersonalEvent(linkedTask.workType) &&
                                   linkedTask.status !== "DONE" &&
@@ -1325,7 +1326,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
                   <select
                     aria-label="Nhóm công việc"
-                    value={editCategoryKey}
+                    value={editCategories.find(category=>category.key===editCategoryKey)?.parentKey || editCategoryKey}
                     disabled={editingItem.access === "VIEWER"}
                     onChange={(event) => {
                       setEditCategoryKey(event.target.value);
@@ -1339,13 +1340,15 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                     }}
                     className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
                   >
-                    {editCategories.map((item) => (
+                    {editCategories.filter(item=>!item.parentKey).map((item) => (
                       <option key={item.key} value={item.key}>
                         {item.label}
                       </option>
                     ))}
                   </select>
-                </label>              {!isContinuousWork(editWorkType)&&!isPersonalEvent(editWorkType) && editCategories.find(category => category.key === editCategoryKey)?.isDefault && PERSONAL_WORK_TYPES[editDomain].length > 1 && (
+                </label>
+                {!isContinuousWork(editWorkType)&&!isPersonalEvent(editWorkType)&&<PersonalWorkKindSelect categories={editCategories} categoryKey={editingItem.mediaWork && editCategoryKey==="WATCHSHOP" ? "WATCHSHOP_MEDIA" : editingItem.targets.some(target=>target.type==="PURCHASE_REQUEST") && editCategoryKey==="WATCHSHOP" ? "WATCHSHOP_ORDER" : editCategoryKey} onChange={key=>setEditCategoryKey(key)} disabled={editingItem.access==="VIEWER"||Boolean(editingItem.mediaWork)||editingItem.targets.some(target=>target.type==="PURCHASE_REQUEST")}/>}
+              {!isContinuousWork(editWorkType)&&!isPersonalEvent(editWorkType) && editCategories.find(category => category.key === editCategoryKey)?.isDefault && PERSONAL_WORK_TYPES[editDomain].length > 1 && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Loại công việc</span>
                   <select aria-label="Loại công việc" value={editWorkType} disabled={editingItem.access === "VIEWER"} onChange={event => setEditWorkType(event.target.value)} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
@@ -1355,7 +1358,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               )}
               <details className="border-b border-slate-100 pb-2">
                 <AdminDisclosureSummary className="w-fit cursor-pointer text-xs text-slate-500">Thẻ công việc</AdminDisclosureSummary>
-                <div className="pt-2"><PersonalWorkTagsField allowCodex={!isContinuousWork(editWorkType)&&!isPersonalEvent(editWorkType)} value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} configuration={data.codex} /></div>
+                <div className="pt-2"><PersonalWorkTagsField value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} /></div>
               </details>
               {domainTargets[editDomain].length > 0 && (
                 <div className="space-y-2 rounded-xl bg-slate-50 p-3">
@@ -1441,7 +1444,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 </div>
               )}
                 {editingItem.access === "OWNER" && <PersonalWorkShareEditor users={data.availableUsers} shares={editShares} onChange={setEditShares} />}
-                {!isContinuousWork(editingItem.workType)&&<PersonalCodexPanel item={editingItem} configuration={data.codex} />}
+
 
 
                 </div>
@@ -1529,7 +1532,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 const item = event.linkedTaskItemId ? itemMap.get(event.linkedTaskItemId) : undefined;
                 const share = item ? calendarShareLabel(item) : null;
                 return <PersonalCalendarPreview key={event.id} event={event} item={item}><AdminButton variant="contextual" type="button" data-task-item-id={item?.id} onClick={() => openCalendarEvent(event)} className="group flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:item?.category.color || "#0ea5e9"}} />
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:item?.workKind?.color || item?.category.color || "#0ea5e9"}} />
                   {!event.allDay && <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{scheduleTime(event.startAt)}</span>}
                   <span className={`min-w-0 flex-1 truncate text-sm font-medium ${item?.status === "DONE" ? "text-slate-400 line-through" : "text-slate-800"}`}>{event.title}</span>
                   {share && <Share2 aria-label={share} className="h-3 w-3 shrink-0 text-violet-500" />}
@@ -1618,7 +1621,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             </div>
             <fieldset disabled={calendarCreating} className="mt-5 min-w-0 space-y-4">
               <PersonalWorkKindField event={isPersonalEvent(calendarWorkType)} onChange={event=>setCalendarWorkType(event?"EVENT":PERSONAL_WORK_TYPES[calendarCreateDomain][0].key)}/>
-              <PersonalWorkTagsField allowCodex={!isPersonalEvent(calendarWorkType)} value={calendarTags} onChange={setCalendarTags} configuration={data.codex} />
+              <PersonalWorkTagsField value={calendarTags} onChange={setCalendarTags} />
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-slate-600">{isPersonalEvent(calendarWorkType)?"Tên sự kiện":"Việc cần làm"}</span>
                 <input
@@ -1634,7 +1637,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
                   <select
-                    value={calendarCategoryKey}
+                    value={data.categories.find(category=>category.key===calendarCategoryKey)?.parentKey || calendarCategoryKey}
                     onChange={(event) => {
                       const nextDomain = data.categories.find(c => c.key === event.target.value)?.domain || "GENERAL";
                       setCalendarCategoryKey(event.target.value);
@@ -1643,7 +1646,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                     }}
                     className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
                   >
-                    {data.categories.filter(item => !item.isDefault || quickCategoryKeys.has(item.key)).map((item) => (
+                    {data.categories.filter(item => !item.parentKey&&(!item.isDefault||quickCategoryKeys.has(item.key))).map((item) => (
                       <option key={item.key} value={item.key}>
                         {item.label}
                       </option>
@@ -1661,6 +1664,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   />
                 </label>
               </div>
+              {!isPersonalEvent(calendarWorkType)&&<PersonalWorkKindSelect categories={data.categories} categoryKey={calendarCategoryKey} onChange={key=>setCalendarCategoryKey(key)}/>}
               {!isPersonalEvent(calendarWorkType) && data.categories.find(category => category.key === calendarCategoryKey)?.isDefault && PERSONAL_WORK_TYPES[calendarCreateDomain].length > 1 && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Loại công việc</span>

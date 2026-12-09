@@ -1,4 +1,5 @@
 "use client";
+import { prepareWorkImageUpload } from "./prepare-work-image-upload";
 import { workAttachmentsChanged } from "./attachment-events";
 /* eslint-disable @next/next/no-img-element -- Private owner-checked images must bypass optimizer caches. */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -46,6 +47,8 @@ export function WorkImageAttachments({workId,entryId,compact=false,inline=false,
   if(pending)return;setPending(true);setRetry(null);setError("");
   for(let i=0;i<batch.length;i++){
    const item=batch[i];try{
+    item.file=await prepareWorkImageUpload(item.file);
+    if(activeEndpoint.current!==endpoint)return;
     const form=new FormData();form.set("file",item.file);form.set("uploadId",item.id);
     const response=await fetch(endpoint,{method:"POST",body:form});await readUiResponse(response,responseMessage(response,"Không tải ảnh lên được. Vui lòng thử lại."));if(activeEndpoint.current!==endpoint)return;workAttachmentsChanged(workId);
    }catch(failure){if(activeEndpoint.current!==endpoint)return;setRetry(batch.slice(i));await load();setError(uiFeedbackMessage(failure,"Không tải ảnh lên được. Vui lòng thử lại."));setPending(false);return;}
