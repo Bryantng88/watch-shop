@@ -63,7 +63,7 @@ export async function updateVendorTechnicalReport(input: { userId: string; issue
       });
     }
     return { ok: true, unchanged: false };
-  }, { allowNoEvents: true, deferConsumers: input.deferConsumers });
+  }, { allowNoEvents: true, timeout:command.items?30000:undefined, deferConsumers: input.deferConsumers });
 }
 
 /** Staff endpoints require both capability and non-external identity, even if roles were accidentally broadened. */
