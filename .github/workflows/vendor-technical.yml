@@ -21,6 +21,7 @@ on:
       - 'src/domains/notification/server/business-inbox*'
       - 'prisma/**'
       - 'scripts/check-vendor-technical*'
+      - 'scripts/check-technical-cases*'
       - 'scripts/check-vendor-role*'
       - 'scripts/vendor-technical-migration-base.cjs'
       - '.github/workflows/vendor-technical.yml'
@@ -71,6 +72,10 @@ jobs:
       - run: node scripts/check-vendor-technical.cjs --database
       - run: npm install --prefix /tmp/vendor-browser --no-package-lock playwright
       - run: /tmp/vendor-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-technical-cases.cjs
+      - run: node scripts/check-technical-cases-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/vendor-browser/node_modules/playwright
       - run: node scripts/check-vendor-technical-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/vendor-browser/node_modules/playwright
