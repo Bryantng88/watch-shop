@@ -43,7 +43,7 @@ export async function updateVendorWorkItems(db:DB,delivery:BusinessEventTransact
    await db.technicalIssue.update({where:{id},data:{vendorReportParentId:report.id}});
   }
   const common={id,actorId:account.userId,technicalArea:catalog.area,technicalDetailCatalogId:catalog.id,replacementPartCodes:item.replacementPartCodes,deferConsumers};
-  if(target?.executionStatus==="IN_PROGRESS")await updateTechnicalIssue({...common,area:catalog.area},db);
+  if(target?.executionStatus==="IN_PROGRESS")await updateTechnicalIssue({...common,area:catalog.area,...(!current?.startedAt?{expectedWorkingDays:command.expectedWorkingDays || issue.expectedWorkingDays || 1}:{})},db);
   else await startTechnicalIssue({...common,actorName:account.user.name,actionMode:"VENDOR",vendorId:account.vendorId,expectedWorkingDays:command.expectedWorkingDays || issue.expectedWorkingDays || 1},db);
   used.add(id);mappings.push({item,id,position});
  }
