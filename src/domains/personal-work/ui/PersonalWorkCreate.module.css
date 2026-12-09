@@ -5,7 +5,7 @@
   gap: 6px;
   width: 100%;
 }
-.toolbar > input:not([type="date"]) { flex: 1 1 160px; min-width: 100px; }
+.toolbar > input:not([type="date"]) { flex: 1 1 100px; min-width: 100px; }
 .toolbar > select { width: 116px; min-width: 0; }
 .toolbar > input[type="date"] { width: 132px; min-width: 0; }
 .toolbar > .times { flex: 0 0 auto; }
@@ -54,3 +54,14 @@
   .toolbar[data-expanded="true"] > .times { display:grid; }
   .classification[data-expanded="true"] { display:grid; }
 }
+
+/* Quick-create kind is a compact field beside the parent group, not a second form row. */
+.toolbar > .kind { flex:0 1 156px; min-width:132px; max-width:180px; }
+.kind select { height:36px; width:100%; font-size:12px; }
+@media(max-width:640px) {
+  .toolbar > .kind { display:none; grid-column:1 / -1; grid-row:4; width:100%; max-width:none; min-width:0; }
+  .toolbar[data-expanded="true"] > .kind { display:block; }
+  .toolbar[data-expanded="true"] > select,.toolbar[data-expanded="true"] > input[type="date"] { grid-row:3; }
+  .toolbar[data-kind="CONTINUOUS"] > select,.toolbar[data-kind="EVENT"][data-expanded="true"] > input[type="date"] { grid-column:1 / -1; }
+}
+@media(max-width:640px) and (pointer:coarse) { .kind select { min-height:44px; } }

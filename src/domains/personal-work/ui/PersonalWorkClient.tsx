@@ -659,6 +659,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {data.categories.filter(item=>!item.parentKey&&(!item.isDefault||quickCategoryKeys.has(item.key))).map(item=><option key={item.key} value={item.key}>{item.label}</option>)}
             </select>
             )}
+            {!creatingEvent&&!creatingContinuous&&newDomain==="WATCHSHOP"&&<div className={createStyles.kind}><PersonalWorkKindSelect compact categories={data.categories} categoryKey={newCategoryKey} onChange={key=>{setNewCategoryKey(key);changeDomain("WATCHSHOP");}}/></div>}
             {!creatingContinuous&&<>
             <input
               type="date"
@@ -698,7 +699,6 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </>}<PersonalWorkTagsField value={newTags} onChange={setNewTags} />
             </div>
           </PersonalWorkFloatingPanel>}
-          {!creatingEvent&&!creatingContinuous && <div data-expanded={quickScheduleOpen} className={`${createStyles.classification} mt-3 max-w-sm`}><PersonalWorkKindSelect categories={data.categories} categoryKey={newCategoryKey} onChange={key=>{setNewCategoryKey(key);changeDomain("WATCHSHOP");}}/></div>}
           {!isContinuousWork(workType)&&!isPersonalEvent(workType) && (PERSONAL_WORK_TYPES[newDomain].length > 1 || domainTargets[newDomain].length > 0) && (
             <div data-expanded={quickScheduleOpen} className={`${createStyles.classification} mt-3 grid gap-3 md:grid-cols-[220px_180px_minmax(0,1fr)_auto]`}>
               <label className="space-y-1">
