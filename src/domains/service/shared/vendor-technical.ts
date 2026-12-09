@@ -5,8 +5,23 @@ export const VENDOR_TECHNICAL_PERMISSION = PERMISSIONS.VENDOR_TECHNICAL_ACCESS;
 export const VENDOR_TECHNICAL_HOME = "/vendor/technical";
 export const VENDOR_TECHNICAL_VIEWS = ["ACTIVE", "WAITING_REVIEW", "DONE", "ALL"] as const;
 export type VendorTechnicalView = typeof VENDOR_TECHNICAL_VIEWS[number];
+export const vendorWorkItemInput = z.object({
+  technicalDetailCatalogId:z.string().min(1).max(100),
+  cost:z.number().int().min(0).max(999999999999).nullable(),
+  completed:z.boolean(),
+  replacementPartCodes:z.array(z.enum(["MOVEMENT_COMPLETE","MAINSPRING","GEAR","BALANCE_WHEEL","BALANCE_STAFF","HAIRSPRING"])).max(6).default([]),
+}).strict();
+export type VendorWorkItemInput=z.infer<typeof vendorWorkItemInput>;
+export type VendorWorkItem=VendorWorkItemInput & {name:string;area:string;isPrimary:boolean;source:"SHOP"|"VENDOR"};
+export type VendorShopProposal={summary:string;area:string;technicalDetailCatalogId:string|null;name:string|null};
+export function vendorShopProposal(value:unknown):VendorShopProposal|null {
+ if(!value || typeof value!=="object" || Array.isArray(value))return null;
+ const item=value as Record<string,unknown>;
+ return {summary:typeof item.summary==="string"?item.summary:"",area:typeof item.area==="string"?item.area:"GENERAL",technicalDetailCatalogId:typeof item.technicalDetailCatalogId==="string"?item.technicalDetailCatalogId:null,name:typeof item.name==="string"?item.name:null};
+}
 export const vendorReportCommand = z.object({
   action: z.enum(["save", "submit", "start"]),
+  items:z.array(vendorWorkItemInput).min(1).max(20).refine(items=>new Set(items.map(item=>item.technicalDetailCatalogId)).size===items.length,"Không chọn trùng hạng mục.").optional(),
   issueVersion: z.string().datetime(),
   reportVersion: z.number().int().min(0),
   progressNote: z.string().max(4000).default(""),
@@ -23,7 +38,7 @@ export type VendorTechnicalItem = {
   area?: string; technicalDetailCatalogId?: string | null; imageUrl?: string;
   detail: string | null; dueAt: string | null; issueVersion: string;
   finalCost: number | null;
-  report: { replacementPartCodes?: string[]; version: number; instructions: string; progressNote: string; resolutionNote: string; proposedCost: number | null; status: string; reviewNote: string | null; submittedAt: string | null };
+  report: { items?:VendorWorkItem[]; shopProposal?:VendorShopProposal|null; replacementPartCodes?: string[]; version: number; instructions: string; progressNote: string; resolutionNote: string; proposedCost: number | null; status: string; reviewNote: string | null; submittedAt: string | null };
 };
 export type VendorTechnicalPage = { items: VendorTechnicalItem[]; total: number; page: number; pageSize: number; q: string; view: VendorTechnicalView; details?: Array<{id:string;area:string;code:string;name:string}>; vendorName: string; counts: { active: number; waiting: number; done: number } };
 

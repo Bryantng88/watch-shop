@@ -1533,6 +1533,9 @@ model TechnicalAssessment {
 }
 
 model TechnicalIssue {
+  vendorWorkLines VendorTechnicalReportItem[]
+  vendorReportParentId String?
+  vendorReportParent VendorTechnicalReport? @relation("VendorReportGeneratedIssues", fields: [vendorReportParentId], references: [id], onDelete: SetNull)
   vendorReports VendorTechnicalReport[]
   customerOrderItem OrderItem? @relation("OrderServiceSourceIssue")
   id                       String                        @id @default(dbgenerated("gen_random_uuid()"))
@@ -1591,9 +1594,11 @@ model TechnicalIssue {
   @@index([serviceRequestId])
   @@index([technicianId])
   @@index([vendorId])
+  @@index([vendorReportParentId])
 }
 
 model TechnicalDetailCatalog {
+  vendorReportItems VendorTechnicalReportItem[]
   id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   area        String
   code        String   @unique
@@ -4201,6 +4206,9 @@ enum VendorTechnicalReportStatus {
 }
 
 model VendorTechnicalReport {
+  generatedIssues TechnicalIssue[] @relation("VendorReportGeneratedIssues")
+  items VendorTechnicalReportItem[]
+  shopProposal Json?
   id String @id @default(dbgenerated("(gen_random_uuid())::text"))
   technicalIssueId String
   vendorId String
@@ -4229,4 +4237,25 @@ enum VendorBusinessRole {
   TRADE
   TECHNICAL
   STRAP
+}
+
+model VendorTechnicalReportItem {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  reportId String
+  technicalDetailCatalogId String
+  technicalIssueId String?
+  isPrimary Boolean @default(false)
+  isActive Boolean @default(true)
+  position Int @default(0)
+  cost Decimal? @db.Decimal(18, 2)
+  completedAt DateTime?
+  replacementPartCodes String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  report VendorTechnicalReport @relation(fields:[reportId], references:[id], onDelete:Cascade)
+  technicalDetailCatalog TechnicalDetailCatalog @relation(fields:[technicalDetailCatalogId], references:[id], onDelete:Restrict)
+  technicalIssue TechnicalIssue? @relation(fields:[technicalIssueId], references:[id], onDelete:SetNull)
+  @@unique([reportId, technicalDetailCatalogId])
+  @@index([reportId, isActive, position])
+  @@index([technicalIssueId])
 }

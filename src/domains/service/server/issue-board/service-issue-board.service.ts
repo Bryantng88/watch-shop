@@ -588,6 +588,7 @@ export async function completeTechnicalIssue(input: {
     id: string;
     actorId?: string | null;
     actorName?: string | null;
+    vendorReviewReportId?: string;
     actualCost?: unknown;
     resolutionNote?: string | null;
     supplyCatalogId?: string | null;
@@ -632,7 +633,9 @@ export async function completeTechnicalIssue(input: {
 
         if (issue.actionMode === "VENDOR" && issue.vendorId) {
             const report = await tx.vendorTechnicalReport.findUnique({where:{technicalIssueId_vendorId:{technicalIssueId:id,vendorId:issue.vendorId}},select:{status:true,proposedCost:true}});
-            if (report && (report.status !== "SUBMITTED" || report.proposedCost === null || Number(report.proposedCost) !== actualCost)) {
+            const line=await tx.vendorTechnicalReportItem.findFirst({where:{technicalIssueId:id,isActive:true,report:{vendorId:issue.vendorId}},include:{report:{select:{id:true,status:true}}}});
+            if(line && (input.vendorReviewReportId!==line.report.id || line.report.status!=="SUBMITTED" || !line.completedAt || line.cost===null || Number(line.cost)!==actualCost))throw new Error("Nghiệm thu các hạng mục qua phiếu NCC với đúng chi phí đã gửi.");
+            if (!line && report && (report.status !== "SUBMITTED" || report.proposedCost === null || Number(report.proposedCost) !== actualCost)) {
                 throw new Error("Chi phí do NCC cập nhật. Cần báo cáo đã gửi và nghiệm thu đúng số tiền; trả lại NCC nếu cần điều chỉnh.");
             }
         }
