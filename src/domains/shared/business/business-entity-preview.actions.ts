@@ -1,5 +1,6 @@
 "use server";
 
+import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
 import { TaskExecutionActionType, TaskExecutionTargetType } from "@prisma/client";
 import { after } from "next/server";
 import { prisma } from "@/server/db/client";
@@ -850,23 +851,26 @@ export async function updateTechnicalIssuePreviewAction(input: {
         where: { id: input.id },
         select: { executionStatus: true },
     });
-    if (!issue) throw new Error("Không tìm thấy TI.");
+    if (!issue) return { ok: false as const, message: "Không tìm thấy TI." };
     if (["DONE", "CANCELED", "CANCELLED"].includes(String(issue.executionStatus).toUpperCase())) {
-        throw new Error("TI đã Done hoặc đã hủy nên không thể chỉnh sửa.");
+        return { ok: false as const, message: "TI đã hoàn tất hoặc đã hủy nên không thể chỉnh sửa." };
     }
     if (
         String(issue.executionStatus).toUpperCase() === "IN_PROGRESS" &&
         !String(input.expectedWorkingDays ?? "").trim()
     ) {
-        throw new Error("TI đang xử lý phải có số ngày dự kiến.");
+        return { ok: false as const, message: "TI đang xử lý phải có số ngày dự kiến." };
     }
-    if (!input.summary.trim()) throw new Error("Vui lòng nhập nội dung TI.");
+    if (!input.summary.trim()) return { ok: false as const, message: "Vui lòng nhập nội dung TI." };
     if (String(input.actionMode).toUpperCase() === "VENDOR" && !input.vendorId) {
-        throw new Error("Vui lòng chọn vendor.");
+        return { ok: false as const, message: "Vui lòng chọn NCC." };
     }
-    if (input.machine?.enabled && !String(input.machine.movementCalibre ?? "").trim()) {
-        throw new Error("Vui lòng nhập mã máy.");
+    const days = String(input.expectedWorkingDays ?? "").trim();
+    if (days && (!Number.isSafeInteger(Number(days)) || Number(days) <= 0)) {
+        return { ok: false as const, message: "Số ngày dự kiến phải là số nguyên lớn hơn 0." };
     }
+    const machineInput = technicalIssuePreviewMachineInput(input.machine);
+    if (machineInput.error) return { ok: false as const, message: machineInput.error };
 
     await updateTechnicalIssue({
         id: input.id,
@@ -880,7 +884,7 @@ export async function updateTechnicalIssuePreviewAction(input: {
         expectedWorkingDays: input.expectedWorkingDays,
         deferConsumers: (work) => after(work),
     });
-    if (input.machine?.enabled) {
+    if (machineInput.save && input.machine) {
         const serviceRequest = await prisma.technicalIssue.findUnique({
             where: { id: input.id },
             select: { serviceRequestId: true },
@@ -898,7 +902,7 @@ export async function updateTechnicalIssuePreviewAction(input: {
         });
     }
 
-    return { ok: true };
+    return { ok: true as const };
 }
 
 export async function correctDoneTechnicalIssueCostAction(input: {

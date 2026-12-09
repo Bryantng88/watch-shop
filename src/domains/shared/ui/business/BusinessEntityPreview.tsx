@@ -21,6 +21,8 @@ import {
     ZoomIn,
     Wrench,
 } from "lucide-react";
+import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
+import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
 import type {
     BusinessEntityPreview,
     BusinessEntityPreviewAction,
@@ -303,17 +305,20 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
             setError("Vui lòng nhập nội dung TI.");
             return;
         }
+        const machineInput = technicalIssuePreviewMachineInput(currentValues.machine);
+        if (machineInput.error) { setError(machineInput.error); return; }
         setSaving(true);
         setError(null);
         try {
-            await updateTechnicalIssuePreviewAction({
+            const result = await updateTechnicalIssuePreviewAction({
                 id: preview.id,
                 ...currentValues,
             });
+            if (!result.ok) { setError(result.message); return; }
             setEditing(false);
             router.refresh();
         } catch (saveError) {
-            setError(saveError instanceof Error ? saveError.message : "Không thể cập nhật TI.");
+            setError(uiFeedbackMessage(saveError, "Chưa lưu được TI. Vui lòng thử lại."));
         } finally {
             setSaving(false);
         }
@@ -391,7 +396,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
                                 <div>
                                     <div className="text-sm font-semibold text-slate-900">Thông số máy</div>
                                     <div className="mt-0.5 text-xs text-slate-500">
-                                        Mã máy đồng bộ trực tiếp với Watch.
+                                        Mã máy đồng bộ trực tiếp với Watch. Có thể để trống nếu chỉ cập nhật TI, chưa nhập thông số máy.
                                     </div>
                                 </div>
                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
