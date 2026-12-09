@@ -39,12 +39,12 @@ runs, backend configuration, and active job execution are not rewritten or disab
 On viewports up to 640px quick creation starts with title and one summary/actions
 row. Lịch và phân loại expands parent/kind and the schedule summary.
 Values persist across collapsing, errors, and retries. Required event date validation
-opens the schedule editor before focusing it. Duration, reminders and supplementary labels share the same schedule editor;
+opens the schedule editor before focusing it. Duration and supplementary labels share the same schedule editor; reminders for quick creation default to 60 minutes before, without a selector;
 there is no separate options/gear control. Desktop keeps the editable fields visible.
 
 Desktop quick creation also uses one schedule summary, such as Hôm nay · 09:00–10:00,
 instead of permanent date/all-day/time inputs. Its existing floating-panel primitive
-holds editable date/time, Today/Tomorrow shortcuts and optional Bỏ lịch. Values update
+holds a compact Theo giờ / Cả ngày / Nhiều ngày selector, one date input and optional Bỏ lịch. Day mode hides time inputs; multi-day mode reveals duration beside the mode selector. Values update
 the summary immediately; explicit state validation blocks invalid time ranges and
 undated events even when the portal is closed. Escape closes only the schedule,
 without dropping the create draft. The floating panel ignores an unrelated input's

@@ -208,7 +208,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [calendarCategoryKey, setCalendarCategoryKey] = useState("GENERAL");
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [reminderMinutes,setReminderMinutes] = useState<number|null>(0);
+  const reminderMinutes = 60;
   const [newTags, setNewTags] = useState("");
   const [editTags, setEditTags] = useState("");
   const [calendarTags, setCalendarTags] = useState("");
@@ -673,7 +673,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             </select>
             )}
             {!creatingEvent&&!creatingContinuous&&newDomain==="WATCHSHOP"&&<div className={createStyles.kind}><PersonalWorkKindSelect compact categories={data.categories} categoryKey={newCategoryKey} onChange={key=>{setNewCategoryKey(key);changeDomain("WATCHSHOP");}}/></div>}
-            {!creatingContinuous&&<AdminButton ref={quickTimingTrigger} type="button" variant="secondary" density="compact" className={createStyles.scheduleSummary} title={quickTimingLabel} aria-label={`Lịch thực hiện: ${quickTimingLabel}`} aria-expanded={quickTimingOpen} aria-controls={quickTimingId} onClick={()=>setQuickTimingOpen(open=>!open)}><CalendarDays className="h-4 w-4"/><span>{quickTimingLabel}</span>{(estimatedDays!==1||reminderMinutes!==0||newTags.trim())&&<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Đã chỉnh tùy chọn"/>}</AdminButton>}
+            {!creatingContinuous&&<AdminButton ref={quickTimingTrigger} type="button" variant="secondary" density="compact" className={createStyles.scheduleSummary} title={quickTimingLabel} aria-label={`Lịch thực hiện: ${quickTimingLabel}`} aria-expanded={quickTimingOpen} aria-controls={quickTimingId} onClick={()=>setQuickTimingOpen(open=>!open)}><CalendarDays className="h-4 w-4"/><span>{quickTimingLabel}</span>{(estimatedDays!==1||newTags.trim())&&<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Đã chỉnh tùy chọn"/>}</AdminButton>}
 
             <AdminButton variant="primary"
               type="submit"
@@ -686,22 +686,22 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
           {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className="max-h-[calc(100dvh_-_24px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
             <h3 className="text-sm font-semibold text-slate-950">Lịch & tùy chọn</h3>
             {quickTimingError&&<p role="alert" className="text-xs text-rose-700">{quickTimingError}</p>}
-            <label className="block space-y-1.5 text-xs text-slate-600">Ngày dự kiến<input aria-label="Ngày dự kiến" type="date" value={dueAt} onChange={event=>{setDueAt(event.target.value);setQuickTimingError(null);}} className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"/></label>
-            <div className="flex gap-2"><AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt(today);setQuickTimingError(null);}}>Hôm nay</AdminButton><AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt(tomorrow);setQuickTimingError(null);}}>Ngày mai</AdminButton></div>
-            <PersonalWorkTimeFields endOptional start={quickStartTime} end={quickEndTime} onChange={(start,end)=>{setQuickStartTime(start);setQuickEndTime(end);setQuickTimingError(null);}}/>
+            <div className="flex items-center gap-2">
+              <select aria-label="Chế độ lịch" value={estimatedDays>1?"MULTI":!quickStartTime&&!quickEndTime?"DAY":"TIME"} onChange={event=>{
+                const mode=event.target.value;
+                setEstimatedDays(mode==="MULTI"?Math.max(2,estimatedDays):1);
+                if(mode==="DAY"){setQuickStartTime("");setQuickEndTime("");}
+                else if(mode==="TIME"&&!quickStartTime){setQuickStartTime("09:00");setQuickEndTime("10:00");}
+                if(!dueAt)setDueAt(today);
+                setQuickTimingError(null);
+              }} className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm">
+                <option value="TIME">Theo giờ</option><option value="DAY">Cả ngày</option><option value="MULTI">Nhiều ngày</option>
+              </select>
+              {estimatedDays>1&&<label className="flex items-center gap-1 text-xs text-slate-600"><input aria-label="Số ngày dự kiến" type="number" min={2} max={365} value={estimatedDays} onChange={event=>{setEstimatedDays(Math.max(2,Number(event.target.value)||2));setQuickTimingError(null);}} className="h-9 w-16 rounded-lg border border-slate-200 px-2"/>ngày</label>}
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-600"><span>{estimatedDays>1?"Bắt đầu":"Ngày"}</span><input aria-label="Ngày dự kiến" type="date" value={dueAt} onChange={event=>{setDueAt(event.target.value);setQuickTimingError(null);}} className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm"/></label>
+            {(quickStartTime||quickEndTime)&&<PersonalWorkTimeFields hideAllDay endOptional start={quickStartTime} end={quickEndTime} onChange={(start,end)=>{setQuickStartTime(start);setQuickEndTime(end);setQuickTimingError(null);}}/>}
             <div className="space-y-3">
-              <label className="flex items-center justify-between gap-3 text-xs text-slate-600">
-                Số ngày dự kiến
-                <input type="number" min={1} max={365} value={estimatedDays}
-                  onChange={event => {setEstimatedDays(Number(event.target.value) || 1);setQuickTimingError(null);}}
-                  className="h-9 w-20 rounded-lg border border-slate-200 px-2" />
-              </label>
-              <label className="flex items-center justify-between gap-3 text-xs text-slate-600">Nhắc lịch
-                <select aria-label="Nhắc lịch" className="h-9 w-32 rounded-lg border border-slate-200 px-2" value={reminderMinutes === null ? "off" : reminderMinutes} onChange={e=>setReminderMinutes(e.target.value==="off"?null:Number(e.target.value))}>
-                  <option value="off">Không nhắc</option><option value="0">Đúng giờ</option>
-                  {[10,15,30,60].map(m=><option key={m} value={m}>Trước {m} phút</option>)}
-                </select>
-              </label>
               <PersonalWorkTagsField value={newTags} onChange={setNewTags} />
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">{!creatingEvent?<AdminButton type="button" variant="quiet" density="compact" onClick={()=>{setDueAt("");setQuickStartTime("");setQuickEndTime("");setQuickTimingError(null);closeQuickTiming();quickTimingTrigger.current?.focus();}}>Bỏ lịch</AdminButton>:<span/>}<AdminButton type="button" variant="secondary" density="compact" onClick={()=>{closeQuickTiming();quickTimingTrigger.current?.focus();}}>Xong</AdminButton></div>
