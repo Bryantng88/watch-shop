@@ -3,6 +3,7 @@ import { prisma } from "@/server/db/client";
 import { expandPermissions } from "@/server/auth/permission-implications";
 import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
 import { startTechnicalIssue, updateTechnicalIssue } from "../issue-board";
+import { updateVendorWorkItems } from "./vendor-work-items.service";
 import { vendorReportCommand } from "../../shared/vendor-technical";
 import { lockVendorIssue, VendorPortalError } from "./vendor-portal-access";
 
@@ -16,6 +17,8 @@ export async function updateVendorTechnicalReport(input: { userId: string; issue
     if (issue.updatedAt.getTime() !== new Date(command.issueVersion).getTime()) throw new VendorPortalError("Phiếu vừa thay đổi. Vui lòng tải lại trước khi cập nhật.", 409);
     const where = { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: account.vendorId } };
     const current = await tx.vendorTechnicalReport.findUnique({ where });
+    if(command.items) return updateVendorWorkItems(tx, delivery, {account,issue,current,command,deferConsumers:input.deferConsumers});
+    if(current && await tx.vendorTechnicalReportItem.count({where:{reportId:current.id,isActive:true}}))throw new VendorPortalError("Phiếu đã có hạng mục riêng. Vui lòng tải lại để dùng form mới.",409);
     const fields = { progressNote: command.progressNote.trim(), resolutionNote: command.resolutionNote.trim(), proposedCost: command.proposedCost, replacementPartCodes: command.replacementPartCodes ?? current?.replacementPartCodes ?? [] };
     const unchanged = current && (!command.technicalDetailCatalogId || command.technicalDetailCatalogId === issue.technicalDetailCatalogId) && current.progressNote === fields.progressNote && current.resolutionNote === fields.resolutionNote
       && (current.proposedCost == null ? null : Number(current.proposedCost)) === fields.proposedCost

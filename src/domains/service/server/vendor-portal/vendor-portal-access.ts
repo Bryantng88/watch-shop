@@ -24,7 +24,7 @@ export async function requireVendorPortalAccount(db: DB, userId: string) {
 }
 
 export function vendorIssueScope(vendorId: string) {
-  return { actionMode: "VENDOR" as const, vendorId };
+  return { actionMode: "VENDOR" as const, vendorId, OR:[{vendorReportParentId:null},{vendorReportParent:{is:{vendorId:{not:vendorId}}}}] };
 }
 
 export async function lockVendorIssue(db: DB, userId: string, issueId: string) {
@@ -36,7 +36,7 @@ export async function lockVendorIssue(db: DB, userId: string, issueId: string) {
   await db.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "userId" = ${userId} FOR SHARE`;
   const account = await requireVendorPortalAccount(db, userId);
   await db.$queryRaw`SELECT "id" FROM "TechnicalIssue" WHERE "id" = ${issueId} AND "vendorId" = ${account.vendorId} AND "actionMode" = 'VENDOR' FOR UPDATE`;
-  const issue = await db.technicalIssue.findFirst({ where: { id: issueId, ...vendorIssueScope(account.vendorId) }, select: { id: true, updatedAt: true, executionStatus: true, isConfirmed: true, area: true, expectedWorkingDays: true, technicalDetailCatalogId: true } });
+  const issue = await db.technicalIssue.findFirst({ where: { id: issueId, ...vendorIssueScope(account.vendorId) }, select: { id: true, serviceRequestId:true, assessmentId:true, summary:true, updatedAt: true, executionStatus: true, isConfirmed: true, area: true, expectedWorkingDays: true, technicalDetailCatalogId: true } });
   if (!issue) throw new VendorPortalError("Không tìm thấy phiếu được giao.", 404);
   return { account, issue };
 }

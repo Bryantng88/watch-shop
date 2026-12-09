@@ -25,6 +25,9 @@ async function unit() {
   assert.equal(shared.externalVendorRoute('/vendor/technical', 'GET'), 'PORTAL');
   const command = { action: 'submit', issueVersion: new Date().toISOString(), reportVersion: 0, progressNote: 'Done', resolutionNote: 'Result', proposedCost: 150000 };
   for (const extra of [{ vendorId: 'other' }, { userId: 'other' }, { actualCost: 1 }, { createPayment: true }, { executionStatus: 'DONE' }, { action: 'complete' }]) assert.equal(shared.vendorReportCommand.safeParse({ ...command, ...extra }).success, false);
+  const line={technicalDetailCatalogId:'oil',cost:0,completed:true};
+  assert(shared.vendorReportCommand.safeParse({...command,items:[line]}).success);
+  for(const items of [[line,line],[{...line,cost:-1}],[{...line,cost:1.5}],[{...line,technicalIssueId:'other'}],Array.from({length:21},(_,i)=>({...line,technicalDetailCatalogId:String(i)}))])assert(!shared.vendorReportCommand.safeParse({...command,items}).success);
   const businessRoles = await load('src/domains/vendor/shared/vendor-business-roles.ts');
   for (const [vendor, expected] of [[{role:'SERVICE'},true],[{role:'BOTH'},true],[{businessRoles:['TRADE','TECHNICAL']},true],[{role:'SERVICE',businessRoles:['STRAP']},false],[{businessRoles:['TRADE']},false]]) assert.equal(businessRoles.hasVendorTechnicalRole(vendor),expected);
   const contacts = await load('src/domains/contacts/shared/contact-directory.ts');
@@ -84,7 +87,7 @@ async function unit() {
   const query = await load('src/domains/service/server/vendor-portal/vendor-technical.query.ts', { '@/server/db/client': { prisma: {} } });
   for (const view of shared.VENDOR_TECHNICAL_VIEWS) {
     const where = query.vendorListFilters('vendor-a', 'query', view);
-    assert.deepEqual(where.AND[0], { vendorId: 'vendor-a', actionMode: 'VENDOR' });
+    assert.equal(where.AND[0].vendorId,'vendor-a');assert.equal(where.AND[0].actionMode,'VENDOR');assert.equal(where.AND[0].OR[0].vendorReportParentId,null);
   }
   const sharp = require('sharp');
   const png = await sharp({create:{width:12,height:12,channels:3,background:'#aaaaaa'}}).png().toBuffer();
@@ -150,7 +153,9 @@ async function database() {
   } };
   let completeCalls = 0, failPayment = false;
   const commands = {
-    updateTechnicalIssue: async (input, tx) => tx.technicalIssue.update({where:{id:input.id},data:{technicalDetailCatalogId:input.technicalDetailCatalogId,expectedWorkingDays:input.expectedWorkingDays}}),
+    createTechnicalIssue: async(input,tx)=>tx.technicalIssue.create({data:{assessmentId:input.assessmentId,serviceRequestId:input.serviceRequestId,vendorId:input.vendorId,actionMode:'VENDOR',area:input.area,summary:input.summary,technicalDetailCatalogId:input.technicalDetailCatalogId,openedAt:new Date()}}),
+    cancelTechnicalIssue:async(id,_input,tx)=>tx.technicalIssue.update({where:{id},data:{executionStatus:'CANCELED'}}),
+    updateTechnicalIssue: async (input, tx) => tx.technicalIssue.update({where:{id:input.id},data:{area:input.area,technicalDetailCatalogId:input.technicalDetailCatalogId,expectedWorkingDays:input.expectedWorkingDays}}),
     startTechnicalIssue: async (input, tx) => tx.technicalIssue.update({ where: { id: input.id }, data: { executionStatus: 'IN_PROGRESS', startedAt: new Date(), expectedWorkingDays: input.expectedWorkingDays } }),
     completeTechnicalIssue: async (input, tx) => {
       completeCalls++;
@@ -330,6 +335,35 @@ async function database() {
     await db.user.update({ where: { id: users[1].id }, data: { roles: { connect: { id: staffRole.id } } } });
     await assert.rejects(() => reviewModule.getStaffVendorReport(users[1].id, issue.id), error => error.status === 403);
     report = await db.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: vendors[0].id } } }); assert.equal(report.status, 'ACCEPTED');
+    await db.vendorTechnicalAccount.update({where:{userId:actor},data:{isActive:true}});
+    const extraDetail=await db.technicalDetailCatalog.create({data:{area:'CASE',code:'CASE_'+suffix,name:'Spa vỏ'}});
+    const multi=await db.technicalIssue.create({data:{vendorId:vendors[0].id,actionMode:'VENDOR',assessmentId:assessment.id,serviceRequestId:service.id,openedAt:new Date(),technicalDetailCatalogId:detail.id,summary:'Đề xuất ban đầu'}});
+    const writeItems=async(items,action='save')=>{
+      const fresh=await db.technicalIssue.findUnique({where:{id:multi.id}}),report=await db.vendorTechnicalReport.findUnique({where:{technicalIssueId_vendorId:{technicalIssueId:multi.id,vendorId:vendors[0].id}}});
+      return serviceModule.updateVendorTechnicalReport({userId:actor,issueId:multi.id,command:{...command,action,issueVersion:fresh.updatedAt.toISOString(),reportVersion:report?.version||0,items},deferConsumers:()=>{}});
+    };
+    const workItems=[{technicalDetailCatalogId:detail.id,cost:100000,completed:true},{technicalDetailCatalogId:extraDetail.id,cost:50000,completed:false}];
+    await writeItems(workItems);
+    let multiReport=await db.vendorTechnicalReport.findUnique({where:{technicalIssueId_vendorId:{technicalIssueId:multi.id,vendorId:vendors[0].id}},include:{items:true}});
+    assert.equal(multiReport.shopProposal.summary,'Đề xuất ban đầu');assert.equal(Number(multiReport.proposedCost),150000);
+    const child=multiReport.items.find(line=>!line.isPrimary).technicalIssueId;
+    assert.equal((await db.technicalIssue.findUnique({where:{id:child}})).vendorReportParentId,multiReport.id);
+    assert(!(await queryModule.getVendorTechnicalPage(actor,new URLSearchParams({view:'ALL'}),db)).items.some(item=>item.id===child));
+    await assert.rejects(()=>serviceModule.updateVendorTechnicalReport({userId:actor,issueId:child,command:{...command,items:workItems},deferConsumers:()=>{}}),error=>error.status===404);
+    await assert.rejects(()=>writeItems(workItems,'submit'),error=>error.status===400);
+    await writeItems(workItems);assert.equal(await db.technicalIssue.count({where:{vendorReportParentId:multiReport.id}}),1,'repeated save reuses child');
+    await writeItems([workItems[0]]);assert.equal((await db.technicalIssue.findUnique({where:{id:child}})).executionStatus,'CANCELED');
+    workItems[1].completed=true;await writeItems(workItems,'submit');
+    multiReport=await db.vendorTechnicalReport.findUnique({where:{id:multiReport.id},include:{items:{where:{isActive:true}}}});
+    const finalReview=await reviewModule.getStaffVendorReport(admin.id,multi.id);
+    const multiAccept={actorId:admin.id,issueId:multi.id,command:{action:'accept',issueVersion:finalReview.issueVersion,reportVersion:finalReview.report.version,note:''},deferConsumers:()=>{}};
+    failPayment=true;await assert.rejects(()=>reviewModule.reviewVendorTechnicalReport(multiAccept),/Controlled payment failure/);failPayment=false;
+    assert.equal(await db.payment.count({where:{technical_issue_id:{in:multiReport.items.map(line=>line.technicalIssueId)}}}),0);
+    await reviewModule.reviewVendorTechnicalReport(multiAccept);
+    const paid=await db.payment.findMany({where:{technical_issue_id:{in:multiReport.items.map(line=>line.technicalIssueId)}}});
+    assert.equal(paid.length,2);assert.equal(paid.reduce((sum,row)=>sum+Number(row.amount),0),150000);
+    assert.equal((await reviewModule.getStaffVendorReport(admin.id,multi.id)).finalCost,150000);
+    console.log('Multi-item catalog/price/completion, canonical child reuse/cancellation, atomic whole-report acceptance and item-level payment totals passed.');
     console.log('PostgreSQL vendor scope, private DTO, double submit, shop-only completion, concurrent review, reassignment and revocation checks passed. Payment/worker ports are isolated; owning-command regression runs separately.');
   } finally { await db.$disconnect(); }
 }

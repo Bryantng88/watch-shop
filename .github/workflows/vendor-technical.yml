@@ -62,6 +62,7 @@ jobs:
       - run: node scripts/check-vendor-role-migration.cjs verify
       - run: npx prisma db execute --file prisma/migrations/20261208150000_username_login/migration.sql --schema prisma/schema.prisma
       - run: npx prisma db execute --file prisma/migrations/20261209100000_vendor_report_started/migration.sql --schema prisma/schema.prisma
+      - run: npx prisma db execute --file prisma/migrations/20261209120000_vendor_report_items/migration.sql --schema prisma/schema.prisma
       - run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - name: Validate dedicated vendor ingress syntax
         run: docker run --rm --add-host vendor-app:127.0.0.1 -v "$PWD/ops/deployment/nginx-vendor-public.conf.example:/etc/nginx/conf.d/default.conf:ro" nginx:stable-alpine nginx -t
