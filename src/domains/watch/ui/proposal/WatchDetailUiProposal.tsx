@@ -5,6 +5,7 @@ import type { WatchOperationalOverview } from "@/domains/watch/shared/watch-oper
 import { MediaProcessingIcon, InlineImageIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
 import { AdminDetailPage, ADMIN_DETAIL as detailUi } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
+import { AdminContentDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { AdminButton, AdminAnchorAction } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState } from "react";
@@ -117,6 +118,7 @@ export default function WatchDetailUiProposal({
   operationalOverview?: WatchOperationalOverview;
 }) {
   const [expandedWork, setExpandedWork] = useState<Record<string, boolean>>({});
+  const [serviceHistoryOpen, setServiceHistoryOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [inlinePickerOpen, setInlinePickerOpen] = useState(false);
   const [savingInline, setSavingInline] = useState(false);
@@ -183,7 +185,15 @@ export default function WatchDetailUiProposal({
   ];
   const serviceRecord = record(service);
   const serviceRequests = rows(serviceRecord.requests);
-  const latestServiceRequest = serviceRequests[0] ?? null;
+  // Match the request terminal states used by the watch-detail read projection.
+  const activeServiceRequests = serviceRequests.filter(request =>
+    !["COMPLETED", "DELIVERED", "CANCELED"].includes(String(request.status ?? "").toUpperCase()),
+  );
+  const attentionCount = attention.length + activeServiceRequests.length;
+  function createService() {
+    setServiceHistoryOpen(false);
+    window.dispatchEvent(new Event("watch:create-service"));
+  }
   const acquisitions = rows(tradeHistory.acquisitions);
   const orders = rows(tradeHistory.orders);
   const latestAcquisition = acquisitions[0] ?? null;
@@ -373,8 +383,10 @@ export default function WatchDetailUiProposal({
                   {canEditMedia && <AdminAnchorAction href={`/admin/watches/${values.productId}/edit`} density="compact" variant="quiet" iconOnly aria-label="Chỉnh thông tin" title="Chỉnh thông tin"><Pencil className="h-4 w-4" aria-hidden="true"/></AdminAnchorAction>}
                   {live && <>
                     <AdminButton variant="quiet" iconOnly density="compact" type="button" aria-label="Xử lý Media" title="Xử lý Media" onClick={() => setMediaOpen(true)}><MediaProcessingIcon className="h-4 w-4" aria-hidden="true"/></AdminButton>
-                    <AdminButton variant="quiet" iconOnly density="compact" type="button" aria-label="Service" title={latestServiceRequest ? "Xem yêu cầu kỹ thuật gần nhất" : "Tạo yêu cầu kỹ thuật"} onClick={() => openRelatedPreview("SERVICE", latestServiceRequest, "Service Request")}><Wrench className="h-4 w-4" aria-hidden="true"/></AdminButton>
                     <AdminRowActionMenu label="Thêm thao tác" status={null} iconOnly actions={[
+                      {key:"service-create",label:"Tạo yêu cầu dịch vụ",icon:<Wrench className="h-4 w-4"/>,onSelect:createService},
+                      {key:"service-history",label:"Chi tiết và lịch sử dịch vụ",onSelect:()=>setServiceHistoryOpen(true)},
+                      {key:"service-board",label:"Mở bảng dịch vụ",onSelect:()=>router.push("/admin/services/operation")},
                       ...(consignmentAction ? [{key:"consignment",label:consignmentAction.label,icon:<Handshake className="h-4 w-4"/>,onSelect:()=>router.push(consignmentAction.href)}] : []),
                       {key:"order",label:latestOrder ? "Xem đơn hàng gần nhất" : "Tạo đơn hàng",onSelect:()=>openRelatedPreview("ORDER",latestOrder,"Order")},
                       {key:"acquisition",label:latestAcquisition ? "Xem phiếu nhập gần nhất" : "Tạo phiếu nhập / Buy Back",onSelect:()=>openRelatedPreview("ACQUISITION",latestAcquisition,"Phiếu nhập / Buy Back")},
@@ -505,7 +517,7 @@ export default function WatchDetailUiProposal({
               <h2 className={detailUi.illustratedHeading}><CheckCircle2 aria-hidden="true"/>Tình trạng đồng hồ</h2>
               {operationalOverview ? <dl className={detailUi.facts}>
                 <div><dt>Bán hàng</dt><dd>{operationalOverview.sale === "SOLD" ? "Đã bán" : "Chưa bán"}<p className={detailUi.metadata}>{statusLabel(operationalOverview.sale)}</p></dd></div>
-                <div><dt>Service</dt><dd>{operationalOverview.serviceCompleted} yêu cầu đã hoàn tất<p className={detailUi.metadata}>{operationalOverview.serviceOpen} yêu cầu đang mở</p></dd></div>
+                <div><dt>Service</dt><dd><AdminButton type="button" variant="contextual" className="text-left" aria-label="Chi tiết và lịch sử dịch vụ" onClick={() => setServiceHistoryOpen(true)}>{operationalOverview.serviceCompleted} yêu cầu đã hoàn tất<span className={`block ${detailUi.metadata}`}>{operationalOverview.serviceOpen} yêu cầu đang mở</span></AdminButton></dd></div>
                 <div><dt>Ký gửi</dt><dd>{({CONSIGNED_TO:"Đang gửi đối tác",CONSIGNED_FROM:"Đang nhận ký gửi",NONE:"Không ký gửi"} as Record<string,string>)[operationalOverview.consignment] ?? "Chưa xác định"}</dd></div>
                 <div><dt>Tồn kho</dt><dd>{statusLabel(operationalOverview.stock)}</dd></div>
               </dl> : <p className={detailUi.metadata}>Chưa có dữ liệu tình trạng vận hành.</p>}
@@ -513,8 +525,8 @@ export default function WatchDetailUiProposal({
             <section className={`${detailUi.section} ${detailUi.supportPanel} ${detailUi.attentionPanel}`}>
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-950">Cần chú ý</h2>
-                <span className={`rounded-full px-2 py-1 text-xs font-bold ${attention.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
-                  {attention.length ? `${attention.length} việc` : "Ổn"}
+                <span className={`rounded-full px-2 py-1 text-xs font-bold ${attentionCount ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
+                  {attentionCount ? `${attentionCount} việc` : "Ổn"}
                 </span>
               </div>
               <div className="mt-4 space-y-2">
@@ -522,24 +534,14 @@ export default function WatchDetailUiProposal({
                   <a key={label} href={href} className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-bold text-amber-900">
                     <Icon className="h-4 w-4 shrink-0 text-amber-600" /><span className="flex-1">{label}</span><ChevronRight className="h-4 w-4" />
                   </a>
-                )) : (
+                )) : activeServiceRequests.length ? null : (
                   <div className="flex items-center gap-3 rounded-lg bg-emerald-50 p-3 text-xs font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4" /> Không có việc cần xử lý</div>
                 )}
+                {activeServiceRequests.map(request => <AdminButton key={String(request.id)} type="button" variant="contextual" className="flex w-full items-center gap-3 text-left" onClick={() => openRelatedPreview("SERVICE", request, "Yêu cầu dịch vụ")}>
+                  <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="flex-1">Yêu cầu dịch vụ {String(request.refNo || request.id)} đang mở</span><ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </AdminButton>)}
               </div>
             </section>
-            <div data-watch-section="service" className={detailUi.servicePanel}>
-            <div className={detailUi.domainIntro}><Wrench aria-hidden="true"/><div><h2>Kỹ thuật & dịch vụ</h2><p>Theo dõi yêu cầu, lỗi kỹ thuật và tiến độ xử lý.</p></div></div>
-            <ServiceCard flat flatTitle="Yêu cầu dịch vụ"
-              projection={service as Parameters<typeof ServiceCard>[0]["projection"]}
-              productId={values.productId}
-              title={title}
-              sku={values.header.sku}
-              onPreview={(request) => openRelatedPreview("SERVICE", request, "Service Request")}
-              onIssuePreview={(issue) => openRelatedPreview("TECHNICAL_ISSUE", issue, "Technical Issue")}
-            />
-
-            </div>
-
             <section aria-label="Công việc liên quan" className={`${detailUi.section} ${detailUi.supportPanel} ${detailUi.relatedPanel}`}>
               <h2 className={detailUi.illustratedHeading}><ReceiptText aria-hidden="true"/>Công việc liên quan</h2>
               <p className={detailUi.metadata}>Các việc được liên kết với đồng hồ hoặc hồ sơ kỹ thuật, trong phạm vi bạn được xem.</p>
@@ -578,6 +580,17 @@ export default function WatchDetailUiProposal({
             </div>
           </aside>
         </div>
+      <ServiceCard renderCard={false}
+        projection={service as Parameters<typeof ServiceCard>[0]["projection"]}
+        productId={values.productId} title={title} sku={values.header.sku} />
+      {serviceHistoryOpen && <AdminContentDialog title="Chi tiết và lịch sử dịch vụ" onClose={() => setServiceHistoryOpen(false)}>
+        <ServiceCard flat flatTitle="Yêu cầu dịch vụ"
+          projection={service as Parameters<typeof ServiceCard>[0]["projection"]}
+          productId={values.productId} title={title} sku={values.header.sku}
+          onCreateRequest={createService}
+          onPreview={request => { setServiceHistoryOpen(false); openRelatedPreview("SERVICE", request, "Yêu cầu dịch vụ"); }}
+          onIssuePreview={issue => { setServiceHistoryOpen(false); openRelatedPreview("TECHNICAL_ISSUE", issue, "Lỗi kỹ thuật"); }} />
+      </AdminContentDialog>}
       <BusinessEntityPreviewModal
         open={previewState.open}
         preview={previewState.preview}
