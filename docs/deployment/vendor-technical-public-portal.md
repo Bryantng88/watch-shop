@@ -89,3 +89,22 @@ release/ingress authorization; this document is not an applied configuration.
   losing updates. Failed/limited login has a useful generic message.
 - Confirm mobile and keyboard flow; no internal navigation or private data.
 - Verify health, proxy config, pool/resource usage and rollback before routing DNS.
+
+
+## Vendor workflow follow-up
+
+VendorTechnicalReport.startedAt records vendor activity separately from an already
+IN_PROGRESS internal TI. Viewing never starts work. First start/save uses the
+canonical technical start/update commands in the same row-locked transaction,
+validates an active TechnicalDetailCatalog entry for the TI area, and records
+replacement parts. Shop accepts the exact vendor-submitted charge or returns it;
+all completion entrypoints reject overwriting an existing vendor report charge.
+
+GET /api/vendor/technical/<id>/image is the only additional ingress route. It
+rechecks active vendor account and current assignment, derives the product image
+key server-side, reads only the staging media bucket, limits source bytes/pixels
+and concurrent decodes, and returns a private non-cacheable WebP. It never accepts
+an arbitrary file key or URL. Supply dedicated read-only staging media credentials
+to the vendor container; general /api/media and /_next/image remain denied.
+Apply migration 20261209100000_vendor_report_started before both app rollouts,
+with staging backup/rehearsal and backwards-compatible rollback checks.

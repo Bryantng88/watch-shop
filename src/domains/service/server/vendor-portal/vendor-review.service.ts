@@ -11,7 +11,7 @@ export async function getStaffVendorReport(actorId: string, issueId: string) {
   await assertInternalTechnicalActor(actorId);
   const issue = await prisma.technicalIssue.findFirst({ where: { id: issueId, actionMode: "VENDOR", vendorId: { not: null } }, select: { id: true, summary: true, vendorId: true, vendorNameSnap: true, executionStatus: true, actualCost: true, updatedAt: true } });
   if (!issue?.vendorId) throw new VendorPortalError("Phiếu không còn giao cho vendor.", 404);
-  const report = await prisma.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: issue.vendorId } }, select: { version: true, instructions: true, progressNote: true, resolutionNote: true, proposedCost: true, status: true, reviewNote: true, submittedAt: true } });
+  const report = await prisma.vendorTechnicalReport.findUnique({ where: { technicalIssueId_vendorId: { technicalIssueId: issue.id, vendorId: issue.vendorId } }, select: { version: true, replacementPartCodes:true, instructions: true, progressNote: true, resolutionNote: true, proposedCost: true, status: true, reviewNote: true, submittedAt: true } });
   return { issueId: issue.id, title: issue.summary || "Phiếu kỹ thuật", vendorName: issue.vendorNameSnap, executionStatus: issue.executionStatus, finalCost: issue.actualCost == null ? null : Number(issue.actualCost), issueVersion: issue.updatedAt.toISOString(), report: report ? { ...report, proposedCost: report.proposedCost == null ? null : Number(report.proposedCost), submittedAt: report.submittedAt?.toISOString() || null } : null };
 }
 
@@ -40,8 +40,9 @@ export async function reviewVendorTechnicalReport(input: { actorId: string; acto
       await tx.vendorTechnicalReport.update({ where: { id: report.id }, data: { status: "RETURNED", reviewNote: command.note, reviewedAt: new Date(), version: { increment: 1 }, updatedByUserId: input.actorId } });
       return { ok: true };
     }
-    if (command.actualCost === undefined) throw new VendorPortalError("Cần chốt tiền công/chi phí thực tế trước khi nghiệm thu.");
-    await completeTechnicalIssue({ id: issue.id, actorId: input.actorId, actorName: input.actorName, actualCost: command.actualCost, resolutionNote: command.note || report.resolutionNote, deferConsumers: input.deferConsumers }, tx);
+    if (report.proposedCost === null) throw new VendorPortalError("NCC chưa cập nhật chi phí.");
+    if (command.actualCost !== undefined && command.actualCost !== Number(report.proposedCost)) throw new VendorPortalError("Chi phí do NCC cập nhật. Hãy trả lại báo cáo nếu cần điều chỉnh.",409);
+    await completeTechnicalIssue({ id: issue.id, actorId: input.actorId, actorName: input.actorName, actualCost: Number(report.proposedCost), resolutionNote: command.note || report.resolutionNote, deferConsumers: input.deferConsumers }, tx);
     // The owner completion command also synchronizes reports for other internal completion entry points.
     return { ok: true };
   }, { allowNoEvents: true, deferConsumers: input.deferConsumers });

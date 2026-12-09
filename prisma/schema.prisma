@@ -4210,6 +4210,8 @@ model VendorTechnicalReport {
   proposedCost Decimal? @db.Decimal(18, 2)
   status VendorTechnicalReportStatus @default(DRAFT)
   version Int @default(0)
+  replacementPartCodes String[] @default([])
+  startedAt DateTime?
   submittedAt DateTime?
   reviewNote String?
   reviewedAt DateTime?
