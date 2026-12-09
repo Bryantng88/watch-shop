@@ -10,9 +10,10 @@ import type { ContactKind, CustomerDetailContact, VendorDetailContact } from "..
 import { ContactEditorForm, useContactEditor } from "./ContactEditor";
 import { VendorTransactions } from "../ui/VendorTransactions";
 import { CustomerOrders } from "./CustomerOrders";
+import {VendorTechnicalInsights} from "../ui/VendorTechnicalInsights";
 
 const date = (value: string) => new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone: "Asia/Ho_Chi_Minh"}).format(new Date(value));
-export default function CustomerDetail({customer, canUpdate, canReadOrders,kind="customers",canManageTechnicalAccount}: {customer: CustomerDetailContact|VendorDetailContact; canUpdate: boolean; canReadOrders: boolean;kind?:ContactKind;canManageTechnicalAccount?:boolean}) {
+export default function CustomerDetail({customer, canUpdate, canReadOrders,kind="customers",canManageTechnicalAccount,canReadTechnicalInsights=false}: {customer: CustomerDetailContact|VendorDetailContact; canUpdate: boolean; canReadOrders: boolean;kind?:ContactKind;canManageTechnicalAccount?:boolean;canReadTechnicalInsights?:boolean}) {
   const editor = useContactEditor(kind);
   const label=kind==="customers"?"khách hàng":"nhà cung cấp";
   const [current, setCurrent] = useState(customer);
@@ -24,6 +25,7 @@ export default function CustomerDetail({customer, canUpdate, canReadOrders,kind=
     <header className={s.recordHeader}><div className={s.identityText}><p className={s.metadata}>Danh bạ · {label}</p><h1 className={s.recordTitle}>{current.name}</h1><p className={s.metadata}>{current.phone || "Chưa có điện thoại"}{current.email ? ` · ${current.email}` : ""}</p></div><div className={s.headerActions}>{canUpdate && <AdminButton variant="quiet" iconOnly density="compact" aria-label={`Sửa ${label}`} title={`Sửa ${label}`} onClick={() => void editor.open(current)}><Pencil size={16}/></AdminButton>}</div></header>
     {editor.draft && <AdminDetailSection title={`Sửa thông tin ${label}`}><ContactEditorForm state={editor}/></AdminDetailSection>}
     <AdminDetailSection title={`Thông tin ${label}`} actions={canManageTechnicalAccount ? <VendorTechnicalAccountAction vendorId={current.id} vendorName={current.name} eligible={current.isActive !== false && hasVendorTechnicalRole(current)}/> : undefined}><dl className={s.facts}>{fields.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value || "—"}</dd></div>)}</dl></AdminDetailSection>
+    {kind==="vendors"&&canReadTechnicalInsights&&hasVendorTechnicalRole(current)&&<VendorTechnicalInsights key={`${current.id}:${editor.reload}`} id={current.id}/>}
     {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Giao dịch & thanh toán"}>{kind==="vendors"?<VendorTransactions key={`${current.id}:${editor.reload}`} id={current.id} name={current.name} mode="detail"/>:<CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/>}</AdminDetailSection>}
   </AdminDetailPage>;
 }

@@ -175,6 +175,8 @@ jobs:
       - run: node scripts/check-admin-management-api.mjs
       - run: node scripts/check-contact-directory-db.mjs
       - run: node scripts/check-contact-transactions-db.mjs
+      - run: node scripts/check-vendor-technical-insights-db.mjs
+      - run: node --import tsx --test src/domains/contacts/server/vendor-technical-insights.test.ts
       - run: npm install --prefix /tmp/management-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/management-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-contact-directory-status-ui.cjs
