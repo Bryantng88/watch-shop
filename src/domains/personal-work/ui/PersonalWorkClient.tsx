@@ -683,7 +683,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {creatingContinuous?"Thêm việc duy trì":creatingEvent?"Thêm sự kiện":"Thêm việc"}
             </AdminButton>
           </div>
-          {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className="max-h-[calc(100dvh_-_24px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+          {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className={`${createStyles.scheduleEditor} max-h-[calc(100dvh_-_24px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 shadow-lg`}>
             <h3 className="text-sm font-semibold text-slate-950">Lịch & tùy chọn</h3>
             {quickTimingError&&<p role="alert" className="text-xs text-rose-700">{quickTimingError}</p>}
             <div className="flex items-center gap-2">

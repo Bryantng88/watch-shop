@@ -5,8 +5,9 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
  const root=path.resolve(__dirname,'..'),built=await buildFixture();
  const css=(await require('postcss')([require('tailwindcss')({...require('../tailwind.config.js'),content:[path.join(root,'src/**/*.{ts,tsx}')]} )]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css+built.css;
  const server=http.createServer((req,res)=>{res.setHeader('content-type','text/html;charset=utf-8');res.end(`<meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css}</style><div id="root"></div><script>${built.js.replace(/<\/script/gi,'<\\/script')}</script>`);});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
- try{for(const width of [320,390,768]){
-  const page=await browser.newPage({viewport:{width,height:900}});page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/?view=list');
+ try{for(const width of [320,360,375,390,414,640,768]){
+  const page=await browser.newPage({viewport:{width,height:width===640?360:667},isMobile:width<=640,hasTouch:width<=640});page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/?view=list');
+  const assertFits=async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page fits horizontally');for(const scope of [form,page.getByRole('group',{name:'Lịch thực hiện',exact:true})]){if(!await scope.isVisible())continue;assert.ok(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'form/popup has no horizontal overflow');}};
   const form=page.locator('#personal-work-quick-create'),trigger=page.getByRole('button',{name:'Tạo việc',exact:true});assert.ok(await trigger.isVisible());assert.equal(await form.isVisible(),false);
   await trigger.click();const title=form.getByRole('textbox',{name:'Tên công việc',exact:true});assert.ok(await title.evaluate(el=>el===document.activeElement));await title.fill('Gọi khách xác nhận lịch');await title.press('Escape');assert.equal(await form.isVisible(),false);assert.ok(await trigger.evaluate(el=>el===document.activeElement));await trigger.click();assert.equal(await title.inputValue(),'Gọi khách xác nhận lịch');
   if(width<=640){
@@ -34,7 +35,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   const scheduleTrigger=form.getByRole('button',{name:/^Lịch thực hiện:/});
   await scheduleTrigger.click();const schedule=page.getByRole('group',{name:'Lịch thực hiện',exact:true});await schedule.waitFor();
-  const bounds=await schedule.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width,'schedule editor fits viewport');
+  const bounds=await schedule.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width,'schedule editor fits viewport');assert.ok(bounds.y>=0&&bounds.y+bounds.height<=page.viewportSize().height,'schedule fits short viewport vertically');await assertFits();
   await page.keyboard.press('Escape');assert.equal(await schedule.count(),0);assert.ok(await form.isVisible(),'Escape closes schedule without collapsing create');
   await scheduleTrigger.click();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date(Date.now()+86400000).toLocaleDateString('en-CA'));
   await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('DAY');assert.equal(await schedule.getByLabel('Giờ bắt đầu',{exact:true}).count(),0);
@@ -50,7 +51,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   await scheduleTrigger.click();assert.equal(await page.getByText('Gắn tag codex',{exact:true}).count(),0);
   await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('MULTI');await schedule.getByLabel('Số ngày dự kiến',{exact:true}).fill('2');
   assert.equal(await schedule.getByLabel('Nhắc lịch',{exact:true}).count(),0);
-  await schedule.getByLabel('Nhãn bổ sung',{exact:true}).fill('gấp');
+  await schedule.getByLabel('Nhãn bổ sung',{exact:true}).fill('gấp');await assertFits();
   await schedule.getByRole('button',{name:'Xong',exact:true}).click();
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
 
@@ -63,7 +64,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   await scheduleTrigger.click();await schedule.getByRole('button',{name:'Bỏ lịch',exact:true}).click();assert.ok((await scheduleTrigger.textContent()).includes('Chưa có lịch'));
   await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await form.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>window.__actions.filter(action=>action.name==='createPersonalWorkAction').at(-1).input.dueAt),null);
   for(const [kind,label,inputName,submit] of [['EVENT','Sự kiện','Tên sự kiện','Thêm sự kiện'],['CONTINUOUS','Duy trì','Tên việc duy trì','Thêm việc duy trì']]){
-   await trigger.click();await form.getByRole('group',{name:'Kiểu mục',exact:true}).getByRole('button',{name:label,exact:true}).click();await form.getByRole('textbox',{name:inputName,exact:true}).fill('Tạo '+label);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await form.getByRole('button',{name:submit,exact:true}).click();if(kind==='EVENT'){await schedule.waitFor();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date().toLocaleDateString('en-CA'));await schedule.getByRole('button',{name:'Xong',exact:true}).click();await form.getByRole('button',{name:submit,exact:true}).click();}await form.waitFor({state:'hidden'});const call=await page.evaluate(()=>window.__actions.filter(a=>a.name==='createPersonalWorkAction').at(-1).input);assert.equal(call.workType,kind);if(kind==='CONTINUOUS'){assert.equal(call.dueAt,null);assert.equal(call.scheduledEndAt,null);assert.equal(call.reminderMinutes,null);}
+   await trigger.click();await form.getByRole('group',{name:'Kiểu mục',exact:true}).getByRole('button',{name:label,exact:true}).click();await form.getByRole('textbox',{name:inputName,exact:true}).fill('Tạo '+label);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await assertFits();await form.getByRole('button',{name:submit,exact:true}).click();if(kind==='EVENT'){await schedule.waitFor();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date().toLocaleDateString('en-CA'));await schedule.getByRole('button',{name:'Xong',exact:true}).click();await form.getByRole('button',{name:submit,exact:true}).click();}await form.waitFor({state:'hidden'});const call=await page.evaluate(()=>window.__actions.filter(a=>a.name==='createPersonalWorkAction').at(-1).input);assert.equal(call.workType,kind);if(kind==='CONTINUOUS'){assert.equal(call.dueAt,null);assert.equal(call.scheduledEndAt,null);assert.equal(call.reminderMinutes,null);}
   }
   await page.getByRole('button',{name:'Quản lý nhóm, dạng việc và màu',exact:true}).click();
   const manager=page.getByRole('dialog',{name:'Nhóm, dạng việc & màu',exact:true});
@@ -75,5 +76,5 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   assert.equal(categoryCall.parentKey,'WATCHSHOP');assert.equal(categoryCall.label,'Xử lý bảo hành');
   await manager.getByRole('button',{name:'Đóng quản lý loại công việc',exact:true}).click();
   assert.deepEqual(errors,[]);await page.close();
- }console.log('PASS compact mobile create 320/390/768: visible action, focus, collapsed draft, failure/retry and task/event/continuous payloads');}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+ }console.log('PASS compact touch mobile create 320/360/375/390/414/640 landscape/768: visible action, focus, collapsed draft, failure/retry and task/event/continuous payloads');}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

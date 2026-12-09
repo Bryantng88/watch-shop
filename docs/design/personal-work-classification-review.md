@@ -48,7 +48,7 @@ holds a compact Theo giờ / Cả ngày / Nhiều ngày selector, one date input
 the summary immediately; explicit state validation blocks invalid time ranges and
 undated events even when the portal is closed. Escape closes only the schedule,
 without dropping the create draft. The floating panel ignores an unrelated input's
-internal caret scroll, while page/ancestor scrolling still closes it. Google Calendar connection uses a distinct link
+internal caret scroll; page/ancestor scrolling and window resize reposition it rather than discarding the open editor. Google Calendar connection uses a distinct link
 icon; parent/kind/color management retains its own settings icon.
 
 ## Image upload 413
@@ -71,3 +71,5 @@ or API permission change is introduced.
 This reduces payloads; it does not prove every live proxy limit. If 413 persists on
 staging, inspect the active admin ingress limit before changing deployed configuration.
 Original local files are untouched; uploaded work images remain optimized attachments.
+
+Mobile follow-up: native date/time controls and their grid labels can shrink to zero min-width; touch inputs use 16px text to avoid iOS focus zoom. Responsive create coverage includes touch widths 320/360/375/390/414 and 640×360 landscape plus 768px, checking page/form/popup horizontal overflow, popup vertical bounds, collapsed height, all three item types and saved payloads.

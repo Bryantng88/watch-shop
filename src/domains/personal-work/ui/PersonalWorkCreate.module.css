@@ -75,3 +75,12 @@
   .toolbar[data-has-kind="false"] > select { grid-column:1 / -1; }
   .toolbar[data-kind="EVENT"] > .scheduleSummary { grid-row:3; }
 }
+
+/* Native date/time controls must shrink inside narrow mobile grids. */
+.scheduleEditor { min-width:0; }
+.scheduleEditor input,.scheduleEditor select,.scheduleEditor textarea { min-width:0; max-width:100%; }
+@media(max-width:640px) and (pointer:coarse) {
+  /* 16px prevents focus zoom on iOS; touch targets keep their 44px height. */
+  .toolbar > input,.toolbar > select,.kind select,
+  .scheduleEditor input,.scheduleEditor select,.scheduleEditor textarea { font-size:16px; min-height:44px; }
+}
