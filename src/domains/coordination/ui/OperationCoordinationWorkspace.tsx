@@ -1,4 +1,5 @@
 "use client";
+import { TECHNICAL_CASE_STAGES } from "@/domains/service/shared/technical-cases";
 
 import tiCardStyles from "./TechnicalIssueBoardCard.module.css";
 
@@ -104,7 +105,6 @@ import {
   technicalIssueLayoutUrl,
   technicalIssueMatches,
   technicalIssueViewSelection,
-  technicalIssueListNavigation,
   type TechnicalIssueListState,
 } from "../shared/technical-issue-list";
 import { useUiMutation } from "@/domains/shared/ui/mutation/use-ui-mutation";
@@ -769,7 +769,7 @@ export default function OperationCoordinationWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [technicalFilterResetKey, setTechnicalFilterResetKey] = useState(0);
   const [technicalCaseCounts,setTechnicalCaseCounts]=useState<Record<string,number>|null>(null);
-  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>(DEFAULT_TI_LIST_STATE);
+  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>({...DEFAULT_TI_LIST_STATE,scope:"ALL"});
   const [technicalLayout, setTechnicalLayout] = useState<"board" | "list">(
     () => searchParams.get("tiLayout") === "list" ? "list" : "board",
   );
@@ -1850,7 +1850,7 @@ export default function OperationCoordinationWorkspace({
   const visibleTechnicalIssueBoardSummary = useMemo(() => technicalBoardSummary(visibleTechnicalIssueItems), [visibleTechnicalIssueItems]);
   const technicalStagesInMenu = isUnifiedOperation && isTechnicalIssueBoardView && technicalLayout === "list";
   const navigationStages = technicalStagesInMenu
-    ? technicalIssueListNavigation(visibleTechnicalIssueItems, asyncTechnicalIssueBoard?.columnPagination ?? {}, technicalListState, !!filterQuery || technicalIssuePriorityFilter !== "ALL" || technicalIssueCommentFilter !== "ALL").map(stage=>({...stage,count:technicalCaseCounts?.[stage.key]??0}))
+    ? TECHNICAL_CASE_STAGES.map(stage=>({...stage,count:technicalCaseCounts?.[stage.key]??0}))
     : flowNavigationStages;
 
   useEffect(() => {
@@ -2169,7 +2169,7 @@ export default function OperationCoordinationWorkspace({
                     key: "technical-attention", label: "Mức chú ý", value: technicalListState.attention,
                     options: [{ value: "ALL", label: "Tất cả mức chú ý" }, { value: "OVERDUE", label: "Quá hạn" }, { value: "URGENT", label: "Ưu tiên gấp" }, { value: "MENTIONED", label: "Nhắc tôi chưa đọc" }],
                     onChange: (value: string) => setTechnicalListState(current => ({ ...current, attention: value as TechnicalIssueListState["attention"], page: 1 })),
-                  }, ...(technicalListState.scope === "DONE" ? [{
+                  }, ...(["ALL","DONE"].includes(technicalListState.scope) ? [{
                     key: "technical-done-range", label: "Lịch sử TI đã xong", value: doneRange,
                     options: [{ value: "14D", label: "14 ngày gần đây" }, { value: "30D", label: "30 ngày gần đây" }, { value: "ALL", label: "Toàn bộ lịch sử" }],
                     onChange: (value: string) => { setTechnicalListState(current => ({ ...current, page: 1 })); void changeDoneRange(value as "14D" | "30D" | "ALL"); },
