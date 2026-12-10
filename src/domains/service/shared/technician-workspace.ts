@@ -78,6 +78,7 @@ export type TechnicianData = {
     inspect: number;
   };
   canReadActivity?:boolean;
+  canReadHistory?:boolean;
   caseNote?:{assessmentId:string;serviceRequestId:string;note:string};
   caseProgress?:{total:number;done:number;canceled:number;cost:number|null;unknownCosts:number};
   canUpdate: boolean;
@@ -120,3 +121,5 @@ export const technicianCommand = z.discriminatedUnion("action", [
 export type TechnicianCommand = z.infer<typeof technicianCommand>;
 
 export const technicalCaseNoteCommand=z.object({assessmentId:z.string().min(1).max(100),serviceRequestId:z.string().min(1).max(100),originalNote:z.string().max(20000),note:z.string().max(4000)}).strict();
+
+export const technicalCaseItemCommand=z.object({serviceRequestId:z.string().min(1).max(100),technicalDetailCatalogId:z.string().min(1).max(100),request:z.string().max(4000)}).strict();

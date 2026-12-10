@@ -156,6 +156,7 @@ export async function getTechnicianWorkspace(input: {
     counts: { active, processing, ready, inspect },
     details,
     vendors,
+    canReadHistory:actor.roles.includes("ADMIN") || actor.permissions.includes("ACTIVITY_READ"),
     canReadActivity:actor.roles.includes("ADMIN") || actor.permissions.includes("TASK_VIEW"),
     canUpdate:
       actor.roles.includes("ADMIN") ||

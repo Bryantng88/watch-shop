@@ -662,7 +662,7 @@ export async function getBusinessEntityPreviewAction(input: {
                     select: { id: true, name: true },
                 })
                 : Promise.resolve([]),
-            technicalWorkspaceItem && canReadActivity
+            !input.deferActivity && technicalWorkspaceItem && canReadActivity
                 ? getBusinessTargetActivityViewModels(
                     "TECHNICAL_ISSUE",
                     row.id,
@@ -670,7 +670,7 @@ export async function getBusinessEntityPreviewAction(input: {
                     input.activityMode === "DISCUSSION" ? "DISCUSSION" : "ALL",
                 )
                 : Promise.resolve([]),
-            technicalWorkspaceItem && canReadActivity && canEditActivity
+            !input.deferActivity && technicalWorkspaceItem && canReadActivity && canEditActivity
                 ? prisma.user.findMany({
                     where: { isActive: true },
                     orderBy: [{ name: "asc" }, { email: "asc" }],
@@ -681,7 +681,7 @@ export async function getBusinessEntityPreviewAction(input: {
         );
         let activity: BusinessEntityPreview["activity"];
 
-        if (technicalWorkspaceItem && canReadActivity) {
+        if (!input.deferActivity && technicalWorkspaceItem && canReadActivity) {
             const capabilities = resolveWorkspaceCapabilities({ note: technicalWorkspaceItem.note });
             activity = {
                 taskItemId: technicalWorkspaceItem.id,

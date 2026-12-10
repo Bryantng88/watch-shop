@@ -2,10 +2,11 @@
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { saveTechnicalCaseNote } from "./technical-case-note.service";
-import { technicalCaseNoteCommand } from "../../shared/technician-workspace";
+import { technicalCaseItemCommand, technicalCaseNoteCommand } from "../../shared/technician-workspace";
 import { prisma } from "@/server/db/client";
 import { requirePermission } from "@/server/auth/requirePermission";
 import {
+  createTechnicalIssue,
   confirmTechnicalIssue,
   startTechnicalIssue,
   completeTechnicalIssue,
@@ -117,4 +118,18 @@ export async function updateTechnicalCaseNote(raw:unknown):Promise<{ok:boolean;e
   revalidatePath("/admin/services/"+parsed.data.serviceRequestId);
   return {ok:true};
  }catch(error){return {ok:false,error:error instanceof Error?error.message:"Chưa lưu được ghi chú chung."};}
+}
+
+export async function createTechnicalCaseItem(raw:unknown):Promise<{ok:boolean;id?:string;error?:string}>{
+ const actor=await requirePermission("SERVICE_UPDATE");
+ const parsed=technicalCaseItemCommand.safeParse(raw);
+ if(!parsed.success)return {ok:false,error:"Chọn hạng mục kỹ thuật; yêu cầu tối đa 4.000 ký tự."};
+ try{
+  const catalog=await prisma.technicalDetailCatalog.findFirst({where:{id:parsed.data.technicalDetailCatalogId,isActive:true},select:{id:true,name:true,area:true}});
+  if(!catalog)return {ok:false,error:"Hạng mục kỹ thuật không còn khả dụng. Tải lại phiếu để chọn lại."};
+  const issue=await createTechnicalIssue({serviceRequestId:parsed.data.serviceRequestId,technicalDetailCatalogId:catalog.id,summary:catalog.name,area:catalog.area||"GENERAL",issueType:"CHECK",actionMode:"INTERNAL",note:parsed.data.request.trim()||null,actorUserId:actor.id,deferConsumers:work=>after(work)});
+  revalidatePath("/admin/coordination/operation");
+  revalidatePath("/admin/services/"+parsed.data.serviceRequestId);
+  return {ok:true,id:issue.id};
+ }catch{return {ok:false,error:"Chưa xác nhận được hạng mục mới. Tải lại phiếu để kiểm tra trước khi thử lại."};}
 }
