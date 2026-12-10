@@ -215,7 +215,7 @@ export function IssueDetail({
                   resolutionNote: resolution,
                 });
             }}
-            className="space-y-4"
+            className={embedded?"space-y-4 rounded-lg bg-slate-50 p-3":"space-y-4"}
           >
             {(stage === "READY" || (embedded && stage === "INSPECT")) && (
               <>

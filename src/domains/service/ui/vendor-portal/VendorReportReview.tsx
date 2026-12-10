@@ -1,4 +1,5 @@
 "use client";
+import { Pencil } from "lucide-react";
 import { TECHNICAL_PART_LABELS } from "../../shared/vendor-technical";
 import { useCallback, useEffect, useState } from "react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -9,6 +10,7 @@ type ReviewData = Awaited<ReturnType<typeof getStaffVendorReport>>;
 export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDirtyChange,embedded=false,scope="issue" }: { issueId: string; onSaved?: () => void;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;embedded?:boolean;scope?:"issue"|"case" }) {
   const endpoint = `/api/admin/technical-issues/${encodeURIComponent(issueId)}/vendor-report`;
   const [data, setData] = useState<ReviewData | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [editingInstructions,setEditingInstructions]=useState(false);
   const [instructions, setInstructions] = useState(""), [note, setNote] = useState("");
   useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
   useEffect(()=>{onDirtyChange?.(!!data && (instructions!==(data.report?.instructions||"") || !!note.trim()));},[data,instructions,note,onDirtyChange]);
@@ -28,28 +30,32 @@ export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDir
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, issueVersion: data.issueVersion, reportVersion: data.report?.version || 0, note: action === "instructions" ? instructions : note }) });
       const result = await response.json();
       if (!response.ok) { setError(result.message || "Chưa lưu được kết quả nghiệm thu."); return; }
-      await load(); onSaved?.();
+      await load(); if(action==="instructions")setEditingInstructions(false); onSaved?.();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Chưa xác nhận được kết quả. Tải lại trước khi thử lại."); }
     finally { setBusy(false); }
   }
   const ended = data && ["DONE", "CANCELED"].includes(data.executionStatus);
   const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 py-2 text-sm";
-  return <section className={embedded?"space-y-4 border-t border-slate-100 pt-4":"space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4"}>
+  return <section className={scope==="case"?"space-y-4 border-b border-slate-100 pb-5 last:border-0 last:pb-0":embedded?"space-y-4 border-t border-slate-100 pt-4":"space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4"}>
     <div><h3 className={ADMIN_UI.sectionTitle}>{scope==="case"?(data?.vendorName||"Nhà cung cấp"):"Cập nhật từ vendor"}</h3>{data && scope!=="case" && <p className="mt-1 text-sm font-medium text-slate-950">{data.title}</p>}{data && <p className={ADMIN_UI.sectionDescription}>{scope!=="case"&&`${data.vendorName || "Vendor được giao"} · `}{data.report?.status === "SUBMITTED" ? "Chờ nghiệm thu" : data.report?.status === "ACCEPTED" ? "Đã nghiệm thu" : data.report?.status === "RETURNED" ? "Đã yêu cầu bổ sung" : "Chưa báo hoàn tất"}</p>}</div>
     {error && <p role="alert" className="text-sm text-rose-700">{error} <AdminButton density="compact" variant="quiet" disabled={busy} onClick={() => void load().catch(cause => setError(cause.message))}>Tải lại</AdminButton></p>}
     {!data ? <p className={ADMIN_UI.metadata}>Đang tải báo cáo...</p> : <>
-      <label className="block text-xs text-slate-600">Hướng dẫn dành cho vendor<textarea value={instructions} onChange={event => setInstructions(event.target.value)} rows={3} maxLength={4000} disabled={busy || Boolean(ended)} className={input} /></label>
-      {!ended && <AdminButton variant="secondary" density="compact" disabled={busy || instructions === (data.report?.instructions || "")} onClick={() => void save("instructions")}>Lưu hướng dẫn</AdminButton>}
+      {scope==="case"&&!editingInstructions ? <>
+        {instructions ? <div><div className="flex items-center justify-between gap-3"><h4 className="text-xs font-medium text-slate-600">Hướng dẫn cho NCC</h4>{!ended&&<AdminButton variant="quiet" iconOnly aria-label="Sửa hướng dẫn NCC" disabled={busy} onClick={()=>setEditingInstructions(true)}><Pencil className={ADMIN_UI.supportingActionIcon}/></AdminButton>}</div><p className="whitespace-pre-wrap text-sm text-slate-700">{instructions}</p></div>:!ended&&<AdminButton variant="quiet" disabled={busy} onClick={()=>setEditingInstructions(true)}><Pencil className={`h-4 w-4 ${ADMIN_UI.supportingActionIcon}`}/>Thêm hướng dẫn NCC</AdminButton>}
+      </> : <div className={scope==="case"?"space-y-3 rounded-lg bg-slate-50 p-3":"contents"}>
+        <label className="block text-xs text-slate-600">Hướng dẫn dành cho vendor<textarea value={instructions} onChange={event => setInstructions(event.target.value)} rows={2} maxLength={4000} disabled={busy || Boolean(ended)} className={input} /></label>
+        {!ended && <div className={scope==="case"?"flex justify-end gap-2":"contents"}>{scope==="case"&&<AdminButton variant="quiet" disabled={busy} onClick={()=>{setInstructions(data.report?.instructions||"");setEditingInstructions(false);}}>Bỏ qua</AdminButton>}<AdminButton variant={scope==="case"?"primary":"secondary"} density="compact" disabled={busy || instructions === (data.report?.instructions || "")} onClick={() => void save("instructions")}>Lưu hướng dẫn</AdminButton></div>}
+      </div>}
       {data.report?.progressNote && <div><h4 className="text-xs font-medium text-slate-600">Tiến độ vendor</h4><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{data.report.progressNote}</p></div>}
       {data.report?.replacementPartCodes?.length ? <p className={ADMIN_UI.metadata}>Linh kiện NCC cập nhật: {data.report.replacementPartCodes.map(code=>TECHNICAL_PART_LABELS[code] || code).join(", ")}</p> : null}
       {data.report?.resolutionNote && <div><h4 className="text-xs font-medium text-slate-600">Kết quả đề nghị nghiệm thu</h4><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{data.report.resolutionNote}</p></div>}
       {!!data.report?.items.length && <ul className="divide-y divide-slate-100">{data.report.items.map((item,index)=><li key={index} className="flex items-start justify-between gap-3 py-2 text-sm"><span>{item.name}<span className="block text-xs text-slate-500">{item.completed?"Đã hoàn thành":"Chưa hoàn thành"}</span></span><span className="shrink-0 tabular-nums">{item.cost===null?"Chưa có giá":new Intl.NumberFormat("vi-VN").format(item.cost)+" ₫"}</span></li>)}</ul>}
       {data.report?.proposedCost != null && <p className="text-sm text-slate-700">Chi phí NCC cập nhật: <strong className="tabular-nums">{new Intl.NumberFormat("vi-VN").format(data.report.proposedCost)} ₫</strong></p>}
       {data.executionStatus === "DONE" && data.finalCost != null && <p className="text-sm font-semibold tabular-nums text-slate-950">Đã nghiệm thu: {new Intl.NumberFormat("vi-VN").format(data.finalCost)} ₫</p>}
-      {!ended && data.report?.status === "SUBMITTED" && <div className="space-y-4 border-t border-blue-100 pt-4">
+      {!ended && data.report?.status === "SUBMITTED" && <div className={scope==="case"?"space-y-4 rounded-lg bg-slate-50 p-3":"space-y-4 border-t border-blue-100 pt-4"}>
 
         <label className="block text-xs text-slate-600">Nhận xét / nội dung cần bổ sung<textarea value={note} onChange={event => setNote(event.target.value)} rows={3} maxLength={4000} disabled={busy} className={input} /></label>
-        <div className="flex flex-wrap justify-end gap-2"><AdminButton variant="secondary" disabled={busy} onClick={() => void save("return")}>Yêu cầu bổ sung</AdminButton><AdminButton variant="primary" disabled={busy} onClick={() => void save("accept")}>Xác nhận nghiệm thu</AdminButton></div>
+        <div className="flex flex-wrap justify-end gap-2"><AdminButton variant="secondary" disabled={busy||(scope==="case"&&instructions!==(data.report?.instructions||""))} onClick={() => void save("return")}>Yêu cầu bổ sung</AdminButton><AdminButton variant="primary" disabled={busy||(scope==="case"&&instructions!==(data.report?.instructions||""))} onClick={() => void save("accept")}>Xác nhận nghiệm thu</AdminButton></div>
         <p className={ADMIN_UI.metadata}>Nghiệm thu sẽ hoàn tất các hạng mục thuộc báo cáo và tạo khoản thanh toán theo quy trình hiện tại.</p>
       </div>}
     </>}
