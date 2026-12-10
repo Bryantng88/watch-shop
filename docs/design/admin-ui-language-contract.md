@@ -2194,3 +2194,6 @@ product decision.
 - Khi đang xử lý, thông tin người thực hiện/hạn/chi phí nằm trong heading hạng mục. Phần làm việc chỉ có chi phí thực tế và nút Hoàn thành hạng mục, không có ô nhập kết quả xử lý. Yêu cầu gốc của TI chỉ đọc; không sửa ghi chú riêng tại đây.
 - Ghi chú kỹ thuật chung hiển thị một lần dưới thông tin watch, thuộc hồ sơ đánh giá kỹ thuật của SR và dùng chung tất cả TI. Mở ô nhập khi cần, lưu độc lập với hoàn thành TI. Đổi TI không làm mất bản nháp; đóng form khi còn bản nháp phải xác nhận. Lưu từ bản cũ không được ghi đè ghi chú đã được người khác sửa. Không thay thế yêu cầu của khách hàng hay xóa ghi chú/kết quả TI cũ.
 - Không dẫn người dùng sang phiếu dịch vụ từ form này. Chi tiết, trao đổi, lịch sử và nghiệm thu báo cáo NCC nằm tại TI tương ứng; chỉ hiện phân trang trong form nếu có hơn một trang.
+
+- Form hồ sơ có action Thêm hạng mục ngay trước danh sách TI: chọn danh mục kỹ thuật đang hoạt động và yêu cầu cụ thể nếu cần. Dùng lệnh tạo TI chuẩn, gắn cùng SR/watch, khởi tạo ở Kiểm tra phân loại; bảo vệ bản nháp và mở TI vừa thêm sau khi lưu.
+- Không đặt trao đổi nghiệp vụ, comment/reply/mention trong form kỹ thuật này. Thông tin bổ sung không tải dữ liệu trao đổi hay danh sách người dùng. Lịch sử thao tác chỉ đọc, tải riêng theo TI khi người dùng mở phần bổ sung, phân trang bằng thành phần dùng chung.
