@@ -341,7 +341,7 @@ export function IssueDetail({
                 </label>{cost && <p className="mt-2 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>
               </div>
             )}
-            <div className={embedded?"flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-white pt-4":"sticky bottom-0 bg-white py-3"}>
+            <div className={embedded?"flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4":"sticky bottom-0 bg-white py-3"}>
               {embedded && stage==="IN_PROGRESS" && <div className="mr-auto w-48"><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
                 <input required aria-label="Chi phí thực tế · nghìn ₫" inputMode="decimal" disabled={busy} value={cost} onChange={event=>setCost(event.target.value)} pattern="[0-9]+([.,][0-9]{1,3})?" placeholder="Ví dụ: 750" className={input+" mt-1 text-right tabular-nums"}/>
               </label>{cost && <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>}
