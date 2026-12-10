@@ -2190,3 +2190,10 @@ product decision.
 - Thông tin phụ dùng nút icon ba chấm màu slate-600, không card/nền mặc định; mép vùng bấm thẳng với card nội dung khi mở. Đây là ngoại lệ có chủ đích cho công cụ overflow, không dùng icon accent tím cho dấu ba chấm.
 - Chỉ hiện nút khi có thông tin/thao tác phù hợp hoặc lịch sử thực sự có dữ liệu. Kiểm tra khả dụng theo TI đang mở, không tải trao đổi/mention. Không lặp form phân loại trong phần phụ trước khi bắt đầu. Nội dung phụ mở trong nền slate-50; lỗi kiểm tra có thao tác thử lại.
 - Báo cáo NCC ở cấp phiếu dùng card slate-50, action thêm/sửa hướng dẫn ở góc phải phần đầu báo cáo. Vùng nhập hướng dẫn và nghiệm thu nền trắng bên trong để phân biệt với báo cáo đọc. Giữ draft guard và lệnh nghiệp vụ hiện hành.
+
+### Chốt thao tác phụ và tổng hợp giai đoạn TI (2026-12-10)
+
+- Dùng nút phụ compact “Thông tin thêm” kèm chevron ở góc phải phần nội dung TI đang mở; chỉ hiện khi có thông tin/thao tác thực tế. Mở vùng xám bên dưới, bảo vệ bản nháp. Không dùng dấu ba chấm cạnh tiêu đề nữa.
+- Cập nhật thay NCC nằm trong vùng chỉnh sửa của Thông tin thêm; không có lời nhắc chờ NCC cập nhật trên phần thông tin chính. Giữ lệnh hoàn thành chuẩn và chặn bỏ bản nháp khi chuyển vùng sửa.
+- Ghi chú chung và Thêm hạng mục gom thành cụm bên phải thanh thao tác gọn; ô ghi chú khi mở chiếm đủ ngang.
+- Giai đoạn tổng hợp SR/watch: tất cả TI xong thì Đã xong; có TI đang xử lý hoặc đã xong một phần mà còn TI chưa xong thì Đang xử lý; tất cả chưa bắt đầu mới là Kiểm tra phân loại. TI hủy không tham gia tổng hợp. Trạng thái từng TI không thay đổi.
