@@ -2164,7 +2164,7 @@ product decision.
 - Danh sách kỹ thuật gom theo đồng hồ và phiếu dịch vụ (SR); hai SR của cùng đồng hồ vẫn là hai dòng. Đếm và phân trang theo hồ sơ, không theo TI.
 - Tiến độ dùng toàn bộ TI chưa hủy trong SR. Menu gồm Tất cả, Kiểm tra phân loại, Đang xử lý, Đã xong. Các TI cũ chờ xử lý được gom vào Kiểm tra phân loại; Tất cả bao gồm cả hồ sơ đã xong trong khoảng thời gian đang xem. Trạng thái tổng ưu tiên đang xử lý, kiểm tra phân loại, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
 - Chi phí cộng giá thực tế từng TI, nếu chưa có thì dùng giá dự kiến; giá bằng 0 là giá xác định. Hiển thị riêng số TI chưa có giá.
-- Mở hồ sơ bằng modal dùng chung, TI thu gọn dùng nền trung tính; khi mở, header trung tính và nội dung trắng nối liền không bóng. Chỉ form phân loại/chi phí dùng nền xám nhạt softSurface (slate-50), để tách vùng thao tác khỏi thông tin đọc. Trạng thái từng TI vẫn hiển thị riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
+- Mở hồ sơ bằng modal dùng chung, TI thu gọn và header đang mở đều dùng nền trắng; khi mở, header và nội dung trắng nối liền không bóng. Chỉ form phân loại/chi phí dùng nền xám nhạt softSurface (slate-50), để tách vùng thao tác khỏi thông tin đọc. Trạng thái từng TI vẫn hiển thị riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
 - Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC đặt ở cấp phiếu, ngoài danh sách TI; lệnh nghiệp vụ vẫn dùng TI gốc của báo cáo.
 - Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.
 
