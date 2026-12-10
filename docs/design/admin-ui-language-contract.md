@@ -2162,8 +2162,12 @@ product decision.
 ### Hồ sơ kỹ thuật theo đồng hồ
 
 - Danh sách kỹ thuật gom theo đồng hồ và phiếu dịch vụ (SR); hai SR của cùng đồng hồ vẫn là hai dòng. Đếm và phân trang theo hồ sơ, không theo TI.
-- Tiến độ dùng toàn bộ TI chưa hủy trong SR. Trạng thái tổng ưu tiên đang xử lý, kiểm tra, chờ xử lý, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
+- Tiến độ dùng toàn bộ TI chưa hủy trong SR. Menu gồm Tất cả, Kiểm tra phân loại, Đang xử lý, Đã xong. Các TI cũ chờ xử lý được gom vào Kiểm tra phân loại; Tất cả bao gồm cả hồ sơ đã xong trong khoảng thời gian đang xem. Trạng thái tổng ưu tiên đang xử lý, kiểm tra phân loại, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
 - Chi phí cộng giá thực tế từng TI, nếu chưa có thì dùng giá dự kiến; giá bằng 0 là giá xác định. Hiển thị riêng số TI chưa có giá.
 - Mở hồ sơ bằng modal dùng chung, mỗi TI là một phần có tiêu đề nền trung tính, phần đang mở nền xanh nhạt và có trạng thái riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
 - Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC chỉ thực hiện tại TI gốc của báo cáo.
 - Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.
+
+- Form hồ sơ kỹ thuật hiển thị phân loại/giao xử lý trước khi bắt đầu; một lệnh bắt đầu xác nhận và khởi động TI trong cùng transaction, không tạo bước Chờ xử lý riêng trên giao diện này.
+- Khi đang xử lý, đặt thông tin hạng mục/người thực hiện/giá dự kiến trước kết quả và chi phí thực tế; kết quả và chi phí cạnh nhau trên desktop, xếp dọc trên mobile. Ghi chú chỉ mở ô nhập khi sửa; TI đã kết thúc hiển thị dữ liệu đọc.
+- Không dẫn người dùng sang phiếu dịch vụ từ form này. Chi tiết, trao đổi, lịch sử và nghiệm thu báo cáo NCC nằm tại TI tương ứng; chỉ hiện phân trang trong form nếu có hơn một trang.

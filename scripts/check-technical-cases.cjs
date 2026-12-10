@@ -10,17 +10,17 @@ async function bundle(){return (await require('esbuild').build({entryPoints:[pat
  if(process.env.CASE_QUERY_BUNDLE)query=require(process.env.CASE_QUERY_BUNDLE);else{const mod=new Module(__filename,module);mod.filename=__filename;mod.paths=module.paths;mod._compile(await bundle(),__filename);query=mod.exports;}
  const prefix='CASE-'+randomUUID(),key='technical-issue-board',ids=[];
  async function seed(sr,stage,index,extra={}){const id=prefix+'-'+sr+'-'+index;ids.push(id);const d={id,serviceRequestId:prefix+'-'+sr,summary:prefix+' Lau dầu '+sr,serviceRequest:{refNo:prefix+'-'+sr,productTitle:'Đồng hồ '+prefix,sku:'WATCH-SAME',imageUrl:null,productId:'SAME-WATCH'},updatedAt:new Date().toISOString(),vendorName:null,actionMode:'INTERNAL',actualCost:null,estimatedCost:null,expectedCompletionAt:null,priority:'NORMAL',...extra};await db.projectionRecord.create({data:{projectionKey:key,projectionVersion:1,rowKey:id,entityId:id,status:stage,dataJson:d}});}
- const get=(values={})=>query.listTechnicalCases(new URLSearchParams({q:prefix,doneRange:'ALL',...values}),'viewer',db);
+ const get=(values={})=>query.listTechnicalCases(new URLSearchParams({q:prefix,scope:'PROCESSING',doneRange:'ALL',...values}),'viewer',db);
  try{
   await seed('mixed','DONE',0,{actualCost:0,estimatedCost:900000});await seed('mixed','PROCESSING',1,{estimatedCost:100000,priority:'URGENT',expectedCompletionAt:new Date(Date.now()-86400000).toISOString()});
   for(let i=2;i<27;i++)await seed('mixed','READY',i);
   await seed('second','DONE',0,{actualCost:200000});await seed('old','DONE',0,{updatedAt:new Date(Date.now()-60*86400000).toISOString()});await seed('canceled','CANCELED',0);
-  let page=await get();assert.equal(page.total,1);assert.equal(page.items[0].total,27);assert.equal(page.items[0].done,1);assert.equal(page.items[0].stage,'PROCESSING');assert.equal(page.items[0].cost,100000);assert.equal(page.items[0].unknownCosts,25);assert.equal(page.counts.DONE,2);assert.equal(page.items[0].overdue,true);
+  let page=await get();assert.equal(page.total,1);assert.equal(page.items[0].total,27);assert.equal(page.items[0].done,1);assert.equal(page.items[0].stage,'PROCESSING');assert.equal(page.items[0].cost,100000);assert.equal(page.items[0].unknownCosts,25);assert.equal(page.counts.DONE,2);assert.equal(page.items[0].overdue,true);assert.equal((await get({scope:'ALL'})).total,3,'all includes completed cases');assert.equal(page.counts.ALL,3);assert(!Object.hasOwn(page.counts,'READY'));
   assert.equal((await get({scope:'DONE',doneRange:'14D'})).total,1);assert.equal((await get({scope:'DONE',doneRange:'ALL'})).total,2);
   assert.equal((await get({q:prefix+' lau dau'})).total,1,'accent-insensitive search');
   assert.equal((await get({attention:'OVERDUE'})).total,1);assert.equal((await get({priority:'URGENT'})).total,1);
   for(let i=0;i<26;i++)await seed('page-'+i,'READY',0,{summary:prefix+' paging',actualCost:0});
-  page=await get({q:prefix+' paging',scope:'READY',page:'2'});assert.equal(page.total,26);assert.equal(page.page,2);assert.equal(page.items.length,1);assert.equal(page.items[0].cost,0);
+  page=await get({q:prefix+' paging',scope:'INSPECT',page:'2'});assert.equal(page.total,26);assert.equal(page.page,2);assert.equal(page.items.length,1);assert.equal(page.items[0].cost,0);assert.equal(page.items[0].stage,'INSPECT','legacy READY is classified with inspection');
   page=await get({q:prefix+' paging',scope:'READY',page:'999'});assert.equal(page.page,2);assert.equal(page.items.length,1,'past-last page clamps without losing rows');
   const empty=await get({q:prefix+' no-match'});assert.equal(empty.total,0);assert.equal(empty.page,1);assert.deepEqual(empty.items,[]);
   console.log('Technical case SQL: grouping, full progress, separate SRs, exact costs/zero/unknown, status filters, accent search, retention and server pagination passed.');

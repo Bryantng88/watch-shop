@@ -67,7 +67,7 @@ export async function updateTechnicianIssue(
         await saveEditedNote();
         await confirmTechnicalIssue(common, tx);
       } else if (input.action === "start") {
-        if (!issue.isConfirmed && issue.executionStatus !== "CONFIRMED")
+        if (!issue.isConfirmed && issue.executionStatus !== "CONFIRMED" && !input.classifyAndStart)
           throw new Error("Cần xác nhận phiếu trước khi bắt đầu.");
         if (issue.executionStatus === "IN_PROGRESS")
           throw new Error("Phiếu đã được bắt đầu.");
@@ -77,6 +77,8 @@ export async function updateTechnicianIssue(
         });
         if (!detail) throw new Error("Chi tiết kỹ thuật không còn khả dụng.");
         await saveEditedNote();
+        if(input.classifyAndStart && !issue.isConfirmed && issue.executionStatus === "OPEN")
+          await confirmTechnicalIssue(common, tx);
         await startTechnicalIssue(
           { ...common, ...input, technicalArea: detail.area ?? issue.area },
           tx,
@@ -88,6 +90,7 @@ export async function updateTechnicianIssue(
         await completeTechnicalIssue({ ...common, ...input }, tx);
       } else await updateTechnicalIssue({ ...common, note: input.note }, tx);
     });
+    revalidatePath("/admin/coordination/operation");
     revalidatePath("/admin/services/technician");
     revalidatePath("/admin/services");
     return { ok: true };

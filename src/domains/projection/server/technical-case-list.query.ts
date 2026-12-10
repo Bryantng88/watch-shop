@@ -6,7 +6,7 @@ import type { TechnicalCasePage } from "@/domains/service/shared/technical-cases
 
 export async function listTechnicalCases(params:URLSearchParams,viewerId:string,db:DB=prisma):Promise<TechnicalCasePage>{
  await ensureProjectionReady(db,"technical-issue-board");
- const scope=["INSPECT","READY","PROCESSING","DONE"].includes(params.get("scope")||"")?params.get("scope")!:"OPEN";
+ const requested=params.get("scope"),scope=requested==="READY"?"INSPECT":["INSPECT","PROCESSING","DONE"].includes(requested||"")?requested!:"ALL";
  const sort=params.get("sort"),attention=params.get("attention"),comments=params.get("comments"),priority=params.get("priority")||"ALL";
  const rawPage=Number(params.get("page")||1),page=Number.isSafeInteger(rawPage)?Math.max(1,Math.min(rawPage,100000)):1,size=25;
  const cutoff=params.get("doneRange")==="ALL"?null:new Date(Date.now()-(params.get("doneRange")==="30D"?30:14)*86400000).toISOString();
@@ -30,7 +30,7 @@ export async function listTechnicalCases(params:URLSearchParams,viewerId:string,
  SELECT d->>'serviceRequestId' AS id,MAX(d->'serviceRequest'->>'refNo') AS "refNo",MAX(d->'serviceRequest'->>'productTitle') AS title,MAX(d->'serviceRequest'->>'sku') AS sku,MAX(d->'serviceRequest'->>'imageUrl') AS "imageUrl",MAX(d->'serviceRequest'->>'productId') AS "productId",
  (ARRAY_AGG(d->>'id' ORDER BY CASE WHEN "status"='PROCESSING' THEN 0 WHEN "status"='INSPECT' THEN 1 WHEN "status"='READY' THEN 2 ELSE 3 END,d->>'id'))[1] AS "issueId",
  COUNT(*)::int AS total,COUNT(*) FILTER(WHERE "status"='DONE')::int AS done,
- CASE WHEN BOOL_OR("status"='PROCESSING') THEN 'PROCESSING' WHEN BOOL_OR("status"='INSPECT') THEN 'INSPECT' WHEN BOOL_OR("status"='READY') THEN 'READY' ELSE 'DONE' END AS stage,
+ CASE WHEN BOOL_OR("status"='PROCESSING') THEN 'PROCESSING' WHEN BOOL_OR("status"<>'DONE') THEN 'INSPECT' ELSE 'DONE' END AS stage,
  ARRAY_AGG(DISTINCT COALESCE(NULLIF(d->>'vendorName',''),CASE WHEN d->>'actionMode'='VENDOR' THEN 'Chưa gán NCC' ELSE 'Nội bộ' END)) AS owners,
  MIN(NULLIF(d->>'expectedCompletionAt','')::timestamptz) FILTER(WHERE "status"<>'DONE') AS "dueAt",MAX(NULLIF(d->>'updatedAt','')::timestamptz) AS "updatedAt",
  SUM(COALESCE(NULLIF(d->>'actualCost','')::numeric,NULLIF(d->>'estimatedCost','')::numeric)) AS cost,
@@ -48,10 +48,10 @@ export async function listTechnicalCases(params:URLSearchParams,viewerId:string,
  AND (${attention||"ALL"}<>'OVERDUE' OR overdue) AND (${attention||"ALL"}<>'URGENT' OR urgent)
  AND (${comments||"ALL"}<>'COMMENTED' OR commented)
  AND (${!(attention==="MENTIONED" || comments==="MENTIONED_ME" || comments==="UNREAD_MENTION")} OR ids && ${mentionIds}::text[])
- ), filtered AS (SELECT * FROM eligible WHERE (${scope}='OPEN' AND stage<>'DONE') OR stage=${scope}),
+ ), filtered AS (SELECT * FROM eligible WHERE ${scope}='ALL' OR stage=${scope}),
  paged AS (SELECT id,"refNo",title,sku,"imageUrl","productId","issueId",total,done,stage,owners,"dueAt","updatedAt",cost,"unknownCosts",urgent,overdue FROM filtered ORDER BY ${order} LIMIT ${size}
  OFFSET LEAST(${page-1}::bigint,GREATEST((SELECT (COUNT(*)+${size-1})/${size} FROM filtered)-1,0))*${size})
  SELECT COALESCE((SELECT JSONB_AGG(paged) FROM paged),'[]'::jsonb) AS items,(SELECT COUNT(*) FROM filtered) AS total,
- (SELECT JSONB_BUILD_OBJECT('OPEN',COUNT(*) FILTER(WHERE stage<>'DONE'),'INSPECT',COUNT(*) FILTER(WHERE stage='INSPECT'),'READY',COUNT(*) FILTER(WHERE stage='READY'),'PROCESSING',COUNT(*) FILTER(WHERE stage='PROCESSING'),'DONE',COUNT(*) FILTER(WHERE stage='DONE')) FROM eligible) AS counts`);
- const row=result[0],total=Number(row?.total||0);return {items:row?.items||[],total,page:Math.min(page,Math.ceil(total/size)||1),pageSize:size,counts:row?.counts||{OPEN:0,INSPECT:0,READY:0,PROCESSING:0,DONE:0}};
+ (SELECT JSONB_BUILD_OBJECT('ALL',COUNT(*),'INSPECT',COUNT(*) FILTER(WHERE stage='INSPECT'),'PROCESSING',COUNT(*) FILTER(WHERE stage='PROCESSING'),'DONE',COUNT(*) FILTER(WHERE stage='DONE')) FROM eligible) AS counts`);
+ const row=result[0],total=Number(row?.total||0);return {items:row?.items||[],total,page:Math.min(page,Math.ceil(total/size)||1),pageSize:size,counts:row?.counts||{ALL:0,INSPECT:0,PROCESSING:0,DONE:0}};
 }

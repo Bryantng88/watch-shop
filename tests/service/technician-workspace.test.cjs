@@ -206,3 +206,21 @@ test("edited notes travel atomically with a completion command", async () => {
   );
   assert.equal(state.writes.length, 2);
 });
+
+test("classify and start reuse one locked transaction, with no separate READY step or replay", async () => {
+ const {api,state}=await fixture({issue:{executionStatus:"OPEN",isConfirmed:false}});
+ const input={id:command.id,version:command.version,action:"start",classifyAndStart:true,technicalDetailCatalogId:"catalog",expectedWorkingDays:3,actionMode:"INTERNAL",vendorId:null,replacementPartCodes:[],startedNote:""};
+ assert.equal((await api.updateTechnicianIssue(input)).ok,true);
+ assert.deepEqual(state.writes.map(x=>x.name),["confirm","start"]);
+ assert.equal(state.events.filter(x=>x==="transaction").length,1);
+ assert.equal(state.issue.executionStatus,"IN_PROGRESS");
+ assert.equal(state.writes[1].input.actorId,"trusted-actor");
+ assert.equal((await api.updateTechnicianIssue(input)).ok,false);
+ assert.equal(state.writes.length,2);
+ const legacy=await fixture({issue:{executionStatus:"CONFIRMED",isConfirmed:true}});
+ assert.equal((await legacy.api.updateTechnicianIssue(input)).ok,true);
+ assert.deepEqual(legacy.state.writes.map(x=>x.name),["start"]);
+ const invalid=await fixture({issue:{executionStatus:"OPEN",isConfirmed:false}});
+ assert.equal((await invalid.api.updateTechnicianIssue({...input,technicalDetailCatalogId:""})).ok,false);
+ assert.equal(invalid.state.writes.length,0);
+});

@@ -95,6 +95,7 @@ export const technicianCommand = z.discriminatedUnion("action", [
     .object({
       ...base,
       action: z.literal("start"),
+      classifyAndStart: z.boolean().optional(),
       technicalDetailCatalogId: z.string().min(1),
       expectedWorkingDays: z.number().int().min(1).max(365),
       actionMode: z.enum(["INTERNAL", "VENDOR"]),
