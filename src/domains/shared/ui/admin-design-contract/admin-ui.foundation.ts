@@ -28,7 +28,7 @@ export const ADMIN_UI_FOUNDATION = {
   },
   colors: {
     canvas: '#ffffff', text: '#020617', body: '#334155', muted: '#64748b', tertiary: '#94a3b8',
-    primary: '#020617', primaryHover: '#1e293b', link: '#1d4ed8',
+    primary: '#020617', primaryHover: '#1e293b', link: '#1d4ed8', actionAccent: '#7c3aed',
     softSurface: '#f8fafc', rowHover: '#eff6ff', focusSurface: '#eff6ff', focusLabel: '#2563eb',
     divider: '#f1f5f9', controlBorder: '#e2e8f0', focusDivider: '#dbeafe', focusRing: '#60a5fa',
     success: '#047857', successSurface: '#ecfdf5', successDot: '#10b981',

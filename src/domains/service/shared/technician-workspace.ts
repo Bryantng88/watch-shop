@@ -38,6 +38,8 @@ export function technicianSearch(
 }
 export type TechnicianIssue = {
   vendorReportIssueId?:string|null;
+  vendorReportedCost?:number|null;
+  vendorReportedComplete?:boolean;
   id: string;
   summary: string;
   note: string;
@@ -79,6 +81,7 @@ export type TechnicianData = {
   };
   canReadActivity?:boolean;
   canReadHistory?:boolean;
+  caseVendorReports?:{issueId:string;vendorName:string|null}[];
   caseNote?:{assessmentId:string;serviceRequestId:string;note:string};
   caseProgress?:{total:number;done:number;canceled:number;cost:number|null;unknownCosts:number};
   canUpdate: boolean;
