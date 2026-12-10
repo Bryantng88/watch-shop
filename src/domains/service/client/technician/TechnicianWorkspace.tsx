@@ -1,4 +1,5 @@
 "use client";
+import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -94,6 +95,8 @@ export function IssueDetail({
   onSaved: () => void;
   onReload: () => void;
 }) {
+  const [manualVendorUpdate,setManualVendorUpdate]=useState(false);
+  const portalPending=embedded && item.actionMode==="VENDOR" && item.vendorPortalActive && !item.vendorReportIssueId;
   const [reportBusy,setReportBusy]=useState(false),[reportDirty,setReportDirty]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     inFlight = useRef(false);
@@ -182,14 +185,15 @@ export function IssueDetail({
             </AdminButton>
           </div>
         )}
-        {embedded ? (note && note!==item.summary && <p className="whitespace-pre-wrap text-sm text-slate-600"><span className="text-xs text-slate-500">Yêu cầu: </span>{note}</p>) : <section className="space-y-2">
+        {embedded ? (note && note!==item.summary && <section className="space-y-1.5" aria-label="Yêu cầu kỹ thuật"><h4 className="text-xs font-medium text-slate-500">Yêu cầu</h4><p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-900">{note}</p></section>) : <section className="space-y-2">
           <label htmlFor="ti-note" className="block text-xs font-medium text-slate-600">Ghi chú kỹ thuật</label>
           <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
           {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
-        {embedded && !preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <p className="text-xs text-slate-500">Hạng mục: {selectedDetail.name}</p>}
+        {embedded && !preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs"><dt className="text-slate-500">Hạng mục kỹ thuật</dt><dd className="font-medium text-slate-700">{selectedDetail.name}</dd></dl>}
         {embedded && item.vendorReportIssueId && <p className="text-xs text-slate-500">{item.vendorReportedComplete?"NCC đã hoàn thành · Chờ nghiệm thu báo cáo":"NCC chưa hoàn thành hạng mục này"}</p>}
-        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (
+        {portalPending && !ended && stage==="IN_PROGRESS" && <div className="space-y-2"><p className="text-sm text-slate-700">Chờ {item.vendorName || "NCC"} cập nhật chi phí và tiến độ qua portal.</p>{data.canUpdate && <AdminButton variant="quiet" disabled={busy} aria-expanded={manualVendorUpdate} onClick={()=>setManualVendorUpdate(value=>!value)}>{manualVendorUpdate?"Thu gọn cập nhật thay NCC":"Cập nhật thay NCC"}</AdminButton>}</div>}
+        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorUpdate) && (
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -234,11 +238,7 @@ export function IssueDetail({
                     className={input + " mt-1"}
                   >
                     <option value="">Chọn chi tiết kỹ thuật</option>
-                    {data.details.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
+                    <TechnicalDetailOptions details={data.details} />
                   </select>
                 </label>
                 {selectedDetail?.code === "MOVEMENT_REPLACE_PARTS" && (

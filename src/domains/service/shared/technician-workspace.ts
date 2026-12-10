@@ -37,6 +37,7 @@ export function technicianSearch(
   };
 }
 export type TechnicianIssue = {
+  vendorPortalActive?:boolean;
   vendorReportIssueId?:string|null;
   vendorReportedCost?:number|null;
   vendorReportedComplete?:boolean;

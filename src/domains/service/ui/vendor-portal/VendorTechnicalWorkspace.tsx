@@ -1,4 +1,5 @@
 "use client";
+import {TechnicalDetailOptions} from "../technical/TechnicalDetailOptions";
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminButton, AdminAnchorAction, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -29,8 +30,6 @@ function ReportEditor({ item, details, onClose, onSaved }: { item: VendorTechnic
   const proposal=item.report.shopProposal;
   const total=lines.every(line=>line.cost.trim() && Number.isSafeInteger(Number(line.cost)) && Number(line.cost)>=0)?lines.reduce((sum,line)=>sum+Number(line.cost),0):null;
   const ready=lines.every(line=>line.detailId && line.completed && line.cost.trim()) && total!==null;
-  const areas:Record<string,string>={MOVEMENT:"Máy",CASE:"Vỏ",DIAL:"Mặt số",STRAP:"Dây",GLASS:"Kính",GENERAL:"Khác",BRACELET:"Dây"};
-  const groups=Array.from(new Set(details.map(detail=>detail.area)));
   function patch(index:number,change:Partial<typeof lines[number]>){setLines(current=>current.map((line,i)=>i===index?{...line,...change}:line));}
 
   async function save(action:"save"|"submit"){
@@ -61,7 +60,7 @@ function ReportEditor({ item, details, onClose, onSaved }: { item: VendorTechnic
       <div className="divide-y divide-slate-100">{lines.map((line,index)=><div key={index} className="space-y-3 py-4 first:pt-3 last:pb-0">
         <div className="flex items-center justify-between gap-3"><span className={ADMIN_UI.metadata}>{String(index+1).padStart(2,"0")} · {line.detailId===proposal?.technicalDetailCatalogId?"Đề xuất từ shop":"NCC bổ sung"}</span><label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-slate-600">{!ended && <input type="checkbox" aria-label={`Hoàn thành hạng mục ${index+1}`} checked={line.completed} disabled={ended || busy} onChange={event=>patch(index,{completed:event.target.checked})} className="h-4 w-4 accent-blue-600" />}{line.completed?"Đã hoàn thành":"Hoàn thành"}</label></div>
         <div className="grid grid-cols-[minmax(0,1fr)_44px] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_44px]">
-          <label className="col-span-2 min-w-0 text-xs font-medium text-slate-600 sm:col-span-1">Hạng mục{ended?<span className="mt-1.5 block min-h-11 py-2 text-sm font-normal text-slate-950">{details.find(detail=>detail.id===line.detailId)?.name || item.report.items?.find(detail=>detail.technicalDetailCatalogId===line.detailId)?.name || item.detail || "Chưa chọn"}</span>:<select aria-label={`Hạng mục ${index+1}`} value={line.detailId} disabled={ended || busy} onChange={event=>patch(index,{detailId:event.target.value,parts:[]})} className={input+" mt-1.5"}><option value="">Chọn hạng mục</option>{groups.map(area=><optgroup key={area} label={areas[area] || area}>{details.filter(detail=>detail.area===area).map(detail=><option key={detail.id} value={detail.id} disabled={lines.some((other,i)=>i!==index && other.detailId===detail.id)}>{detail.name}</option>)}</optgroup>)}</select>}</label>
+          <label className="col-span-2 min-w-0 text-xs font-medium text-slate-600 sm:col-span-1">Hạng mục{ended?<span className="mt-1.5 block min-h-11 py-2 text-sm font-normal text-slate-950">{details.find(detail=>detail.id===line.detailId)?.name || item.report.items?.find(detail=>detail.technicalDetailCatalogId===line.detailId)?.name || item.detail || "Chưa chọn"}</span>:<select aria-label={`Hạng mục ${index+1}`} value={line.detailId} disabled={ended || busy} onChange={event=>patch(index,{detailId:event.target.value,parts:[]})} className={input+" mt-1.5"}><option value="">Chọn hạng mục</option><TechnicalDetailOptions details={details} disabledIds={lines.filter((_,i)=>i!==index).map(other=>other.detailId)}/></select>}</label>
           <label className="text-xs font-medium text-slate-600">Chi phí (VND){ended?<span className="mt-1.5 block min-h-11 py-2 text-right text-sm text-slate-950">{line.cost.trim()?<AdminMoney amount={Number(line.cost)} />:"Chưa ghi nhận"}</span>:<VendorPriceInput label={`Chi phí hạng mục ${index+1} (VND)`} value={line.cost} disabled={ended || busy} onChange={cost=>patch(index,{cost})} className={input+" mt-1.5 text-right font-semibold tabular-nums"} />}</label>
           {!ended && <AdminButton type="button" variant="quiet" iconOnly disabled={busy || lines.length===1} onClick={()=>setLines(current=>current.filter((_,i)=>i!==index))} aria-label={`Bỏ hạng mục ${index+1}`} title="Bỏ hạng mục"><Trash2 aria-hidden="true" /></AdminButton>}
         </div>

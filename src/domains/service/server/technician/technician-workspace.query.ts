@@ -1,3 +1,5 @@
+import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { VENDOR_TECHNICAL_PERMISSION } from "../../shared/vendor-technical";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/client";
 import { requirePermission } from "@/server/auth/requirePermission";
@@ -122,13 +124,15 @@ export async function getTechnicianWorkspace(input: {
       }),
       prisma.vendor.findMany({
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, name: true, isActive:true, role:true, businessRoles:true, technicalAccount:{select:{isActive:true,user:{select:{isActive:true,roles:{select:{permissions:{select:{code:true}}}}}}}} },
       }),
     ]);
+  const portalVendors = new Set(vendors.filter(vendor=>vendor.isActive && hasVendorTechnicalRole(vendor) && vendor.technicalAccount?.isActive && vendor.technicalAccount.user.isActive && vendor.technicalAccount.user.roles.some(role=>role.permissions.some(permission=>permission.code===VENDOR_TECHNICAL_PERMISSION))).map(vendor=>vendor.id));
   return {
     items: rows.map((row) => ({
       ...row,
       vendorReports:undefined,vendorWorkLines:undefined,
+      vendorPortalActive:!!row.vendorId && portalVendors.has(row.vendorId),
       vendorReportIssueId:row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.report.technicalIssueId || row.vendorReports.find(report=>report.vendorId===row.vendorId)?.technicalIssueId || null,
       vendorReportedCost:row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.cost==null?null:Number(row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)!.cost),
       vendorReportedComplete:!!row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.completedAt,
@@ -157,7 +161,7 @@ export async function getTechnicianWorkspace(input: {
     q: input.q,
     counts: { active, processing, ready, inspect },
     details,
-    vendors,
+    vendors:vendors.map(({id,name})=>({id,name})),
     canReadHistory:actor.roles.includes("ADMIN") || actor.permissions.includes("ACTIVITY_READ"),
     canReadActivity:actor.roles.includes("ADMIN") || actor.permissions.includes("TASK_VIEW"),
     canUpdate:
