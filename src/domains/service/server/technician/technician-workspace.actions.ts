@@ -1,6 +1,8 @@
 "use server";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { saveTechnicalCaseNote } from "./technical-case-note.service";
+import { technicalCaseNoteCommand } from "../../shared/technician-workspace";
 import { prisma } from "@/server/db/client";
 import { requirePermission } from "@/server/auth/requirePermission";
 import {
@@ -103,4 +105,16 @@ export async function updateTechnicianIssue(
           : "Chưa cập nhật được phiếu. Thử lại sau.",
     };
   }
+}
+
+export async function updateTechnicalCaseNote(raw:unknown):Promise<{ok:boolean;error?:string}>{
+ await requirePermission("SERVICE_UPDATE");
+ const parsed=technicalCaseNoteCommand.safeParse(raw);
+ if(!parsed.success)return {ok:false,error:"Ghi chú chưa hợp lệ hoặc dài quá 4.000 ký tự."};
+ try{
+  await saveTechnicalCaseNote(parsed.data);
+  revalidatePath("/admin/coordination/operation");
+  revalidatePath("/admin/services/"+parsed.data.serviceRequestId);
+  return {ok:true};
+ }catch(error){return {ok:false,error:error instanceof Error?error.message:"Chưa lưu được ghi chú chung."};}
 }

@@ -2169,5 +2169,6 @@ product decision.
 - Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.
 
 - Form hồ sơ kỹ thuật hiển thị phân loại/giao xử lý trước khi bắt đầu; một lệnh bắt đầu xác nhận và khởi động TI trong cùng transaction, không tạo bước Chờ xử lý riêng trên giao diện này.
-- Khi đang xử lý, đặt thông tin hạng mục/người thực hiện/giá dự kiến trước kết quả và chi phí thực tế; kết quả và chi phí cạnh nhau trên desktop, xếp dọc trên mobile. Ghi chú chỉ mở ô nhập khi sửa; TI đã kết thúc hiển thị dữ liệu đọc.
+- Khi đang xử lý, thông tin người thực hiện/hạn/chi phí nằm trong heading hạng mục. Phần làm việc chỉ có chi phí thực tế và nút Hoàn thành hạng mục, không có ô nhập kết quả xử lý. Yêu cầu gốc của TI chỉ đọc; không sửa ghi chú riêng tại đây.
+- Ghi chú kỹ thuật chung hiển thị một lần dưới thông tin watch, thuộc hồ sơ đánh giá kỹ thuật của SR và dùng chung tất cả TI. Mở ô nhập khi cần, lưu độc lập với hoàn thành TI. Đổi TI không làm mất bản nháp; đóng form khi còn bản nháp phải xác nhận. Lưu từ bản cũ không được ghi đè ghi chú đã được người khác sửa. Không thay thế yêu cầu của khách hàng hay xóa ghi chú/kết quả TI cũ.
 - Không dẫn người dùng sang phiếu dịch vụ từ form này. Chi tiết, trao đổi, lịch sử và nghiệm thu báo cáo NCC nằm tại TI tương ứng; chỉ hiện phân trang trong form nếu có hơn một trang.
