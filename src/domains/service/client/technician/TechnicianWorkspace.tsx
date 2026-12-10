@@ -81,12 +81,14 @@ export function IssueDetail({
   item,
   data,
   embedded=false,
+  manualVendorOnly=false,
   onBusyChange,onDirtyChange,confirmCompletion,
   onClose,
   onSaved,
   onReload,
 }: {
   embedded?:boolean;
+  manualVendorOnly?:boolean;
   confirmCompletion?:(cost:number)=>Promise<boolean>;
   onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;
   item: TechnicianIssue;
@@ -95,7 +97,6 @@ export function IssueDetail({
   onSaved: () => void;
   onReload: () => void;
 }) {
-  const [manualVendorUpdate,setManualVendorUpdate]=useState(false);
   const portalPending=embedded && item.actionMode==="VENDOR" && item.vendorPortalActive && !item.vendorReportIssueId;
   const [reportBusy,setReportBusy]=useState(false),[reportDirty,setReportDirty]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -185,16 +186,17 @@ export function IssueDetail({
             </AdminButton>
           </div>
         )}
+        {!manualVendorOnly && <>
         {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm leading-5">
           {!preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <><dt className="text-xs text-slate-500">Hạng mục</dt><dd className="min-w-0 break-words font-medium text-slate-900">{selectedDetail.name}</dd></>}
           {note && note!==item.summary && <><dt className="text-xs text-slate-500">Yêu cầu</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-slate-700">{note}</dd></>}
         </dl>) : <section className="space-y-2">
           <label htmlFor="ti-note" className="block text-xs font-medium text-slate-600">Ghi chú kỹ thuật</label>
           <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
-          {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
+        {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
-        {portalPending && !ended && stage==="IN_PROGRESS" && <div className="space-y-2"><p className="text-sm text-slate-700">Chờ {item.vendorName || "NCC"} cập nhật chi phí và tiến độ qua portal.</p>{data.canUpdate && <AdminButton variant="quiet" disabled={busy} aria-expanded={manualVendorUpdate} onClick={()=>setManualVendorUpdate(value=>!value)}>{manualVendorUpdate?"Thu gọn cập nhật thay NCC":"Cập nhật thay NCC"}</AdminButton>}</div>}
-        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorUpdate) && (
+        </>}
+        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorOnly) && (
           <form
             onSubmit={(event) => {
               event.preventDefault();

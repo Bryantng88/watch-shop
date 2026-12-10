@@ -23,6 +23,7 @@ async function bundle(){return (await require('esbuild').build({entryPoints:[pat
   page=await get({q:prefix+' paging',scope:'INSPECT',page:'2'});assert.equal(page.total,26);assert.equal(page.page,2);assert.equal(page.items.length,1);assert.equal(page.items[0].cost,0);assert.equal(page.items[0].stage,'INSPECT','legacy READY is classified with inspection');
   page=await get({q:prefix+' paging',scope:'READY',page:'999'});assert.equal(page.page,2);assert.equal(page.items.length,1,'past-last page clamps without losing rows');
   const empty=await get({q:prefix+' no-match'});assert.equal(empty.total,0);assert.equal(empty.page,1);assert.deepEqual(empty.items,[]);
+  for(const pending of ['INSPECT','READY']){const sr='partial-'+pending;await seed(sr,'DONE',0);await seed(sr,pending,1);const partial=await get({q:prefix+' '+sr});assert.equal(partial.total,1);assert.equal(partial.items[0].stage,'PROCESSING','done plus unstarted stays processing');assert.equal(partial.items[0].done,1);assert.equal((await get({q:prefix+' '+sr,scope:'INSPECT'})).total,0);}
   console.log('Technical case SQL: grouping, full progress, separate SRs, exact costs/zero/unknown, status filters, accent search, retention and server pagination passed.');
  }finally{await db.projectionRecord.deleteMany({where:{projectionKey:key,rowKey:{in:ids}}});await db.$disconnect();}
 })().catch(error=>{console.error(error);process.exitCode=1});
