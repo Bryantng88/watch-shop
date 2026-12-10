@@ -2182,3 +2182,11 @@ product decision.
 - Icon thao tác bổ trợ (thêm, sửa ghi chú, mở lịch sử) dùng ADMIN_UI.supportingActionIcon, tương ứng foundation.colors.actionAccent (violet-600). Không dùng accent này cho trạng thái nghiệp vụ hay tô toàn vùng dữ liệu. Hành động xác nhận/lưu chính dùng AdminButton primary; thao tác phụ giữ quiet/secondary chuẩn.
 
 - Hướng dẫn NCC ở cấp phiếu mặc định là nội dung đọc trên nền trắng hoặc action Thêm hướng dẫn NCC. Khi sửa mới mở vùng nhập softSurface và nút Lưu hướng dẫn primary; hoàn tất nghiệm thu không được làm mất bản hướng dẫn đang sửa.
+
+### Cập nhật bố cục form TI (2026-12-10)
+
+- Thanh thao tác trên cùng gồm ghi chú chung và Thêm hạng mục; bỏ heading Hạng mục kỹ thuật bị lặp. Header TI nền trắng, chevron ở cuối hàng, đường phân cách mảnh giữa TI.
+- Thông tin Hạng mục / Yêu cầu là nhãn–giá trị căn thẳng trên nền trắng. Không lặp trạng thái báo cáo NCC thành một dòng riêng dưới yêu cầu.
+- Thông tin phụ dùng nút icon ba chấm màu slate-600, không card/nền mặc định; mép vùng bấm thẳng với card nội dung khi mở. Đây là ngoại lệ có chủ đích cho công cụ overflow, không dùng icon accent tím cho dấu ba chấm.
+- Chỉ hiện nút khi có thông tin/thao tác phù hợp hoặc lịch sử thực sự có dữ liệu. Kiểm tra khả dụng theo TI đang mở, không tải trao đổi/mention. Không lặp form phân loại trong phần phụ trước khi bắt đầu. Nội dung phụ mở trong nền slate-50; lỗi kiểm tra có thao tác thử lại.
+- Báo cáo NCC ở cấp phiếu dùng card slate-50, action thêm/sửa hướng dẫn ở góc phải phần đầu báo cáo. Vùng nhập hướng dẫn và nghiệm thu nền trắng bên trong để phân biệt với báo cáo đọc. Giữ draft guard và lệnh nghiệp vụ hiện hành.

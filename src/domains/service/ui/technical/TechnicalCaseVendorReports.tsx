@@ -10,5 +10,5 @@ export function TechnicalCaseVendorReports({reports,onSaved,onBusyChange,onDirty
  useEffect(()=>{onDirtyChange(reports.some(report=>dirty[report.issueId]));},[dirty,reports,onDirtyChange]);
  useEffect(()=>()=>{onBusyChange(false);onDirtyChange(false);},[onBusyChange,onDirtyChange]);
  const update=(setter:typeof setBusy,id:string,value:boolean)=>setter(current=>current[id]===value?current:{...current,[id]:value});
- return <section aria-label="Báo cáo NCC và nghiệm thu" className="mt-5 space-y-4 border-t border-slate-100 pt-4"><h3 className="text-sm font-semibold text-slate-950">Báo cáo NCC & nghiệm thu</h3>{reports.map(report=><VendorReportReview key={report.issueId} issueId={report.issueId} embedded scope="case" onSaved={onSaved} onBusyChange={value=>update(setBusy,report.issueId,value)} onDirtyChange={value=>update(setDirty,report.issueId,value)}/>)}</section>;
+ return <section aria-label="Báo cáo NCC và nghiệm thu" className="mt-5 space-y-4 rounded-xl bg-slate-50 p-4"><h3 className="text-sm font-semibold text-slate-950">Báo cáo NCC & nghiệm thu</h3>{reports.map(report=><VendorReportReview key={report.issueId} issueId={report.issueId} embedded scope="case" onSaved={onSaved} onBusyChange={value=>update(setBusy,report.issueId,value)} onDirtyChange={value=>update(setDirty,report.issueId,value)}/>)}</section>;
 }

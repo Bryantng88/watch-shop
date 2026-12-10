@@ -157,7 +157,7 @@ export function IssueDetail({
   };
   const input =
     ADMIN_UI.input + " min-h-11 w-full px-3 text-sm disabled:bg-slate-50";
-  const body=(      <div className={embedded?"space-y-5 py-4":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
+  const body=(      <div className={embedded?"space-y-4 py-2":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
         {!embedded && <div className="flex flex-wrap items-center gap-2 text-xs">
           <VisualStatusSignal variant="dot" label={item.executionStatus==="CANCELED"?"Đã hủy":stageLabel[stage]} tone={stage==="IN_PROGRESS"?"blue":"slate"} indicator={stage==="IN_PROGRESS"} />
           {item.expectedCompletionAt && (
@@ -185,13 +185,14 @@ export function IssueDetail({
             </AdminButton>
           </div>
         )}
-        {embedded ? (note && note!==item.summary && <section className="space-y-1.5" aria-label="Yêu cầu kỹ thuật"><h4 className="text-xs font-medium text-slate-500">Yêu cầu</h4><p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-900">{note}</p></section>) : <section className="space-y-2">
+        {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm leading-5">
+          {!preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <><dt className="text-xs text-slate-500">Hạng mục</dt><dd className="min-w-0 break-words font-medium text-slate-900">{selectedDetail.name}</dd></>}
+          {note && note!==item.summary && <><dt className="text-xs text-slate-500">Yêu cầu</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-slate-700">{note}</dd></>}
+        </dl>) : <section className="space-y-2">
           <label htmlFor="ti-note" className="block text-xs font-medium text-slate-600">Ghi chú kỹ thuật</label>
           <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
           {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
-        {embedded && !preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <dl className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs"><dt className="text-slate-500">Hạng mục kỹ thuật</dt><dd className="font-medium text-slate-700">{selectedDetail.name}</dd></dl>}
-        {embedded && item.vendorReportIssueId && <p className="text-xs text-slate-500">{item.vendorReportedComplete?"NCC đã hoàn thành · Chờ nghiệm thu báo cáo":"NCC chưa hoàn thành hạng mục này"}</p>}
         {portalPending && !ended && stage==="IN_PROGRESS" && <div className="space-y-2"><p className="text-sm text-slate-700">Chờ {item.vendorName || "NCC"} cập nhật chi phí và tiến độ qua portal.</p>{data.canUpdate && <AdminButton variant="quiet" disabled={busy} aria-expanded={manualVendorUpdate} onClick={()=>setManualVendorUpdate(value=>!value)}>{manualVendorUpdate?"Thu gọn cập nhật thay NCC":"Cập nhật thay NCC"}</AdminButton>}</div>}
         {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorUpdate) && (
           <form
