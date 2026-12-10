@@ -188,6 +188,7 @@ export function IssueDetail({
           {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
         {embedded && !preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <p className="text-xs text-slate-500">Hạng mục: {selectedDetail.name}</p>}
+        {embedded && item.vendorReportIssueId && <p className="text-xs text-slate-500">{item.vendorReportedComplete?"NCC đã hoàn thành · Chờ nghiệm thu báo cáo":"NCC chưa hoàn thành hạng mục này"}</p>}
         {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (
           <form
             onSubmit={(event) => {
@@ -381,8 +382,8 @@ export function IssueDetail({
             )}
           </div>
         )}
-        {data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && (!item.vendorReportIssueId || item.vendorReportIssueId===item.id) && <VendorReportReview issueId={item.id} onSaved={onSaved} embedded={embedded} onBusyChange={setReportBusy} onDirtyChange={setReportDirty} />}
-        {item.vendorReportIssueId && item.vendorReportIssueId!==item.id && <p className="text-sm text-slate-500">Hạng mục thuộc báo cáo NCC. Nghiệm thu cả phiếu tại hạng mục chính.</p>}
+        {!embedded && data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && (!item.vendorReportIssueId || item.vendorReportIssueId===item.id) && <VendorReportReview issueId={item.id} onSaved={onSaved} embedded={embedded} onBusyChange={setReportBusy} onDirtyChange={setReportDirty} />}
+        {!embedded && item.vendorReportIssueId && item.vendorReportIssueId!==item.id && <p className="text-sm text-slate-500">Hạng mục thuộc báo cáo NCC. Nghiệm thu cả phiếu tại hạng mục chính.</p>}
         {!embedded && <Link
           href={"/admin/services/" + encodeURIComponent(item.serviceRequest.id)}
           className="inline-flex min-h-11 items-center gap-1 text-sm text-blue-700"

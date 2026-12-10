@@ -4,6 +4,7 @@ const esbuild = require("esbuild");
 const vm = require("node:vm");
 async function fixture(options = {}) {
   const state = {
+    vendorRoots:options.vendorRoots||[],rows:options.rows||[],
     assessment:{id:"assessment",serviceRequestId:"sr1",conclusion:"old note"},
     permission: [],
     events: [],
@@ -48,7 +49,7 @@ async function fixture(options = {}) {
                   : args.path.includes("requirePermission")
                     ? 'export async function requirePermission(permission){globalThis.__state.permission.push(permission);if(globalThis.__state.denied)throw Error("denied");return {id:"trusted-actor",name:"Technician",roles:["TECHNICIAN"],permissions:["SERVICE_VIEW","SERVICE_UPDATE"]}}'
                     : args.path.includes("db/client")
-                      ? `const tx={technicalAssessment:{async findUnique(){return globalThis.__state.assessment},async updateMany(args){const state=globalThis.__state;state.events.push('case-note');const row=state.assessment,where=args.where;if(where.id!==row.id||where.serviceRequestId!==row.serviceRequestId||('conclusion' in where?where.conclusion!==row.conclusion:row.conclusion!==null&&row.conclusion!==''))return {count:0};state.assessment={...row,...args.data};return {count:1}}},async $queryRaw(){globalThis.__state.events.push('lock')},technicalIssue:{async findUnique(){globalThis.__state.events.push('read');return globalThis.__state.issue},async count(args){globalThis.__state.events.push(args);return 0},async findMany(args){globalThis.__state.events.push(args);return []}},technicalDetailCatalog:{async findFirst(args){return args.where.id==='missing'?null:{id:args.where.id,area:'MOVEMENT',name:'Lau dầu'}},async findMany(){return []}},vendor:{async findMany(){return []}}};export const prisma={...tx,async $transaction(fn){globalThis.__state.events.push('transaction');return fn(tx)}};`
+                      ? `const tx={technicalAssessment:{async findUnique(){return globalThis.__state.assessment},async updateMany(args){const state=globalThis.__state;state.events.push('case-note');const row=state.assessment,where=args.where;if(where.id!==row.id||where.serviceRequestId!==row.serviceRequestId||('conclusion' in where?where.conclusion!==row.conclusion:row.conclusion!==null&&row.conclusion!==''))return {count:0};state.assessment={...row,...args.data};return {count:1}}},async $queryRaw(){globalThis.__state.events.push('lock')},technicalIssue:{async findUnique(){globalThis.__state.events.push('read');return globalThis.__state.issue},async count(args){globalThis.__state.events.push(args);return 0},async findMany(args){globalThis.__state.events.push(args);return args.where.vendorReportParentId===null?globalThis.__state.vendorRoots:globalThis.__state.rows}},technicalDetailCatalog:{async findFirst(args){return args.where.id==='missing'?null:{id:args.where.id,area:'MOVEMENT',name:'Lau dầu'}},async findMany(){return []}},vendor:{async findMany(){return []}}};export const prisma={...tx,async $transaction(fn){globalThis.__state.events.push('transaction');return fn(tx)}};`
                       : `async function write(name,input,tx){if(!tx)throw Error('missing transaction');globalThis.__state.writes.push({name,input});globalThis.__state.issue={...globalThis.__state.issue,executionStatus:name==='complete'?'DONE':name==='start'?'IN_PROGRESS':name==='confirm'?'CONFIRMED':globalThis.__state.issue.executionStatus,updatedAt:new Date('2026-11-14T02:00:00Z')};}export const createTechnicalIssue=async i=>{globalThis.__state.writes.push({name:'create',input:i});return {id:'new-ti'}};export const confirmTechnicalIssue=(i,t)=>write('confirm',i,t);export const startTechnicalIssue=(i,t)=>write('start',i,t);export const completeTechnicalIssue=(i,t)=>write('complete',i,t);export const updateTechnicalIssue=(i,t)=>write('note',i,t);`,
           }));
         },
@@ -245,4 +246,12 @@ test("add case item uses canonical creation, active catalog, target SR and authe
  assert.equal(state.writes[0].name,"create");assert.equal(state.writes[0].input.serviceRequestId,"sr1");assert.equal(state.writes[0].input.technicalDetailCatalogId,"oil");assert.equal(state.writes[0].input.summary,"Lau dầu");assert.equal(state.writes[0].input.actorUserId,"trusted-actor");
  assert.equal((await api.createTechnicalCaseItem({...input,technicalDetailCatalogId:"missing"})).ok,false);assert.equal((await api.createTechnicalCaseItem({...input,actorUserId:"forged"})).ok,false);assert.equal(state.writes.length,1);
  const denied=await fixture({denied:true});await assert.rejects(denied.api.createTechnicalCaseItem(input),/denied/);assert.equal(denied.state.writes.length,0);
+});
+
+test("case vendor reports use all SR roots and each TI keeps only its own line price/status",async()=>{
+ const root={id:"root",vendorNameSnap:"Tí"};
+ const row={id:"oil",summary:"Lau dầu",vendorId:"v1",vendorNameSnap:"Tí",updatedAt:new Date(command.version),executionStatus:"IN_PROGRESS",isConfirmed:true,actionMode:"VENDOR",actualCost:null,estimatedCost:null,vendorReports:[],vendorWorkLines:[{cost:700000,completedAt:new Date(),report:{vendorId:"v1",technicalIssueId:"root"}}],serviceRequest:{id:"sr1",refNo:"SR1",product:null}};
+ const {api,state}=await fixture({rows:[row],vendorRoots:[root]});const data=await api.getTechnicianCase({serviceRequestId:"sr1",page:1});
+ assert.equal(data.caseVendorReports.length,1);assert.equal(data.caseVendorReports[0].issueId,"root");assert.equal(data.items[0].vendorReportedCost,700000);assert.equal(data.items[0].vendorReportedComplete,true);assert.equal(data.items[0].vendorReportIssueId,"root");
+ const query=state.events.find(x=>x?.where?.vendorReportParentId===null);assert.equal(query.where.serviceRequestId,"sr1");assert.equal(query.where.actionMode,"VENDOR");assert.equal(query.take,undefined,"report scope is independent of TI pagination");
 });

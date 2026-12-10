@@ -83,7 +83,7 @@ export async function getTechnicianWorkspace(input: {
           vendorId: true,
           vendorNameSnap: true,
           vendorReports:{select:{vendorId:true,technicalIssueId:true}},
-          vendorWorkLines:{where:{isActive:true},select:{report:{select:{vendorId:true,technicalIssueId:true}}}},
+          vendorWorkLines:{where:{isActive:true},select:{cost:true,completedAt:true,report:{select:{vendorId:true,technicalIssueId:true}}}},
           user: { select: { name: true } },
           technicalDetailCatalogId: true,
           expectedWorkingDays: true,
@@ -130,6 +130,8 @@ export async function getTechnicianWorkspace(input: {
       ...row,
       vendorReports:undefined,vendorWorkLines:undefined,
       vendorReportIssueId:row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.report.technicalIssueId || row.vendorReports.find(report=>report.vendorId===row.vendorId)?.technicalIssueId || null,
+      vendorReportedCost:row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.cost==null?null:Number(row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)!.cost),
+      vendorReportedComplete:!!row.vendorWorkLines.find(line=>line.report.vendorId===row.vendorId)?.completedAt,
       summary: row.summary || "Phiếu kỹ thuật",
       note: row.note ?? "",
       updatedAt: row.updatedAt.toISOString(),
@@ -174,6 +176,6 @@ export async function getTechnicianCase(input:{serviceRequestId?:string;issueId?
   page=Math.floor(Math.max(0,ids.findIndex(row=>row.id===input.issueId))/25)+1;
  }
  if(!serviceRequestId)throw new Error("Không tìm thấy phiếu.");
- const [data,done,canceled,costs,assessment]=await Promise.all([getTechnicianWorkspace({q:"",view:"ALL",page,serviceRequestId}),prisma.technicalIssue.count({where:{serviceRequestId,executionStatus:"DONE"}}),prisma.technicalIssue.count({where:{serviceRequestId,executionStatus:"CANCELED"}}),prisma.technicalIssue.findMany({where:{serviceRequestId,executionStatus:{not:"CANCELED"}},select:{actualCost:true,estimatedCost:true}}),prisma.technicalAssessment.findUnique({where:{serviceRequestId},select:{id:true,conclusion:true}})]);
- return {...data,...(assessment?{caseNote:{assessmentId:assessment.id,serviceRequestId,note:assessment.conclusion??""}}:{}),caseProgress:{total:data.total-canceled,done,canceled,cost:costs.some(row=>row.actualCost!==null||row.estimatedCost!==null)?costs.reduce((sum,row)=>sum+Number(row.actualCost??row.estimatedCost??0),0):null,unknownCosts:costs.filter(row=>row.actualCost===null&&row.estimatedCost===null).length}};
+ const [data,done,canceled,costs,assessment,vendorRoots]=await Promise.all([getTechnicianWorkspace({q:"",view:"ALL",page,serviceRequestId}),prisma.technicalIssue.count({where:{serviceRequestId,executionStatus:"DONE"}}),prisma.technicalIssue.count({where:{serviceRequestId,executionStatus:"CANCELED"}}),prisma.technicalIssue.findMany({where:{serviceRequestId,executionStatus:{not:"CANCELED"}},select:{actualCost:true,estimatedCost:true}}),prisma.technicalAssessment.findUnique({where:{serviceRequestId},select:{id:true,conclusion:true}}),prisma.technicalIssue.findMany({where:{serviceRequestId,actionMode:"VENDOR",vendorId:{not:null},vendorReportParentId:null,executionStatus:{not:"CANCELED"}},orderBy:{id:"asc"},select:{id:true,vendorNameSnap:true}})]);
+ return {...data,caseVendorReports:vendorRoots.map(row=>({issueId:row.id,vendorName:row.vendorNameSnap})),...(assessment?{caseNote:{assessmentId:assessment.id,serviceRequestId,note:assessment.conclusion??""}}:{}),caseProgress:{total:data.total-canceled,done,canceled,cost:costs.some(row=>row.actualCost!==null||row.estimatedCost!==null)?costs.reduce((sum,row)=>sum+Number(row.actualCost??row.estimatedCost??0),0):null,unknownCosts:costs.filter(row=>row.actualCost===null&&row.estimatedCost===null).length}};
 }

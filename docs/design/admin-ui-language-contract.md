@@ -2165,13 +2165,15 @@ product decision.
 - Tiến độ dùng toàn bộ TI chưa hủy trong SR. Menu gồm Tất cả, Kiểm tra phân loại, Đang xử lý, Đã xong. Các TI cũ chờ xử lý được gom vào Kiểm tra phân loại; Tất cả bao gồm cả hồ sơ đã xong trong khoảng thời gian đang xem. Trạng thái tổng ưu tiên đang xử lý, kiểm tra phân loại, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
 - Chi phí cộng giá thực tế từng TI, nếu chưa có thì dùng giá dự kiến; giá bằng 0 là giá xác định. Hiển thị riêng số TI chưa có giá.
 - Mở hồ sơ bằng modal dùng chung, TI thu gọn dùng nền trung tính; khi mở, tiêu đề và nội dung nối liền thành một khối cùng dùng nền xám nhạt softSurface (slate-50) của foundation, chỉ bo góc ngoài, không khe hở hay bóng. Trạng thái từng TI vẫn hiển thị riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
-- Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC chỉ thực hiện tại TI gốc của báo cáo.
+- Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC đặt ở cấp phiếu, ngoài danh sách TI; lệnh nghiệp vụ vẫn dùng TI gốc của báo cáo.
 - Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.
 
 - Form hồ sơ kỹ thuật hiển thị phân loại/giao xử lý trước khi bắt đầu; một lệnh bắt đầu xác nhận và khởi động TI trong cùng transaction, không tạo bước Chờ xử lý riêng trên giao diện này.
 - Khi đang xử lý, thông tin người thực hiện/hạn/chi phí nằm trong heading hạng mục. Phần làm việc chỉ có chi phí thực tế và nút Hoàn thành hạng mục, không có ô nhập kết quả xử lý. Yêu cầu gốc của TI chỉ đọc; không sửa ghi chú riêng tại đây.
 - Ghi chú kỹ thuật chung hiển thị một lần dưới thông tin watch, thuộc hồ sơ đánh giá kỹ thuật của SR và dùng chung tất cả TI. Mở ô nhập khi cần, lưu độc lập với hoàn thành TI. Đổi TI không làm mất bản nháp; đóng form khi còn bản nháp phải xác nhận. Lưu từ bản cũ không được ghi đè ghi chú đã được người khác sửa. Không thay thế yêu cầu của khách hàng hay xóa ghi chú/kết quả TI cũ.
-- Không dẫn người dùng sang phiếu dịch vụ từ form này. Chi tiết, trao đổi, lịch sử và nghiệm thu báo cáo NCC nằm tại TI tương ứng; chỉ hiện phân trang trong form nếu có hơn một trang.
+- Không dẫn người dùng sang phiếu dịch vụ từ form này. Thông tin bổ sung và lịch sử nằm tại TI tương ứng; báo cáo và nghiệm thu NCC nằm ở cấp phiếu; chỉ hiện phân trang trong form nếu có hơn một trang.
 
 - Form hồ sơ có action Thêm hạng mục ngay trước danh sách TI: chọn danh mục kỹ thuật đang hoạt động và yêu cầu cụ thể nếu cần. Dùng lệnh tạo TI chuẩn, gắn cùng SR/watch, khởi tạo ở Kiểm tra phân loại; bảo vệ bản nháp và mở TI vừa thêm sau khi lưu.
 - Không đặt trao đổi nghiệp vụ, comment/reply/mention trong form kỹ thuật này. Thông tin bổ sung không tải dữ liệu trao đổi hay danh sách người dùng. Lịch sử thao tác chỉ đọc, tải riêng theo TI khi người dùng mở phần bổ sung, phân trang bằng thành phần dùng chung.
+
+- Báo cáo NCC không được lồng dưới một TI. Ở cấp phiếu có phần Báo cáo NCC & nghiệm thu, bao quát các báo cáo gốc của SR kể cả khi TI gốc ở trang khác. Mỗi TI chỉ hiển thị giá đề nghị và trạng thái hoàn thành của chính dòng công việc của nó; giá NCC chưa nghiệm thu phải có nhãn riêng. Giữ nguyên nghiệm thu cả báo cáo và giá/phát sinh thanh toán từ lệnh chuẩn.

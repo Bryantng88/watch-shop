@@ -6,7 +6,7 @@ import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
 import type { getStaffVendorReport } from "../../server/vendor-portal/vendor-review.service";
 
 type ReviewData = Awaited<ReturnType<typeof getStaffVendorReport>>;
-export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDirtyChange,embedded=false }: { issueId: string; onSaved?: () => void;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;embedded?:boolean }) {
+export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDirtyChange,embedded=false,scope="issue" }: { issueId: string; onSaved?: () => void;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;embedded?:boolean;scope?:"issue"|"case" }) {
   const endpoint = `/api/admin/technical-issues/${encodeURIComponent(issueId)}/vendor-report`;
   const [data, setData] = useState<ReviewData | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [instructions, setInstructions] = useState(""), [note, setNote] = useState("");
@@ -35,7 +35,7 @@ export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDir
   const ended = data && ["DONE", "CANCELED"].includes(data.executionStatus);
   const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 py-2 text-sm";
   return <section className={embedded?"space-y-4 border-t border-slate-100 pt-4":"space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4"}>
-    <div><h3 className={ADMIN_UI.sectionTitle}>Cập nhật từ vendor</h3>{data && <p className="mt-1 text-sm font-medium text-slate-950">{data.title}</p>}{data && <p className={ADMIN_UI.sectionDescription}>{data.vendorName || "Vendor được giao"} · {data.report?.status === "SUBMITTED" ? "Chờ nghiệm thu" : data.report?.status === "ACCEPTED" ? "Đã nghiệm thu" : data.report?.status === "RETURNED" ? "Đã yêu cầu bổ sung" : "Chưa báo hoàn tất"}</p>}</div>
+    <div><h3 className={ADMIN_UI.sectionTitle}>{scope==="case"?(data?.vendorName||"Nhà cung cấp"):"Cập nhật từ vendor"}</h3>{data && scope!=="case" && <p className="mt-1 text-sm font-medium text-slate-950">{data.title}</p>}{data && <p className={ADMIN_UI.sectionDescription}>{scope!=="case"&&`${data.vendorName || "Vendor được giao"} · `}{data.report?.status === "SUBMITTED" ? "Chờ nghiệm thu" : data.report?.status === "ACCEPTED" ? "Đã nghiệm thu" : data.report?.status === "RETURNED" ? "Đã yêu cầu bổ sung" : "Chưa báo hoàn tất"}</p>}</div>
     {error && <p role="alert" className="text-sm text-rose-700">{error} <AdminButton density="compact" variant="quiet" disabled={busy} onClick={() => void load().catch(cause => setError(cause.message))}>Tải lại</AdminButton></p>}
     {!data ? <p className={ADMIN_UI.metadata}>Đang tải báo cáo...</p> : <>
       <label className="block text-xs text-slate-600">Hướng dẫn dành cho vendor<textarea value={instructions} onChange={event => setInstructions(event.target.value)} rows={3} maxLength={4000} disabled={busy || Boolean(ended)} className={input} /></label>
@@ -50,7 +50,7 @@ export default function VendorReportReview({ issueId, onSaved,onBusyChange,onDir
 
         <label className="block text-xs text-slate-600">Nhận xét / nội dung cần bổ sung<textarea value={note} onChange={event => setNote(event.target.value)} rows={3} maxLength={4000} disabled={busy} className={input} /></label>
         <div className="flex flex-wrap justify-end gap-2"><AdminButton variant="secondary" disabled={busy} onClick={() => void save("return")}>Yêu cầu bổ sung</AdminButton><AdminButton variant="primary" disabled={busy} onClick={() => void save("accept")}>Xác nhận nghiệm thu</AdminButton></div>
-        <p className={ADMIN_UI.metadata}>Nghiệm thu sẽ hoàn tất TI và tạo khoản thanh toán theo quy trình hiện tại.</p>
+        <p className={ADMIN_UI.metadata}>Nghiệm thu sẽ hoàn tất các hạng mục thuộc báo cáo và tạo khoản thanh toán theo quy trình hiện tại.</p>
       </div>}
     </>}
   </section>;
