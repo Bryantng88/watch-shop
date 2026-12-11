@@ -1,3 +1,4 @@
+import { watchShopWorkKind } from "../shared/watchshop-work-kinds";
 import { visibleWorkAttachmentCounts } from "@/domains/work-media/server/work-attachment-summary";
 import {mediaWorkPresentation, legacyMediaWorkType} from "../shared/media-work-policy";
 import {checklistMomentLabel, checklistScheduleRange, validateChecklistSchedule} from "../shared/checklist-schedule";
@@ -81,6 +82,7 @@ export async function assertPersonalWorkAccess(
       progressPercent: true,
       startedAt: true,
       personalCategoryId: true,
+      personalCategory: true,
       checklistLockedAt: true,
       workTypeId: true,
       dueAt: true,
@@ -363,7 +365,12 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
         cancellationReason:item.status==="CANCELLED"?item.activities.find(a=>(a.metadataJson as Prisma.JsonObject|null)?.status==="CANCELLED")?.body??null:null,
         domain,
         mediaWork,
-        category: item.personalCategory && storedDomain !== "MEDIA" ? categoryFromRow(item.personalCategory) : (ownerCategories.get(owner.id)?.find(c => c.key === domain) ?? defaultPersonalCategories().find(c => c.key === domain)!),
+        mediaWatchCount: mediaWork ? new Set([
+          ...(adminObserver || owned || share ? item.executions.map(targetFromExecution).filter((target): target is PersonalWorkTarget => Boolean(target && target.type === "WATCH")).map(target=>target.id) : []),
+          ...item.checklists.filter(entry=>adminObserver || owned || share || entry.personalShares.some(s=>s.userId===userId)).map(entry=>mediaChecklistContext(entry.note)?.productId).filter((id):id is string=>Boolean(id)),
+        ]).size : undefined,
+        workKind: item.personalCategory?.parentKey === "WATCHSHOP" ? categoryFromRow(item.personalCategory) : mediaWork ? ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP_MEDIA") ?? watchShopWorkKind("WATCHSHOP_MEDIA") : storedDomain === "WATCHSHOP" && item.executions.some(execution=>execution.targetType==="PURCHASE_REQUEST") ? ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP_ORDER") ?? watchShopWorkKind("WATCHSHOP_ORDER") : null,
+        category: item.personalCategory?.parentKey === "WATCHSHOP" ? (ownerCategories.get(owner.id)?.find(c=>c.key==="WATCHSHOP") ?? defaultPersonalCategories().find(c=>c.key==="WATCHSHOP")!) : item.personalCategory && storedDomain !== "MEDIA" ? categoryFromRow(item.personalCategory) : (ownerCategories.get(owner.id)?.find(c => c.key === domain) ?? defaultPersonalCategories().find(c => c.key === domain)!),
         workType,
         targets: item.executions
           .map(targetFromExecution)
@@ -622,7 +629,7 @@ export async function updatePersonalWorkItem(
   if (input.title !== undefined && !input.title.trim()) throw new Error("Tên công việc không được để trống");
   const needsContext = input.categoryKey !== undefined || input.domain !== undefined || input.tags !== undefined || input.targets !== undefined || input.workType !== undefined;
   const [tagged] = needsContext ? await hydrateTaskItemsWithTagsRepo(db, [current]) : [];
-  const currentDomain = current.personalCategoryId ? "GENERAL" : normalizePersonalDomain(tagged?.tags.find(tag => domainKeys.has(tag.name.toUpperCase()))?.name);
+  const currentDomain = current.personalCategory ? categoryFromRow(current.personalCategory).domain : normalizePersonalDomain(tagged?.tags.find(tag => domainKeys.has(tag.name.toUpperCase()))?.name);
   const legacyMediaWork = legacyMediaWorkType(currentDomain, current.workTypeId);
   const retainedTags = tagged?.tags.filter(tag => !domainKeys.has(tag.name.toUpperCase())).map(tag => tag.name) ?? [];
   const scheduleChanged = input.dueAt !== undefined || input.scheduledEndAt !== undefined;

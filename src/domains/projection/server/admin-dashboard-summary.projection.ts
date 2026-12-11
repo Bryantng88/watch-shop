@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import type { AdminDashboardData } from "@/domains/dashboard/shared";
 import { getAdminDashboardService } from "@/domains/dashboard/server";
@@ -56,7 +57,7 @@ function result(
   };
 }
 
-export async function rebuildAdminDashboardSummary(db: DB) {
+async function rebuildAdminDashboardSummaryUnpublished(db: DB) {
   const data = await getAdminDashboardService(db);
   const generatedAt = new Date(data.generatedAt);
   await upsertProjectionRecord(db, {
@@ -109,6 +110,11 @@ export const adminDashboardSummaryProjectionBuilder: ProjectionBuilder = {
   description: "Global admin dashboard metrics, pipelines and recent activity.",
   sourceEvents: [...SOURCE_EVENTS],
   targetTypes: ["WATCH", "ACQUISITION", "ORDER", "SHIPMENT", "PAYMENT"],
+  batchAcrossEvents: true,
   buildFromEvent,
   rebuild,
 };
+
+export async function rebuildAdminDashboardSummary(...[db,...args]:Parameters<typeof rebuildAdminDashboardSummaryUnpublished>){
+  return atomicProjectionUpdate(db,ADMIN_DASHBOARD_SUMMARY_PROJECTION_KEY,tx=>rebuildAdminDashboardSummaryUnpublished(tx,...args));
+}

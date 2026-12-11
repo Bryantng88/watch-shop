@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState, useTransition } from "react";
 import { X, Trash2, Pencil, Plus, LockKeyhole, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -42,10 +42,15 @@ export function PersonalWorkCategoryManager({
     label: string;
     color: string;
     isDefault: boolean;
+    parentKey?:string|null;
+    isBuiltin?:boolean;
   } | null>(null);
   const [deleting, setDeleting] = useState<PersonalWorkCategory | null>(null);
   const [replacement, setReplacement] = useState("GENERAL");
-  const custom = categories.filter((c) => !c.isDefault);
+  const custom = categories.filter((c) => !c.isDefault && !c.parentKey);
+  const kinds = categories.filter(category=>category.parentKey==="WATCHSHOP");
+  const mainGroups = new Set(["GENERAL","WORK","WATCHSHOP"]);
+  const legacyGroups = categories.filter(category=>category.isDefault&&!mainGroups.has(category.key));
 
   function run(action: () => Promise<unknown>, message: string) {
     setError("");
@@ -65,7 +70,7 @@ export function PersonalWorkCategoryManager({
     });
   }
   function edit(category?: PersonalWorkCategory) {
-    setEditing(category ?? { label: "", color: COLORS[0], isDefault: false });
+    setEditing(category ?? { label: "", color: COLORS[0], isDefault: false, parentKey:"WATCHSHOP" });
     setDeleting(null);
     setError("");
     setNotice("");
@@ -105,7 +110,7 @@ export function PersonalWorkCategoryManager({
             className="mr-1.5 h-3.5 w-3.5 text-slate-300"
           />
         )}
-        {!category.isDefault && (
+        {!category.isDefault && !category.isBuiltin && (
           <AdminButton variant="secondary"
             type="button"
             aria-label={`Xóa ${category.label}`}
@@ -113,7 +118,7 @@ export function PersonalWorkCategoryManager({
             onClick={() => {
               setDeleting(category);
               setEditing(null);
-              setReplacement("GENERAL");
+              setReplacement(category.parentKey || "GENERAL");
               setError("");
               setNotice("");
             }}
@@ -164,7 +169,7 @@ export function PersonalWorkCategoryManager({
             id="category-manager-title"
             className="text-base font-semibold text-slate-950"
           >
-            Loại công việc
+            Nhóm, dạng việc & màu
           </h2>
           <div className="flex items-center gap-2">
             <AdminButton variant="secondary" density="compact"
@@ -174,7 +179,7 @@ export function PersonalWorkCategoryManager({
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
             >
               <Plus className="h-3.5 w-3.5" />
-              Thêm loại
+              Thêm dạng việc
             </AdminButton>
             <AdminButton variant="secondary"
               autoFocus
@@ -190,14 +195,18 @@ export function PersonalWorkCategoryManager({
         </header>
         <div className="overflow-y-auto px-5 pb-4">
           <div className="mb-1 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Mặc định</span>
+            <span>Nhóm công việc</span>
             <span className="font-normal normal-case tracking-normal">
               Dùng chung · Chỉ admin đổi màu
             </span>
           </div>
-          {categories.filter((c) => c.isDefault).map(row)}
+          {categories.filter((c) => c.isDefault&&mainGroups.has(c.key)).map(row)}
+          <div className="mb-1 mt-4 border-t border-slate-100 px-2 pt-3 text-xs font-semibold text-slate-700">Dạng việc trong WatchShop</div>
+          <p className="mb-2 px-2 text-xs text-slate-500">Tên và màu của bạn · Dùng chung cấu trúc đầu việc, tiến độ và hoàn tất.</p>
+          {kinds.map(row)}
+          {!!legacyGroups.length&&<details className="mt-3 px-2 text-xs text-slate-500"><AdminDisclosureSummary className="cursor-pointer">Nhóm nghiệp vụ cũ</AdminDisclosureSummary>{legacyGroups.map(row)}</details>}
           <div className="mb-1 mt-4 border-t border-slate-100 px-2 pt-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Của tôi {custom.length > 0 && `· ${custom.length}`}
+            Nhóm riêng {custom.length > 0 && `· ${custom.length}`}
           </div>
           {custom.length ? (
             custom.map(row)
@@ -217,6 +226,7 @@ export function PersonalWorkCategoryManager({
                       key: editing.key,
                       label: editing.label,
                       color: editing.color,
+                      parentKey: editing.parentKey ?? null,
                     }),
                   editing.key ? "Đã lưu thay đổi" : "Đã thêm loại công việc",
                 );
@@ -229,13 +239,14 @@ export function PersonalWorkCategoryManager({
                     ? "Chỉnh sửa loại riêng"
                     : "Thêm loại riêng"}
               </h3>
+              {!editing.isDefault && <label className="block text-xs text-slate-600">Thuộc nhóm<select aria-label="Thuộc nhóm" value={editing.parentKey||""} disabled={pending||editing.isBuiltin} onChange={event=>setEditing({...editing,parentKey:event.target.value||null})} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-2"><option value="WATCHSHOP">WatchShop · Dạng việc cụ thể</option><option value="">Nhóm riêng</option></select></label>}
               {!editing.isDefault && (
                 <input
                   autoFocus
                   required
                   maxLength={60}
                   aria-label="Tên loại công việc"
-                  placeholder="Tên loại, ví dụ: Học tập"
+                  placeholder="Ví dụ: Xử lý bảo hành"
                   value={editing.label}
                   onChange={(e) =>
                     setEditing({ ...editing, label: e.target.value })

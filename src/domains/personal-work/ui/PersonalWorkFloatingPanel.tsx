@@ -22,9 +22,14 @@ export function PersonalWorkFloatingPanel({ anchor, children, onClose, role = "g
     const observer=new ResizeObserver(place);observer.observe(panel.current);
     const outside = (e: PointerEvent) => { if (!panel.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose(); };
     const escape = (e: KeyboardEvent) => { if (e.key === "Escape") { onClose(); if (role !== "tooltip" && focusOnOpen) anchor.focus(); } };
-    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) onClose(); };
-    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape); window.addEventListener("resize", onClose); window.addEventListener("scroll", scroll, true);
-    return () => { observer.disconnect(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", onClose); window.removeEventListener("scroll", scroll, true); };
+    const scroll = (e: Event) => {
+      const target=e.target;
+      if(target instanceof Node&&panel.current?.contains(target))return;
+      // Caret/selection can scroll a text input after blur without moving the anchor.
+      if(target===document||target===window||target instanceof Element&&target!==anchor&&target.contains(anchor))place();
+    };
+    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape); window.addEventListener("resize", place); window.addEventListener("scroll", scroll, true);
+    return () => { observer.disconnect(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", place); window.removeEventListener("scroll", scroll, true); };
   }, [anchor, onClose, role, focusOnOpen]);
   useLayoutEffect(() => {
     if (!position || role !== "group" || !focusOnOpen || focused.current) return;

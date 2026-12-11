@@ -18,6 +18,8 @@ export const PERSONAL_WORK_COLORS: Record<PersonalWorkDomain, string> = {
 };
 
 export type PersonalWorkCategory = {
+  parentKey?: string | null;
+  isBuiltin?: boolean;
   key: string;
   label: string;
   color: string;
@@ -111,7 +113,9 @@ export type PersonalWorkItem = {
   cancellationReason?: string | null;
   domain: PersonalWorkDomain;
   mediaWork?: boolean;
+  mediaWatchCount?: number;
   category: PersonalWorkCategory;
+  workKind?: PersonalWorkCategory | null;
   workType: string | null;
   targets: PersonalWorkTarget[];
   progressPercent: number;

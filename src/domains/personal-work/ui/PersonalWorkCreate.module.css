@@ -5,7 +5,7 @@
   gap: 6px;
   width: 100%;
 }
-.toolbar > input:not([type="date"]) { flex: 1 1 160px; min-width: 100px; }
+.toolbar > input:not([type="date"]) { flex: 1 1 100px; min-width: 100px; }
 .toolbar > select { width: 116px; min-width: 0; }
 .toolbar > input[type="date"] { width: 132px; min-width: 0; }
 .toolbar > .times { flex: 0 0 auto; }
@@ -37,4 +37,50 @@
 @media (max-width: 899px) { .toolbar > .times { flex-basis: auto; } }
 @media (max-width: 640px) and (pointer: coarse) {
   .toolbar > input, .toolbar > select, .range .timeLabel input, .times > label { min-height: 44px; }
+}
+
+/* Mobile starts with title + a summary/actions row; schedule stays editable on demand. */
+.toolbar > .mobileSummary { display:none; }
+@media(max-width:640px) {
+  .toolbar { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .toolbar > .mobileSummary { display:inline-flex; align-items:center; gap:4px; grid-column:1; grid-row:2; min-width:0; width:100%; padding:0; margin:0; text-align:left; font-size:12px; color:inherit; }
+  .mobileSummary span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mobileSummary svg { flex-shrink:0; }
+  .toolbar > button[type="submit"],.toolbar[data-kind="CONTINUOUS"] > button[type="submit"] { grid-column:2; grid-row:2; width:auto; justify-self:end; }
+  .toolbar > select,.toolbar > input[type="date"],.toolbar > .times,.classification { display:none; }
+  .toolbar[data-expanded="true"] > select { display:block; grid-column:1; }
+  .toolbar[data-expanded="true"] > input[type="date"] { display:block; grid-column:2 / -1; }
+  .toolbar[data-expanded="true"] > .times { display:grid; }
+  .classification[data-expanded="true"] { display:grid; }
+}
+
+/* Quick-create kind is a compact field beside the parent group, not a second form row. */
+.toolbar > .kind { flex:0 1 156px; min-width:132px; max-width:180px; }
+.kind select { height:36px; width:100%; font-size:12px; }
+@media(max-width:640px) {
+  .toolbar > .kind { display:none; grid-column:1 / -1; grid-row:4; width:100%; max-width:none; min-width:0; }
+  .toolbar[data-expanded="true"] > .kind { display:block; }
+  .toolbar[data-expanded="true"] > select,.toolbar[data-expanded="true"] > input[type="date"] { grid-row:3; }
+  .toolbar[data-kind="CONTINUOUS"] > select,.toolbar[data-kind="EVENT"][data-expanded="true"] > input[type="date"] { grid-column:1 / -1; }
+}
+@media(max-width:640px) and (pointer:coarse) { .kind select { min-height:44px; } }
+
+/* Date, all-day and time range share one editable schedule summary. */
+.toolbar > .scheduleSummary { display:inline-flex; max-width:240px; min-width:0; margin-left:0; white-space:nowrap; }
+.scheduleSummary span { overflow:hidden; text-overflow:ellipsis; }
+@media(max-width:640px) {
+  .toolbar > .scheduleSummary { display:none !important; grid-column:1 / -1; grid-row:4; width:100%; max-width:none; justify-content:flex-start; }
+  .toolbar[data-expanded="true"] > .scheduleSummary { display:inline-flex !important; }
+  .toolbar > .kind { grid-column:2 / -1; grid-row:3; }
+  .toolbar[data-has-kind="false"] > select { grid-column:1 / -1; }
+  .toolbar[data-kind="EVENT"] > .scheduleSummary { grid-row:3; }
+}
+
+/* Native date/time controls must shrink inside narrow mobile grids. */
+.scheduleEditor { min-width:0; }
+.scheduleEditor input,.scheduleEditor select,.scheduleEditor textarea { min-width:0; max-width:100%; }
+@media(max-width:640px) and (pointer:coarse) {
+  /* 16px prevents focus zoom on iOS; touch targets keep their 44px height. */
+  .toolbar > input,.toolbar > select,.kind select,
+  .scheduleEditor input,.scheduleEditor select,.scheduleEditor textarea { font-size:16px; min-height:44px; }
 }

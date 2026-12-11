@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma } from "@prisma/client";
 
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -85,7 +86,7 @@ function buildResult(
   };
 }
 
-export async function buildShipmentOperationQueueRow(
+async function buildShipmentOperationQueueRowUnpublished(
   db: DB,
   shipmentId: string,
   source: "DOMAIN_EVENT" | "BACKFILL" = "DOMAIN_EVENT",
@@ -339,4 +340,8 @@ export async function countShipmentOperationQueueProjectionByStage(
     GROUP BY "status"
   `);
   return new Map(rows.map((row) => [row.status, Number(row.count)]));
+}
+
+export async function buildShipmentOperationQueueRow(...[db,...args]:Parameters<typeof buildShipmentOperationQueueRowUnpublished>){
+  return atomicProjectionUpdate(db,SHIPMENT_OPERATION_QUEUE_PROJECTION_KEY,tx=>buildShipmentOperationQueueRowUnpublished(tx,...args));
 }

@@ -36,7 +36,7 @@ import type { PersonalWorkDomain, PersonalWorkTarget, PersonalWorkTargetType } f
 import { savePersonalCategory, deletePersonalCategory } from "../server/personal-work-categories.service";
 import { syncChecklistParentCalendar, updatePersonalWorkWithCalendar, finalizePersonalWorkWithCalendar, cleanupCancelledPersonalCalendar } from "../server/personal-work-calendar-mutations";
 
-export async function savePersonalWorkCategoryAction(input: {key?:string;label:string;color:string}) {
+export async function savePersonalWorkCategoryAction(input: {key?:string;label:string;color:string;parentKey?:string|null}) {
   await savePersonalCategory(input, await auth());
   refresh();
   return {ok:true};

@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "@/domains/projection/server/projection-write.service";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import { dbOrTx, type DB } from "@/server/db/client";
 import {
@@ -535,7 +536,7 @@ export async function buildFinanceReportProjectionData(db: DB): Promise<FinanceR
   };
 }
 
-export async function rebuildFinanceReportProjection(db: DB) {
+async function rebuildFinanceReportProjectionUnpublished(db: DB) {
   const data = await buildFinanceReportProjectionData(db);
   await upsertProjectionRecord(db, {
     projectionKey: FINANCE_REPORT_PROJECTION_KEY,
@@ -584,6 +585,9 @@ export const financeReportProjectionBuilder: ProjectionBuilder = {
     "acquisition.created", "acquisition.updated", "acquisition.posted", "acquisition.canceled",
   ],
   targetTypes: ["ORDER", "PAYMENT", "SHIPMENT", "TECHNICAL_ISSUE", "ACQUISITION", "WATCH"],
+  batchAcrossEvents: true,
   buildFromEvent,
   rebuild,
 };
+
+export async function rebuildFinanceReportProjection(db:DB){return atomicProjectionUpdate(db,FINANCE_REPORT_PROJECTION_KEY,tx=>rebuildFinanceReportProjectionUnpublished(tx));}

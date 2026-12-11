@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import { ORDER_BUSINESS_EVENT_KEYS } from "@/domains/order/server/events/order-business-event.contract";
 import { getOrderDetailRepo } from "@/domains/order/server/detail/order-detail.repo";
@@ -18,7 +19,7 @@ function clean(value: unknown) {
   return String(value ?? "").trim();
 }
 
-export async function buildOrderDetailProjectionRow(db: DB, orderId: string) {
+async function buildOrderDetailProjectionRowUnpublished(db: DB, orderId: string) {
   const row = await getOrderDetailRepo(db, orderId);
   if (!row) return null;
   const subtotal = toNumberPrice(row.subtotal);
@@ -69,7 +70,7 @@ export async function getOrderDetailProjection(db: DB, orderId: string) {
   return rows[0]?.dataJson;
 }
 
-export async function rebuildOrderDetailProjectionRows(db: DB, orderIds?: string[]) {
+async function rebuildOrderDetailProjectionRowsUnpublished(db: DB, orderIds?: string[]) {
   const ids = [...new Set((orderIds ?? []).map(clean).filter(Boolean))];
   if (!ids.length) {
     await deleteProjectionRecords(db, { projectionKey: ORDER_DETAIL_PROJECTION_KEY });
@@ -143,3 +144,11 @@ export const orderDetailProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildOrderDetailProjectionRow(...[db,...args]:Parameters<typeof buildOrderDetailProjectionRowUnpublished>){
+  return atomicProjectionUpdate(db,ORDER_DETAIL_PROJECTION_KEY,tx=>buildOrderDetailProjectionRowUnpublished(tx,...args));
+}
+
+export async function rebuildOrderDetailProjectionRows(...[db,...args]:Parameters<typeof rebuildOrderDetailProjectionRowsUnpublished>){
+  return atomicProjectionUpdate(db,ORDER_DETAIL_PROJECTION_KEY,tx=>rebuildOrderDetailProjectionRowsUnpublished(tx,...args));
+}

@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import type { DB } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import { getProjectionBuilder, listProjectionBuildersForEvent } from "./projection.registry";
@@ -59,25 +60,26 @@ function failedResult(input: {
 export async function runProjectionBuildersForEvent(
   db: DB,
   event: BusinessEventDispatchContext,
-  options?: { skipProjectionKeys?: string[] },
+  options?: { skipProjectionKeys?: string[]; onlyProjectionKeys?: string[] },
 ): Promise<ProjectionConsumerResult> {
   const skipKeys = new Set(
     (options?.skipProjectionKeys ?? [])
       .map((key) => clean(key).toLowerCase())
       .filter(Boolean),
   );
-  const builders = listProjectionBuildersForEvent({
+  const candidates = listProjectionBuildersForEvent({
     eventKey: event.eventKey,
     targetType: event.targetType,
-  }).filter((builder) => !skipKeys.has(clean(builder.key).toLowerCase()));
+  });
+  const builders = candidates.filter((builder) => !skipKeys.has(clean(builder.key).toLowerCase()) && (!options?.onlyProjectionKeys || options.onlyProjectionKeys.includes(builder.key)));
 
   if (!builders.length) {
     const projectionRequired =
       getBusinessEventContract(event.eventKey)?.knownConsumers?.includes("projection") === true;
     return {
-      ok: !projectionRequired,
-      skipped: !projectionRequired,
-      reason: projectionRequired
+      ok: !projectionRequired || candidates.length > 0,
+      skipped: !projectionRequired || candidates.length > 0,
+      reason: candidates.length ? "PROJECTION_BUILDERS_FILTERED" : projectionRequired
         ? "PROJECTION_BUILDER_REQUIRED"
         : "NO_PROJECTION_BUILDER",
       builders: [],
@@ -110,7 +112,8 @@ export async function runProjectionBuildersForEvent(
           }
           try {
             return await perfStep("projection", `${event.eventKey}:${builder.key}`, () =>
-              builder.buildFromEvent!(db, {
+              atomicProjectionUpdate(db,builder.key,async tx=>{
+                const result=await builder.buildFromEvent!(tx, {
                 projectionKey: builder.key,
                 projectionVersion: builder.version,
                 sourceKind: "BUSINESS_EVENT",
@@ -119,6 +122,9 @@ export async function runProjectionBuildersForEvent(
                   targetType: event.targetType,
                   targetId: event.targetId,
                 },
+              });
+                if(!result.ok)throw Error(result.error??result.reason??"PROJECTION_BUILD_FAILED");
+                return result;
               }),
             );
           } catch (error) {
@@ -181,12 +187,16 @@ export async function rebuildProjection(
   }
 
   try {
-    return await builder.rebuild(db, {
+    return await atomicProjectionUpdate(db,builder.key,async tx=>{
+    const result=await builder.rebuild!(tx, {
       projectionKey: builder.key,
       projectionVersion: builder.version,
       sourceKind: "SOURCE_REBUILD",
       sourceEvent: null,
       scope,
+    });
+    if(!result.ok)throw new Error(result.error??result.reason??"PROJECTION_REBUILD_FAILED");
+    return result;
     });
   } catch (error) {
     return failedResult({ builder, error, scope });

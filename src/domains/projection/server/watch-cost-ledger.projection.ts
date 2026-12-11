@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { readConsignment, consignmentAmounts } from "@/domains/consignment/shared/contract";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
 import { ORDER_BUSINESS_EVENT_KEYS } from "@/domains/order/server/events/order-business-event.contract";
@@ -122,7 +123,7 @@ function maxDate(values: Array<Date | null | undefined>) {
   return timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null;
 }
 
-export async function buildWatchCostLedgerProjectionRow(db: DB, productId: string) {
+async function buildWatchCostLedgerProjectionRowUnpublished(db: DB, productId: string) {
   const client = dbOrTx(db);
   const [acquisitionItems, orderItems, serviceRequests] = await Promise.all([
     client.acquisitionItem.findMany({
@@ -530,3 +531,7 @@ export const watchCostLedgerProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildWatchCostLedgerProjectionRow(...[db,...args]:Parameters<typeof buildWatchCostLedgerProjectionRowUnpublished>){
+ return atomicProjectionUpdate(db,WATCH_COST_LEDGER_PROJECTION_KEY,tx=>buildWatchCostLedgerProjectionRowUnpublished(tx,...args));
+}

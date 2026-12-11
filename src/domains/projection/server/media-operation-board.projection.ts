@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import {
   Prisma,
   TaskExecutionActionType,
@@ -159,7 +160,7 @@ function result(
   };
 }
 
-export async function buildMediaOperationBoardRow(
+async function buildMediaOperationBoardRowUnpublished(
   db: DB,
   input: { watchId: string },
 ) {
@@ -364,7 +365,7 @@ export async function buildMediaOperationBoardRow(
   return data;
 }
 
-export async function buildMediaPostOperationBoardRow(
+async function buildMediaPostOperationBoardRowUnpublished(
   db: DB,
   input: { mediaPostId: string },
 ) {
@@ -682,3 +683,11 @@ export const mediaOperationBoardProjectionBuilder: ProjectionBuilder = {
   buildFromEvent,
   rebuild,
 };
+
+export async function buildMediaOperationBoardRow(...[db,...args]:Parameters<typeof buildMediaOperationBoardRowUnpublished>){
+ return atomicProjectionUpdate(db,MEDIA_OPERATION_BOARD_PROJECTION_KEY,tx=>buildMediaOperationBoardRowUnpublished(tx,...args));
+}
+
+export async function buildMediaPostOperationBoardRow(...[db,...args]:Parameters<typeof buildMediaPostOperationBoardRowUnpublished>){
+ return atomicProjectionUpdate(db,MEDIA_OPERATION_BOARD_PROJECTION_KEY,tx=>buildMediaPostOperationBoardRowUnpublished(tx,...args));
+}

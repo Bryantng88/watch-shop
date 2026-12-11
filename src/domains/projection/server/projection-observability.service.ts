@@ -58,7 +58,7 @@ const ENTITY_COVERAGE_PROJECTIONS: Record<
   },
 };
 
-const REQUIRED_SINGLETON_PROJECTIONS = ["admin-dashboard-summary"] as const;
+const REQUIRED_SINGLETON_PROJECTIONS = ["admin-dashboard-summary", "finance-report"] as const;
 
 async function compareEntityProjectionCoverage(
   db: DB,

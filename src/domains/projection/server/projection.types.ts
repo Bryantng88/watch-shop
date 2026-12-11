@@ -45,6 +45,8 @@ export type ProjectionBuilder = {
   sourceEvents?: string[];
   targetTypes?: string[];
   dependsOnProjectionKeys?: string[];
+  /** Full-source global summary; safe to build once after a claimed event batch. */
+  batchAcrossEvents?: boolean;
   buildFromEvent?: (
     db: DB,
     context: ProjectionBuildContext & {

@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "./projection-write.service";
 import { Prisma, TaskExecutionActionType, TaskExecutionTargetType } from "@prisma/client";
 import { dbOrTx, type DB } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -266,7 +267,7 @@ async function resolveMediaWorkspaceIds(db: DB, scope: ProjectionScope) {
   return findAllMediaWorkspaceIds(db);
 }
 
-export async function rebuildWatchMediaQueueProjectionForWorkspace(
+async function rebuildWatchMediaQueueProjectionForWorkspaceUnpublished(
   db: DB,
   input: {
     workspaceId: string;
@@ -520,3 +521,7 @@ export const watchMediaQueueProjectionBuilder: ProjectionBuilder = {
   buildFromEvent: buildWatchMediaQueueProjectionFromEvent,
   rebuild: rebuildWatchMediaQueueProjection,
 };
+
+export async function rebuildWatchMediaQueueProjectionForWorkspace(...[db,...args]:Parameters<typeof rebuildWatchMediaQueueProjectionForWorkspaceUnpublished>){
+ return atomicProjectionUpdate(db,WATCH_MEDIA_QUEUE_PROJECTION_KEY,tx=>rebuildWatchMediaQueueProjectionForWorkspaceUnpublished(tx,...args));
+}

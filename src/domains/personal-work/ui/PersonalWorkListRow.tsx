@@ -13,6 +13,7 @@ import { personalWorkCode } from "../shared/personal-work-code";
 import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
 import { personalWorkUpdateLabel } from "../shared/personal-work-update-label";
 import { PersonalWorkUpdateHint } from "./PersonalWorkUpdateHint";
+import { workRowPresentation } from "../shared/work-row-presentation";
 import styles from "./PersonalWorkList.module.css";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 
@@ -21,6 +22,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   completionPending?: boolean; justCompleted?: boolean;
   onOpen: () => void; onComplete: () => void;
 }) {
+  const presentation=workRowPresentation(item);
   const continuous=isContinuousWork(item.workType);
   const event = isPersonalEvent(item.workType), timed = personalEventTiming(item).timed;
   const update = personalWorkUpdateLabel(item, now);
@@ -40,24 +42,29 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     {rowObject&&<WorkObjectThumbnail object={rowObject}/>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
+        {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={late?"Quá hạn":"Đang mở"} title={late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
+
+        {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
+      </div>
+      <div data-work-meta className={styles.meta}>
+        {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
         {!item.checklistOnly && <span className={styles.tag} title={event ? "Sự kiện" : item.category.label} style={event ? { backgroundColor: "#f1f5f9", color: "#475569" } : personalCategoryStyle(item.category.color)}>{event ? "Sự kiện" : item.category.label}</span>}
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
           <AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" />
         </AdminButton>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{item.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={late?"Quá hạn":"Đang mở"} title={late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
+        {item.workKind&&<span className={styles.kindLabel} title={item.workKind.label} style={{color:item.workKind.color}}>{presentation.kind}</span>}
 
-        {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
-      </div>
-      <div data-work-meta className={styles.meta}>
         {item.status==="CANCELLED"?<span className="text-xs text-slate-500" title={item.cancellationReason||undefined}>Đã hủy{item.cancelledAt?" · "+new Date(item.cancelledAt).toLocaleDateString("vi-VN"):""}{item.cancelledBy?" · "+(item.cancelledBy.name||item.cancelledBy.email):""}</span>:continuous?<span className="text-xs text-slate-500">Duy trì liên tục</span>:(<AdminButton variant="contextual" ref={scheduleTrigger} type="button" aria-label={`Lịch ${code}: ${fullSchedule}`} title={fullSchedule} aria-expanded={popup === "schedule"} onClick={() => setPopup(popup === "schedule" ? null : "schedule")} className={`${styles.schedule} focus-visible:ring-2 focus-visible:ring-blue-300`}><Clock3 className="h-3 w-3" />{timed && item.dueAt ? scheduleTime(item.dueAt) : item.dueAt ? "Cả ngày" : "Chưa có lịch"}{showDate && item.dueAt && <span> · {compactDate}</span>}</AdminButton>)}
         {update && <PersonalWorkUpdateHint labelClassName={styles.updateLabel} text={item.checklistOnly ? "Đầu việc được chia sẻ vừa cập nhật" : item.activities[0]?.body || update.detail} time={update.label.replace(/^Cập nhật /, "")} />}
         {!!item.attachmentCount && <span role="img" aria-label={`${item.attachmentCount} tệp đính kèm`} title={`${item.attachmentCount} ảnh / tài liệu đính kèm`} className="inline-flex shrink-0 items-center text-slate-500"><Paperclip size={14} aria-hidden="true"/></span>}
         <span data-work-code title={code} className={styles.code}>{code}</span>
+        {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
       </div>
     </div>
-        {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
+
     {popup === "schedule" && <PersonalWorkFloatingPanel anchor={scheduleTrigger.current} onClose={closePopup} label={`Lịch ${code}`} className={styles.popup}><p className="font-medium text-slate-800">{late ? "Quá hạn" : event ? "Lịch sự kiện" : "Lịch công việc"}</p><p>{scheduleLabel}</p>{item.scheduledEndAt && <p>Kết thúc: {new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(item.scheduledEndAt))}</p>}{item.estimatedDays > 1 && <p>Thời lượng: {item.estimatedDays} ngày</p>}</PersonalWorkFloatingPanel>}
     {popup === "context" && <PersonalWorkFloatingPanel anchor={contextTrigger.current} onClose={closePopup} label={`Thông tin thêm ${code}`} className={styles.popup}>
       {item.assignee && item.assignee.id !== item.owner.id && <p>Người thực hiện: {item.assignee.name || "Người thực hiện"}</p>}

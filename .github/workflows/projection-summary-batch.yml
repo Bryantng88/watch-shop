@@ -1,0 +1,48 @@
+name: Projection summary batching
+on:
+  pull_request:
+    paths:
+      - 'src/domains/projection/**'
+      - 'src/domains/report/finance/**'
+      - 'src/domains/dashboard/**'
+      - 'src/domains/event/**'
+      - 'src/domains/media-post/server/events/**'
+      - 'prisma/schema.prisma'
+      - 'scripts/check-projection-summary-batch-db.ts'
+      - 'scripts/check-projection-rebuild-db.ts'
+      - '.github/workflows/projection-summary-batch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  projection-batch:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: projection_batch_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d projection_batch_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/projection_batch_test
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/projection_batch_test
+      PROJECTION_BATCH_TEST_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - run: npx tsx --test src/domains/projection/server/projection-batch.test.ts src/domains/projection/server/projection-event-coverage.test.ts src/domains/projection/server/watch-list/watch-list-projection.subscription.test.ts
+      - run: npx tsx scripts/check-projection-summary-batch-db.ts
+      - run: npx tsx scripts/check-projection-rebuild-db.ts
+      - run: npx tsc --noEmit

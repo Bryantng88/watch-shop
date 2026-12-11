@@ -1,3 +1,4 @@
+import {atomicProjectionUpdate} from "../projection-write.service";
 import { TaskExecutionTargetType } from "@prisma/client";
 import type { DB } from "@/server/db/client";
 import type { BusinessEventDispatchContext } from "@/domains/event/dispatcher/business-event-consumer.types";
@@ -52,7 +53,7 @@ function result(input: {
   };
 }
 
-export async function rebuildWatchListProjectionRows(
+async function rebuildWatchListProjectionRowsUnpublished(
   db: DB,
   input: {
     watchIds?: string[] | null;
@@ -183,3 +184,7 @@ export const watchListProjectionBuilder: ProjectionBuilder = {
   buildFromEvent: buildWatchListProjectionFromEvent,
   rebuild: rebuildWatchListProjection,
 };
+
+export async function rebuildWatchListProjectionRows(...[db,...args]:Parameters<typeof rebuildWatchListProjectionRowsUnpublished>){
+  return atomicProjectionUpdate(db,WATCH_LIST_PROJECTION_KEY,tx=>rebuildWatchListProjectionRowsUnpublished(tx,...args));
+}

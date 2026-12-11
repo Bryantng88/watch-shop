@@ -10,7 +10,7 @@ export const WORK_PAGE_SIZE = 30;
 export function matchesWorkList(item: PersonalWorkItem, query: WorkListQuery) {
   if (query.scope === "MINE" && item.access !== "OWNER" && !item.assignedToMe && !item.checklistOnly) return false;
   if (query.scope === "SHARED" && item.access === "OWNER") return false;
-  if (query.domain !== "ALL" && item.category.key !== query.domain) return false;
+  if (query.domain !== "ALL" && item.category.key !== query.domain && item.workKind?.key !== query.domain) return false;
   if (query.view === "CANCELLED") return item.status === "CANCELLED";
   if (item.status === "CANCELLED") return false;
   if (isContinuousWork(item.workType)) return query.view === "TODAY" || query.view === "ALL";
