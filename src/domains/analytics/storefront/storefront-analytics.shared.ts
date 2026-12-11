@@ -1,5 +1,10 @@
 export const STOREFRONT_INTERNAL_COOKIE = "vintic_internal_analytics";
 
+// A load-shedding hint, never an authentication or trusted identity check.
+export function isAnalyticsCrawler(userAgent: string | null | undefined) {
+  return /bot|crawler|spider|headless|meta-external|facebookexternalhit/i.test(userAgent ?? "");
+}
+
 export function normalizeAnalyticsSource(value: unknown) {
   const source = String(value ?? "").trim().toLowerCase().replace(/^www\./, "");
   if (!source || source === "none" || source === "(direct)" || source === "direct") return "direct";

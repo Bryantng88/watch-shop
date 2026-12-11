@@ -25,3 +25,7 @@ test("missing scoped data never becomes a fabricated completed/paid status",()=>
   assert.equal(contactStatus("vendors",restricted).label,"Chưa xác định");
   assert.equal(contactStatus("customers",restricted).tone,"slate");
 });
+test("directory outstanding order and payment states share blue emphasis",()=>{
+  assert.equal(contactStatus("customers",row({open:2})).tone,"blue");
+  for(const summary of [{pending:1},{pending:1,partial:1},{review:1},{unpriced:1}])assert.equal(contactStatus("vendors",row(summary)).tone,"blue");
+});

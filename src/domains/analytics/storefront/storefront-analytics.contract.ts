@@ -36,6 +36,7 @@ const eventSchema = z.object({
 export const storefrontAnalyticsBatchSchema = z.object({
   events: z.array(eventSchema).min(1).max(10),
 }).strict();
+export type StorefrontAnalyticsEvent = z.infer<typeof eventSchema>;
 
 export type StorefrontAnalyticsContext = z.infer<typeof storefrontAnalyticsContextSchema>;
 export type StorefrontAnalyticsEventName = z.infer<typeof storefrontAnalyticsEventNameSchema>;

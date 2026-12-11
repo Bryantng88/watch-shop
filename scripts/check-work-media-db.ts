@@ -23,21 +23,36 @@ if(process.env.WORK_MEDIA_TEST_DB!=="1"||!['localhost','127.0.0.1'].includes(url
  let objectIds:string[]=[];
  try{
   for(const [index,id] of users.entries())await prisma.user.create({data:{id,email:`work-media-${id}@example.invalid`,name:`Fixture ${index}`}});
+  for(const id of users)await prisma.benPushSubscription.create({data:{userId:id,endpoint:`https://push.example.invalid/${id}`,p256dh:"fixture",auth:"fixture"}});
+  const notifications=()=>prisma.notification.findMany({where:{userId:{in:users}},orderBy:{createdAt:"asc"}});
+  const notificationCount=()=>prisma.notification.count({where:{userId:{in:users}}});
   await prisma.taskItem.create({data:{id:workId,title:"Work image fixture",personalOwnerUserId:users[0]}});
   await prisma.personalTaskShare.create({data:{taskItemId:workId,userId:users[1],accessLevel:"EDITOR",sharedByUserId:users[0]}});
   await prisma.personalTaskShare.create({data:{taskItemId:workId,userId:users[2],accessLevel:"VIEWER",sharedByUserId:users[0]}});
   const target={workId},upload=input();const first=await service.upload(target,auth(0),upload);const repeated=await service.upload(target,auth(0),upload);
   assert.equal(first.id,repeated.id);assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:workId}})).status,"TODO");
+  assert.deepEqual((await notifications()).map(row=>row.userId).sort(),[users[1],users[2]].sort());
+  assert.equal(await prisma.workPushDelivery.count({where:{taskItemId:workId}}),2);
+  const firstPresentation=(await notifications())[0].metadata as {presentation:{body:string}};
+  assert.match(firstPresentation.presentation.body,/Fixture 0 đính kèm ảnh.*Ảnh minh chứng.jpg/);
   const parallel=input();const twins=await Promise.all([service.upload(target,auth(0),parallel),service.upload(target,auth(0),parallel)]);assert.equal(twins[0].id,twins[1].id);
+  assert.equal(await notificationCount(),4,"concurrent upload retries notify each recipient only once");
 assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((await service.read(first.id,auth(2))).bytes.length>0);
   assert.equal((await service.list(target,auth(2))).canEdit,false);assert.doesNotMatch(JSON.stringify(await service.list(target,auth(2))),/media\/work|storageKey|bucket/);
   await assert.rejects(service.upload(target,auth(2),input()));await assert.rejects(service.list(target,auth(3)));await assert.rejects(service.read(first.id,{...auth(3),roles:["ADMIN"]}));
-  failWrite=true;const retry=input();await assert.rejects(service.upload(target,auth(0),retry),/thử lại/);assert.equal((await service.list(target,auth(0))).items.filter(item=>item.state==="FAILED").length,1);failWrite=false;
+  failWrite=true;const retry=input();await assert.rejects(service.upload(target,auth(0),retry),/thử lại/);assert.equal((await service.list(target,auth(0))).items.filter(item=>item.state==="FAILED").length,1);assert.equal(await notificationCount(),4,"failed storage must not notify");failWrite=false;
   const recovered=await service.upload(target,auth(0),retry);assert.equal(recovered.state,"READY");assert.equal((await service.list(target,auth(0))).items.length,3);
   afterWrite=async()=>{await prisma.personalTaskShare.deleteMany({where:{taskItemId:workId,userId:users[1]}});afterWrite=null;};await assert.rejects(service.upload(target,auth(1),input()),/Quyền truy cập/);await assert.rejects(service.read(first.id,auth(1)));
+  assert.equal(await notificationCount(),6,"revoked upload must not notify");
   const entry=await prisma.taskItemChecklist.create({data:{taskItemId:workId,title:"Shared entry"}});const sibling=await prisma.taskItemChecklist.create({data:{taskItemId:workId,title:"Private sibling"}});
   await prisma.personalChecklistShare.create({data:{checklistItemId:entry.id,userId:users[3],accessLevel:"EDITOR",sharedByUserId:users[0]}});
   const entryImage=await service.upload({workId,entryId:entry.id},auth(3),input());assert.equal((await service.list({workId,entryId:entry.id},auth(3))).canEdit,true);
+  assert.equal(await notificationCount(),8,"entry upload notifies parent owner and viewer, not uploader");
+  await service.upload(target,auth(0),input());
+  const partial=(await notifications()).find(row=>row.userId===users[3]);assert.ok(partial);
+  const partialMetadata=partial.metadata as {checklistItemId:string;presentation:{title:string;body:string;scope:string};route:string};
+  assert.equal(partialMetadata.checklistItemId,entry.id);assert.equal(partialMetadata.presentation.scope,"ENTRY");assert.equal(partialMetadata.presentation.title,"Shared entry");assert.doesNotMatch(JSON.stringify(partial),/Work image fixture|Private sibling/);assert.match(partialMetadata.route,new RegExp(`entry=${entry.id}`));
+  const beforeSibling=await notificationCount();await service.upload({workId,entryId:sibling.id},auth(0),input());assert.equal(await notificationCount(),beforeSibling+1,"sibling attachment excludes entry-only recipient");
   assert.equal((await service.list(target,auth(3))).canEdit,false);assert.ok((await service.read(first.id,auth(3))).bytes.length>0);
   await assert.rejects(service.upload(target,auth(3),input()));await assert.rejects(service.remove(first.id,auth(3)));
   await assert.rejects(service.list({workId,entryId:sibling.id},auth(3)));
@@ -51,6 +66,7 @@ assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((awa
   await service.remove(first.id,auth(0));await assert.rejects(service.read(first.id,auth(0)),/đã bị gỡ/);assert.equal(files.has(existing.mediaObject.storageKey),true);await assert.rejects(service.upload(target,auth(0),upload),/đã bị gỡ/);
   const documentInput={uploadId:randomUUID(),bytes:fixture.docx(),mimeType:WORK_DOCUMENT_TYPES.docx,name:"Private.docx"};
   const document=await documents.upload(target,auth(0),documentInput),sameDocument=await documents.upload(target,auth(0),documentInput);
+  const documentNotice=(await notifications()).filter(row=>JSON.stringify(row.metadata).includes("Private.docx"));assert.equal(documentNotice.length,1);assert.match(JSON.stringify(documentNotice[0].metadata),/đính kèm tài liệu/);
   assert.equal(document.id,sameDocument.id);assert.equal((await documents.list(target,auth(0))).items.length,1);
   const documentFile=await documents.readFile(document.id,auth(2));assert.equal(documentFile.mimeType,WORK_DOCUMENT_TYPES.docx);assert.deepEqual(Buffer.from(documentFile.bytes),documentInput.bytes);
   await assert.rejects(documents.upload(target,auth(2),{...documentInput,uploadId:randomUUID()}));await assert.rejects(documents.readFile(document.id,auth(3)));
@@ -67,6 +83,7 @@ assert.equal((await service.list(target,auth(0))).items.length,2);assert.ok((awa
   assert.equal((await service.list(target,auth(0))).items.length,20);assert.equal((await documents.list(target,auth(0))).items.length,20);await assert.rejects(documents.upload(target,auth(0),{uploadId:randomUUID(),bytes:fixture.pdf(),mimeType:WORK_DOCUMENT_TYPES.pdf,name:"Overflow.pdf"}),/tối đa 20/);
   console.log("PASS work-media database/storage flow: enum owners, auth/share isolation, revoked read, idempotency, failure/retry, closed-work race, detach retention and Watch/public-ingest isolation");
  }finally{
+  await prisma.workPushDelivery.deleteMany({where:{userId:{in:users}}});
   const bindings=await prisma.mediaBinding.findMany({where:{OR:[{ownerId:workId},{ownerType:"TASK_CHECKLIST",ownerId:{in:(await prisma.taskItemChecklist.findMany({where:{taskItemId:workId},select:{id:true}})).map(entry=>entry.id)}}]},select:{mediaObjectId:true}});objectIds=bindings.map(binding=>binding.mediaObjectId);
   await prisma.mediaOperation.deleteMany({where:{mediaObjectId:{in:objectIds}}});await prisma.mediaBinding.deleteMany({where:{mediaObjectId:{in:objectIds}}});await prisma.mediaObject.deleteMany({where:{id:{in:objectIds}}});await prisma.taskItem.deleteMany({where:{id:workId}});await prisma.user.deleteMany({where:{id:{in:users}}});await prisma.$disconnect();
  }

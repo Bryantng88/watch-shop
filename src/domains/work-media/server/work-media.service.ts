@@ -1,4 +1,5 @@
 import { prepareWorkDocument } from "./work-document-processing";
+import { queueWorkAttachment } from "@/domains/notification/server/work-push.service";
 import { WORK_DOCUMENT_TYPES, WORK_DOCUMENT_LIMIT, workDocumentFormat, type WorkDocument, type WorkDocuments } from "../shared/work-documents";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma, type MediaOwnerType } from "@prisma/client";
@@ -71,7 +72,10 @@ export function createWorkMediaService(ports: Partial<Ports> = {}, kind: "image"
     await tx.mediaObject.update({where:{id:reservation.object.id},data:{availability:"AVAILABLE",verifiedAt:new Date(),etag:verified.etag}});
     await tx.mediaBinding.update({where:{id:binding.id},data:{lifecycle:"ATTACHED"}});
     await tx.mediaOperation.update({where:{id:reservation.operation.id},data:{status:"SUCCEEDED",completedAt:new Date(),lastError:null}});
-    if(binding.lifecycle!=="ATTACHED")await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:current.userId,sourceType:"DISCUSSION",title:document?"Đính kèm tài liệu công việc":"Đính kèm ảnh công việc",body:reservation.object.originalFileName}});
+    if(binding.lifecycle!=="ATTACHED"){
+     const activity=await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:current.userId,sourceType:"DISCUSSION",title:document?"Đính kèm tài liệu công việc":"Đính kèm ảnh công việc",body:reservation.object.originalFileName,metadataJson:{attachmentId:binding.id,attachmentKind:kind,...(target.entryId?{checklistItemId:target.entryId}:{})}}});
+     await queueWorkAttachment(tx,{taskItemId:target.workId,checklistItemId:target.entryId,actorId:current.userId,activityId:activity.id});
+    }
    });
    return attachment(reservation.binding.id,reservation.object.originalFileName,"READY",reservation.object.mimeType,reservation.object.sizeBytes);
   } catch(error) {

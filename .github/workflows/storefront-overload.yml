@@ -1,0 +1,84 @@
+name: Storefront overload protection
+on:
+  pull_request:
+    paths:
+      - 'src/domains/analytics/storefront/**'
+      - 'src/domains/storefront/shared/catalog-crawl-policy*'
+      - 'src/domains/storefront/ui/CatalogFilters.tsx'
+      - 'src/app/(public)/products/page.tsx'
+      - 'src/app/robots.ts'
+      - 'src/app/api/analytics/events/**'
+      - 'src/domains/notification/server/storefront-monitor*'
+      - 'src/domains/notification/server/work-push.service.ts'
+      - 'src/domains/notification/server/inbox.service.ts'
+      - 'src/app/api/internal/work-push/**'
+      - 'ops/notifications/**'
+      - 'compose.yaml'
+      - 'public/ben-sw.js'
+      - 'scripts/check-storefront-monitor-db.ts'
+      - 'ops/nginx/storefront-production.conf'
+      - 'ops/deployment/nginx-storefront-public.conf.example'
+      - 'scripts/*storefront*overload*'
+      - 'scripts/probe-storefront-availability*'
+      - 'scripts/check-storefront-proxy.cjs'
+      - '.github/workflows/storefront-overload.yml'
+permissions:
+  contents: read
+jobs:
+  protection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/storefront_overload_test
+      DIRECT_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/storefront_overload_test
+      JWT_SECRET: synthetic-ci-only-storefront-overload-secret
+      AUTH_SECRET: synthetic-ci-only-storefront-overload-secret
+      NEXT_TELEMETRY_DISABLED: '1'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+          POSTGRES_DB: storefront_overload_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fixture -d storefront_overload_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - run: node --import tsx --test src/domains/analytics/storefront/*.test.ts src/domains/storefront/shared/catalog-crawl-policy.test.ts src/domains/storefront/server/public-catalog-facet-cache.test.ts
+      - run: node --test scripts/probe-storefront-availability.test.mjs
+      - run: node --import tsx --test src/domains/notification/server/storefront-monitor-state.test.ts
+      - run: node --test tests/pwa/ben-service-worker.test.mjs
+      - run: node --import tsx scripts/check-storefront-overload-db.ts
+      - run: node --import tsx scripts/check-storefront-monitor-db.ts
+      - run: bash scripts/smoke-storefront-proxy-overload.sh
+      - run: node scripts/check-storefront-proxy.cjs
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run storefront:smoke-pwa
+      - run: npx tsc --noEmit
+      - run: >-
+          npx eslint src/domains/analytics/storefront
+          src/domains/storefront/shared/catalog-crawl-policy.ts
+          src/domains/storefront/shared/catalog-crawl-policy.test.ts
+          src/domains/storefront/ui/CatalogFilters.tsx
+          src/app/robots.ts src/app/api/analytics/events/route.ts
+          'src/app/(public)/products/page.tsx'
+          scripts/probe-storefront-availability.mjs
+          scripts/probe-storefront-availability.test.mjs
+          scripts/check-storefront-overload-db.ts
+          scripts/check-storefront-monitor-db.ts
+          src/domains/notification/server/storefront-monitor*.ts
+          src/domains/notification/server/inbox.service.ts
+          src/domains/notification/server/work-push.service.ts
+          src/app/api/internal/work-push/run/route.ts
+          ops/notifications
+      - run: npm run build

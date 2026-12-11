@@ -1556,6 +1556,31 @@ hiển thị; thiếu counts không bịa số 0. Mobile select giữ số đế
 
 ### Badge trạng thái thanh toán — chuẩn dùng chung
 
+Cập nhật 08/12/2026: khi dùng badge, Đã thanh toán/Đã quyết toán vẫn giữ
+nền emerald nhạt như các badge thanh toán khác; không áp dụng quy tắc completed
+thành chữ xám lên biến thể này. Danh sách chọn variant="dot" vẫn giữ hoàn tất
+trung tính. Cột Bán hàng của Đồng hồ dùng VisualStatusSignal variant="badge"
+cho tất cả trạng thái, cùng kích thước 12/16px, padding 4px 8px, radius 6px;
+Chưa bán (kể cả đang chuẩn bị) xám slate như Chưa chốt giá trị, Giữ hàng amber,
+Đã bán emerald, Ký gửi xanh dương. Đây là
+ngoại lệ có chủ đích cho nhận diện thanh toán/bán hàng, không đổi Media/Kỹ thuật.
+
+Danh sách Đơn hàng và Phiếu nhập chọn badge cho cột Thanh toán giống modal
+nhà cung cấp. Bán hàng ở danh sách, chi tiết và header chỉnh sửa Watch dùng
+chung WatchSaleStatusBadge; không dùng nhãn nhị phân khiến Giữ hàng thành
+Chưa bán, không lặp lại một dòng trạng thái tương đương dưới badge.
+
+Badge nghiệp vụ chỉ dùng cho thanh toán, bán hàng và trạng thái trực tiếp ảnh hưởng
+khả năng bán/giữ hàng. Tình trạng phiếu nhập (Nháp/Đã nhập kho/Đã hủy) là vòng đời
+chứng từ: giữ các biến thể dot/inline/default cũ, không đổi thành badge. Ký gửi chỉ
+ACTIVE/SOLD/SETTLED dùng badge vì biểu thị đang bán/chờ quyết toán/đã quyết toán;
+Nháp/Đã hủy/Đã trả lại dùng kiểu dot trung tính cũ. Đơn hàng giữ badge cho trạng thái
+giữ hàng/bán hàng; Đã hủy trở lại text/dot. Media/Kỹ thuật/vận chuyển không đổi.
+Trong danh bạ khách hàng/NCC, trạng thái còn phải xử lý dùng một màu xanh dương
+(kể cả chưa thanh toán, thanh toán một phần, cần đối chiếu và chưa chốt giá trị).
+Trạng thái đã xong vẫn là text trung tính, không chấm; không áp dụng palette badge
+thanh toán chi tiết lên cột tóm tắt danh bạ. Không đổi ý nghĩa, số liệu hay quyền.
+
 Trạng thái thanh toán ở danh sách Đơn hàng, Phiếu nhập và lịch sử nhà cung cấp
 (xem nhanh lẫn chi tiết) dùng `PaymentStatusSignal variant="badge"`. Đây cũng là
 mặc định cho các consumer còn truyền `inline`/`default`: không duy trì hình thức

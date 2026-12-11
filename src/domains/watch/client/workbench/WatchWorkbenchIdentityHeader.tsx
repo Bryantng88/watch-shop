@@ -1,5 +1,7 @@
 "use client";
 
+import WatchSaleStatusBadge from "../../ui/signals/WatchSaleStatusBadge";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -137,7 +139,7 @@ export default function WatchWorkbenchIdentityHeader({
                   {values.header.sku || values.productId}
                 </span>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100">{statusLabel(values.basic.stockState)}</span>
-                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">{statusLabel(values.basic.saleState)}</span>
+                <WatchSaleStatusBadge status={values.basic.saleState} />
               </div>
 
               {editing ? (
