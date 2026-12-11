@@ -2210,3 +2210,5 @@ product decision.
 - TI đã hoàn thành: Thông tin thêm đặt cùng vùng tổng kết chi phí thực tế/kết quả cũ, căn phải và sát đáy tổng kết trên desktop; mobile xuống hàng căn phải. Không neo nút vào yêu cầu phía trên khi còn thông tin hoàn thành bên dưới.
 
 - Hồ sơ NCC dùng workspace hẹp với header và form thẳng hàng, hai AdminGroupedPanel cho liên hệ/ngân hàng và mật khẩu. Avatar dùng AdminUserAvatar; các trường xếp hai cột desktop, một cột mobile. Đổi mật khẩu là form riêng, nhập mật khẩu hiện tại và xác nhận mật khẩu mới tối thiểu 6 ký tự; không gửi kèm lệnh lưu hồ sơ. Giữ bản nháp khi lỗi và cảnh báo rời trang.
+
+- Nhịp form kỹ thuật theo Công việc: tiến độ quiet cùng cụm nhận diện watch/SR; heading TI, nội dung và divider thẳng một mép, giảm khoảng cách giữa các TI. Báo cáo NCC cấp phiếu mặc định thu gọn thành NCC/trạng thái/tổng tiền và nút mở; chi tiết, hướng dẫn và nghiệm thu chỉ hiện khi mở. Không thu gọn khi đang lưu hoặc có bản nháp. Tổng tiền báo cáo không lặp lại trong phần mở; lệnh nghiệm thu vẫn cần nút xác nhận riêng.
