@@ -48,6 +48,9 @@ export function externalVendorRoute(pathname: string, method: string) {
   if (["GET", "HEAD"].includes(method) && (pathname === VENDOR_TECHNICAL_HOME || pathname === "/api/vendor/technical")) return "PORTAL";
   if (["GET", "HEAD"].includes(method) && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}\/image$/.test(pathname)) return "PORTAL";
   if (method === "POST" && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}$/.test(pathname)) return "PORTAL";
+  if (["GET", "HEAD"].includes(method) && pathname === "/vendor/profile") return "PORTAL";
+  if (["GET", "HEAD", "PATCH"].includes(method) && pathname === "/api/vendor/profile") return "PORTAL";
+  if (method === "POST" && pathname === "/api/vendor/profile/password") return "PORTAL";
   return "DENY";
 }
 

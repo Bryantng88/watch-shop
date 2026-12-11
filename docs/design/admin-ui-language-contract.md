@@ -2228,3 +2228,18 @@ product decision.
 - Form báo cáo phía NCC giữ Đề xuất từ shop nền blue-50 với nhãn blue-700 như bản đã duyệt; các hạng mục/giá giữ nền trắng, phân biệt bằng khoảng cách và số thứ tự, giữ đường phân cách slate-100 giữa các hạng mục như bản gốc; báo cáo đã gửi/hoàn tất giữ dạng đọc gọn. Không thay đổi giá, hoàn thành từng hạng mục hoặc quyền shop nghiệm thu.
 
 - Danh sách phiếu NCC có cột Tiến độ dùng ProgressMetric quiet: hạng mục đã xong/tổng số, phần trăm, track mảnh. 100% không thay thế nghiệm thu. Phiếu cũ chưa có dòng báo cáo dùng một mục như form; Chưa xử lý là 0/1. Đã nghiệm thu/hủy dùng tone neutral. Mobile/tablet không ép bảng rộng.
+
+- TI đã hoàn thành: Thông tin thêm đặt cùng vùng tổng kết chi phí thực tế/kết quả cũ, căn phải và sát đáy tổng kết trên desktop; mobile xuống hàng căn phải. Không neo nút vào yêu cầu phía trên khi còn thông tin hoàn thành bên dưới.
+
+- Hồ sơ NCC dùng workspace hẹp với header và form thẳng hàng, hai AdminGroupedPanel cho liên hệ/ngân hàng và mật khẩu. Avatar dùng AdminUserAvatar; các trường xếp hai cột desktop, một cột mobile. Đổi mật khẩu là form riêng, nhập mật khẩu hiện tại và xác nhận mật khẩu mới tối thiểu 6 ký tự; không gửi kèm lệnh lưu hồ sơ. Giữ bản nháp khi lỗi và cảnh báo rời trang.
+
+- Nhịp form kỹ thuật theo Công việc: tiến độ quiet cùng cụm nhận diện watch/SR; heading TI, nội dung và divider thẳng một mép, giảm khoảng cách giữa các TI. Báo cáo NCC cấp phiếu mặc định thu gọn thành NCC/trạng thái/tổng tiền và nút mở; chi tiết, hướng dẫn và nghiệm thu chỉ hiện khi mở. Không thu gọn khi đang lưu hoặc có bản nháp. Tổng tiền báo cáo không lặp lại trong phần mở; lệnh nghiệm thu vẫn cần nút xác nhận riêng.
+
+### Ưu tiên quyết định trong hồ sơ kỹ thuật
+
+- Tiến độ tổng có nhãn Shop hoàn tất; số NCC đã làm chỉ thuộc báo cáo NCC. NCC đánh dấu xong không tự tăng tiến độ shop hoặc tạo thanh toán. TI chưa chốt hiển thị NCC đã làm xong khi có dữ liệu dòng báo cáo hoàn thành, không lặp thêm trạng thái đang xử lý ở cùng heading.
+- Đầu nội dung có một bước tiếp theo theo ngữ cảnh: ưu tiên báo cáo đang chờ shop nghiệm thu, sau đó các TI cần phân loại, rồi các TI đang làm. Hồ sơ hoàn tất chỉ hiển thị kết quả. Chỉ gợi ý thao tác người dùng có quyền; không đổi trạng thái hoặc tự thực hiện lệnh.
+- Báo cáo SUBMITTED chưa kết thúc tự mở để lộ vùng shop quyết định; bản nháp, yêu cầu bổ sung và đã nghiệm thu mặc định thu gọn. Người dùng vẫn chủ động mở/thu gọn, trừ khi đang lưu hoặc có bản nháp. Sau nghiệm thu/yêu cầu bổ sung thành công, phần báo cáo trở về chế độ theo trạng thái mới.
+- Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
+
+- Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.

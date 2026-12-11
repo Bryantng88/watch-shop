@@ -1,4 +1,5 @@
 import { usernameInput, optionalAccountEmail } from "@/domains/user/shared/login-identity";
+import { vendorPasswordInput } from "@/domains/service/shared/vendor-account";
 // src/app/(admin)/admin/users/_server/user.service.ts
 import * as userRepo from "./user.repo";
 import bcrypt from "bcryptjs";
@@ -41,6 +42,7 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
         username: u.username,
         name: u.name,
         isActive: u.isActive,
+        isVendorAccount: !!u.vendorTechnicalAccount,
         roles: u.roles.map((r) => ({ id: r.id, name: r.name })),
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString(),
@@ -120,7 +122,10 @@ export async function updateUserService(
         });
         if (duplicate) throw new Error("EMAIL_EXISTS");
     }
-    if (input.password && input.password.length < 8) throw new Error("PASSWORD_TOO_SHORT");
+    if (input.password) {
+        const vendorAccount = await prisma.vendorTechnicalAccount.findUnique({ where: { userId }, select: { userId: true } });
+        if (vendorAccount ? !vendorPasswordInput.safeParse(input.password).success : input.password.length < 8) throw new Error("PASSWORD_TOO_SHORT");
+    }
     if (Array.isArray(input.roleIds) && input.roleIds.length === 0) throw new Error("ROLE_REQUIRED");
 
     return userRepo.updateUserRepo(prisma, userId, {

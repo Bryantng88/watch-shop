@@ -108,3 +108,39 @@ an arbitrary file key or URL. Supply dedicated read-only staging media credentia
 to the vendor container; general /api/media and /_next/image remain denied.
 Apply migration 20261209100000_vendor_report_started before both app rollouts,
 with staging backup/rehearsal and backwards-compatible rollback checks.
+## Self-service vendor profile
+
+The vendor's own signed-in account has a focused `/vendor/profile` page, linked
+from the assigned-work header. It can change its avatar, phone, email and bank
+details, plus its password with proof of the current password. It cannot choose
+a user/vendor ID or edit usernames, roles, activation, staff or other accounts.
+The vendor password minimum is six characters, with a 72-byte bcrypt maximum;
+this shared rule covers shop provisioning/reset and self-service changes.
+
+Contact email is saved atomically to the vendor and login account; phone and bank
+details use the existing vendor fields. Version checks reject stale profile
+writes. Bank names come from the existing Bank catalog. Existing vendor contact
+email is displayed when the account has no login email yet.
+
+Avatars are cropped client-side, validated and re-encoded server-side as a small
+128px WebP (at most 48 KB), stored in the existing User.avatarUrl as an image data
+URL. This bounded profile-only format avoids granting the vendor application
+write access to media storage or exposing internal upload/sign APIs. SVG and
+arbitrary remote URLs are rejected by the update command; no image metadata is
+retained. No schema migration is required.
+
+The ingress example includes only GET `/vendor/profile`, GET/PATCH
+`/api/vendor/profile` and POST `/api/vendor/profile/password`. Profile requests
+have a 360 KB body ceiling; password requests use 4 KB and the login rate limit.
+Both application route policies include these exact paths/methods and commands
+require the active authenticated vendor account plus same-origin mutations.
+The example is a candidate configuration: it does not update any live ingress.
+Applying it to staging/production requires the normal infrastructure approval
+and must retain existing denied routes, limits, upstream and session isolation.
+
+Regression checks: `node scripts/check-vendor-profile.cjs` and
+`node scripts/check-vendor-profile-ui.cjs`. The first uses an isolated transaction
+port and does not connect to a live database; the second uses real components
+with fixture HTTP responses, including mobile/desktop avatar/profile/password
+flows. A release must also test authenticated profile persistence and login with
+the changed password on the target staging environment.
