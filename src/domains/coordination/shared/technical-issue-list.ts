@@ -4,7 +4,7 @@ import type {
 } from "../server/coordination-dashboard.types";
 export type TechnicalIssueListSort = "PRIORITY" | "UPDATED" | "DUE";
 export type TechnicalIssueListStage = Item["stage"];
-export type TechnicalIssueListScope = "OPEN" | TechnicalIssueListStage;
+export type TechnicalIssueListScope = "OPEN" | "ALL" | TechnicalIssueListStage;
 export type TechnicalIssueListAttention =
   | "ALL"
   | "OVERDUE"

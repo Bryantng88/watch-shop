@@ -11,5 +11,6 @@ export default async function VendorDetailPage({params}:{params:Promise<{id:stri
   const canReadOrders=Boolean(vendorTransactionsAccess(user)),canUpdate=contactAccess(user,"vendors").update;
   const vendor=await getVendorDetail(id,canReadOrders,canUpdate);
   if(!vendor)notFound();
-  return <CustomerDetail customer={vendor} kind="vendors" canUpdate={canUpdate} canReadOrders={canReadOrders}/>;
+  const canManageTechnicalAccount=user.roles.includes("ADMIN") || user.permissions.includes("USER_MANAGE") && user.permissions.includes("SERVICE_UPDATE");
+  return <CustomerDetail customer={vendor} kind="vendors" canUpdate={canUpdate} canReadOrders={canReadOrders} canManageTechnicalAccount={canManageTechnicalAccount} canReadTechnicalInsights={Boolean(vendorTransactionsAccess(user)?.services)}/>;
 }

@@ -19,11 +19,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   const origin='http://127.0.0.1:'+server.address().port;
   for(const remember of [false,true]){
    await page.goto(origin);const check=page.getByRole('checkbox',{name:'Ghi nhớ thiết bị này trong 30 ngày'});await check.waitFor();assert.equal(await check.isChecked(),false);if(remember)await check.check();
-   await page.getByRole('textbox',{name:'Email',exact:true}).fill('fixture@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('synthetic-only');
-   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.waitForURL('**/admin/personal-work?view=list&item=fixture');assert.equal(sent.at(-1).rememberDevice,remember);
+   await page.getByRole('textbox',{name:'Tên đăng nhập',exact:true}).fill(remember?'fixture@example.invalid':'fixture-user');await page.getByLabel('Mật khẩu',{exact:true}).fill('synthetic-only');
+   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.waitForURL('**/admin/personal-work?view=list&item=fixture');assert.equal(sent.at(-1).rememberDevice,remember);assert.equal(sent.at(-1).identifier,remember?'fixture@example.invalid':'fixture-user');assert.equal(sent.at(-1).email,undefined);
   }
-  fail=true;await page.goto(origin);await page.getByRole('checkbox').check();await page.getByLabel('Email',{exact:true}).fill('fixture@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('synthetic-only');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.getByText('Thử sai mật khẩu',{exact:true}).waitFor();assert.equal(await page.getByRole('checkbox').isChecked(),true);assert.equal(await page.getByRole('button',{name:'Đăng nhập',exact:true}).isEnabled(),true);assert.deepEqual(errors,[]);
+  fail=true;await page.goto(origin);await page.getByRole('checkbox').check();await page.getByLabel('Tên đăng nhập',{exact:true}).fill('fixture@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('synthetic-only');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.getByText('Thử sai mật khẩu',{exact:true}).waitFor();assert.equal(await page.getByRole('checkbox').isChecked(),true);assert.equal(await page.getByRole('button',{name:'Đăng nhập',exact:true}).isEnabled(),true);assert.deepEqual(errors,[]);
   console.log('PASS: unchecked 12-hour login, remembered login, original deep-link destination, failure retry.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 

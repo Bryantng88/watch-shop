@@ -5,12 +5,22 @@ export async function findUserByEmail(email: string) {
     return prisma.user.findUnique({
         where: { email },
         include: {
+            vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true, role: true, businessRoles: true } } } },
             roles: {
                 include: {
                     permissions: true,
                 },
             },
         },
+    });
+}
+
+/** Username excludes @, so the legacy email fallback is unambiguous. */
+export async function findUserByLogin(identifier: string) {
+    const normalized = identifier.trim().toLowerCase();
+    return prisma.user.findUnique({
+        where: normalized.includes("@") ? { email: identifier.trim() } : { username: normalized },
+        include: { vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true, role: true, businessRoles: true } } } }, roles: { include: { permissions: true } } },
     });
 }
 
@@ -26,6 +36,7 @@ export async function findUserById(id: string) {
     return prisma.user.findUnique({
         where: { id },
         include: {
+            vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, vendor: { select: { isActive: true, role: true, businessRoles: true } } } },
             roles: {
                 include: {
                     permissions: true,
@@ -47,3 +58,4 @@ export async function getUserList() {
         },
     });
 }
+

@@ -20,8 +20,9 @@ const db=new PrismaClient({datasourceUrl:url.toString()});let created=false;
 try{
  await owner.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);created=true;
  const ddl=[
+  `CREATE TYPE "VendorBusinessRole" AS ENUM ('TRADE','TECHNICAL','STRAP')`,
   `CREATE TABLE "Customer" (id text PRIMARY KEY,name text,phone text,email text,address text,"updatedAt" timestamp DEFAULT now())`,
-  `CREATE TABLE "Vendor" (id text PRIMARY KEY,name text,phone text,email text,address text,"updatedAt" timestamp DEFAULT now(),"createdAt" timestamp DEFAULT now(),role text DEFAULT 'SUPPLIER',"isActive" boolean DEFAULT true,"isAuthorized" boolean DEFAULT false,"bankName" text,"bankAcc" text,note text)`,
+  `CREATE TABLE "Vendor" (id text PRIMARY KEY,name text,phone text,email text,address text,"updatedAt" timestamp DEFAULT now(),"createdAt" timestamp DEFAULT now(),role text DEFAULT 'SUPPLIER',"businessRoles" "VendorBusinessRole"[] NOT NULL DEFAULT ARRAY[]::"VendorBusinessRole"[],"isActive" boolean DEFAULT true,"isAuthorized" boolean DEFAULT false,"bankName" text,"bankAcc" text,note text)`,
   `CREATE TABLE "Order" (id text PRIMARY KEY,"customerId" text,"refNo" text,"createdAt" timestamp DEFAULT now(),status text,subtotal numeric)`,
   `CREATE TABLE "Acquisition" (id text PRIMARY KEY,"vendorId" text,"refNo" text,"acquiredAt" timestamp DEFAULT now(),"accquisitionStt" text,"totalAmount" numeric,currency text,consignment jsonb,type text DEFAULT 'PURCHASE')`,
   `CREATE TABLE "AcquisitionItem" (id text,"acquisitionId" text,"productType" text,"productTitle" text)`,
@@ -124,3 +125,4 @@ try{
  assert.equal((await history('ti-vendor',1,'paid',scope,db)).total,1);
  console.log('PASS owned SQL fixture: global count sorting, per-view counts and totals, drafts/cancellation, partial/settled/refund/direction, TI de-duplication, legacy service, currency separation, owner scopes and vendor field privacy.');
 }finally{await db.$disconnect();if(created){assert.match(schema,/^contacts_test_[a-f0-9]{32}$/);await owner.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);}await owner.$disconnect();}
+

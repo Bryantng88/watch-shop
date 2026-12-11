@@ -37,6 +37,10 @@ export function technicianSearch(
   };
 }
 export type TechnicianIssue = {
+  vendorPortalActive?:boolean;
+  vendorReportIssueId?:string|null;
+  vendorReportedCost?:number|null;
+  vendorReportedComplete?:boolean;
   id: string;
   summary: string;
   note: string;
@@ -76,6 +80,11 @@ export type TechnicianData = {
     ready: number;
     inspect: number;
   };
+  canReadActivity?:boolean;
+  canReadHistory?:boolean;
+  caseVendorReports?:{issueId:string;vendorName:string|null}[];
+  caseNote?:{assessmentId:string;serviceRequestId:string;note:string};
+  caseProgress?:{total:number;done:number;canceled:number;cost:number|null;unknownCosts:number};
   canUpdate: boolean;
   details: { id: string; area: string | null; code: string; name: string }[];
   vendors: { id: string; name: string }[];
@@ -92,6 +101,7 @@ export const technicianCommand = z.discriminatedUnion("action", [
     .object({
       ...base,
       action: z.literal("start"),
+      classifyAndStart: z.boolean().optional(),
       technicalDetailCatalogId: z.string().min(1),
       expectedWorkingDays: z.number().int().min(1).max(365),
       actionMode: z.enum(["INTERNAL", "VENDOR"]),
@@ -113,3 +123,7 @@ export const technicianCommand = z.discriminatedUnion("action", [
     .strict(),
 ]);
 export type TechnicianCommand = z.infer<typeof technicianCommand>;
+
+export const technicalCaseNoteCommand=z.object({assessmentId:z.string().min(1).max(100),serviceRequestId:z.string().min(1).max(100),originalNote:z.string().max(20000),note:z.string().max(4000)}).strict();
+
+export const technicalCaseItemCommand=z.object({serviceRequestId:z.string().min(1).max(100),technicalDetailCatalogId:z.string().min(1).max(100),request:z.string().max(4000)}).strict();

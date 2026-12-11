@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
         maxAge: 0,
     });
 
+    res.cookies.set("vendor_auth_token", "", { path: "/", maxAge: 0 });
     res.cookies.set("ben_push_endpoint","",{path:"/",maxAge:0});
     return res;
 }

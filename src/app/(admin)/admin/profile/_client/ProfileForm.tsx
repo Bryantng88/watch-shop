@@ -50,7 +50,8 @@ export default function ProfileForm({ user }: { user: ProfileUser }) {
     </div>
     <fieldset disabled={loading} className={styles.fields}>
       <AdminManagementField label="Tên hiển thị" name="name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} />
-      <AdminManagementField label="Email đăng nhập" type="email" value={user.email} readOnly />
+      <AdminManagementField label="Tên đăng nhập" value={user.username || ""} placeholder="Chưa thiết lập" readOnly />
+      <AdminManagementField label="Email (liên hệ)" type="email" value={user.email || ""} readOnly />
     </fieldset>
     <details className={styles.advanced}><AdminDisclosureSummary>Đường dẫn ảnh nâng cao</AdminDisclosureSummary>
       <AdminManagementField label="URL hoặc mã ảnh" value={avatarUrl} disabled={loading} onChange={event => setAvatarUrl(event.target.value)} />
@@ -63,3 +64,4 @@ export default function ProfileForm({ user }: { user: ProfileUser }) {
     <MediaBrowserDialog open={open} onClose={() => setOpen(false)} profile="inline" selectedKey={avatarUrl || null} selectedKeys={avatarUrl ? [avatarUrl] : []} onSelect={key => { setAvatarUrl(key); setOpen(false); }} onSubmit={keys => { if (keys[0]) setAvatarUrl(keys[0]); setOpen(false); }} />
   </form>;
 }
+

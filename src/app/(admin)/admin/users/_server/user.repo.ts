@@ -5,6 +5,7 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
         ? {
             OR: [
                 { email: { contains: params.q, mode: "insensitive" as const } },
+                { username: { contains: params.q, mode: "insensitive" as const } },
                 { name: { contains: params.q, mode: "insensitive" as const } },
                 { roles: { some: { name: { contains: params.q, mode: "insensitive" as const } } } },
             ],
@@ -19,10 +20,12 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
             select: {
                 id: true,
                 email: true,
+                username: true,
                 name: true,
                 isActive: true,
                 createdAt: true,
                 updatedAt: true,
+                vendorTechnicalAccount: { select: { vendorId: true } },
                 roles: {
                     select: {
                         id: true,
@@ -51,7 +54,8 @@ export async function listUsersRepo(db: DB) {
 }
 
 export async function createUserRepo(data: {
-    email: string;
+    email?: string | null;
+    username?: string;
     name?: string;
     passwordHash: string;
     roleIds: string[];
@@ -59,7 +63,8 @@ export async function createUserRepo(data: {
 }) {
     return prisma.user.create({
         data: {
-            email: data.email,
+            email: data.email || null,
+            username: data.username,
             name: data.name,
             passwordHash: data.passwordHash,
             isActive: data.isActive,
@@ -77,7 +82,8 @@ export async function updateUserRepo(
     db: DB,
     id: string,
     data: {
-        email?: string;
+        email?: string | null;
+        username?: string;
         name?: string;
         isActive?: boolean;
         passwordHash?: string;
@@ -88,6 +94,7 @@ export async function updateUserRepo(
         where: { id },
         data: {
             ...(data.email !== undefined ? { email: data.email } : {}),
+            ...(data.username !== undefined ? { username: data.username } : {}),
             ...(data.name !== undefined ? { name: data.name } : {}),
             ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
             ...(data.passwordHash !== undefined ? { passwordHash: data.passwordHash } : {}),
@@ -238,3 +245,4 @@ export async function findUsersByRoleNames(roleNames: string[]) {
         },
     });
 }
+

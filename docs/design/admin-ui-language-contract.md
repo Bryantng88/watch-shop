@@ -2134,3 +2134,115 @@ An active VIEWER or EDITOR checklist share grants read-only access to common fil
 - Bấm chuông mở popover tương tác theo foundation, tối đa 10 thông báo mới nhất theo ngày tạo; không điều hướng ngay và không tự đánh dấu đã đọc.
 - Hiển thị tiêu đề, trích nội dung, nhóm, thời gian và chấm xanh cho chưa đọc. Có trạng thái tải/lỗi/thử lại/trống, đóng bằng Escape hoặc bấm ngoài; giới hạn chiều cao và cuộn trong khung trên mobile.
 - Bấm một thông báo mở đúng chi tiết tại trung tâm thông báo; áp dụng cơ chế đánh dấu đã đọc hiện có sau khi tải được chi tiết. Footer “Xem tất cả thông báo” mở danh sách.
+
+
+### External vendor technical list
+
+Trong chi tiết NCC kỹ thuật nội bộ, thống kê chi phí thực tế dùng bảng phẳng và
+các shared detail/table/footer/text-action hiện có. Hiện nghiệp vụ, số lượt,
+giá trung bình, thấp nhất–cao nhất và gần nhất; số lượt mở xem nhanh hồ sơ nguồn.
+Có lọc thời gian, trạng thái tải/lỗi/thử lại/trống và phân trang. Đây là insight
+chỉ đọc từ TI/service, không tạo form nhập bảng giá hay tự điền chi phí phiếu.
+Không hiển thị ở danh sách NCC hoặc cho tài khoản kỹ thuật bên ngoài.
+
+Use a dedicated flat, responsive list for externally assigned technical issues.
+Show issue/watch identity, due date, status and that vendor’s own charge; use the
+shared dot-and-text status signal with blue for active work. Progress and completion
+reporting open in a focused editor. Keep shop acceptance and final charge controls
+in the internal review surface. No external admin navigation or customer/financial
+columns are included. Reuse shared action controls, spacing and focus surfaces.
+
+
+### Text actions in table cells (2026-12-08)
+
+Use shared `AdminTextAction` for a count or short label that opens related content
+in place, such as “3 giao dịch” or “2 đơn”. It retains native button semantics,
+refs, keyboard activation, disabled state and ARIA dialog attributes. The shared
+component owns foundation link/focus colors, compact/touch height, decorative
+arrow, transparent background, no border and hover underline. Do not repeat this
+presentation in domain CSS. The arrow is an interaction cue, not a promise to open
+a new tab. Real route navigation keeps anchor/Next Link semantics. Domain code
+supplies authorized count, accessible name, tooltip and existing callback; read
+permissions and preview behavior are unchanged.
+
+### Vendor technical work form (2026-12-09)
+
+Use the shared AdminFormDialog workspace layout for this focused editor: maximum
+800px width, 64px watch identity image, full name/ref/status, stable header/footer
+and one scrolling body. On narrow screens retain 8px outer gutters and 16px
+padding; desktop uses 20px padding. Existing content dialogs retain their layout.
+
+Shop suggestions use one compact blue comparison surface. Vendor operations are
+flat rows with a labeled completion checkbox, catalog selector, right-aligned
+VND input and shared quiet icon action for removal. Price input formats thousands
+when unfocused, retaining numeric VND payloads and invalid-value validation.
+Notes use two columns when space allows and stack on mobile. Keep the computed
+total, completion count and Save/Report completion actions accessible in the footer.
+The vendor sees “Báo hoàn tất” and its own report status; shop acceptance controls
+and acceptance instructions belong to the internal review surface. This applies
+to the vendor form only; migration of the internal TI list requires a separate
+product decision.
+
+
+### Hồ sơ kỹ thuật theo đồng hồ
+
+- Danh sách kỹ thuật gom theo đồng hồ và phiếu dịch vụ (SR); hai SR của cùng đồng hồ vẫn là hai dòng. Đếm và phân trang theo hồ sơ, không theo TI.
+- Tiến độ dùng toàn bộ TI chưa hủy trong SR. Menu gồm Tất cả, Kiểm tra phân loại, Đang xử lý, Đã xong. Các TI cũ chờ xử lý được gom vào Kiểm tra phân loại; Tất cả bao gồm cả hồ sơ đã xong trong khoảng thời gian đang xem. Trạng thái tổng ưu tiên đang xử lý, kiểm tra phân loại, rồi đã xong; chỉ đang xử lý dùng chấm và chữ xanh.
+- Chi phí cộng giá thực tế từng TI, nếu chưa có thì dùng giá dự kiến; giá bằng 0 là giá xác định. Hiển thị riêng số TI chưa có giá.
+- Mở hồ sơ bằng modal dùng chung, TI thu gọn và header đang mở đều dùng nền trắng; khi mở, header và nội dung trắng nối liền không bóng. Chỉ form phân loại/chi phí dùng nền xám nhạt softSurface (slate-50), để tách vùng thao tác khỏi thông tin đọc. Trạng thái từng TI vẫn hiển thị riêng. Giữ nguyên lệnh nghiệp vụ và quyền hiện hành.
+- Xác nhận trước khi hoàn thành TI; khi chuyển TI hoặc đóng modal phải bảo vệ thay đổi chưa lưu. Nghiệm thu báo cáo NCC đặt ở cấp phiếu, ngoài danh sách TI; lệnh nghiệp vụ vẫn dùng TI gốc của báo cáo.
+- Mobile xếp thông tin theo nhãn, không ép bảng rộng gây tràn trang.
+
+- Form hồ sơ kỹ thuật hiển thị phân loại/giao xử lý trước khi bắt đầu; một lệnh bắt đầu xác nhận và khởi động TI trong cùng transaction, không tạo bước Chờ xử lý riêng trên giao diện này.
+- Khi đang xử lý, thông tin người thực hiện/hạn/chi phí nằm trong heading hạng mục. Phần làm việc chỉ có chi phí thực tế và nút Hoàn thành hạng mục, không có ô nhập kết quả xử lý. Yêu cầu gốc của TI chỉ đọc; không sửa ghi chú riêng tại đây.
+- Ghi chú kỹ thuật chung hiển thị một lần dưới thông tin watch, thuộc hồ sơ đánh giá kỹ thuật của SR và dùng chung tất cả TI. Mở ô nhập khi cần, lưu độc lập với hoàn thành TI. Đổi TI không làm mất bản nháp; đóng form khi còn bản nháp phải xác nhận. Lưu từ bản cũ không được ghi đè ghi chú đã được người khác sửa. Không thay thế yêu cầu của khách hàng hay xóa ghi chú/kết quả TI cũ.
+- Không dẫn người dùng sang phiếu dịch vụ từ form này. Thông tin bổ sung và lịch sử nằm tại TI tương ứng; báo cáo và nghiệm thu NCC nằm ở cấp phiếu; chỉ hiện phân trang trong form nếu có hơn một trang.
+
+- Form hồ sơ có action Thêm hạng mục ngay trước danh sách TI: chọn danh mục kỹ thuật đang hoạt động và yêu cầu cụ thể nếu cần. Dùng lệnh tạo TI chuẩn, gắn cùng SR/watch, khởi tạo ở Kiểm tra phân loại; bảo vệ bản nháp và mở TI vừa thêm sau khi lưu.
+- Không đặt trao đổi nghiệp vụ, comment/reply/mention trong form kỹ thuật này. Thông tin bổ sung không tải dữ liệu trao đổi hay danh sách người dùng. Lịch sử thao tác chỉ đọc, tải riêng theo TI khi người dùng mở phần bổ sung, phân trang bằng thành phần dùng chung.
+
+- Báo cáo NCC không được lồng dưới một TI. Ở cấp phiếu có phần Báo cáo NCC & nghiệm thu, bao quát các báo cáo gốc của SR kể cả khi TI gốc ở trang khác. Mỗi TI chỉ hiển thị giá đề nghị và trạng thái hoàn thành của chính dòng công việc của nó; giá NCC chưa nghiệm thu phải có nhãn riêng. Giữ nguyên nghiệm thu cả báo cáo và giá/phát sinh thanh toán từ lệnh chuẩn.
+
+- Form kỹ thuật phân cấp theo chức năng: thông tin đọc, yêu cầu gốc, dòng giá/trạng thái và lịch sử trên nền trắng; vùng nhập ghi chú, phân loại/chi phí, hướng dẫn NCC và nghiệm thu dùng softSurface xám nhạt. Báo cáo NCC vẫn ở cấp phiếu, không lồng dưới TI.
+- Icon thao tác bổ trợ (thêm, sửa ghi chú, mở lịch sử) dùng ADMIN_UI.supportingActionIcon, tương ứng foundation.colors.actionAccent (violet-600). Không dùng accent này cho trạng thái nghiệp vụ hay tô toàn vùng dữ liệu. Hành động xác nhận/lưu chính dùng AdminButton primary; thao tác phụ giữ quiet/secondary chuẩn.
+
+- Hướng dẫn NCC ở cấp phiếu mặc định là nội dung đọc trên nền trắng hoặc action Thêm hướng dẫn NCC. Khi sửa mới mở vùng nhập softSurface và nút Lưu hướng dẫn primary; hoàn tất nghiệm thu không được làm mất bản hướng dẫn đang sửa.
+
+### Cập nhật bố cục form TI (2026-12-10)
+
+- Thanh thao tác trên cùng gồm ghi chú chung và Thêm hạng mục; bỏ heading Hạng mục kỹ thuật bị lặp. Header TI nền trắng, chevron ở cuối hàng, đường phân cách mảnh giữa TI.
+- Thông tin Hạng mục / Yêu cầu là nhãn–giá trị căn thẳng trên nền trắng. Không lặp trạng thái báo cáo NCC thành một dòng riêng dưới yêu cầu.
+- Thông tin phụ dùng nút icon ba chấm màu slate-600, không card/nền mặc định; mép vùng bấm thẳng với card nội dung khi mở. Đây là ngoại lệ có chủ đích cho công cụ overflow, không dùng icon accent tím cho dấu ba chấm.
+- Chỉ hiện nút khi có thông tin/thao tác phù hợp hoặc lịch sử thực sự có dữ liệu. Kiểm tra khả dụng theo TI đang mở, không tải trao đổi/mention. Không lặp form phân loại trong phần phụ trước khi bắt đầu. Nội dung phụ mở trong nền slate-50; lỗi kiểm tra có thao tác thử lại.
+- Báo cáo NCC ở cấp phiếu dùng card slate-50, action thêm/sửa hướng dẫn ở góc phải phần đầu báo cáo. Vùng nhập hướng dẫn và nghiệm thu nền trắng bên trong để phân biệt với báo cáo đọc. Giữ draft guard và lệnh nghiệp vụ hiện hành.
+
+### Chốt thao tác phụ và tổng hợp giai đoạn TI (2026-12-10)
+
+- Dùng nút phụ compact “Thông tin thêm” kèm chevron ở góc phải phần nội dung TI đang mở; chỉ hiện khi có thông tin/thao tác thực tế. Mở vùng xám bên dưới, bảo vệ bản nháp. Không dùng dấu ba chấm cạnh tiêu đề nữa.
+- Cập nhật thay NCC nằm trong vùng chỉnh sửa của Thông tin thêm; không có lời nhắc chờ NCC cập nhật trên phần thông tin chính. Giữ lệnh hoàn thành chuẩn và chặn bỏ bản nháp khi chuyển vùng sửa.
+- Ghi chú chung và Thêm hạng mục gom thành cụm bên phải thanh thao tác gọn; ô ghi chú khi mở chiếm đủ ngang.
+- Giai đoạn tổng hợp SR/watch: tất cả TI xong thì Đã xong; có TI đang xử lý hoặc đã xong một phần mà còn TI chưa xong thì Đang xử lý; tất cả chưa bắt đầu mới là Kiểm tra phân loại. TI hủy không tham gia tổng hợp. Trạng thái từng TI không thay đổi.
+
+### Panel báo cáo và chiều ngang form TI (2026-12-11)
+
+- Form phân loại/nhập chi phí dùng đủ ngang nội dung dialog. Thông tin thêm thuộc vùng thông tin Hạng mục/Yêu cầu phía trên form, căn phải trên desktop và xuống hàng trong cùng vùng trên mobile. Ở giai đoạn Đang xử lý nội bộ, nút Thông tin thêm đặt cùng hàng với Hoàn thành hạng mục, đứng trước nút primary; nút phụ dùng type=button, không submit form. Nút phụ không được thu hẹp form.
+- AdminGroupedPanel là biến thể nhóm chi tiết độc lập cho vùng báo cáo trong workspace: viền controlBorder mảnh, đầu khối trắng với divider, nội dung softSurface, radius surface từ foundation; không shadow hoặc accent màu mới. Báo cáo NCC dùng biến thể này để tách khỏi TI và các form xử lý.
+
+- Form báo cáo phía NCC giữ Đề xuất từ shop nền blue-50 với nhãn blue-700 như bản đã duyệt; các hạng mục/giá giữ nền trắng, phân biệt bằng khoảng cách và số thứ tự, giữ đường phân cách slate-100 giữa các hạng mục như bản gốc; báo cáo đã gửi/hoàn tất giữ dạng đọc gọn. Không thay đổi giá, hoàn thành từng hạng mục hoặc quyền shop nghiệm thu.
+
+- Danh sách phiếu NCC có cột Tiến độ dùng ProgressMetric quiet: hạng mục đã xong/tổng số, phần trăm, track mảnh. 100% không thay thế nghiệm thu. Phiếu cũ chưa có dòng báo cáo dùng một mục như form; Chưa xử lý là 0/1. Đã nghiệm thu/hủy dùng tone neutral. Mobile/tablet không ép bảng rộng.
+
+- TI đã hoàn thành: Thông tin thêm đặt cùng vùng tổng kết chi phí thực tế/kết quả cũ, căn phải và sát đáy tổng kết trên desktop; mobile xuống hàng căn phải. Không neo nút vào yêu cầu phía trên khi còn thông tin hoàn thành bên dưới.
+
+- Hồ sơ NCC dùng workspace hẹp với header và form thẳng hàng, hai AdminGroupedPanel cho liên hệ/ngân hàng và mật khẩu. Avatar dùng AdminUserAvatar; các trường xếp hai cột desktop, một cột mobile. Đổi mật khẩu là form riêng, nhập mật khẩu hiện tại và xác nhận mật khẩu mới tối thiểu 6 ký tự; không gửi kèm lệnh lưu hồ sơ. Giữ bản nháp khi lỗi và cảnh báo rời trang.
+
+- Nhịp form kỹ thuật theo Công việc: tiến độ quiet cùng cụm nhận diện watch/SR; heading TI, nội dung và divider thẳng một mép, giảm khoảng cách giữa các TI. Báo cáo NCC cấp phiếu mặc định thu gọn thành NCC/trạng thái/tổng tiền và nút mở; chi tiết, hướng dẫn và nghiệm thu chỉ hiện khi mở. Không thu gọn khi đang lưu hoặc có bản nháp. Tổng tiền báo cáo không lặp lại trong phần mở; lệnh nghiệm thu vẫn cần nút xác nhận riêng.
+
+### Ưu tiên quyết định trong hồ sơ kỹ thuật
+
+- Tiến độ tổng có nhãn Shop hoàn tất; số NCC đã làm chỉ thuộc báo cáo NCC. NCC đánh dấu xong không tự tăng tiến độ shop hoặc tạo thanh toán. TI chưa chốt hiển thị NCC đã làm xong khi có dữ liệu dòng báo cáo hoàn thành, không lặp thêm trạng thái đang xử lý ở cùng heading.
+- Đầu nội dung có một bước tiếp theo theo ngữ cảnh: ưu tiên báo cáo đang chờ shop nghiệm thu, sau đó các TI cần phân loại, rồi các TI đang làm. Hồ sơ hoàn tất chỉ hiển thị kết quả. Chỉ gợi ý thao tác người dùng có quyền; không đổi trạng thái hoặc tự thực hiện lệnh.
+- Báo cáo SUBMITTED chưa kết thúc tự mở để lộ vùng shop quyết định; bản nháp, yêu cầu bổ sung và đã nghiệm thu mặc định thu gọn. Người dùng vẫn chủ động mở/thu gọn, trừ khi đang lưu hoặc có bản nháp. Sau nghiệm thu/yêu cầu bổ sung thành công, phần báo cáo trở về chế độ theo trạng thái mới.
+- Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
+
+- Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.

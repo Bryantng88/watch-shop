@@ -155,7 +155,7 @@ export type PersonalWorkChecklistItem = {
 export type PersonalWorkUser = {
   id: string;
   name: string | null;
-  email: string;
+  email: string | null;
   avatarUrl: string | null;
 };
 
@@ -203,3 +203,4 @@ export type PersonalWorkPageData = {
     loadError: string | null;
   };
 };
+

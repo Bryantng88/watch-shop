@@ -18,8 +18,9 @@ const db=new PrismaClient({datasourceUrl:url.toString()});let created=false;
 try{
  await owner.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);created=true;
  await owner.$executeRawUnsafe(`CREATE TYPE "${schema}"."VendorRole" AS ENUM ('SUPPLIER','SERVICE','BOTH','PRIVATE_SELLER')`);
+ await owner.$executeRawUnsafe(`CREATE TYPE "${schema}"."VendorBusinessRole" AS ENUM ('TRADE','TECHNICAL','STRAP')`);
  await owner.$executeRawUnsafe(`CREATE TABLE "${schema}"."Customer" (id text PRIMARY KEY DEFAULT gen_random_uuid()::text,name text NOT NULL,email text UNIQUE,phone varchar(32),ward text,city text,"userId" text UNIQUE,"createdAt" timestamp(3) NOT NULL DEFAULT now(),"updatedAt" timestamp(3) NOT NULL,address text,district text)`);
- await owner.$executeRawUnsafe(`CREATE TABLE "${schema}"."Vendor" (id text PRIMARY KEY DEFAULT gen_random_uuid()::text,name text NOT NULL UNIQUE,role "${schema}"."VendorRole" NOT NULL DEFAULT 'SUPPLIER',"isAuthorized" boolean NOT NULL DEFAULT false,email text,phone text,address text,note text,"createdAt" timestamp(3) NOT NULL DEFAULT now(),"updatedAt" timestamp(3) NOT NULL,"bankName" text,"bankAcc" text,"isActive" boolean NOT NULL DEFAULT true,UNIQUE(name,role))`);
+ await owner.$executeRawUnsafe(`CREATE TABLE "${schema}"."Vendor" (id text PRIMARY KEY DEFAULT gen_random_uuid()::text,name text NOT NULL UNIQUE,role "${schema}"."VendorRole" NOT NULL DEFAULT 'SUPPLIER',"businessRoles" "${schema}"."VendorBusinessRole"[] NOT NULL DEFAULT ARRAY[]::"${schema}"."VendorBusinessRole"[],"isAuthorized" boolean NOT NULL DEFAULT false,email text,phone text,address text,note text,"createdAt" timestamp(3) NOT NULL DEFAULT now(),"updatedAt" timestamp(3) NOT NULL,"bankName" text,"bankAcc" text,"isActive" boolean NOT NULL DEFAULT true,UNIQUE(name,role))`);
  const bundle=await esbuild.build({entryPoints:[path.join(root,'src/domains/contacts/server/contact-directory.service.ts')],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',plugins:[{name:'owned-database',setup(build){
   build.onResolve({filter:/^@\/server\/db\/client$/},()=>({path:'db',namespace:'fixture'}));build.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const prisma=globalThis.__db'}));
   build.onResolve({filter:/^@\//},async({path:p})=>{for(const suffix of ['.ts','.tsx']){const file=path.join(root,p.replace(/^@\//,'src/'))+suffix;try{await fs.access(file);return{path:file}}catch{}}return null;});
@@ -37,5 +38,14 @@ try{
  const legacy=await db.customer.create({data:{name:'Legacy shared phone',phone:fields.phone}});await new Promise(resolve=>setTimeout(resolve,10));assert.equal((await saveContact({...fields,id:legacy.id,updatedAt:legacy.updatedAt.toISOString(),name:'Legacy renamed'})).name,'Legacy renamed');
  await db.customer.createMany({data:Array.from({length:35},(_,n)=>({name:'Paging '+String(n).padStart(2,'0'),phone:'paging-'+n}))});const page=await listContacts('customers','Paging',2);assert.equal(page.total,35);assert.equal(page.items.length,5);
  await saveContact({kind:'vendors',name:'Vendor unique',phone:'',email:'',address:''});await assert.rejects(saveContact({kind:'vendors',name:'Vendor unique',phone:'',email:'',address:''}),error=>error.code==='P2002');
- console.log('PASS owned PostgreSQL fixture: contact paging, concurrent duplicate creates, concurrent stale edits, historical shared phone, preserved unrelated fields and vendor uniqueness. Disposable schema only.');
+ const vendorFields={kind:'vendors',name:'Vendor bank fixture',phone:'',email:'',address:''};
+ const bank=await saveContact({...vendorFields,bankName:'  Vietcombank  ',bankAcc:'  001234567890  '});
+ assert.equal(bank.bankName,'Vietcombank');assert.equal(bank.bankAcc,'001234567890');
+ const legacyBank=await saveContact({...vendorFields,id:bank.id,updatedAt:bank.updatedAt.toISOString(),name:'Vendor bank renamed'});
+ assert.equal('bankAcc' in legacyBank,false,'unrequested banking fields stay out of the response');
+ const preservedBank=await db.vendor.findUniqueOrThrow({where:{id:bank.id}});assert.equal(preservedBank.bankAcc,'001234567890');assert.equal(preservedBank.bankName,'Vietcombank');
+ const cleared=await saveContact({...vendorFields,id:bank.id,updatedAt:preservedBank.updatedAt.toISOString(),bankName:'',bankAcc:''});assert.equal(cleared.bankAcc,null);assert.equal(cleared.bankName,null);
+ await assert.rejects(saveContact({...fields,bankAcc:'001234'}),'customer input cannot write vendor bank details');
+ console.log('PASS owned PostgreSQL fixture: contact paging, concurrent/stale edits, preserved fields, vendor uniqueness and banking create/preserve/clear with leading zeros. Disposable schema only.');
 }finally{await db.$disconnect();if(created)await owner.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);await owner.$disconnect()}
+

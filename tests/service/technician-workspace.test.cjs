@@ -4,6 +4,8 @@ const esbuild = require("esbuild");
 const vm = require("node:vm");
 async function fixture(options = {}) {
   const state = {
+    vendorRoots:options.vendorRoots||[],rows:options.rows||[],vendors:options.vendors||[],
+    assessment:{id:"assessment",serviceRequestId:"sr1",conclusion:"old note"},
     permission: [],
     events: [],
     writes: [],
@@ -47,8 +49,8 @@ async function fixture(options = {}) {
                   : args.path.includes("requirePermission")
                     ? 'export async function requirePermission(permission){globalThis.__state.permission.push(permission);if(globalThis.__state.denied)throw Error("denied");return {id:"trusted-actor",name:"Technician",roles:["TECHNICIAN"],permissions:["SERVICE_VIEW","SERVICE_UPDATE"]}}'
                     : args.path.includes("db/client")
-                      ? `const tx={async $queryRaw(){globalThis.__state.events.push('lock')},technicalIssue:{async findUnique(){globalThis.__state.events.push('read');return globalThis.__state.issue},async count(args){globalThis.__state.events.push(args);return 0},async findMany(args){globalThis.__state.events.push(args);return []}},technicalDetailCatalog:{async findFirst(){return {area:'MOVEMENT'}},async findMany(){return []}},vendor:{async findMany(){return []}}};export const prisma={...tx,async $transaction(fn){globalThis.__state.events.push('transaction');return fn(tx)}};`
-                      : `async function write(name,input,tx){if(!tx)throw Error('missing transaction');globalThis.__state.writes.push({name,input});globalThis.__state.issue={...globalThis.__state.issue,executionStatus:name==='complete'?'DONE':name==='start'?'IN_PROGRESS':name==='confirm'?'CONFIRMED':globalThis.__state.issue.executionStatus,updatedAt:new Date('2026-11-14T02:00:00Z')};}export const confirmTechnicalIssue=(i,t)=>write('confirm',i,t);export const startTechnicalIssue=(i,t)=>write('start',i,t);export const completeTechnicalIssue=(i,t)=>write('complete',i,t);export const updateTechnicalIssue=(i,t)=>write('note',i,t);`,
+                      ? `const tx={technicalAssessment:{async findUnique(){return globalThis.__state.assessment},async updateMany(args){const state=globalThis.__state;state.events.push('case-note');const row=state.assessment,where=args.where;if(where.id!==row.id||where.serviceRequestId!==row.serviceRequestId||('conclusion' in where?where.conclusion!==row.conclusion:row.conclusion!==null&&row.conclusion!==''))return {count:0};state.assessment={...row,...args.data};return {count:1}}},async $queryRaw(){globalThis.__state.events.push('lock')},technicalIssue:{async findUnique(){globalThis.__state.events.push('read');return globalThis.__state.issue},async count(args){globalThis.__state.events.push(args);return 0},async findMany(args){globalThis.__state.events.push(args);return args.where.vendorReportParentId===null?globalThis.__state.vendorRoots:globalThis.__state.rows}},technicalDetailCatalog:{async findFirst(args){return args.where.id==='missing'?null:{id:args.where.id,area:'MOVEMENT',name:'Lau dầu'}},async findMany(){return []}},vendor:{async findMany(){return globalThis.__state.vendors}}};export const prisma={...tx,async $transaction(fn){globalThis.__state.events.push('transaction');return fn(tx)}};`
+                      : `async function write(name,input,tx){if(!tx)throw Error('missing transaction');globalThis.__state.writes.push({name,input});globalThis.__state.issue={...globalThis.__state.issue,executionStatus:name==='complete'?'DONE':name==='start'?'IN_PROGRESS':name==='confirm'?'CONFIRMED':globalThis.__state.issue.executionStatus,updatedAt:new Date('2026-11-14T02:00:00Z')};}export const createTechnicalIssue=async i=>{globalThis.__state.writes.push({name:'create',input:i});return {id:'new-ti'}};export const confirmTechnicalIssue=(i,t)=>write('confirm',i,t);export const startTechnicalIssue=(i,t)=>write('start',i,t);export const completeTechnicalIssue=(i,t)=>write('complete',i,t);export const updateTechnicalIssue=(i,t)=>write('note',i,t);`,
           }));
         },
       },
@@ -205,4 +207,61 @@ test("edited notes travel atomically with a completion command", async () => {
     false,
   );
   assert.equal(state.writes.length, 2);
+});
+
+test("classify and start reuse one locked transaction, with no separate READY step or replay", async () => {
+ const {api,state}=await fixture({issue:{executionStatus:"OPEN",isConfirmed:false}});
+ const input={id:command.id,version:command.version,action:"start",classifyAndStart:true,technicalDetailCatalogId:"catalog",expectedWorkingDays:3,actionMode:"INTERNAL",vendorId:null,replacementPartCodes:[],startedNote:""};
+ assert.equal((await api.updateTechnicianIssue(input)).ok,true);
+ assert.deepEqual(state.writes.map(x=>x.name),["confirm","start"]);
+ assert.equal(state.events.filter(x=>x==="transaction").length,1);
+ assert.equal(state.issue.executionStatus,"IN_PROGRESS");
+ assert.equal(state.writes[1].input.actorId,"trusted-actor");
+ assert.equal((await api.updateTechnicianIssue(input)).ok,false);
+ assert.equal(state.writes.length,2);
+ const legacy=await fixture({issue:{executionStatus:"CONFIRMED",isConfirmed:true}});
+ assert.equal((await legacy.api.updateTechnicianIssue(input)).ok,true);
+ assert.deepEqual(legacy.state.writes.map(x=>x.name),["start"]);
+ const invalid=await fixture({issue:{executionStatus:"OPEN",isConfirmed:false}});
+ assert.equal((await invalid.api.updateTechnicianIssue({...input,technicalDetailCatalogId:""})).ok,false);
+ assert.equal(invalid.state.writes.length,0);
+});
+
+test("overall technical note requires permission, is shared by SR and rejects stale replacement",async()=>{
+ const {api,state}=await fixture();
+ const input={assessmentId:"assessment",serviceRequestId:"sr1",originalNote:"old note",note:"  General technical note  "};
+ assert.equal((await api.updateTechnicalCaseNote(input)).ok,true);
+ assert.equal(state.assessment.conclusion,"General technical note");
+ assert.equal(state.issue.executionStatus,"IN_PROGRESS");
+ assert.equal((await api.updateTechnicalCaseNote({...input,note:"stale overwrite"})).ok,false);
+ assert.equal(state.assessment.conclusion,"General technical note");
+ assert.equal((await api.updateTechnicalCaseNote({...input,serviceRequestId:"other-sr"})).ok,false);
+ assert.equal((await api.updateTechnicalCaseNote({...input,note:"x".repeat(4001)})).ok,false);
+ const denied=await fixture({denied:true});await assert.rejects(denied.api.updateTechnicalCaseNote(input),/denied/);assert.equal(denied.state.assessment.conclusion,"old note");
+});
+
+test("add case item uses canonical creation, active catalog, target SR and authenticated actor",async()=>{
+ const {api,state}=await fixture();const input={serviceRequestId:"sr1",technicalDetailCatalogId:"oil",request:"Kiểm tra thêm"};
+ const result=await api.createTechnicalCaseItem(input);assert.equal(result.ok,true);assert.equal(result.id,"new-ti");
+ assert.equal(state.writes[0].name,"create");assert.equal(state.writes[0].input.serviceRequestId,"sr1");assert.equal(state.writes[0].input.technicalDetailCatalogId,"oil");assert.equal(state.writes[0].input.summary,"Lau dầu");assert.equal(state.writes[0].input.actorUserId,"trusted-actor");
+ assert.equal((await api.createTechnicalCaseItem({...input,technicalDetailCatalogId:"missing"})).ok,false);assert.equal((await api.createTechnicalCaseItem({...input,actorUserId:"forged"})).ok,false);assert.equal(state.writes.length,1);
+ const denied=await fixture({denied:true});await assert.rejects(denied.api.createTechnicalCaseItem(input),/denied/);assert.equal(denied.state.writes.length,0);
+});
+
+test("case vendor reports use all SR roots and each TI keeps only its own line price/status",async()=>{
+ const root={id:"root",vendorNameSnap:"Tí"};
+ const row={id:"oil",summary:"Lau dầu",vendorId:"v1",vendorNameSnap:"Tí",updatedAt:new Date(command.version),executionStatus:"IN_PROGRESS",isConfirmed:true,actionMode:"VENDOR",actualCost:null,estimatedCost:null,vendorReports:[],vendorWorkLines:[{cost:700000,completedAt:new Date(),report:{vendorId:"v1",technicalIssueId:"root"}}],serviceRequest:{id:"sr1",refNo:"SR1",product:null}};
+ const {api,state}=await fixture({rows:[row],vendorRoots:[root]});const data=await api.getTechnicianCase({serviceRequestId:"sr1",page:1});
+ assert.equal(data.caseVendorReports.length,1);assert.equal(data.caseVendorReports[0].issueId,"root");assert.equal(data.items[0].vendorReportedCost,700000);assert.equal(data.items[0].vendorReportedComplete,true);assert.equal(data.items[0].vendorReportIssueId,"root");
+ const query=state.events.find(x=>x?.where?.vendorReportParentId===null);assert.equal(query.where.serviceRequestId,"sr1");assert.equal(query.where.actionMode,"VENDOR");assert.equal(query.take,undefined,"report scope is independent of TI pagination");
+});
+
+test("portal-first UI flag requires an active eligible vendor, active account/user and portal permission before any report",async()=>{
+ const account={isActive:true,user:{isActive:true,roles:[{permissions:[{code:"VENDOR_TECHNICAL_ACCESS"}]}]}};
+ const vendor={id:"v1",name:"Tí",isActive:true,role:"SERVICE",businessRoles:["TECHNICAL"],technicalAccount:account};
+ const row={id:"ti1",vendorId:"v1",updatedAt:new Date(command.version),vendorReports:[],vendorWorkLines:[],actualCost:null,estimatedCost:null,serviceRequest:{id:"sr1",refNo:"SR1",product:null}};
+ for(const [candidate,expected] of [[vendor,true],[{...vendor,isActive:false},false],[{...vendor,technicalAccount:null},false],[{...vendor,technicalAccount:{...account,isActive:false}},false],[{...vendor,technicalAccount:{...account,user:{...account.user,isActive:false}}},false],[{...vendor,technicalAccount:{...account,user:{...account.user,roles:[]}}},false],[{...vendor,businessRoles:["TRADE"]},false]]){
+  const {api}=await fixture({rows:[row],vendors:[candidate]});const data=await api.getTechnicianWorkspace({q:"",view:"ALL",page:1});
+  assert.equal(data.items[0].vendorPortalActive,expected);assert.equal(data.items[0].vendorReportIssueId,null);assert.deepEqual(Object.keys(data.vendors[0]).sort(),["id","name"],"account metadata is not exposed to UI");
+ }
 });

@@ -50,7 +50,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
         {!item.checklistOnly && <span className={styles.tag} title={event ? "Sự kiện" : item.category.label} style={event ? { backgroundColor: "#f1f5f9", color: "#475569" } : personalCategoryStyle(item.category.color)}>{event ? "Sự kiện" : item.category.label}</span>}
-        {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email}`} aria-expanded={popup === "context"}
+        {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
           <AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" />
@@ -70,10 +70,10 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
       {item.assignee && item.assignee.id !== item.owner.id && <p>Người thực hiện: {item.assignee.name || "Người thực hiện"}</p>}
       {showSharing && <div>
         <p className="mb-2 text-xs text-slate-500">Người chia sẻ</p>
-        <div className="mb-3 flex min-h-8 items-center gap-2"><AdminUserAvatar user={item.owner} size="xs" /><span className="min-w-0 flex-1 truncate" title={item.owner.name || item.owner.email}>{item.owner.name || item.owner.email}</span></div>
+        <div className="mb-3 flex min-h-8 items-center gap-2"><AdminUserAvatar user={item.owner} size="xs" /><span className="min-w-0 flex-1 truncate" title={item.owner.name || item.owner.email || "Người dùng"}>{item.owner.name || item.owner.email || "Người dùng"}</span></div>
         <p className="mb-2 text-xs text-slate-500">Chia sẻ cho</p>
         {item.checklistOnly ? <p>Bạn · {accessLabel}</p> : item.sharedWith.map(share => <div key={share.user.id} className="flex min-h-8 items-center gap-2">
-          <AdminUserAvatar user={share.user} size="xs" /><span title={share.user.name || share.user.email} className="min-w-0 flex-1 truncate">{share.user.name || share.user.email}</span>{item.access==="OWNER"&&<PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>}<span className="shrink-0 text-xs text-slate-500">{share.accessLevel === "EDITOR" ? "Có thể sửa" : "Chỉ xem"}</span>
+          <AdminUserAvatar user={share.user} size="xs" /><span title={share.user.name || share.user.email || "Người dùng"} className="min-w-0 flex-1 truncate">{share.user.name || share.user.email || "Người dùng"}</span>{item.access==="OWNER"&&<PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>}<span className="shrink-0 text-xs text-slate-500">{share.accessLevel === "EDITOR" ? "Có thể sửa" : "Chỉ xem"}</span>
         </div>)}
       </div>}
       {item.tags.length > 0 && <p>Tag: {item.tags.join(", ")}</p>}
@@ -81,3 +81,4 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     </PersonalWorkFloatingPanel>}
   </div>;
 }
+

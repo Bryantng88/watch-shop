@@ -63,10 +63,10 @@ export type CoordinationWorkspaceSourceRow = {
   status: TaskStatus;
   dueAt: Date | null;
   updatedAt: Date;
-  assignedToUser: { name: string | null; email: string; avatarUrl: string | null } | null;
-  User: { name: string | null; email: string; avatarUrl: string | null } | null;
+  assignedToUser: { name: string | null; email: string | null; avatarUrl: string | null } | null;
+  User: { name: string | null; email: string | null; avatarUrl: string | null } | null;
   executions: Array<{
-    createdByUser: { name: string | null; email: string; avatarUrl: string | null } | null;
+    createdByUser: { name: string | null; email: string | null; avatarUrl: string | null } | null;
   }>;
 };
 

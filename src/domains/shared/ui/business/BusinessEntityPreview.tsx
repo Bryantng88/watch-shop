@@ -21,6 +21,8 @@ import {
     ZoomIn,
     Wrench,
 } from "lucide-react";
+import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
+import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
 import type {
     BusinessEntityPreview,
     BusinessEntityPreviewAction,
@@ -279,7 +281,7 @@ const TECHNICAL_AREAS = [
     ["HANDS_MARKERS", "Kim cọc"],
 ] as const;
 
-function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }) {
+export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,onBusyChange,onDirtyChange }: { preview: BusinessEntityPreview;onSaved?:()=>void;embedded?:boolean;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void }) {
     const router = useRouter();
     const edit = preview.edit;
     const [editing, setEditing] = useState(false);
@@ -293,6 +295,9 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
         setError(null);
     }, [edit, preview.id]);
 
+    useEffect(()=>{onBusyChange?.(saving);},[saving,onBusyChange]);
+    useEffect(()=>{onDirtyChange?.(editing && JSON.stringify(values)!==JSON.stringify(preview.edit?.values));},[editing,values,preview.edit?.values,onDirtyChange]);
+    useEffect(()=>()=>{onBusyChange?.(false);onDirtyChange?.(false);},[onBusyChange,onDirtyChange]);
     if (!edit || !values) return null;
     const inputClass = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100";
 
@@ -303,24 +308,27 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
             setError("Vui lòng nhập nội dung TI.");
             return;
         }
+        const machineInput = technicalIssuePreviewMachineInput(currentValues.machine);
+        if (machineInput.error) { setError(machineInput.error); return; }
         setSaving(true);
         setError(null);
         try {
-            await updateTechnicalIssuePreviewAction({
+            const result = await updateTechnicalIssuePreviewAction({
                 id: preview.id,
                 ...currentValues,
             });
+            if (!result.ok) { setError(result.message); return; }
             setEditing(false);
-            router.refresh();
+            router.refresh();onSaved?.();
         } catch (saveError) {
-            setError(saveError instanceof Error ? saveError.message : "Không thể cập nhật TI.");
+            setError(uiFeedbackMessage(saveError, "Chưa lưu được TI. Vui lòng thử lại."));
         } finally {
             setSaving(false);
         }
     }
 
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className={embedded?"space-y-4":"rounded-xl border border-slate-200 bg-white p-4"}>
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <div className="text-sm font-semibold text-slate-950">Thông tin Technical Issue</div>
@@ -391,7 +399,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
                                 <div>
                                     <div className="text-sm font-semibold text-slate-900">Thông số máy</div>
                                     <div className="mt-0.5 text-xs text-slate-500">
-                                        Mã máy đồng bộ trực tiếp với Watch.
+                                        Mã máy đồng bộ trực tiếp với Watch. Có thể để trống nếu chỉ cập nhật TI, chưa nhập thông số máy.
                                     </div>
                                 </div>
                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
@@ -476,7 +484,7 @@ function TechnicalIssueEditPanel({ preview }: { preview: BusinessEntityPreview }
     );
 }
 
-function DoneTechnicalIssueCostPanel({
+export function DoneTechnicalIssueCostPanel({
     preview,
     onSaved,
 }: {
@@ -530,7 +538,7 @@ function DoneTechnicalIssueCostPanel({
     );
 }
 
-function BusinessEntityActivityPanel({
+export function BusinessEntityActivityPanel({
     preview,
     onActivityChanged,
 }: {

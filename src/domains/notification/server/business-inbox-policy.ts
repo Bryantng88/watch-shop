@@ -2,6 +2,7 @@ import {expandPermissions} from "@/server/auth/permission-implications";
 
 // Explicit business milestones; ordinary field saves do not broadcast.
 export const BUSINESS_INBOX_EVENTS:Record<string,{label:string;target:string;permission:string}>={
+ "technical_issue.vendor_report.submitted":{label:"Vendor báo hoàn tất · cần nghiệm thu",target:"TECHNICAL_ISSUE",permission:"SERVICE_UPDATE"},
  ...Object.fromEntries(Object.entries({created:"Tạo vận đơn",shipped:"Đã gửi hàng",delivered:"Đã giao hàng",returning:"Đang hoàn hàng",returned:"Đã hoàn hàng",cancelled:"Đã hủy vận đơn"}).map(([key,label])=>[`shipment.${key}`,{label,target:"SHIPMENT",permission:"SHIPMENT_VIEW"}])),
  ...Object.fromEntries(Object.entries({created:"Tạo khoản thanh toán",paid:"Đã thanh toán",status_updated:"Cập nhật thanh toán",exception_marked:"Thanh toán cần xử lý",refunded:"Đã hoàn tiền"}).map(([key,label])=>[`payment.${key}`,{label,target:"PAYMENT",permission:""}])),
  ...Object.fromEntries(Object.entries({created:"Tạo yêu cầu kỹ thuật",confirmed:"Xác nhận kỹ thuật",started:"Bắt đầu xử lý kỹ thuật",completed:"Hoàn tất kỹ thuật",reopened:"Mở lại yêu cầu kỹ thuật",canceled:"Hủy yêu cầu kỹ thuật"}).map(([key,label])=>[`technical_issue.${key}`,{label,target:"TECHNICAL_ISSUE",permission:"SERVICE_VIEW"}])),
