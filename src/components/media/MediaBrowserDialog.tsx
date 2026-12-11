@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import styles from "./MediaBrowserDialog.module.css";
 import * as React from "react";
 import { mediaSourceRoot } from "@/domains/media/core/media-source-path";
@@ -550,7 +550,7 @@ export default function MediaBrowserDialog({
 
                 <div className={`${styles.summary} border-b border-slate-100 px-5 py-3 text-sm text-slate-500`}>
                     <div className={styles.help}>{helpText}</div>
-                    <details className={styles.details}><summary>Thông tin</summary><div>{profileLabel}<br/>{contextImage?.subtitle}<br/>{helpText}<br/>{footerHint}<br/>{prefix}</div></details>
+                    <details className={styles.details}><AdminDisclosureSummary>Thông tin</AdminDisclosureSummary><div>{profileLabel}<br/>{contextImage?.subtitle}<br/>{helpText}<br/>{footerHint}<br/>{prefix}</div></details>
 
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                         <span className={styles.path} title={prefix}>Đang duyệt: {prefix}</span>
