@@ -198,7 +198,7 @@ export function IssueDetail({
           <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
         {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
-        </div>{informationAction&&!actionInFooter&&<div className="shrink-0 self-end">{informationAction}</div>}</div>}
+        </div>{informationAction&&!actionInFooter&&!(embedded&&ended)&&<div className="shrink-0 self-end">{informationAction}</div>}</div>}
         {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorOnly) && (
           <form
             onSubmit={(event) => {
@@ -378,7 +378,8 @@ export function IssueDetail({
           </form>
         )}
         {ended && (
-          <div className="space-y-2 text-sm">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0 space-y-2 text-sm">
             <p>
               Chi phí thực tế: <strong>{money(item.actualCost)}</strong>
             </p>
@@ -387,6 +388,8 @@ export function IssueDetail({
                 {item.resolutionNote}
               </p>
             )}
+          </div>
+          {embedded&&informationAction&&<div className="shrink-0 self-end">{informationAction}</div>}
           </div>
         )}
         {!embedded && data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && (!item.vendorReportIssueId || item.vendorReportIssueId===item.id) && <VendorReportReview issueId={item.id} onSaved={onSaved} embedded={embedded} onBusyChange={setReportBusy} onDirtyChange={setReportDirty} />}
