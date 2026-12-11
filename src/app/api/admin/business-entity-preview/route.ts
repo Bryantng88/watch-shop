@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       const activity = await getBusinessEntityPreviewActivityAction({ type, id });
       return NextResponse.json({ activity }, { headers: { "Server-Timing": `activity;dur=${(performance.now() - started).toFixed(1)}` } });
     }
-    const preview = await getBusinessEntityPreviewAction({ type, id, activityMode, deferActivity: type === "WATCH" && request.nextUrl.searchParams.get("deferActivity") === "1" });
+    const preview = await getBusinessEntityPreviewAction({ type, id, activityMode, deferActivity: (type === "WATCH" || type === "TECHNICAL_ISSUE") && request.nextUrl.searchParams.get("deferActivity") === "1" });
     return NextResponse.json({ preview }, { headers: { "Server-Timing": `preview;dur=${(performance.now() - started).toFixed(1)}` } });
   } catch (error) {
     return NextResponse.json(

@@ -28,12 +28,14 @@ export async function PATCH(
         return NextResponse.json({ success: true, user });
     } catch (error) {
         const code = error instanceof Error ? error.message : "UPDATE_FAILED";
-        const status = code === "EMAIL_EXISTS" ? 409 : 400;
+        const status = ["EMAIL_EXISTS","USERNAME_EXISTS"].includes(code) ? 409 : 400;
         const messages: Record<string, string> = {
             EMAIL_EXISTS: "Email đã được sử dụng",
+            USERNAME_EXISTS: "Tên đăng nhập đã được sử dụng",
             PASSWORD_TOO_SHORT: "Mật khẩu mới phải có ít nhất 8 ký tự",
             ROLE_REQUIRED: "Người dùng phải có ít nhất một role",
         };
         return NextResponse.json({ message: messages[code] ?? "Không thể cập nhật người dùng" }, { status });
     }
 }
+

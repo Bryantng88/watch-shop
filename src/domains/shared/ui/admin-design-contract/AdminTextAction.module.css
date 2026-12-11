@@ -1,0 +1,11 @@
+.action.action {
+  display:inline-flex; align-items:center; gap:4px;
+  min-height:var(--admin-text-action-height); padding:0; border:0;
+  background:transparent; color:var(--admin-text-action-color);
+  font:inherit; white-space:nowrap; cursor:pointer; text-decoration:none;
+}
+.action.action:hover:not(:disabled):not([aria-disabled="true"]) { text-decoration:underline; text-underline-offset:3px; }
+.action.action:focus-visible { outline:2px solid var(--admin-text-action-focus); outline-offset:3px; border-radius:2px; }
+.action.action:is(:disabled,[aria-disabled="true"]) { opacity:var(--admin-text-action-disabled); cursor:default; }
+.indicator { width:13px; height:13px; flex-shrink:0; }
+@media(pointer:coarse) { .action.action { min-height:var(--admin-text-action-touch); } }

@@ -75,7 +75,7 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
         </AdminButton>
       </span>
       {draft.length > 0 && <span className="mt-1 block max-h-48 overflow-y-auto">{draft.map(share => {
-        const name = share.user.name || share.user.email;
+        const name = share.user.name || share.user.email || "Người dùng";
         return <span key={share.user.id} className="flex min-h-9 flex-wrap items-center gap-1">
           <span title={name} className="min-w-0 flex-1 truncate pl-2 text-xs text-slate-700">{name}</span>
           <PersonalWorkShareViewed firstViewedAt={share.firstViewedAt}/>
@@ -93,3 +93,4 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
     </span>}
   </span>;
 }
+

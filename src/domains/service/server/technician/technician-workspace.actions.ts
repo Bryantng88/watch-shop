@@ -1,9 +1,12 @@
 "use server";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { saveTechnicalCaseNote } from "./technical-case-note.service";
+import { technicalCaseItemCommand, technicalCaseNoteCommand } from "../../shared/technician-workspace";
 import { prisma } from "@/server/db/client";
 import { requirePermission } from "@/server/auth/requirePermission";
 import {
+  createTechnicalIssue,
   confirmTechnicalIssue,
   startTechnicalIssue,
   completeTechnicalIssue,
@@ -67,7 +70,7 @@ export async function updateTechnicianIssue(
         await saveEditedNote();
         await confirmTechnicalIssue(common, tx);
       } else if (input.action === "start") {
-        if (!issue.isConfirmed && issue.executionStatus !== "CONFIRMED")
+        if (!issue.isConfirmed && issue.executionStatus !== "CONFIRMED" && !input.classifyAndStart)
           throw new Error("Cần xác nhận phiếu trước khi bắt đầu.");
         if (issue.executionStatus === "IN_PROGRESS")
           throw new Error("Phiếu đã được bắt đầu.");
@@ -77,6 +80,8 @@ export async function updateTechnicianIssue(
         });
         if (!detail) throw new Error("Chi tiết kỹ thuật không còn khả dụng.");
         await saveEditedNote();
+        if(input.classifyAndStart && !issue.isConfirmed && issue.executionStatus === "OPEN")
+          await confirmTechnicalIssue(common, tx);
         await startTechnicalIssue(
           { ...common, ...input, technicalArea: detail.area ?? issue.area },
           tx,
@@ -88,6 +93,7 @@ export async function updateTechnicianIssue(
         await completeTechnicalIssue({ ...common, ...input }, tx);
       } else await updateTechnicalIssue({ ...common, note: input.note }, tx);
     });
+    revalidatePath("/admin/coordination/operation");
     revalidatePath("/admin/services/technician");
     revalidatePath("/admin/services");
     return { ok: true };
@@ -100,4 +106,30 @@ export async function updateTechnicianIssue(
           : "Chưa cập nhật được phiếu. Thử lại sau.",
     };
   }
+}
+
+export async function updateTechnicalCaseNote(raw:unknown):Promise<{ok:boolean;error?:string}>{
+ await requirePermission("SERVICE_UPDATE");
+ const parsed=technicalCaseNoteCommand.safeParse(raw);
+ if(!parsed.success)return {ok:false,error:"Ghi chú chưa hợp lệ hoặc dài quá 4.000 ký tự."};
+ try{
+  await saveTechnicalCaseNote(parsed.data);
+  revalidatePath("/admin/coordination/operation");
+  revalidatePath("/admin/services/"+parsed.data.serviceRequestId);
+  return {ok:true};
+ }catch(error){return {ok:false,error:error instanceof Error?error.message:"Chưa lưu được ghi chú chung."};}
+}
+
+export async function createTechnicalCaseItem(raw:unknown):Promise<{ok:boolean;id?:string;error?:string}>{
+ const actor=await requirePermission("SERVICE_UPDATE");
+ const parsed=technicalCaseItemCommand.safeParse(raw);
+ if(!parsed.success)return {ok:false,error:"Chọn hạng mục kỹ thuật; yêu cầu tối đa 4.000 ký tự."};
+ try{
+  const catalog=await prisma.technicalDetailCatalog.findFirst({where:{id:parsed.data.technicalDetailCatalogId,isActive:true},select:{id:true,name:true,area:true}});
+  if(!catalog)return {ok:false,error:"Hạng mục kỹ thuật không còn khả dụng. Tải lại phiếu để chọn lại."};
+  const issue=await createTechnicalIssue({serviceRequestId:parsed.data.serviceRequestId,technicalDetailCatalogId:catalog.id,summary:catalog.name,area:catalog.area||"GENERAL",issueType:"CHECK",actionMode:"INTERNAL",note:parsed.data.request.trim()||null,actorUserId:actor.id,deferConsumers:work=>after(work)});
+  revalidatePath("/admin/coordination/operation");
+  revalidatePath("/admin/services/"+parsed.data.serviceRequestId);
+  return {ok:true,id:issue.id};
+ }catch{return {ok:false,error:"Chưa xác nhận được hạng mục mới. Tải lại phiếu để kiểm tra trước khi thử lại."};}
 }

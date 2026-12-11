@@ -20,7 +20,7 @@ function sign(value: string, secret: string) {
     return createHmac("sha256", secret).update(value).digest("base64url");
 }
 
-export function createAuthToken(userId: string, now = Date.now(), rememberDevice = false) {
+function createScopedToken(userId: string, now: number, rememberDevice: boolean, purpose: string) {
     const secret = getSecret();
     if (!secret) {
         throw new Error("AUTH_SECRET must contain at least 32 characters");
@@ -28,10 +28,10 @@ export function createAuthToken(userId: string, now = Date.now(), rememberDevice
 
     const expiresAt = Math.floor(now / 1000) + authSessionMaxAge(rememberDevice);
     const payload = `${userId}.${expiresAt}`;
-    return `${payload}.${sign(payload, secret)}`;
+    return `${payload}.${sign(purpose + payload, secret)}`;
 }
 
-export function verifyAuthToken(token: string | undefined, now = Date.now()) {
+function verifyScopedToken(token: string | undefined, now: number, purpose: string) {
     const secret = getSecret();
     if (!secret || !token) return null;
 
@@ -43,7 +43,7 @@ export function verifyAuthToken(token: string | undefined, now = Date.now()) {
     if (!userId || !Number.isSafeInteger(expiresAt)) return null;
     if (expiresAt <= Math.floor(now / 1000)) return null;
 
-    const expected = sign(`${userId}.${expiresAtText}`, secret);
+    const expected = sign(`${purpose}${userId}.${expiresAtText}`, secret);
     const actualBuffer = Buffer.from(signature);
     const expectedBuffer = Buffer.from(expected);
     if (actualBuffer.length !== expectedBuffer.length) return null;
@@ -53,3 +53,18 @@ export function verifyAuthToken(token: string | undefined, now = Date.now()) {
 }
 
 export const AUTH_TOKEN_MAX_AGE = TOKEN_TTL_SECONDS;
+
+
+// Staff tokens keep their original signature and remain backward compatible.
+export function createAuthToken(userId: string, now = Date.now(), rememberDevice = false) {
+    return createScopedToken(userId, now, rememberDevice, "");
+}
+export function verifyAuthToken(token: string | undefined, now = Date.now()) {
+    return verifyScopedToken(token, now, "");
+}
+export function createVendorAuthToken(userId: string, now = Date.now(), rememberDevice = false) {
+    return createScopedToken(userId, now, rememberDevice, "vendor-technical:");
+}
+export function verifyVendorAuthToken(token: string | undefined, now = Date.now()) {
+    return verifyScopedToken(token, now, "vendor-technical:");
+}

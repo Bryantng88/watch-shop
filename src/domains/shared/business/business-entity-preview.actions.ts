@@ -1,5 +1,6 @@
 "use server";
 
+import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
 import { TaskExecutionActionType, TaskExecutionTargetType } from "@prisma/client";
 import { after } from "next/server";
 import { prisma } from "@/server/db/client";
@@ -145,7 +146,7 @@ async function loadPreviewActivity(input: {
         viewerUserId: getAuthUserId(input.auth),
         mentionableUsers: users.map((user) => ({
             id: user.id,
-            label: user.name || user.email,
+            label: user.name || user.email || "Người dùng",
             avatarUrl: user.avatarUrl,
         })),
         items,
@@ -661,7 +662,7 @@ export async function getBusinessEntityPreviewAction(input: {
                     select: { id: true, name: true },
                 })
                 : Promise.resolve([]),
-            technicalWorkspaceItem && canReadActivity
+            !input.deferActivity && technicalWorkspaceItem && canReadActivity
                 ? getBusinessTargetActivityViewModels(
                     "TECHNICAL_ISSUE",
                     row.id,
@@ -669,7 +670,7 @@ export async function getBusinessEntityPreviewAction(input: {
                     input.activityMode === "DISCUSSION" ? "DISCUSSION" : "ALL",
                 )
                 : Promise.resolve([]),
-            technicalWorkspaceItem && canReadActivity && canEditActivity
+            !input.deferActivity && technicalWorkspaceItem && canReadActivity && canEditActivity
                 ? prisma.user.findMany({
                     where: { isActive: true },
                     orderBy: [{ name: "asc" }, { email: "asc" }],
@@ -680,7 +681,7 @@ export async function getBusinessEntityPreviewAction(input: {
         );
         let activity: BusinessEntityPreview["activity"];
 
-        if (technicalWorkspaceItem && canReadActivity) {
+        if (!input.deferActivity && technicalWorkspaceItem && canReadActivity) {
             const capabilities = resolveWorkspaceCapabilities({ note: technicalWorkspaceItem.note });
             activity = {
                 taskItemId: technicalWorkspaceItem.id,
@@ -689,7 +690,7 @@ export async function getBusinessEntityPreviewAction(input: {
                 mentionableUsers: canEditActivity
                     ? mentionableUsers.map((user) => ({
                         id: user.id,
-                        label: user.name || user.email,
+                        label: user.name || user.email || "Người dùng",
                         avatarUrl: user.avatarUrl,
                     }))
                     : [],
@@ -850,23 +851,26 @@ export async function updateTechnicalIssuePreviewAction(input: {
         where: { id: input.id },
         select: { executionStatus: true },
     });
-    if (!issue) throw new Error("Không tìm thấy TI.");
+    if (!issue) return { ok: false as const, message: "Không tìm thấy TI." };
     if (["DONE", "CANCELED", "CANCELLED"].includes(String(issue.executionStatus).toUpperCase())) {
-        throw new Error("TI đã Done hoặc đã hủy nên không thể chỉnh sửa.");
+        return { ok: false as const, message: "TI đã hoàn tất hoặc đã hủy nên không thể chỉnh sửa." };
     }
     if (
         String(issue.executionStatus).toUpperCase() === "IN_PROGRESS" &&
         !String(input.expectedWorkingDays ?? "").trim()
     ) {
-        throw new Error("TI đang xử lý phải có số ngày dự kiến.");
+        return { ok: false as const, message: "TI đang xử lý phải có số ngày dự kiến." };
     }
-    if (!input.summary.trim()) throw new Error("Vui lòng nhập nội dung TI.");
+    if (!input.summary.trim()) return { ok: false as const, message: "Vui lòng nhập nội dung TI." };
     if (String(input.actionMode).toUpperCase() === "VENDOR" && !input.vendorId) {
-        throw new Error("Vui lòng chọn vendor.");
+        return { ok: false as const, message: "Vui lòng chọn NCC." };
     }
-    if (input.machine?.enabled && !String(input.machine.movementCalibre ?? "").trim()) {
-        throw new Error("Vui lòng nhập mã máy.");
+    const days = String(input.expectedWorkingDays ?? "").trim();
+    if (days && (!Number.isSafeInteger(Number(days)) || Number(days) <= 0)) {
+        return { ok: false as const, message: "Số ngày dự kiến phải là số nguyên lớn hơn 0." };
     }
+    const machineInput = technicalIssuePreviewMachineInput(input.machine);
+    if (machineInput.error) return { ok: false as const, message: machineInput.error };
 
     await updateTechnicalIssue({
         id: input.id,
@@ -880,7 +884,7 @@ export async function updateTechnicalIssuePreviewAction(input: {
         expectedWorkingDays: input.expectedWorkingDays,
         deferConsumers: (work) => after(work),
     });
-    if (input.machine?.enabled) {
+    if (machineInput.save && input.machine) {
         const serviceRequest = await prisma.technicalIssue.findUnique({
             where: { id: input.id },
             select: { serviceRequestId: true },
@@ -898,7 +902,7 @@ export async function updateTechnicalIssuePreviewAction(input: {
         });
     }
 
-    return { ok: true };
+    return { ok: true as const };
 }
 
 export async function correctDoneTechnicalIssueCostAction(input: {
@@ -932,3 +936,4 @@ export async function correctDoneTechnicalIssueCostAction(input: {
 
     return { ok: true };
 }
+

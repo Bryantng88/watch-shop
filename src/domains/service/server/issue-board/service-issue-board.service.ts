@@ -1,3 +1,4 @@
+import { normalizeTechnicalArea as normalizeAreaKey } from "@/domains/service/shared/technical-area";
 import {
     isPrismaClient,
     prisma,
@@ -188,58 +189,15 @@ async function ensureTechnicalIssuePaymentEventSeed(client: any, technicalIssueI
     };
 }
 
-function normalizeAreaKey(value?: string | null) {
-    const raw = String(value ?? "").trim().toUpperCase();
-
-    const map: Record<string, string> = {
-        CASE: "CASE",
-        "VỎ": "CASE",
-        VO: "CASE",
-
-        MOVEMENT: "MOVEMENT",
-        "MÁY": "MOVEMENT",
-        MAY: "MOVEMENT",
-
-        CROWN: "CROWN",
-        "NÚM": "CROWN",
-        NUM: "CROWN",
-
-        CRYSTAL: "CRYSTAL",
-        GLASS: "CRYSTAL",
-        "KÍNH": "CRYSTAL",
-        KINH: "CRYSTAL",
-
-        DIAL: "DIAL",
-        "MẶT SỐ": "DIAL",
-        "MAT SO": "DIAL",
-
-        HANDS: "HANDS_MARKERS",
-        HANDS_MARKERS: "HANDS_MARKERS",
-        HAND_MARKERS: "HANDS_MARKERS",
-        KIM: "HANDS_MARKERS",
-        KIM_COC: "HANDS_MARKERS",
-
-        BRACELET: "BRACELET",
-        STRAP: "BRACELET",
-        "DÂY": "BRACELET",
-        DAY: "BRACELET",
-
-        GENERAL: "GENERAL",
-        "TỔNG QUÁT": "GENERAL",
-        "TONG QUAT": "GENERAL",
-    };
-
-    return map[raw] ?? raw;
-}
 
 async function resolveTechnicalDetailCatalog(input: {
     technicalDetailCatalogId?: string | null;
     area?: string | null;
-}) {
+}, db: DB = prisma) {
     const technicalDetailCatalogId = cleanId(input.technicalDetailCatalogId);
     if (!technicalDetailCatalogId) return null;
 
-    const catalog = await (prisma as any).technicalDetailCatalog.findFirst({
+    const catalog = await db.technicalDetailCatalog.findFirst({
         where: {
             id: technicalDetailCatalogId,
             isActive: true,
@@ -522,7 +480,7 @@ export async function startTechnicalIssue(input: {
     const detail = await resolveTechnicalDetailCatalog({
         technicalDetailCatalogId: input.technicalDetailCatalogId,
         area: technicalArea,
-    });
+    }, db);
     const allowedReplacementPartCodes = new Set(["MOVEMENT_COMPLETE", "MAINSPRING", "GEAR", "BALANCE_WHEEL", "BALANCE_STAFF", "HAIRSPRING"]);
     const replacementPartCodes = Array.from(new Set((input.replacementPartCodes ?? []).filter((code) => allowedReplacementPartCodes.has(code))));
 
@@ -630,6 +588,7 @@ export async function completeTechnicalIssue(input: {
     id: string;
     actorId?: string | null;
     actorName?: string | null;
+    vendorReviewReportId?: string;
     actualCost?: unknown;
     resolutionNote?: string | null;
     supplyCatalogId?: string | null;
@@ -655,6 +614,8 @@ export async function completeTechnicalIssue(input: {
                 technicalDetailCatalogId: true,
                 executionStatus: true,
                 serviceRequestId: true,
+                actionMode: true,
+                vendorId: true,
             },
         });
 
@@ -668,6 +629,15 @@ export async function completeTechnicalIssue(input: {
 
         if (!issue.technicalDetailCatalogId) {
             throw new Error("Issue chưa có chi tiết kỹ thuật. Vui lòng bắt đầu xử lý đúng luồng trước khi hoàn tất.");
+        }
+
+        if (issue.actionMode === "VENDOR" && issue.vendorId) {
+            const report = await tx.vendorTechnicalReport.findUnique({where:{technicalIssueId_vendorId:{technicalIssueId:id,vendorId:issue.vendorId}},select:{status:true,proposedCost:true}});
+            const line=await tx.vendorTechnicalReportItem.findFirst({where:{technicalIssueId:id,isActive:true,report:{vendorId:issue.vendorId}},include:{report:{select:{id:true,status:true}}}});
+            if(line && (input.vendorReviewReportId!==line.report.id || line.report.status!=="SUBMITTED" || !line.completedAt || line.cost===null || Number(line.cost)!==actualCost))throw new Error("Nghiệm thu các hạng mục qua phiếu NCC với đúng chi phí đã gửi.");
+            if (!line && report && (report.status !== "SUBMITTED" || report.proposedCost === null || Number(report.proposedCost) !== actualCost)) {
+                throw new Error("Chi phí do NCC cập nhật. Cần báo cáo đã gửi và nghiệm thu đúng số tiền; trả lại NCC nếu cần điều chỉnh.");
+            }
         }
 
         const pendingCostApproval = await tx.maintenanceRecord.findFirst({
@@ -697,6 +667,13 @@ export async function completeTechnicalIssue(input: {
                 updatedAt: new Date(),
             } as any,
         });
+
+        if (updated.actionMode === "VENDOR" && updated.vendorId) {
+            await tx.vendorTechnicalReport.updateMany({
+                where: { technicalIssueId: id, vendorId: updated.vendorId, status: "SUBMITTED" },
+                data: { status: "ACCEPTED", reviewedAt: new Date(), updatedByUserId: cleanId(input.actorId), version: { increment: 1 } },
+            });
+        }
 
         const createdPayment =
             input.createPayment !== false
@@ -863,6 +840,7 @@ export async function updateTechnicalIssue(input: {
     mechanicalPartCatalogId?: string | null;
     technicalDetailCatalogId?: string | null;
     expectedWorkingDays?: unknown;
+    replacementPartCodes?: string[];
     deferConsumers?: DeferConsumers;
 }, db: DB = prisma): Promise<TechnicalIssue> {
     if (isPrismaClient(db)) {
@@ -928,6 +906,7 @@ export async function updateTechnicalIssue(input: {
         actorUserId: cleanId(input.actorId),
         payload: {
             area: (updated as any).area,
+            ...(input.replacementPartCodes === undefined ? {} : {replacementPartCodes:input.replacementPartCodes}),
             expectedWorkingDays: (updated as any).expectedWorkingDays,
             expectedCompletionAt: (updated as any).expectedCompletionAt,
         },

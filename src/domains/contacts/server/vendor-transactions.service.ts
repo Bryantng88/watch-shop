@@ -27,6 +27,7 @@ export async function getVendorDetail(
       email: true,
       address: true,
       role: true,
+      businessRoles: true,
       isActive: true,
       isAuthorized: true,
       createdAt: true,
@@ -111,3 +112,4 @@ export async function getVendorTransactions(
       })
     : read(db);
 }
+

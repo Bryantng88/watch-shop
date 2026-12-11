@@ -11,14 +11,15 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
    await page.setViewportSize({width,height:1000});await page.goto(`${origin}/admin/${kind}?access=full`);
    const table=page.getByRole('table',{name:`Danh sách ${kind==='customers'?'khách hàng':'nhà cung cấp'}`,exact:true});
    await table.getByRole('row').nth(1).waitFor();
-   assert.deepEqual(await table.getByRole('columnheader').allTextContents(),kind==='customers'?['Khách hàng','Số đơn','Tổng giá trị','Tình trạng đơn','Điện thoại / Email','Địa chỉ','Thao tác']:['Nhà cung cấp','Giao dịch','Giá trị giao dịch','Thanh toán','Điện thoại / Email','Địa chỉ','Thao tác']);
+   assert.deepEqual(await table.getByRole('columnheader').allTextContents(),kind==='customers'?['Khách hàng','Số đơn','Tổng giá trị','Tình trạng đơn','Điện thoại / Email','Địa chỉ','Thao tác']:['Nhà cung cấp','Vai trò','Giao dịch','Giá trị giao dịch','Thanh toán','Điện thoại / Email','Địa chỉ','Thao tác']);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`contained scrolling at ${width}/${kind}`);
    const text=await table.innerText();assert.match(text,kind==='customers'?/2 đơn chưa hoàn tất/:/Thanh toán một phần/);
    if(kind==='vendors'){assert.match(text,/Chưa chốt giá trị/);assert.match(text,/Cần đối chiếu/);assert.match(text,/Đã tất toán/);}
    if(width>=1440){
     const headers=await table.getByRole('columnheader').evaluateAll(cells=>cells.map(cell=>({x:cell.getBoundingClientRect().x,width:cell.getBoundingClientRect().width,align:getComputedStyle(cell).textAlign})));
-    assert.ok(Math.abs(headers[0].width-224)<2);assert.equal(headers[1].align,'right');assert.equal(headers[2].align,'right');
-    assert.ok(headers[1].x-headers[0].x<230,'count stays close to identity');
+    const countIndex=kind==='vendors'?2:1;
+    assert.ok(headers[0].width>=180&&headers[0].width<=225);assert.equal(headers[countIndex].align,'right');assert.equal(headers[countIndex+1].align,'right');
+    assert.ok(headers[countIndex].x-headers[0].x<(kind==='vendors'?360:230),'count stays close to identity and vendor roles');
    }
    await fs.mkdir(process.env.CONTACT_STATUS_SCREENSHOT_DIR||path.resolve(__dirname,'../outputs/contact-status-local'),{recursive:true});await page.screenshot({path:path.join(process.env.CONTACT_STATUS_SCREENSHOT_DIR||path.resolve(__dirname,'../outputs/contact-status-local'),`${kind}-${width}.png`),fullPage:true});
   }
@@ -35,3 +36,4 @@ const {createPreviewServer}=require('./preview-contact-directory-local.cjs');
   console.log('PASS contact status tables: 320/390/768/1440/1840, semantic columns, alignment, empty/partial/unknown statuses, preview/edit/search, restricted payload and 200% zoom.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

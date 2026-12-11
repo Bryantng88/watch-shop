@@ -1,4 +1,7 @@
 "use client";
+import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
+import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
+import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -74,19 +77,28 @@ function IssuePhoto({ item }: { item: TechnicianIssue }) {
     </span>
   );
 }
-function IssueDetail({
+export function IssueDetail({
   item,
   data,
+  embedded=false,
+  manualVendorOnly=false,
+  onBusyChange,onDirtyChange,confirmCompletion,
   onClose,
   onSaved,
   onReload,
 }: {
+  embedded?:boolean;
+  manualVendorOnly?:boolean;
+  confirmCompletion?:(cost:number)=>Promise<boolean>;
+  onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;
   item: TechnicianIssue;
   data: TechnicianData;
   onClose: () => void;
   onSaved: () => void;
   onReload: () => void;
 }) {
+  const portalPending=embedded && item.actionMode==="VENDOR" && item.vendorPortalActive && !item.vendorReportIssueId;
+  const [reportBusy,setReportBusy]=useState(false),[reportDirty,setReportDirty]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     inFlight = useRef(false);
   const [busy, setBusy] = useState(false),
@@ -106,15 +118,21 @@ function IssueDetail({
     [startedNote, setStartedNote] = useState("");
   const stage = getTechnicalIssueOperationStage(item),
     ended = stage === "DONE" || item.executionStatus === "CANCELED";
+  const preparing=stage==="INSPECT" || stage==="READY";
   const selectedDetail = data.details.find((option) => option.id === detail);
   useEffect(() => {
+    if(embedded)return;
     const node = dialog.current;
     node?.showModal();
     return () => node?.close();
-  }, []);
+  }, [embedded]);
+  const dirty=note!==item.note || resolution!==item.resolutionNote || cost!==(item.actualCost===null?"":String(item.actualCost/1000)) || detail!==(item.technicalDetailCatalogId||"") || days!==String(item.expectedWorkingDays||1) || mode!==(item.actionMode==="VENDOR"?"VENDOR":"INTERNAL") || vendor!==(item.vendorId||"") || replacement.length>0 || !!startedNote;
+  useEffect(()=>{onBusyChange?.(busy||reportBusy);},[busy,reportBusy,onBusyChange]);
+  useEffect(()=>{onDirtyChange?.(dirty||reportDirty);},[dirty,reportDirty,onDirtyChange]);
   async function run(command: TechnicianCommand) {
     if (inFlight.current) return;
     inFlight.current = true;
+    if(command.action==="complete" && confirmCompletion && !await confirmCompletion(command.actualCost)){inFlight.current=false;return;}
     setBusy(true);
     setError("");
     try {
@@ -140,51 +158,9 @@ function IssueDetail({
   };
   const input =
     ADMIN_UI.input + " min-h-11 w-full px-3 text-sm disabled:bg-slate-50";
-  return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="technician-detail-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
-      className="fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl"
-    >
-      <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <AdminButton variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={onClose}
-          className="flex min-h-11 items-center gap-1 text-sm text-slate-600 disabled:opacity-50"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Danh sách phiếu
-        </AdminButton>
-        <div className="flex gap-3">
-          <IssuePhoto item={item} />
-          <div className="min-w-0">
-            <h2
-              id="technician-detail-title"
-              className="text-base font-bold text-slate-950"
-            >
-              {item.summary}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {item.serviceRequest.productTitle} · {item.serviceRequest.refNo}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div className="space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={"rounded px-2 py-1 " + ADMIN_DOMAIN_TONE.TECHNICAL.soft}
-          >
-            {item.executionStatus === "CANCELED" ? "Đã hủy" : stageLabel[stage]}
-          </span>
+  const body=(      <div className={embedded?"space-y-4 py-2":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
+        {!embedded && <div className="flex flex-wrap items-center gap-2 text-xs">
+          <VisualStatusSignal variant="dot" label={item.executionStatus==="CANCELED"?"Đã hủy":stageLabel[stage]} tone={stage==="IN_PROGRESS"?"blue":"slate"} indicator={stage==="IN_PROGRESS"} />
           {item.expectedCompletionAt && (
             <span className="text-slate-500">
               Dự kiến {date(item.expectedCompletionAt)}
@@ -193,7 +169,7 @@ function IssueDetail({
           {item.technicianName && (
             <span className="text-slate-500">{item.technicianName}</span>
           )}
-        </div>
+        </div>}
         {error && (
           <div
             role="alert"
@@ -210,41 +186,26 @@ function IssueDetail({
             </AdminButton>
           </div>
         )}
-        <section>
-          <label htmlFor="ti-note" className="mb-2 block text-sm font-semibold">
-            Ghi chú kỹ thuật
-          </label>
-          <textarea
-            id="ti-note"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            disabled={!data.canUpdate || ended || busy}
-            rows={3}
-            maxLength={4000}
-            className={input + " py-2"}
-          />
-          {data.canUpdate && !ended && note !== item.note && (
-            <AdminButton variant="secondary"
-              disabled={busy}
-              type="button"
-              onClick={() => void run({ ...base, action: "note", note })}
-              className={
-                ADMIN_UI.secondaryAction + " mt-1 min-h-11 px-2 text-sm"
-              }
-            >
-              Lưu ghi chú
-            </AdminButton>
-          )}
-        </section>
-        {data.canUpdate && !ended && (
+        {!manualVendorOnly && <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3"><div className="min-w-0 flex-1">
+        {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm leading-5">
+          {!preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <><dt className="text-xs text-slate-500">Hạng mục</dt><dd className="min-w-0 break-words font-medium text-slate-900">{selectedDetail.name}</dd></>}
+          {note && note!==item.summary && <><dt className="text-xs text-slate-500">Yêu cầu</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-slate-700">{note}</dd></>}
+        </dl>) : <section className="space-y-2">
+          <label htmlFor="ti-note" className="block text-xs font-medium text-slate-600">Ghi chú kỹ thuật</label>
+          <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
+        {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
+        </section>}
+        </div></div>}
+        {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorOnly) && (
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              if (stage === "INSPECT") void run({ ...base, action: "confirm" });
-              else if (stage === "READY")
+              if (stage === "INSPECT" && !embedded) void run({ ...base, action: "confirm" });
+              else if (stage === "READY" || (embedded && stage === "INSPECT"))
                 void run({
                   ...base,
                   action: "start",
+                  ...(embedded?{classifyAndStart:true}:{}),
                   technicalDetailCatalogId: detail,
                   expectedWorkingDays: Number(days),
                   actionMode: mode as "INTERNAL" | "VENDOR",
@@ -261,10 +222,11 @@ function IssueDetail({
                   resolutionNote: resolution,
                 });
             }}
-            className="space-y-4"
+            className={embedded?"space-y-4 rounded-lg bg-slate-50 p-3":"space-y-4"}
           >
-            {stage === "READY" && (
+            {(stage === "READY" || (embedded && stage === "INSPECT")) && (
               <>
+                {embedded && <h3 className="text-sm font-semibold text-slate-950">Phân loại & giao xử lý</h3>}
                 <label className="block text-xs text-slate-500">
                   Chi tiết xử lý
                   <select
@@ -279,11 +241,7 @@ function IssueDetail({
                     className={input + " mt-1"}
                   >
                     <option value="">Chọn chi tiết kỹ thuật</option>
-                    {data.details.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.area} · {option.name}
-                      </option>
-                    ))}
+                    <TechnicalDetailOptions details={data.details} />
                   </select>
                 </label>
                 {selectedDetail?.code === "MOVEMENT_REPLACE_PARTS" && (
@@ -340,22 +298,22 @@ function IssueDetail({
                       className={input + " mt-1"}
                     >
                       <option value="INTERNAL">Nội bộ</option>
-                      <option value="VENDOR">Vendor</option>
+                      <option value="VENDOR">Nhà cung cấp</option>
                     </select>
                   </label>
                 </div>
                 {mode === "VENDOR" && (
                   <label className="block text-xs text-slate-500">
-                    Vendor
+                    Nhà cung cấp
                     <select
-                      aria-label="Vendor"
+                      aria-label="Nhà cung cấp"
                       required
                       disabled={busy}
                       value={vendor}
                       onChange={(event) => setVendor(event.target.value)}
                       className={input + " mt-1"}
                     >
-                      <option value="">Chọn vendor</option>
+                      <option value="">Chọn nhà cung cấp</option>
                       {data.vendors.map((option) => (
                         <option key={option.id} value={option.id}>
                           {option.name}
@@ -364,7 +322,7 @@ function IssueDetail({
                     </select>
                   </label>
                 )}
-                <label className="block text-xs text-slate-500">
+                {!embedded && <label className="block text-xs text-slate-500">
                   Ghi chú bắt đầu
                   <textarea
                     disabled={busy}
@@ -374,61 +332,39 @@ function IssueDetail({
                     rows={2}
                     className={input + " mt-1 py-2"}
                   />
-                </label>
+                </label>}
               </>
             )}
-            {stage === "IN_PROGRESS" && (
-              <>
-                <label className="block text-xs text-slate-500">
-                  Chi phí thực tế · nghìn ₫
-                  <input
-                    required
-                    aria-label="Chi phí thực tế · nghìn ₫"
-                    inputMode="decimal"
-                    disabled={busy}
-                    value={cost}
-                    onChange={(event) => setCost(event.target.value)}
-                    pattern="[0-9]+([.,][0-9]{1,3})?"
-                    placeholder="Ví dụ: 750"
-                    className={input + " mt-1"}
-                  />
+            {stage === "IN_PROGRESS" && !embedded && (
+              <div className={embedded?"grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]":"space-y-4"}>
+                <label className="block text-xs text-slate-500">Kết quả xử lý
+                  <textarea aria-label="Kết quả xử lý" disabled={busy} rows={3} value={resolution} maxLength={4000} onChange={event=>setResolution(event.target.value)} className={input+" mt-1 py-2"}/>
                 </label>
-                {cost && (
-                  <p className="text-xs tabular-nums text-slate-500">
-                    {money(Number(cost.replace(",", ".")) * 1000)}
-                  </p>
-                )}
-                <label className="block text-xs text-slate-500">
-                  Kết quả xử lý
-                  <textarea
-                    aria-label="Kết quả xử lý"
-                    disabled={busy}
-                    rows={3}
-                    value={resolution}
-                    maxLength={4000}
-                    onChange={(event) => setResolution(event.target.value)}
-                    className={input + " mt-1 py-2"}
-                  />
-                </label>
-              </>
+                <div><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
+                  <input required aria-label="Chi phí thực tế · nghìn ₫" inputMode="decimal" disabled={busy} value={cost} onChange={event=>setCost(event.target.value)} pattern="[0-9]+([.,][0-9]{1,3})?" placeholder="Ví dụ: 750" className={input+" mt-1 text-right tabular-nums"}/>
+                </label>{cost && <p className="mt-2 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>
+              </div>
             )}
-            <div className="sticky bottom-0 bg-white py-3">
+            <div className={embedded?"flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4":"sticky bottom-0 bg-white py-3"}>
+              {embedded && stage==="IN_PROGRESS" && <div className="mr-auto w-48"><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
+                <input required aria-label="Chi phí thực tế · nghìn ₫" inputMode="decimal" disabled={busy} value={cost} onChange={event=>setCost(event.target.value)} pattern="[0-9]+([.,][0-9]{1,3})?" placeholder="Ví dụ: 750" className={input+" mt-1 text-right tabular-nums"}/>
+              </label>{cost && <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>}
               <AdminButton variant="primary"
                 disabled={busy}
                 type="submit"
                 className={
                   ADMIN_UI.primaryAction +
-                  " flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm"
+                  (embedded?" inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm":" flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm")
                 }
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {stage === "INSPECT"
+                {stage === "INSPECT" && !embedded
                   ? "Xác nhận phiếu"
-                  : stage === "READY"
+                  : preparing
                     ? "Bắt đầu xử lý"
-                    : "Hoàn tất xử lý"}
+                    : embedded?"Hoàn thành hạng mục":"Hoàn tất xử lý"}
               </AdminButton>
-              {stage === "IN_PROGRESS" && (
+              {stage === "IN_PROGRESS" && !embedded && (
                 <p className="mt-2 text-xs text-slate-500">
                   Hoàn tất sẽ ghi nhận chi phí và tạo thanh toán theo quy trình
                   hiện tại.
@@ -438,7 +374,8 @@ function IssueDetail({
           </form>
         )}
         {ended && (
-          <div className="space-y-2 text-sm">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0 space-y-2 text-sm">
             <p>
               Chi phí thực tế: <strong>{money(item.actualCost)}</strong>
             </p>
@@ -448,15 +385,58 @@ function IssueDetail({
               </p>
             )}
           </div>
+          </div>
         )}
-        <Link
+        {!embedded && data.canUpdate && item.actionMode === "VENDOR" && item.vendorId && (!item.vendorReportIssueId || item.vendorReportIssueId===item.id) && <VendorReportReview issueId={item.id} onSaved={onSaved} embedded={embedded} onBusyChange={setReportBusy} onDirtyChange={setReportDirty} />}
+        {!embedded && item.vendorReportIssueId && item.vendorReportIssueId!==item.id && <p className="text-sm text-slate-500">Hạng mục thuộc báo cáo NCC. Nghiệm thu cả phiếu tại hạng mục chính.</p>}
+        {!embedded && <Link
           href={"/admin/services/" + encodeURIComponent(item.serviceRequest.id)}
           className="inline-flex min-h-11 items-center gap-1 text-sm text-blue-700"
         >
           Mở phiếu dịch vụ
           <ChevronRight className="h-4 w-4" />
-        </Link>
+        </Link>}
+      </div>);
+  if(embedded)return body;
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="technician-detail-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+      className="fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl"
+    >
+      <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <AdminButton variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={onClose}
+          className="flex min-h-11 items-center gap-1 text-sm text-slate-600 disabled:opacity-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Danh sách phiếu
+        </AdminButton>
+        <div className="flex gap-3">
+          <IssuePhoto item={item} />
+          <div className="min-w-0">
+            <h2
+              id="technician-detail-title"
+              className="text-base font-bold text-slate-950"
+            >
+              {item.summary}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {item.serviceRequest.productTitle} · {item.serviceRequest.refNo}
+            </p>
+          </div>
+        </div>
       </div>
+      {body}
     </dialog>
   );
 }
