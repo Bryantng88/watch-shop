@@ -3,7 +3,7 @@ import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOption
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -82,6 +82,7 @@ export function IssueDetail({
   data,
   embedded=false,
   manualVendorOnly=false,
+  informationAction,
   onBusyChange,onDirtyChange,confirmCompletion,
   onClose,
   onSaved,
@@ -89,6 +90,7 @@ export function IssueDetail({
 }: {
   embedded?:boolean;
   manualVendorOnly?:boolean;
+  informationAction?:ReactNode;
   confirmCompletion?:(cost:number)=>Promise<boolean>;
   onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;
   item: TechnicianIssue;
@@ -120,6 +122,7 @@ export function IssueDetail({
     ended = stage === "DONE" || item.executionStatus === "CANCELED";
   const preparing=stage==="INSPECT" || stage==="READY";
   const selectedDetail = data.details.find((option) => option.id === detail);
+  const actionInFooter=data.canUpdate && embedded && stage==="IN_PROGRESS" && !item.vendorReportIssueId && (!portalPending || manualVendorOnly);
   useEffect(() => {
     if(embedded)return;
     const node = dialog.current;
@@ -186,7 +189,7 @@ export function IssueDetail({
             </AdminButton>
           </div>
         )}
-        {!manualVendorOnly && <>
+        {!manualVendorOnly && <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3"><div className="min-w-0 flex-1">
         {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm leading-5">
           {!preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <><dt className="text-xs text-slate-500">Hạng mục</dt><dd className="min-w-0 break-words font-medium text-slate-900">{selectedDetail.name}</dd></>}
           {note && note!==item.summary && <><dt className="text-xs text-slate-500">Yêu cầu</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-slate-700">{note}</dd></>}
@@ -195,7 +198,7 @@ export function IssueDetail({
           <textarea id="ti-note" value={note} onChange={event=>setNote(event.target.value)} disabled={!data.canUpdate||ended||busy} rows={2} maxLength={4000} className={input+" py-2"}/>
         {data.canUpdate && !ended && note!==item.note && <AdminButton variant="quiet" disabled={busy} onClick={()=>void run({...base,action:"note",note})}>Lưu ghi chú</AdminButton>}
         </section>}
-        </>}
+        </div>{informationAction&&!actionInFooter&&<div className="shrink-0 self-end">{informationAction}</div>}</div>}
         {data.canUpdate && !ended && !(stage==="IN_PROGRESS" && item.vendorReportIssueId) && (!portalPending || stage!=="IN_PROGRESS" || manualVendorOnly) && (
           <form
             onSubmit={(event) => {
@@ -349,6 +352,7 @@ export function IssueDetail({
               {embedded && stage==="IN_PROGRESS" && <div className="mr-auto w-48"><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
                 <input required aria-label="Chi phí thực tế · nghìn ₫" inputMode="decimal" disabled={busy} value={cost} onChange={event=>setCost(event.target.value)} pattern="[0-9]+([.,][0-9]{1,3})?" placeholder="Ví dụ: 750" className={input+" mt-1 text-right tabular-nums"}/>
               </label>{cost && <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>}
+              {actionInFooter&&informationAction}
               <AdminButton variant="primary"
                 disabled={busy}
                 type="submit"

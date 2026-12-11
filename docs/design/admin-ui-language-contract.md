@@ -2197,3 +2197,8 @@ product decision.
 - Cập nhật thay NCC nằm trong vùng chỉnh sửa của Thông tin thêm; không có lời nhắc chờ NCC cập nhật trên phần thông tin chính. Giữ lệnh hoàn thành chuẩn và chặn bỏ bản nháp khi chuyển vùng sửa.
 - Ghi chú chung và Thêm hạng mục gom thành cụm bên phải thanh thao tác gọn; ô ghi chú khi mở chiếm đủ ngang.
 - Giai đoạn tổng hợp SR/watch: tất cả TI xong thì Đã xong; có TI đang xử lý hoặc đã xong một phần mà còn TI chưa xong thì Đang xử lý; tất cả chưa bắt đầu mới là Kiểm tra phân loại. TI hủy không tham gia tổng hợp. Trạng thái từng TI không thay đổi.
+
+### Panel báo cáo và chiều ngang form TI (2026-12-11)
+
+- Form phân loại/nhập chi phí dùng đủ ngang nội dung dialog. Thông tin thêm thuộc vùng thông tin Hạng mục/Yêu cầu phía trên form, căn phải trên desktop và xuống hàng trong cùng vùng trên mobile. Ở giai đoạn Đang xử lý nội bộ, nút Thông tin thêm đặt cùng hàng với Hoàn thành hạng mục, đứng trước nút primary; nút phụ dùng type=button, không submit form. Nút phụ không được thu hẹp form.
+- AdminGroupedPanel là biến thể nhóm chi tiết độc lập cho vùng báo cáo trong workspace: viền controlBorder mảnh, đầu khối trắng với divider, nội dung softSurface, radius surface từ foundation; không shadow hoặc accent màu mới. Báo cáo NCC dùng biến thể này để tách khỏi TI và các form xử lý.
