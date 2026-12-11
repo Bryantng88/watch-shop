@@ -2219,3 +2219,5 @@ product decision.
 - Đầu nội dung có một bước tiếp theo theo ngữ cảnh: ưu tiên báo cáo đang chờ shop nghiệm thu, sau đó các TI cần phân loại, rồi các TI đang làm. Hồ sơ hoàn tất chỉ hiển thị kết quả. Chỉ gợi ý thao tác người dùng có quyền; không đổi trạng thái hoặc tự thực hiện lệnh.
 - Báo cáo SUBMITTED chưa kết thúc tự mở để lộ vùng shop quyết định; bản nháp, yêu cầu bổ sung và đã nghiệm thu mặc định thu gọn. Người dùng vẫn chủ động mở/thu gọn, trừ khi đang lưu hoặc có bản nháp. Sau nghiệm thu/yêu cầu bổ sung thành công, phần báo cáo trở về chế độ theo trạng thái mới.
 - Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
+
+- Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.
