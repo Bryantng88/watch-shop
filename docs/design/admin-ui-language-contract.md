@@ -2212,3 +2212,10 @@ product decision.
 - Hồ sơ NCC dùng workspace hẹp với header và form thẳng hàng, hai AdminGroupedPanel cho liên hệ/ngân hàng và mật khẩu. Avatar dùng AdminUserAvatar; các trường xếp hai cột desktop, một cột mobile. Đổi mật khẩu là form riêng, nhập mật khẩu hiện tại và xác nhận mật khẩu mới tối thiểu 6 ký tự; không gửi kèm lệnh lưu hồ sơ. Giữ bản nháp khi lỗi và cảnh báo rời trang.
 
 - Nhịp form kỹ thuật theo Công việc: tiến độ quiet cùng cụm nhận diện watch/SR; heading TI, nội dung và divider thẳng một mép, giảm khoảng cách giữa các TI. Báo cáo NCC cấp phiếu mặc định thu gọn thành NCC/trạng thái/tổng tiền và nút mở; chi tiết, hướng dẫn và nghiệm thu chỉ hiện khi mở. Không thu gọn khi đang lưu hoặc có bản nháp. Tổng tiền báo cáo không lặp lại trong phần mở; lệnh nghiệm thu vẫn cần nút xác nhận riêng.
+
+### Ưu tiên quyết định trong hồ sơ kỹ thuật
+
+- Tiến độ tổng có nhãn Shop hoàn tất; số NCC đã làm chỉ thuộc báo cáo NCC. NCC đánh dấu xong không tự tăng tiến độ shop hoặc tạo thanh toán. TI chưa chốt hiển thị NCC đã làm xong khi có dữ liệu dòng báo cáo hoàn thành, không lặp thêm trạng thái đang xử lý ở cùng heading.
+- Đầu nội dung có một bước tiếp theo theo ngữ cảnh: ưu tiên báo cáo đang chờ shop nghiệm thu, sau đó các TI cần phân loại, rồi các TI đang làm. Hồ sơ hoàn tất chỉ hiển thị kết quả. Chỉ gợi ý thao tác người dùng có quyền; không đổi trạng thái hoặc tự thực hiện lệnh.
+- Báo cáo SUBMITTED chưa kết thúc tự mở để lộ vùng shop quyết định; bản nháp, yêu cầu bổ sung và đã nghiệm thu mặc định thu gọn. Người dùng vẫn chủ động mở/thu gọn, trừ khi đang lưu hoặc có bản nháp. Sau nghiệm thu/yêu cầu bổ sung thành công, phần báo cáo trở về chế độ theo trạng thái mới.
+- Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
