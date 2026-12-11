@@ -1,69 +1,75 @@
-# rembg cover trial (staging only)
+# rembg cover processing
 
-This opt-in image runs one local Python CPU subprocess per segmentation. It is
-not a new network service, storage backend, automatic job or PhotoRoom fallback.
-The existing authenticated Cover endpoint accepts `provider: "rembg"`; existing
-requests continue to call PhotoRoom unchanged. Only PRODUCT_UPDATE can call it.
-The server also requires the existing staging DB host/name and an explicit flag.
+The normal `runtime` image includes local Python CPU/rembg dependencies and the
+U2NET model. Production and staging use the same implementation. No separate
+service, port, media store, database migration or PhotoRoom fallback is added.
 
-The subprocess receives a resized image on stdin and emits transparent PNG on
-stdout. It has no media mounts, NAS key, DB URL or app credentials in its env.
-Only its model directory, model digest and one-thread CPU settings are passed.
-The model is installed at build time. Missing/mismatched models fail closed;
-there are no runtime downloads. The web process limits execution to one active
-segmentation per instance, 90 seconds and 30 MB output. Use a staging container
-memory limit appropriate for the model and observe peak RSS during acceptance.
+## User flow (unchanged)
 
-## Build and enable
+Watch → Cover → choose an existing media source → **Xóa phông rembg** → inspect
+the pending preview → adjust using the existing Sharp editor → **Xác nhận Cover**.
+Processing does not select or publish the cover. Source ingest, media ownership,
+alpha `cover-cutout` and Sharp `cover-edit` derivatives, cache recipes and
+confirmation remain the existing flow. Model digest remains part of the recipe,
+so repeated requests reuse an identical result; changing the model cannot reuse
+another model's result. Failed processing never falls back to a paid provider.
 
-Follow docs/deployment/staging-deployment-runbook.md; verify the live staging
-configuration first. Preserve existing app/worker environment, volumes, ingress
-and rollback. No schema migration, new public port or worker change is needed.
+## Packaging and availability
 
-1. Add NEXT_PUBLIC_WATCH_REMBG_TRIAL_ENABLED=1 to the staging **build** env only.
-2. Build the existing Dockerfile with `--target rembg-trial`, the existing build
-   secret, and a unique staging tag/revision label. The existing runtime and ops
-   targets are unchanged. Python requirements are isolated under /opt/rembg.
-   The image downloads the U2NET model once during build; rembg verifies its
-   upstream download checksum. Record the model's SHA256 from the built image:
+- The existing Compose app still builds `--target runtime`; it now inherits the
+  `rembg-deps` layer. Builder, operational/migration targets and deploy approvals
+  are unchanged. The `rembg-trial` target remains a compatibility alias.
+- The model downloads once during image build using rembg's upstream checksum
+  validation. The image records SHA256 in `/opt/rembg/models/u2net.sha256`.
+  Missing/corrupt downloads fail the build; requests never download models.
+- The runtime image sets `WATCH_REMBG_ENABLED=1`. No database hostname/name and
+  no `NEXT_PUBLIC_*` build flag are needed for the normal runtime.
+- Set `WATCH_REMBG_ENABLED=0` in the application's runtime environment to disable
+  rembg. It takes precedence over legacy settings. Existing staging deployments
+  can still use `WATCH_REMBG_TRIAL_ENABLED=1` with the previous staging DB guard.
+  The old `NEXT_PUBLIC_WATCH_REMBG_TRIAL_ENABLED` flag is no longer used.
+- `WATCH_REMBG_MODEL_SHA256` is an optional explicit digest override; omit it to
+  use the packaged digest. Invalid overrides fail closed. The Python subprocess
+  hashes the actual model against this digest before every segmentation.
+- The existing authenticated Cover route exposes no-store GET capability
+  metadata, protected by PRODUCT_UPDATE. It checks the enable flag, digest,
+  Python executable, model and script availability. The UI only shows the action
+  when that runtime is ready; rebuilding the frontend to toggle it is unnecessary.
+  Capability errors leave the existing Cover/Sharp/PhotoRoom controls intact.
 
-   ```sh
-   docker run --rm --entrypoint sha256sum <candidate-image> /opt/rembg/models/u2net.onnx
-   ```
+The subprocess receives image bytes on stdin and emits transparent PNG on
+stdout. Its environment excludes app/DB/NAS credentials. CPU threads remain one,
+execution is limited to 90 seconds, output to 30 MB and one segmentation at a
+time per app process. Application permissions are checked again on POST.
 
-3. On the replacement **staging** app set WATCH_REMBG_TRIAL_ENABLED=1 and
-   WATCH_REMBG_MODEL_SHA256 to that exact digest. Keep DATABASE_URL unchanged;
-   the guard accepts only host watch-shop-staging-db and database
-   watch_shop_storefront_staging. Start using the controlled staging runbook.
-4. Keep the standard runtime image for rollback. Disabling the server flag stops
-   rembg calls immediately; rebuilding without the public flag hides the button.
-   No source/derivative cleanup is required to roll back.
+## Release and rollback
 
-## Acceptance: 3–5 representative staging images
+This code does not deploy anything. Use the existing protected production release
+procedure in docs/deployment/github-actions-nas-runner.md after review and exact
+release authorization. Preserve all existing environment, storage and worker
+settings. No new credential, database setting or public ingress is needed.
 
-Choose a steel bracelet, a leather strap, a dark dial/light background, and a
-reflective watch on a cluttered background. Use staging media only. Open Watch
-→ Cover → select source → “Xóa phông rembg · Thử nghiệm”. Inspect the pending
-preview before confirming anything. Use the existing Sharp adjustment editor to
-review placement/scale; confirm Cover only for the intended test watches.
+The runtime image is larger and its build needs package/model download access.
+At request time it needs CPU/RAM for one model process. Record cold latency and
+peak memory on representative photos before broad use; CI's 2 GiB test limit is
+a test setting, not a claim about the NAS's required memory budget. Staging
+acceptance remains useful for bracelets, crowns, reflective edges and halos.
+Model execution success on a synthetic image does not establish watch quality.
 
-Check bracelet gaps, lugs/crown, glass edge, reflections, strap outline and a
-white-background halo. Compare the same source against the existing cover. Record
-cold request time, peak container memory, source/model hash and visual decision.
-Both source and output stay linked through existing media derivatives; the alpha
-cutout uses cover-cutout and the Sharp result uses cover-edit. The original
-remains available. The recipe includes model digest and max input dimension,
-so changing models cannot silently reuse another model's output. Repeating an
-unchanged request should reuse derivatives without launching Python.
+Disabling the runtime flag stops new rembg requests and hides the button on the
+next Cover mount. Existing pending previews and all media remain unchanged. An
+old standard-runtime image may lack Python/model and reports rembg unavailable;
+roll back through the existing deployment process, without media/DB cleanup.
 
-Verify disabled/production guard, unauthorized call, corrupt source, no model,
-concurrent request and processing failure all leave the selected storefront
-cover unchanged. There is no automatic PhotoRoom fallback or charge.
+## Checks
 
-## Current validation limit
+`node scripts/check-rembg-cover-trial.cjs` verifies production/staging enablement,
+legacy compatibility, missing-package readiness, permission-gated no-store
+capabilities, the unchanged provider default, subprocess isolation/concurrency,
+derivative reuse and failure behavior using explicit mocks.
 
-The implementation can be checked with mocked subprocess/media tests without a
-model. Actual segmentation quality and NAS CPU/memory are not established until
-this image is built and representative photos are accepted on staging. A cold
-Python/model startup per click is intentional for this small trial; do not add a
-persistent model worker or general media automation before measuring it.
+CI builds `rembg-deps`, then runs `ops/rembg/smoke.py --installed-model` as UID
+1001 in a read-only, network-disabled container with one CPU and 2 GiB RAM. It
+verifies the installed digest, real CPU segmentation protocol and corrupt-input
+rejection. It uses no NAS image or production credentials. Real-photo quality
+and actual production execution require separate acceptance.

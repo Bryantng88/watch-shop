@@ -1,6 +1,7 @@
 """CI/build acceptance only: explicitly downloads model, tests binary CLI protocol.
 Synthetic shape is not evidence of watch segmentation quality.
 """
+import argparse
 import hashlib
 import io
 import json
@@ -12,11 +13,18 @@ import tempfile
 import time
 from PIL import Image, ImageDraw
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--installed-model", type=Path)
+args = parser.parse_args()
+
 with tempfile.TemporaryDirectory(prefix="rembg-cpu-smoke-") as folder:
-    model_dir = str(Path(folder) / "models")
-    setup_env = {**os.environ, "U2NET_HOME": model_dir, "OMP_NUM_THREADS": "1"}
-    subprocess.run([sys.executable, "-c", "from rembg import new_session; new_session('u2net', providers=['CPUExecutionProvider'])"], env=setup_env, check=True, timeout=180)
+    model_dir = str(args.installed_model or Path(folder) / "models")
+    if args.installed_model is None:
+        setup_env = {**os.environ, "U2NET_HOME": model_dir, "OMP_NUM_THREADS": "1"}
+        subprocess.run([sys.executable, "-c", "from rembg import new_session; new_session('u2net', providers=['CPUExecutionProvider'])"], env=setup_env, check=True, timeout=180)
     digest = hashlib.sha256((Path(model_dir) / "u2net.onnx").read_bytes()).hexdigest()
+    if args.installed_model is not None:
+        assert (Path(model_dir) / "u2net.sha256").read_text().strip() == digest
     image = Image.new("RGB", (512, 512), "white")
     draw = ImageDraw.Draw(image)
     draw.rectangle((225, 30, 287, 482), fill="#54382a")
@@ -35,4 +43,5 @@ with tempfile.TemporaryDirectory(prefix="rembg-cpu-smoke-") as folder:
         assert output.size == (512, 512)
     invalid = subprocess.run(command, input=b"not an image", env=child_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
     assert invalid.returncode != 0 and not invalid.stdout
-    print(json.dumps({"cpu_protocol": "passed", "seconds": round(time.monotonic() - started, 2), "model_sha256": digest, "watch_photo_quality": "not evaluated"}))
+    print(json.dumps({"cpu_protocol": "passed", "offline_installed_model": args.installed_model is not None, "seconds": round(time.monotonic() - started, 2), "model_sha256": digest, "watch_photo_quality": "not evaluated"}))
+
