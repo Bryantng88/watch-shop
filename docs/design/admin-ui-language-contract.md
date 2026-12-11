@@ -2224,3 +2224,7 @@ product decision.
 
 - Form phân loại/nhập chi phí dùng đủ ngang nội dung dialog. Thông tin thêm thuộc vùng thông tin Hạng mục/Yêu cầu phía trên form, căn phải trên desktop và xuống hàng trong cùng vùng trên mobile. Ở giai đoạn Đang xử lý nội bộ, nút Thông tin thêm đặt cùng hàng với Hoàn thành hạng mục, đứng trước nút primary; nút phụ dùng type=button, không submit form. Nút phụ không được thu hẹp form.
 - AdminGroupedPanel là biến thể nhóm chi tiết độc lập cho vùng báo cáo trong workspace: viền controlBorder mảnh, đầu khối trắng với divider, nội dung softSurface, radius surface từ foundation; không shadow hoặc accent màu mới. Báo cáo NCC dùng biến thể này để tách khỏi TI và các form xử lý.
+
+- Form báo cáo phía NCC giữ Đề xuất từ shop nền blue-50 với nhãn blue-700 như bản đã duyệt; các hạng mục/giá giữ nền trắng, phân biệt bằng khoảng cách và số thứ tự, giữ đường phân cách slate-100 giữa các hạng mục như bản gốc; báo cáo đã gửi/hoàn tất giữ dạng đọc gọn. Không thay đổi giá, hoàn thành từng hạng mục hoặc quyền shop nghiệm thu.
+
+- Danh sách phiếu NCC có cột Tiến độ dùng ProgressMetric quiet: hạng mục đã xong/tổng số, phần trăm, track mảnh. 100% không thay thế nghiệm thu. Phiếu cũ chưa có dòng báo cáo dùng một mục như form; Chưa xử lý là 0/1. Đã nghiệm thu/hủy dùng tone neutral. Mobile/tablet không ép bảng rộng.
