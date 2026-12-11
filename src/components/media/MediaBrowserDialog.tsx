@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import styles from "./MediaBrowserDialog.module.css";
 import * as React from "react";
 import { mediaSourceRoot } from "@/domains/media/core/media-source-path";
 import {
@@ -12,6 +13,7 @@ import {
     RefreshCw,
     RotateCcw,
     Trash2,
+    X,
 } from "lucide-react";
 
 export type SharedMediaProfile =
@@ -488,35 +490,42 @@ export default function MediaBrowserDialog({
         }
     }
 
+    React.useEffect(() => {
+        if (!open || presentation !== "dialog") return;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => { document.body.style.overflow = previous; };
+    }, [open, presentation]);
+
     if (!open) return null;
 
     const canGoUp = prefix !== rootPrefix;
     const initialLoading = loading && items.length === 0 && folders.length === 0;
 
     return (
-        <div className={presentation === "page" || presentation === "inline" ? "min-h-0 w-full" : "fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"}>
-            <div className={presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"}>
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                    <div>
-                        <div className="text-base font-semibold text-slate-900">
+        <div data-media-browser data-presentation={presentation} className={cx(styles.root,presentation === "page" || presentation === "inline" ? "min-h-0 w-full" : "fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4")}>
+            <div role={presentation === "dialog" ? "dialog" : undefined} aria-modal={presentation === "dialog" ? true : undefined} aria-label={title} className={cx(styles.panel,presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl")}>
+                <div className={`${styles.header} flex items-center justify-between border-b border-slate-200 px-5 py-4`}>
+                    <div className="min-w-0">
+                        <div className="truncate text-base font-semibold text-slate-900">
                             {title}
                         </div>
-                        <div className="mt-1 text-sm text-slate-500">
+                        <div className={`${styles.headerDetail} mt-1 text-sm text-slate-500`}>
                             {profileLabel}
                         </div>
                         {contextImage?.title ? (
-                            <div className="mt-0.5 truncate text-sm font-medium text-slate-700">
+                            <div className={`${styles.contextTitle} mt-0.5 truncate text-sm font-medium text-slate-700`}>
                                 {contextImage.title}
                             </div>
                         ) : null}
 
-                        <div className="mt-1 text-sm text-slate-500">
+                        <div className={`${styles.headerDetail} mt-1 text-sm text-slate-500`}>
                             {contextImage?.subtitle ?? profileLabel}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <AdminButton variant="quiet"
+                    <div className="flex shrink-0 items-center gap-1">
+                        <AdminButton variant="quiet" iconOnly aria-label="Tải lại thư viện" title="Tải lại thư viện"
                             type="button"
                             onClick={() => {
                                 setItems([]);
@@ -526,25 +535,26 @@ export default function MediaBrowserDialog({
                             }}
                             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                         >
-                            Tải lại
+                            <RefreshCw className="h-4 w-4"/>
                         </AdminButton>
 
-                        {presentation !== "page" ? <AdminButton variant="quiet"
+                        {presentation !== "page" ? <AdminButton variant="quiet" iconOnly aria-label="Đóng thư viện" title="Đóng thư viện"
                             type="button"
                             onClick={onClose}
                             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                         >
-                            Đóng
+                            <X className="h-4 w-4"/>
                         </AdminButton> : null}
                     </div>
                 </div>
 
-                <div className="border-b border-slate-100 px-5 py-3 text-sm text-slate-500">
-                    <div>{helpText}</div>
+                <div className={`${styles.summary} border-b border-slate-100 px-5 py-3 text-sm text-slate-500`}>
+                    <div className={styles.help}>{helpText}</div>
+                    <details className={styles.details}><summary>Thông tin</summary><div>{profileLabel}<br/>{contextImage?.subtitle}<br/>{helpText}<br/>{footerHint}<br/>{prefix}</div></details>
 
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                        <span>Đang duyệt: {prefix}</span>
-                        <span>•</span>
+                        <span className={styles.path} title={prefix}>Đang duyệt: {prefix}</span>
+                        <span className={styles.path}>•</span>
                         <span>
                             Đã tải:{" "}
                             <strong className="font-semibold text-slate-600">
@@ -554,31 +564,33 @@ export default function MediaBrowserDialog({
                         </span>
                     </div>
                     {selectionMode === "multiple" ? (
-                        <span className="mt-1 inline-block font-medium text-slate-700">
+                        <span className={`${styles.selection} mt-1 inline-block font-medium text-slate-700`}>
                             Đã chọn {internalSelectedKeys.length} ảnh.
                         </span>
                     ) : null}
                 </div>
 
-                <div className="border-b border-slate-100 px-5 py-3">
+                <div className={`${styles.navigation} border-b border-slate-100 px-5 py-3`}>
                     <div className="flex flex-wrap items-center gap-2">
                         <AdminButton variant="quiet"
                             type="button"
+                            aria-label="Lên thư mục cha" title="Lên thư mục cha"
                             onClick={handleGoUp}
                             disabled={!canGoUp}
                             className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <ChevronLeft className="mr-1 h-4 w-4" />
-                            Lên thư mục cha
+                            <span className={styles.navLabel}>Lên thư mục cha</span>
                         </AdminButton>
 
                         <AdminButton variant="quiet"
                             type="button"
+                            aria-label="Về thư mục gốc" title="Về thư mục gốc"
                             onClick={handleGoRoot}
                             className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                         >
-                            <RefreshCw className="mr-1 h-4 w-4" />
-                            Về root
+                            <Folder className="mr-1 h-4 w-4" />
+                            <span className={styles.navLabel}>Về root</span>
                         </AdminButton>
                         {enableRecycle ? (
                             <>
@@ -626,7 +638,7 @@ export default function MediaBrowserDialog({
                     </div>
                 </div>
 
-                <div ref={scrollContainerRef} className="min-h-[320px] flex-1 overflow-auto p-5">
+                <div ref={scrollContainerRef} data-media-grid-scroll className={`${styles.scroller} min-h-[320px] flex-1 overflow-auto p-5`}>
                     {initialLoading ? (
                         <div className="flex h-[240px] items-center justify-center text-slate-500">
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -686,7 +698,7 @@ export default function MediaBrowserDialog({
                                         Ảnh
                                     </div>
 
-                                    <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
+                                    <div className={`${styles.grid} grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5`}>
                                         {items.map((item) => {
                                             const disabled = disabledKeySet.has(item.key);
                                             const selected =
@@ -772,7 +784,7 @@ export default function MediaBrowserDialog({
 
                                                     <div className="border-t border-slate-100 px-2 py-1.5">
                                                         <div className="truncate text-[11px] text-slate-500">
-                                                            {item.key}
+                                                            {basename(item.key)}
                                                         </div>
                                                     </div>
                                                 </AdminButton>
@@ -811,10 +823,10 @@ export default function MediaBrowserDialog({
                 </div>
 
                 {selectionMode === "multiple" ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4">
+                    <div className={`${styles.footer} flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4`}>
                         <div className="flex items-center gap-3">
                             {footerLeadingAction}
-                            <div className="text-sm text-slate-500">
+                            <div className={`${styles.footerHint} text-sm text-slate-500`}>
                                 {footerHint ?? (browsingRecycle
                                     ? "Ảnh trong Recycle chỉ được đưa trở lại thư viện khi người dùng chọn khôi phục."
                                     : "Có thể chọn nhiều ảnh. Ảnh đã chọn có thể được xác nhận sử dụng hoặc đưa thủ công vào Recycle.")}

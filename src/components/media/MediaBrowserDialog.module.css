@@ -1,0 +1,39 @@
+.root,.panel { min-width:0; }
+.details { display:none; }
+.header,.summary,.navigation,.footer { flex-shrink:0; }
+/* Short landscape viewports need the same compact chrome as narrow phones. */
+@media (max-width:767px),(max-height:600px) {
+ .root[data-presentation="dialog"] { padding:0; overscroll-behavior:contain; }
+ .root[data-presentation="dialog"] .panel { height:100dvh; max-height:100dvh; max-width:none; border-radius:0; }
+ .root[data-presentation="inline"] .panel { max-height:85dvh; }
+ .header { gap:8px; padding:6px 10px; }
+ .headerDetail,.help,.path,.footerHint { display:none; }
+ .contextTitle { font-size:12px; line-height:16px; }
+ .summary { position:relative; display:flex; align-items:center; gap:8px; padding:4px 10px; font-size:12px; }
+ .summary > div { margin-top:0; }
+ .selection { margin-top:0; font-size:12px; }
+ .details { display:block; order:3; margin-left:auto; font-size:12px; }
+ .details summary { min-height:28px; display:flex; align-items:center; cursor:pointer; color:#475569; }
+ .details[open] > div { position:absolute; z-index:2; top:100%; right:8px; left:8px; max-height:35dvh; overflow:auto; overflow-wrap:anywhere; padding:10px; border:1px solid #e2e8f0; border-radius:8px; background:white; box-shadow:0 4px 12px #0f172a18; }
+ .navigation { padding:2px 10px; }
+ .navigation > div { flex-wrap:nowrap; overflow-x:auto; gap:4px; }
+ .navigation button { flex-shrink:0; }
+ .navLabel { display:none; }
+ .navigation svg { margin-right:0; }
+ .scroller { min-height:0; padding:8px; overscroll-behavior:contain; }
+ .grid { grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:6px; }
+ .footer { gap:6px; padding:4px 8px; padding-bottom:max(4px,env(safe-area-inset-bottom)); }
+ .footer > div { min-width:0; gap:4px; }
+ .footer > div:empty { display:none; }
+ .footer > div:last-child { margin-left:auto; }
+ .footer button { padding-inline:8px; font-size:12px; }
+}
+/* In landscape, counts and folder actions share a row instead of stacking. */
+@media (min-width:640px) and (max-height:600px) {
+ .root[data-presentation="dialog"] .panel { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto minmax(0,1fr) auto; }
+ .root[data-presentation="dialog"] .header { grid-column:1 / -1; grid-row:1; }
+ .root[data-presentation="dialog"] .summary { grid-column:1; grid-row:2; min-width:0; }
+ .root[data-presentation="dialog"] .navigation { grid-column:2; grid-row:2; }
+ .root[data-presentation="dialog"] .scroller { grid-column:1 / -1; grid-row:3; }
+ .root[data-presentation="dialog"] .footer { grid-column:1 / -1; grid-row:4; }
+}

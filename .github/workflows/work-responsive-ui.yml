@@ -17,6 +17,8 @@ on:
       - 'scripts/check-work-viewed-ui.cjs'
       - 'scripts/check-work-checklist-actions.cjs'
       - 'scripts/check-work-mobile-create.cjs'
+      - 'src/components/media/MediaBrowserDialog*'
+      - 'scripts/check-media-browser-responsive.cjs'
       - 'src/domains/shared/feedback/AppDialogProvider.tsx'
       - 'src/domains/shared/ui/media/AdminEmbeddedWorkspaceDialog.tsx'
       - 'scripts/check-media-merge-ui.cjs'
@@ -72,6 +74,7 @@ jobs:
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-media-post-create-feedback.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-continuous-work-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-cancellation-ui.cjs
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-media-browser-responsive.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
