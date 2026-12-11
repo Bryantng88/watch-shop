@@ -1,5 +1,7 @@
 "use client";
 
+import WatchSaleStatusBadge from "../signals/WatchSaleStatusBadge";
+
 import { watchConsignmentAction } from "@/domains/watch/shared/watch-consignment-action";
 import type { WatchOperationalOverview } from "@/domains/watch/shared/watch-operational-overview";
 import { MediaProcessingIcon, InlineImageIcon } from "@/domains/shared/ui/icons/MediaIcons";
@@ -354,7 +356,7 @@ export default function WatchDetailUiProposal({
                     {savingInline ? <Loader2 className="h-4 w-4 animate-spin"/> : <InlineImageIcon className="h-4 w-4" aria-hidden="true"/>}
                   </AdminButton>}</div>
               <div className={`${detailUi.identityText} ${detailUi.headerIdentityText}`}>
-                <div className={`${detailUi.tags} ${detailUi.identityTags}`}><span className="text-slate-500">{values.header.sku || values.productId}</span><span className="text-emerald-700">{statusLabel(operationalOverview?.stock || values.basic.stockState)}</span>{statusLabel(operationalOverview?.sale || values.basic.saleState) !== statusLabel(operationalOverview?.stock || values.basic.stockState) && <span className="text-blue-700">{statusLabel(operationalOverview?.sale || values.basic.saleState)}</span>}</div>
+                <div className={`${detailUi.tags} ${detailUi.identityTags}`}><span className="text-slate-500">{values.header.sku || values.productId}</span><span className="text-emerald-700">{statusLabel(operationalOverview?.stock || values.basic.stockState)}</span>{statusLabel(operationalOverview?.sale || values.basic.saleState) !== statusLabel(operationalOverview?.stock || values.basic.stockState) && <WatchSaleStatusBadge status={operationalOverview?.sale || values.basic.saleState} />}</div>
                 <h1 className={detailUi.recordTitle}>{title}</h1>
                 <p className={detailUi.metadata}>{[text(brand.name, ""), values.spec.model, values.spec.referenceNumber].filter(Boolean).join(" · ") || "Chưa đủ thông tin nhận diện"} · {Math.max(values.media.galleryImages.length, images.length)} ảnh</p>
                 <dl className={detailUi.identityFacts}>
@@ -504,7 +506,7 @@ export default function WatchDetailUiProposal({
             <section aria-label="Tình trạng đồng hồ" className={`${detailUi.section} ${detailUi.statusStrip}`}>
               <h2 className={detailUi.illustratedHeading}><CheckCircle2 aria-hidden="true"/>Tình trạng đồng hồ</h2>
               {operationalOverview ? <dl className={detailUi.facts}>
-                <div><dt>Bán hàng</dt><dd>{operationalOverview.sale === "SOLD" ? "Đã bán" : "Chưa bán"}<p className={detailUi.metadata}>{statusLabel(operationalOverview.sale)}</p></dd></div>
+                <div><dt>Bán hàng</dt><dd><WatchSaleStatusBadge status={operationalOverview.sale} /></dd></div>
                 <div><dt>Service</dt><dd>{operationalOverview.serviceCompleted} yêu cầu đã hoàn tất<p className={detailUi.metadata}>{operationalOverview.serviceOpen} yêu cầu đang mở</p></dd></div>
                 <div><dt>Ký gửi</dt><dd>{({CONSIGNED_TO:"Đang gửi đối tác",CONSIGNED_FROM:"Đang nhận ký gửi",NONE:"Không ký gửi"} as Record<string,string>)[operationalOverview.consignment] ?? "Chưa xác định"}</dd></div>
                 <div><dt>Tồn kho</dt><dd>{statusLabel(operationalOverview.stock)}</dd></div>

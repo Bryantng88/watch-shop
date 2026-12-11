@@ -1,4 +1,5 @@
 import OrderStatusBadge from "../../src/domains/order/ui/OrderStatusBadge";
+import WatchSaleStatusBadge from "../../src/domains/watch/ui/signals/WatchSaleStatusBadge";
 import ReviewStatusBadge from "../../src/domains/watch/ui/review/ReviewStatusBadge";
 import ShipmentLiveRouteSignal from "../../src/domains/shipment/ui/progress/ShipmentLiveRouteSignal";
 import { DoneSignalIcon } from "../../src/domains/shared/ui/icons/DomainSignalIcon";
@@ -23,22 +24,23 @@ export default function StatusRolloutReview() {
   const sections = [
     { title: groups[6], values: ["DRAFT", "DIAGNOSING", "IN_PROGRESS", "WAIT_APPROVAL", "COMPLETED", "DELIVERED", "CANCELLED"], render: (value: string) => <ServiceStatusSignal status={value} /> },
     { title: groups[0], values: ["unpaid", "partial", "paid", "settled", "unpriced", "review", "none", "draft", "cancelled", "returned"], render: (value: string) => <PaymentStatusSignal variant="dot" displayState={value as PaymentDisplayState} totalAmount={1000000} paidAmount={value === "partial" ? 350000 : 0} remainingAmount={value === "partial" ? 650000 : 1000000} /> },
-    { title: groups[1], values: ["DRAFT", "POSTED", "CANCELLED"], render: (value: string) => <AcquisitionStatusSignal variant="dot" status={value} /> },
+    { title: groups[1], values: ["DRAFT", "POSTED", "CANCELLED"], render: (value: string) => <AcquisitionStatusSignal variant="badge" status={value} /> },
     { title: groups[2], values: Object.keys(statusLabels), render: (value: string) => <ConsignmentStatusSignal status={value as keyof typeof statusLabels} /> },
     { title: groups[3], values: ["READY", "SHIPPED", "DELIVERED", "RETURNING", "RETURNED", "CANCELLED"], render: (value: string) => <ShipmentStatusSignalIcon variant="dot" status={value} /> },
     { title: groups[4], values: ["INSPECT", "READY", "PROCESSING", "DONE"], render: (value: string) => <TechnicalIssueStageSignal stage={value as "INSPECT" | "READY" | "PROCESSING" | "DONE"} /> },
     { title: groups[5], values: ["NEW", "PROCESSING", "PENDING_REVIEW", "DONE", "CANCELLED", "NEEDS_REWORK"], render: (value: string) => <WorkflowStatusSignal compact marker status={value} /> },
   ];
   return <main className="mx-auto max-w-6xl p-4 sm:p-6" style={ADMIN_OPERATION_LIST_STYLE}>
+    <section className="mb-4 flex flex-wrap gap-2" aria-label="Badge bán hàng">{["READY", "HOLD", "SOLD", "CONSIGNED_TO"].map(status => <span key={status} data-sale-badge-case={status}><WatchSaleStatusBadge status={status}/></span>)}</section>
     <h1 className="text-2xl font-semibold text-slate-950">Trạng thái · Mua bán & vận hành</h1>
     <p className="mt-2 text-sm text-slate-500">Mẫu local dùng đúng component đang áp dụng trong danh sách. Không tạo hoặc cập nhật giao dịch.</p>
     <section aria-label="Completion variants" className="my-4 flex flex-wrap gap-4">
-      <span data-completion-case="payment"><PaymentStatusSignal displayState="paid" /></span>
-      <span data-completion-case="settled"><PaymentStatusSignal displayState="settled" /></span>
+      <span data-payment-badge-case="payment"><PaymentStatusSignal displayState="paid" /></span>
+      <span data-payment-badge-case="settled"><PaymentStatusSignal displayState="settled" /></span>
       <span data-completion-case="acquisition"><AcquisitionStatusSignal status="POSTED" /></span>
       <span data-completion-case="workflow"><WorkflowStatusSignal status="DONE" /></span>
       <span data-completion-case="shipment"><ShipmentLiveRouteSignal variant="progress" status="DELIVERED" /></span>
-      <span data-completion-case="order"><OrderStatusBadge status="COMPLETED" /></span>
+      <span data-success-badge-case="order"><OrderStatusBadge status="COMPLETED" /></span>
       <span data-completion-case="review"><ReviewStatusBadge status="APPROVED" /></span>
       <span data-completion-case="legacy"><DoneSignalIcon /></span>
       <span data-attention-case="warning"><VisualStatusSignal variant="badge" tone="amber" label="Warning" /></span>

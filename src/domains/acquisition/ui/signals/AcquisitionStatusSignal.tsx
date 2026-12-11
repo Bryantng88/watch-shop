@@ -46,4 +46,3 @@ export default function AcquisitionStatusSignal({ status, className, variant }: 
     </span>
   );
 }
-
