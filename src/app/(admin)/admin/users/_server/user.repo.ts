@@ -25,6 +25,7 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
                 isActive: true,
                 createdAt: true,
                 updatedAt: true,
+                vendorTechnicalAccount: { select: { vendorId: true } },
                 roles: {
                     select: {
                         id: true,

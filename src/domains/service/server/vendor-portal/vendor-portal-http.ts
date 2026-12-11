@@ -8,6 +8,24 @@ export async function vendorRequestUser() {
   return user;
 }
 
+/** Bound profile/avatar payloads while reading, including chunked requests. */
+export async function readVendorJson(request: Request, maxBytes: number) {
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) throw new VendorPortalError("Dữ liệu không hợp lệ.", 415);
+  if (Number(request.headers.get("content-length") || 0) > maxBytes) throw new VendorPortalError("Dữ liệu quá lớn.", 413);
+  const reader = request.body?.getReader();
+  if (!reader) throw new VendorPortalError("Dữ liệu không hợp lệ.");
+  const chunks: Uint8Array[] = []; let size = 0;
+  try {
+    while (true) {
+      const part = await reader.read(); if (part.done) break;
+      size += part.value.byteLength;
+      if (size > maxBytes) { await reader.cancel(); throw new VendorPortalError("Dữ liệu quá lớn.", 413); }
+      chunks.push(part.value);
+    }
+  } finally { reader.releaseLock(); }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+}
+
 export function assertVendorMutationOrigin(request: Request) {
   try {
     const origin = new URL(request.headers.get("origin") || "");

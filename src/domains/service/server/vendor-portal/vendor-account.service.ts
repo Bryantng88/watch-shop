@@ -1,3 +1,4 @@
+import { vendorPasswordInput } from "../../shared/vendor-account";
 import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import { usernameInput, optionalAccountEmail } from "@/domains/user/shared/login-identity";
 import bcrypt from "bcryptjs";
@@ -7,8 +8,8 @@ import { VENDOR_TECHNICAL_PERMISSION } from "../../shared/vendor-technical";
 import { VendorPortalError } from "./vendor-portal-access";
 import { assertInternalTechnicalActor } from "./vendor-technical.service";
 
-const createInput = z.object({ username: usernameInput, email: optionalAccountEmail, password: z.string().min(12).max(72) }).strict();
-const updateInput = z.object({ username: usernameInput.optional(), isActive: z.boolean(), password: z.string().min(12).max(72).optional() }).strict();
+const createInput = z.object({ username: usernameInput, email: optionalAccountEmail, password: vendorPasswordInput }).strict();
+const updateInput = z.object({ username: usernameInput.optional(), isActive: z.boolean(), password: vendorPasswordInput.optional() }).strict();
 const accountSelect = { userId: true, vendorId: true, isActive: true, user: { select: { username: true, email: true, name: true } } } as const;
 
 export async function getVendorTechnicalAccount(vendorId: string) {
@@ -18,7 +19,7 @@ export async function getVendorTechnicalAccount(vendorId: string) {
 export async function createVendorTechnicalAccount(actorId: string, vendorId: string, raw: unknown) {
   await assertInternalTechnicalActor(actorId, true);
   const parsed = createInput.safeParse(raw);
-  if (!parsed.success) throw new VendorPortalError("Cần username hợp lệ và mật khẩu từ 12 đến 72 ký tự.");
+  if (!parsed.success) throw new VendorPortalError("Cần username hợp lệ và mật khẩu từ 6 ký tự (tối đa 72 byte).");
   const { password, ...identity } = parsed.data;
   const passwordHash = await bcrypt.hash(password, 10);
   return prisma.$transaction(async tx => {

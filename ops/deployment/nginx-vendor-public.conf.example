@@ -24,6 +24,19 @@ server {
     location = /login { limit_except GET { deny all; } proxy_pass http://vendor_app; }
     location = /vendor/login { limit_except GET { deny all; } proxy_pass http://vendor_app; }
     location = /vendor/technical { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /vendor/profile { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /api/vendor/profile {
+        limit_except GET PATCH { deny all; }
+        client_max_body_size 360k;
+        limit_req zone=vendor_api burst=10 nodelay;
+        proxy_pass http://vendor_app;
+    }
+    location = /api/vendor/profile/password {
+        limit_except POST { deny all; }
+        client_max_body_size 4k;
+        limit_req zone=vendor_login burst=5 nodelay;
+        proxy_pass http://vendor_app;
+    }
     location = /api/vendor/auth/login {
         limit_except POST { deny all; }
         client_max_body_size 4k;

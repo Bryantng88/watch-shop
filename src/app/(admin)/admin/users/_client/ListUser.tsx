@@ -22,6 +22,7 @@ type UserItem = {
     id: string;
     email: string;
     username?: string | null;
+    isVendorAccount?: boolean;
     name: string | null;
     roles: Array<{ id: string; name: string }>;
     isActive: boolean;
@@ -63,9 +64,10 @@ function paramsFromRecord(raw: PageProps["rawSearchParams"]) {
     return params;
 }
 
-function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave }: {
+function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave, passwordMinimum = 8 }: {
     state: EditorState; roles: Role[]; busy: boolean; dirty: boolean; error: string;
     onChange: (patch: Partial<EditorState>) => void; onClose: () => void; onSave: () => void;
+    passwordMinimum?: number;
 }) {
     const editorRef = useRef<HTMLFormElement>(null);
     useEffect(() => { editorRef.current?.scrollIntoView({ block: "nearest" }); editorRef.current?.querySelector<HTMLInputElement>("input")?.focus(); }, [state.id]);
@@ -77,7 +79,7 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
                 <Field label="Tên hiển thị" value={state.name} onChange={event => onChange({ name: event.target.value })} autoComplete="off" />
                 <Field label="Tên đăng nhập" required={!state.id} value={state.username} onChange={event => onChange({ username: event.target.value })} autoComplete="off" />
                 <Field label="Email (không bắt buộc)" type="email" value={state.email} onChange={event => onChange({ email: event.target.value })} autoComplete="off" />
-                <Field label={state.id ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (bắt buộc)"} type="password" required={!state.id} minLength={8} value={state.password} onChange={event => onChange({ password: event.target.value })} autoComplete="new-password" />
+                <Field label={state.id ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (bắt buộc)"} type="password" required={!state.id} minLength={passwordMinimum} value={state.password} onChange={event => onChange({ password: event.target.value })} autoComplete="new-password" />
             </div>
             <label className={s.checkRow}><input type="checkbox" checked={state.isActive} onChange={event => onChange({ isActive: event.target.checked })} /><span><strong>Tài khoản hoạt động</strong><span className={s.metadata}>Cho phép đăng nhập và sử dụng hệ thống.</span></span></label>
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Vai trò truy cập</h3><span className={s.metadata}>{state.roleIds.length} vai trò · {selectedPermissions} quyền hiệu lực</span></div>
@@ -178,7 +180,7 @@ export default function UserListPageClient(props: PageProps) {
             <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
             <AdminRefreshAction onRefresh={() => router.refresh()} />
         </form>
-        {editor && <UserEditor key={editor.id || "new"} state={editor} roles={roles} busy={busy} dirty={dirty} error={saveError} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
+        {editor && <UserEditor key={editor.id || "new"} state={editor} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
             <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={user.username || user.email}>{user.username || user.email}</p></div></div>
