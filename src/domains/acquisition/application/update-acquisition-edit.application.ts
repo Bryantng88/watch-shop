@@ -1,4 +1,5 @@
 import { Prisma, ProductType } from "@prisma/client";
+import { assertAcquisitionImageReservations as repoImageReservations } from "../server/acquisition-image-reservation";
 
 import { type DB } from "@/server/db/client";
 import { recordPaymentMutations, syncAcquisitionPaymentDueTx, type PaymentMutation, type Tx } from "@/domains/payment/server";
@@ -233,6 +234,7 @@ export async function updateAcquisitionEditApplication(
 
         if (status === "DRAFT") {
             await updateDraftItemsTx(db, input.acquisitionId, input.items, existing);
+            await repoImageReservations(db, input.acquisitionId);
 
             await db.acquisition.update({
                 where: { id: input.acquisitionId },

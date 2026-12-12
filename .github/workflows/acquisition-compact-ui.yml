@@ -30,6 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/check-acquisition-image-reservations.cjs
       - run: node scripts/check-watch-media-withdrawal.cjs
       - run: node --import tsx --test src/domains/watch/server/media-work/watch-media-withdrawal.test.ts
       - run: node --import tsx --test src/domains/watch/server/shared/watch.mapper.test.ts src/domains/watch/shared/media-work-state.test.ts src/domains/watch/shared/media-part-values.test.ts

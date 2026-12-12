@@ -1,4 +1,5 @@
 import { assertNotWorkMediaKey } from "@/domains/media/core/work-media-privacy";
+import { reservedAcquisitionImageKeys } from "@/domains/acquisition/server/acquisition-image-reservation";
 // src/domains/media/server/nas-media.service.ts
 
 import type { StoredMediaListItem } from "@/domains/media/storage";
@@ -80,6 +81,7 @@ function toNasFile(item: StoredMediaListItem): NasMediaFile | null {
 }
 
 export async function browseMediaFolder(input: {
+    acquisitionId?: string | null;
     profile?: MediaProfile | string | null;
     segment?: string | null;
     prefix?: string | null;
@@ -119,11 +121,14 @@ export async function browseMediaFolder(input: {
         }))
         .sort((a, b) => b.prefix.localeCompare(a.prefix));
 
+    const reserved = profile === "inline" && !browsingRecycle
+        ? await reservedAcquisitionImageKeys(input.acquisitionId || undefined) : new Set<string>();
     const dedup = new Set<string>();
 
     const files = result.items
         .map(toNasFile)
         .filter((item): item is NasMediaFile => Boolean(item))
+        .filter(item => !reserved.has(item.key))
         .filter((item) => item.key !== prefix && item.key !== `${prefix}/`)
         .filter((item) => {
             if (dedup.has(item.key)) return false;
