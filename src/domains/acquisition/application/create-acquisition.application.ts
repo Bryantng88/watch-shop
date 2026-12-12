@@ -202,6 +202,7 @@ export async function createAcquisitionWithItemApplication(
         }
 
         await repoAcq.updateAcquisitionCost(tx, acq.id, total);
+        await repoAcq.assertAcquisitionImageReservations(tx, acq.id);
 
         const result = {
             id: acq.id,

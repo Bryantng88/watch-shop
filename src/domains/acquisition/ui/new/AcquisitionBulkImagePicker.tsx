@@ -19,6 +19,7 @@ type BrowseResponse = {
 };
 
 type Props = {
+    acquisitionId?: string;
     onImport: (images: AcquisitionPreparedImage[]) => void;
     disabled?: boolean;
     audienceSegment?: "MEN" | "WOMEN";
@@ -36,6 +37,7 @@ function parentPrefix(prefix: string, root: string) {
 }
 
 export default function AcquisitionBulkImagePicker({
+    acquisitionId,
     onImport,
     disabled,
     audienceSegment = "MEN",
@@ -54,7 +56,7 @@ export default function AcquisitionBulkImagePicker({
 
         try {
             const res = await fetch(
-                `/api/media/browse?profile=inline&segment=${audienceSegment}&prefix=${encodeURIComponent(target)}`,
+                `/api/media/browse?profile=inline&segment=${audienceSegment}&prefix=${encodeURIComponent(target)}${acquisitionId ? `&acquisitionId=${encodeURIComponent(acquisitionId)}` : ""}`,
                 { cache: "no-store" },
             );
 
@@ -75,7 +77,7 @@ export default function AcquisitionBulkImagePicker({
     }
 
     useEffect(() => {
-        if (!open || data) return;
+        if (!open) return;
         void load(prefix);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
@@ -84,7 +86,7 @@ export default function AcquisitionBulkImagePicker({
         setData(null);
         setSelectedKeys([]);
         setPrefix(mediaSourceRoot(audienceSegment, "inline"));
-    }, [audienceSegment]);
+    }, [audienceSegment, acquisitionId]);
 
     function toggleKey(key: string) {
         setSelectedKeys((prev) =>

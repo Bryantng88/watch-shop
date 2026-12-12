@@ -49,6 +49,7 @@ type BrowseFilePayload = {
     thumbnailUrl?: unknown;
 };
 type Props = {
+    acquisitionId?: string;
     open: boolean;
     onClose: () => void;
     onSelect?: (fileKey: string) => void;
@@ -150,6 +151,7 @@ function getParentPrefix(currentPrefix: string, rootPrefix: string) {
 }
 
 export default function MediaBrowserDialog({
+    acquisitionId,
     open,
     onClose,
     onSelect,
@@ -287,6 +289,7 @@ export default function MediaBrowserDialog({
                     _t: String(Date.now()),
                 });
                 if (audienceSegment) qs.set("segment", audienceSegment);
+                if (acquisitionId) qs.set("acquisitionId", acquisitionId);
 
                 if (mode === "more" && cursor) {
                     qs.set("cursor", cursor);
@@ -359,7 +362,7 @@ export default function MediaBrowserDialog({
                 }
             }
         },
-        [audienceSegment, profile, prefix]
+        [acquisitionId, audienceSegment, profile, prefix]
     );
 
     React.useEffect(() => {

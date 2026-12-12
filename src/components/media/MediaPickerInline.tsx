@@ -5,6 +5,7 @@ import MediaBrowserDialog, { type SharedMediaProfile } from "./MediaBrowserDialo
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 
 type Props = {
+    acquisitionId?: string;
     value: string | null;
     onChange: (key: string) => void;
     profile?: SharedMediaProfile;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export default function MediaPickerInline({
+    acquisitionId,
     value,
     onChange,
     profile = "inline",
@@ -50,6 +52,7 @@ export default function MediaPickerInline({
             </div>
 
             <MediaBrowserDialog
+                acquisitionId={acquisitionId}
                 open={open}
                 onClose={() => setOpen(false)}
                 profile={profile}

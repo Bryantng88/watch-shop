@@ -3,8 +3,11 @@ import { AdminContentSkeleton } from "@/domains/shared/ui/admin-design-contract/
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import AcquisitionMoneyInput from "../shared/AcquisitionMoneyInput";
-import { useEffect, useMemo, useState, useRef } from "react";
-import { ImageIcon, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, useRef, type SetStateAction } from "react";
+import { ImageIcon, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { useAcquisitionQuickNames } from "../../client/form/use-acquisition-quick-names";
+import type { AcquisitionWatchLine } from "../../client/form/acquisition-form.types";
+import { isQuickNameImageKey } from "../../shared/quick-name";
 
 import MediaPickerInline from "@/components/media/MediaPickerInline";
 import { useAppDialog } from "@/domains/shared/feedback/AppDialogProvider";
@@ -68,6 +71,25 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
     const [notes, setNotes] = useState("");
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const segment = detail?.audienceSegment ?? "MEN";
+    const toQuickLine = useCallback((item: EditItem): AcquisitionWatchLine => ({
+        id: item.id, audienceSegment: segment, quickInput: item.title, aiHint: item.aiHint ?? "",
+        imageKey: item.imageKey && isQuickNameImageKey(item.imageKey, segment) ? item.imageKey : null,
+        imageUrl: item.imageUrl ?? null, cost: Number(item.unitCost) || "", salePrice: "",
+        tradeInSource: item.sourceOrderItemId ? "CUSTOMER_PURCHASE" : "EXTERNAL", sourceOrderItemId: item.sourceOrderItemId ?? null,
+    }), [segment]);
+    const quickLines = useMemo(() => items.map(toQuickLine), [items, toQuickLine]);
+    const setQuickLines = useCallback((action: SetStateAction<AcquisitionWatchLine[]>) => {
+        setItems(previous => {
+            const lines = previous.map(toQuickLine);
+            const next = typeof action === "function" ? action(lines) : action;
+            return previous.map(item => {
+                const updated = next.find(line => line.id === item.id);
+                return updated && updated.quickInput !== item.title ? {...item, title: updated.quickInput} : item;
+            });
+        });
+    }, [toQuickLine]);
+    const quickNames = useAcquisitionQuickNames(quickLines, setQuickLines);
 
     const posted = String(detail?.status ?? "").toUpperCase() === "POSTED";
     const draft = String(detail?.status ?? "").toUpperCase() === "DRAFT";
@@ -172,7 +194,7 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
     }
 
     async function submit() {
-        if (!detail || !acquisitionId || submitting || !canManage || !canViewFinancials || (!draft && !posted)) return;
+        if (!detail || !acquisitionId || submitting || quickNames.busy || !canManage || !canViewFinancials || (!draft && !posted)) return;
 
         const validItems = items.filter(
             (item) =>
@@ -196,6 +218,11 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
             return;
         }
 
+        const unnamed = draft ? validItems.filter(item => !item.title.trim() || /^untitled watch(?:\s+\d+)?$/i.test(item.title.trim())) : [];
+        if (unnamed.length) {
+            notify.warning({title: "Chưa có tên sản phẩm", message: `${unnamed.length} dòng chưa có tên. Nhập tên hoặc bấm “Codex gợi ý tên” trước khi lưu.`});
+            return;
+        }
         const accepted = await dialog.confirm({
             title: posted ? "Lưu giá nhập phiếu POSTED?" : "Lưu chỉnh sửa phiếu nhập?",
             message: posted
@@ -273,8 +300,15 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                             <div className="mb-4 flex flex-wrap justify-end gap-3">
 
                                 {draft ? (
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <AdminButton variant="quiet" type="button" disabled={submitting || quickNames.busy || !quickNames.count} onClick={() => void quickNames.generate()}>
+                                            {quickNames.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-violet-600" />}
+                                            {quickNames.busy ? "Codex đang đọc ảnh…" : "Codex gợi ý tên"}
+                                        </AdminButton>
+                                        {quickNames.busy && <AdminButton variant="quiet" type="button" onClick={quickNames.stop}>Dừng chờ</AdminButton>}
                                         <AcquisitionBulkImagePicker
+                                            key={acquisitionId ?? "new"}
+                                            acquisitionId={acquisitionId ?? undefined}
                                             onImport={importImages}
                                             disabled={submitting}
                                             audienceSegment={detail?.audienceSegment ?? "MEN"}
@@ -287,6 +321,7 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                                 ) : null}
                             </div>
 
+                            {quickNames.error && <p role="alert" className="text-sm text-amber-800">{quickNames.error}</p>}
                             <div className="divide-y divide-slate-100">
                                 {items.map((item, index) => {
                                     const src = previewSrc(item);
@@ -317,11 +352,12 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                                                 ) : null}
                                             </div>
 
-                                            <div className="grid grid-cols-1 gap-3 2xl:grid-cols-[64px_minmax(0,1fr)_80px_160px] 2xl:items-start">
+                                            <div className="grid grid-cols-1 gap-3 md:grid-cols-[64px_minmax(0,1fr)_80px_160px] md:items-start">
                                                 <div>
                                                     <FieldLabel>Ảnh</FieldLabel>
                                                     {draft ? (
                                                         <MediaPickerInline
+                                                            acquisitionId={acquisitionId ?? undefined}
                                                             value={item.imageKey ?? ""}
                                                             onChange={(key) =>
                                                                 updateItem(item.id, {
@@ -344,7 +380,7 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                                                     )}
                                                 </div>
 
-                                                <div>
+                                                <div className="min-w-0">
                                                     <FieldLabel>Tên / mô tả nhanh</FieldLabel>
                                                     <Input
                                                         value={item.title}
@@ -352,6 +388,7 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                                                         onChange={(event) => updateItem(item.id, { title: event.target.value })}
                                                         placeholder="VD: Seiko automatic mặt trắng"
                                                     />
+                                                    {quickNames.statuses[item.id] && <p role="status" className="mt-1 text-xs text-slate-500">{quickNames.statuses[item.id]}</p>}
                                                     {draft ? (
                                                         <div className="mt-3">
                                                             <FieldLabel>Gợi ý AI</FieldLabel>

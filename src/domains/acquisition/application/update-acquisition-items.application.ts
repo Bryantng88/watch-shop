@@ -53,6 +53,7 @@ async function updateAcquisitionItemsTx(
     }
 
     const all = await repoAcq.findAcqItems(tx, acqId);
+    if (acq.accquisitionStt === "DRAFT") await repoAcq.assertAcquisitionImageReservations(tx, acqId);
     const total = computeActiveAcquisitionTotal(
         all.map((item) => ({
             quantity: item.quantity,

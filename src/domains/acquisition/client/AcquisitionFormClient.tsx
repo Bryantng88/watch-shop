@@ -488,6 +488,10 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
             return;
         }
 
+        if (validLines.some(line => !line.quickInput.trim() || /^untitled watch(?:\s+\d+)?$/i.test(line.quickInput.trim()))) {
+            notify.warning({title: "Chưa có tên sản phẩm", message: "Nhập tên hoặc bấm “Codex gợi ý tên” cho các dòng chưa có tên trước khi lưu phiếu."});
+            return;
+        }
         const totalCost = validLines.reduce(
             (sum, line) => sum + Number(line.cost === "" ? 0 : line.cost || 0),
             0,
