@@ -4,6 +4,7 @@ import {PrismaClient} from "@prisma/client";
 import {assertAcquisitionImageReservations,reservedAcquisitionImageKeys} from "../src/domains/acquisition/server/acquisition-image-reservation";
 const url=new URL(process.env.DATABASE_URL||"");
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&url.pathname==="/vendor_technical_test","Isolated CI database required");
+async function main(){
 const db=new PrismaClient(),prefix=randomUUID(),ids=[`${prefix}-a`,`${prefix}-b`],key=`media/men/inline/${prefix}.jpg`;
 const description=JSON.stringify({aiMeta:{images:[{key}]}});
 try{
@@ -20,3 +21,5 @@ try{
  await db.acquisition.update({where:{id:ids[0]},data:{accquisitionStt:"DRAFT"}});await db.acquisitionItem.updateMany({where:{acquisitionId:ids[0]},data:{description:null}});assert(!(await reservedAcquisitionImageKeys(undefined,db)).has(key));
  console.log("PASS PostgreSQL image reservations: concurrent create rollback, current-owner visibility, cancellation and image removal release");
 }finally{await db.acquisition.deleteMany({where:{id:{in:ids}}});await db.$disconnect();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
