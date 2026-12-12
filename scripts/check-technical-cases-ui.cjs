@@ -33,7 +33,9 @@ const esbuild=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(proc
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(url);await page.getByRole('checkbox',{name:'Chọn các watch trên trang',exact:true}).check();
+  await page.goto(url);await page.getByRole('checkbox',{name:'Chọn SR-ONE',exact:true}).check();
+  assert(await page.getByRole('checkbox',{name:'Chọn các watch trên trang',exact:true}).evaluate(el=>el.indeterminate),'header reflects partial selection');
+  await page.getByRole('checkbox',{name:'Chọn các watch trên trang',exact:true}).check();
   await page.getByRole('button',{name:'Giao NCC · 2 watch',exact:true}).click();
   const bulkDialog=page.getByRole('dialog');await bulkDialog.getByRole('combobox').selectOption('vendor-test');
   await bulkDialog.getByRole('button',{name:'Giao 2 hạng mục',exact:true}).click();
