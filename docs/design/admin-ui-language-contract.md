@@ -2246,3 +2246,24 @@ product decision.
 - Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
 
 - Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.
+
+### Tiến độ thao tác toàn hệ thống
+
+AppProgressProvider dùng một line xanh 4px và phần trăm căn phải cho toàn bộ consumer: phiếu nhập, đơn hàng, vận chuyển, media, kỹ thuật và vận hành. Không dùng icon lớn hoặc thẻ cho từng bước. Tiêu đề và thông báo ngắn; bước đang chạy/lỗi hiện một dòng, danh sách bước nằm trong disclosure Chi tiết xử lý không khung để giữ thông tin kiểm tra và lỗi hàng loạt.
+
+Ưu tiên phần trăm do caller cung cấp; nếu không có, tính số bước done/skipped trên tổng bước (tiến độ xử lý, không phải tỷ lệ nghiệp vụ thành công). Pending/running/error chưa tính hoàn tất; đồng bộ nền không tự thành 100%. Không tăng phần trăm theo timer. Không có số đo thì hiển thị Đang xử lý… với line chuyển động, không bịa số. Clamp số hữu hạn trong 0–100. Lỗi dừng chuyển động, giữ thông báo và chi tiết; reduced motion dùng marker tĩnh.
+
+Chuẩn này áp dụng phản hồi thao tác foreground hiện có qua shared provider, không đổi trạng thái/quyền/callback/hủy, không biến thao tác nhỏ thành modal, không thay loading điều hướng hoặc các progress nghiệp vụ ở bảng/board. Những progress nghiệp vụ đó tiếp tục dùng ProgressMetric theo contract riêng.
+
+### Cover: tách nền rembg
+
+Cover hiển thị nút Xóa phông rembg theo capability runtime từ API có quyền PRODUCT_UPDATE, không theo public build flag staging. Khi chưa sẵn sàng, các công cụ hiện có vẫn dùng được. Xử lý tạo preview chờ xác nhận, không tự đổi ảnh cover hoặc xuất bản; giữ ảnh nguồn, derivative, căn chỉnh Sharp và xác nhận Cover. Pending khóa gửi trùng, lỗi giữ ảnh đang chọn. Không tự chuyển sang PhotoRoom trả phí khi rembg lỗi. Quy trình đóng gói, enable/disable và kiểm tra model ở ops/rembg/README.md.
+
+### Portal đối chiếu công nợ vendor
+
+Portal dùng AdminPageCanvas, header gọn, hàng giao dịch phẳng, nền header slate-50 và hover blue-50. Tách Shop cần trả / Vendor cần trả theo từng loại tiền; không dùng một tổng bù trừ. Khoản chưa chốt có nhãn rõ và không biến thành 0 hoặc Đã thanh toán. Tổng theo bộ lọc nguồn/chiều/tìm kiếm, không phụ thuộc tab thanh toán; chú thích phạm vi và thời điểm đọc. Desktop căn cột giá trị/đã trả/còn lại; mobile xếp có label, không ép bảng rộng. Danh sách từng watch hiển thị đủ cùng ảnh inline và hành động mua/bán rõ ràng. Dùng badge thanh toán chung, loading inline tinh tế, lỗi/thử lại và phân trang chung. Thu hồi quyền xóa dữ liệu đang hiển thị.
+
+Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Khách hàng tương ứng bằng thao tác rõ ràng. Thông báo phạm vi dữ liệu sẽ được chia sẻ. Không tự nối theo tên/số điện thoại, không tự cấp quyền tài chính cho NCC kỹ thuật cũ. Portal công nợ chỉ đọc, không có nút tạo/sửa/duyệt thanh toán hoặc tự xác nhận số dư.
+
+
+- Công nợ vendor: hiển thị đủ từng watch theo hàng phẳng, ảnh inline AdminListThumbnail 48px (có placeholder khi thiếu/lỗi), tên/SKU/số lượng và nhãn Shop mua từ [vendor] / Shop bán cho [vendor]. Cùng watch có thể xuất hiện ở cả hai giao dịch. Ký gửi và kỹ thuật/dịch vụ có nhãn riêng, không suy từ chiều tiền. Không giấu các watch sau mục Xem đủ, không lặp tổng phiếu cho mỗi watch. Ảnh dùng API riêng tư đúng phiếu/item và quyền công nợ, không dùng media sign chung.

@@ -13,7 +13,7 @@ const esbuild=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(proc
  const server=http.createServer((_,res)=>{res.setHeader('content-type','text/html;charset=utf-8');res.end('<meta name="viewport" content="width=device-width"><style>'+css+'</style><div id="root"></div><script>'+js+'</script>');});
  await new Promise(r=>server.listen(Number(process.env.VENDOR_PROFILE_PREVIEW_PORT||0),'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  if(process.env.VENDOR_PROFILE_PREVIEW_PORT){console.log('Vendor profile local preview: '+url);return;}
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const width of [390,1440]){

@@ -3,7 +3,7 @@ import type { DB } from "@/server/db/client";
 import type { ContactKind, ContactPage, DirectoryView, DirectorySort, VendorReadScope } from "../shared/contact-directory";
 
 /** Read composition only. IDs are canonical links; no name/phone inference. */
-export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope = {acquisitions:"none",services:false}) {
+export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope = {acquisitions:"none",services:false}, vendorId?: string) {
   if(kind==="customers") return Prisma.sql`SELECT o.id, o."customerId" AS "contactId", 'ORDER'::text AS kind,
     COALESCE(o."refNo",o.id) AS "refNo", o."createdAt", o.status::text, o.subtotal AS total, 'VND'::text AS currency,
     o.status='COMPLETED' AS settled, o.status='CANCELLED' AS cancelled, ''::text AS title, o.id AS "targetId" FROM "Order" o WHERE o."customerId" IS NOT NULL`;
@@ -20,10 +20,10 @@ export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope
       (a."accquisitionStt"::text='CANCELED' OR (${document} AND COALESCE(a.consignment->>'status' IN ('CANCELLED','RETURNED'),FALSE))) AS cancelled,
       COALESCE(NULLIF(${itemTitles},''),CASE WHEN ${consignment} THEN CASE WHEN a.consignment->>'direction'='OUT' THEN 'Gửi đối tác' ELSE 'Nhận ký gửi' END ELSE 'Phiếu nhập' END) AS title,
       a.id AS "targetId",CASE WHEN ${document} AND a.consignment->>'direction'='OUT' THEN 'IN' ELSE 'OUT' END AS direction
-      FROM "Acquisition" a WHERE a."vendorId" IS NOT NULL AND ${acqScope}
+      FROM "Acquisition" a WHERE a."vendorId" IS NOT NULL AND ${acqScope} ${vendorId ? Prisma.sql`AND a."vendorId"=${vendorId}` : Prisma.empty}
     UNION ALL
     SELECT t.id,COALESCE(t."vendorId",s."vendorId"),'TECHNICAL_ISSUE',COALESCE(s."refNo",s.id)||' · '||LEFT(t.id,8),t."createdAt",t."executionStatus"::text,t."actualCost",'VND',t."canceledAt" IS NOT NULL OR t."executionStatus"::text IN ('CANCELED','CANCELLED'),COALESCE(NULLIF(t.summary,''),t.area,t."issueType"::text),s.id,'OUT'
-      FROM "TechnicalIssue" t JOIN "ServiceRequest" s ON s.id=t."serviceRequestId" WHERE ${scope.services} AND COALESCE(t."vendorId",s."vendorId") IS NOT NULL
+      FROM "TechnicalIssue" t JOIN "ServiceRequest" s ON s.id=t."serviceRequestId" WHERE ${scope.services} AND COALESCE(t."vendorId",s."vendorId") IS NOT NULL ${vendorId ? Prisma.sql`AND COALESCE(t."vendorId",s."vendorId")=${vendorId}` : Prisma.empty}
     UNION ALL
     SELECT s.id,s."vendorId",'SERVICE',COALESCE(s."refNo",s.id),s."createdAt",s.status::text,
       CASE WHEN lp.currency='MIXED' OR lm.currency='MIXED' OR (lp.currency IS NOT NULL AND lm.currency IS NOT NULL AND lp.currency<>lm.currency) THEN NULL ELSE COALESCE(lm.total,lp.total,0) END,
@@ -31,7 +31,7 @@ export function contactTransactionsSql(kind: ContactKind, scope: VendorReadScope
       FROM "ServiceRequest" s
       LEFT JOIN LATERAL (SELECT SUM(p.amount) AS total,CASE WHEN COUNT(DISTINCT p.currency)>1 THEN 'MIXED' ELSE MIN(p.currency) END AS currency FROM "Payment" p WHERE p.service_request_id=s.id AND p.technical_issue_id IS NULL AND p.type='SERVICE' AND p.status IN ('UNPAID','PAID','COLLECTED') AND p.direction='OUT' AND (p.vendor_id IS NULL OR p.vendor_id=s."vendorId")) lp ON TRUE
       LEFT JOIN LATERAL (SELECT SUM(m."totalCost") AS total,CASE WHEN COUNT(DISTINCT m.currency)>1 THEN 'MIXED' ELSE MIN(m.currency) END AS currency FROM "MaintenanceRecord" m WHERE m."serviceRequestId"=s.id AND m."technicalIssueId" IS NULL AND (m."vendorId"=s."vendorId" OR m."vendorId" IS NULL)) lm ON TRUE
-      WHERE ${scope.services} AND s."vendorId" IS NOT NULL AND (NOT EXISTS (SELECT 1 FROM "TechnicalIssue" t WHERE t."serviceRequestId"=s.id) OR lm.total IS NOT NULL OR lp.total IS NOT NULL)
+      WHERE ${scope.services} AND s."vendorId" IS NOT NULL ${vendorId ? Prisma.sql`AND s."vendorId"=${vendorId}` : Prisma.empty} AND (NOT EXISTS (SELECT 1 FROM "TechnicalIssue" t WHERE t."serviceRequestId"=s.id) OR lm.total IS NOT NULL OR lp.total IS NOT NULL)
   ) SELECT x.*,
     CASE WHEN x.currency='MIXED' THEN NULL ELSE COALESCE(p.paid,0) END AS "paidAmount",
     CASE WHEN x.cancelled THEN 0 WHEN x.status='DRAFT' OR x.total IS NULL OR x.currency='MIXED' THEN NULL ELSE GREATEST(x.total-COALESCE(p.paid,0),0) END AS "remainingAmount",

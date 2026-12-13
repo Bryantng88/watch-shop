@@ -2,6 +2,8 @@
 # Dedicated app upstream must run APP_SURFACE=vendor, never the admin container.
 limit_req_zone $binary_remote_addr zone=vendor_login:10m rate=5r/m;
 limit_req_zone $binary_remote_addr zone=vendor_api:10m rate=60r/m;
+# Inline images use a separate bounded quota; they do not consume command/list quota.
+limit_req_zone $binary_remote_addr zone=vendor_images:10m rate=120r/m;
 upstream vendor_app { server vendor-app:3000; keepalive 8; }
 server {
     listen 8080;
@@ -44,6 +46,9 @@ server {
         proxy_pass http://vendor_app;
     }
     location = /api/vendor/auth/logout { limit_except POST { deny all; } proxy_pass http://vendor_app; }
+    location = /vendor/reconciliation { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location ~ "^/api/vendor/reconciliation/(ACQUISITION|CONSIGNMENT|ORDER|TECHNICAL_ISSUE|SERVICE)/[A-Za-z0-9_-]{1,100}/items/[A-Za-z0-9_-]{1,100}/image$" { limit_except GET { deny all; } limit_req zone=vendor_images burst=20 nodelay; proxy_pass http://vendor_app; }
+    location = /api/vendor/reconciliation { limit_except GET { deny all; } limit_req zone=vendor_api burst=20 nodelay; proxy_pass http://vendor_app; }
     location = /api/vendor/technical {
         limit_except GET { deny all; }
         limit_req zone=vendor_api burst=20 nodelay;

@@ -64,7 +64,7 @@ async function unit() {
     'next/headers': { cookies: async () => ({ get: name => name === 'vendor_auth_token' ? { value: vendorToken } : undefined }) },
     '@/app/(admin)/admin/auth/_server/auth.repo': { findUserById: async () => vendorIdentity },
   });
-  assert.deepEqual(await dedicatedAuth.getVendorCurrentUser(), { id: 'vendor', name: 'Vendor', vendorId: 'v' });
+  assert.deepEqual(await dedicatedAuth.getVendorCurrentUser(), { id: 'vendor', name: 'Vendor', vendorId: 'v', technical: true, reconciliation: false });
   account.isActive = false;
   assert.equal(await dedicatedAuth.getVendorCurrentUser(), null);
   const middleware = await load('src/middleware.ts', {

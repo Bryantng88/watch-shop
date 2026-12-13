@@ -1265,39 +1265,39 @@ export default function WatchFormClient({
     let steps: AppProgressStep[] = [
       {
         id: "approve",
-        label: "Duyet content va hinh anh",
-        detail: "Dang chay workflow approve-media cho item Workspace.",
+        label: "Duyệt nội dung và hình ảnh",
+        detail: "Đang kiểm tra gói media.",
         status: "running",
       },
       {
         id: "publish",
-        label: "Chuyen sang Dang bai",
-        detail: "Tao item Publish workspace tu event ready_for_publish.",
+        label: "Chuyển sang Đăng bài",
+        detail: "Đưa đồng hồ sang danh sách Đăng bài.",
         status: "pending",
       },
       {
         id: "notification",
-        label: "Gui notification",
+        label: "Gửi thông báo",
         detail:
-          "Gui Zalo notification theo rule watch.media.ready_for_publish.",
+          "Gửi thông báo theo cấu hình của shop.",
         status: "pending",
       },
       {
         id: "close",
-        label: "Hoan tat va lam moi workspace",
+        label: "Hoàn tất và làm mới danh sách",
         status: "pending",
       },
     ];
     progress.show({
       steps,
       title: "Đang duyệt media",
-      message: "He thong dang duyet media va chuyen item sang Dang bai.",
+      message: "Đang duyệt nội dung, hình ảnh và chuyển sang Đăng bài…",
     });
     let elapsedSeconds = 0;
     const heartbeat = window.setInterval(() => {
       elapsedSeconds += 6;
       progress.update({
-        message: `Server dang xu ly workflow, event, notification... (${elapsedSeconds}s)`,
+        message: `Đang xử lý yêu cầu duyệt media… (${elapsedSeconds} giây)`,
         steps,
       });
     }, 6000);
@@ -1383,7 +1383,7 @@ export default function WatchFormClient({
       );
       steps = setStepStatus(steps, "close", "running");
       progress.update({
-        message: "Dang lam moi workspace.",
+        message: "Đang làm mới danh sách…",
         steps,
       });
 
@@ -1416,10 +1416,10 @@ export default function WatchFormClient({
       );
       progress.update({
         message: eventDeferred
-          ? "Duyet media hoan tat; he thong dang dong bo Publish."
+          ? "Đã duyệt media; Đăng bài đang được đồng bộ nền."
           : notificationStep.status === "done"
-            ? "Duyet media hoan tat."
-            : "Duyet media hoan tat, notification can kiem tra.",
+            ? "Đã duyệt media."
+            : "Đã duyệt media; cần kiểm tra thông báo.",
         steps,
       });
       hideDelay = 2200;
@@ -1444,7 +1444,7 @@ export default function WatchFormClient({
           : step,
       );
       progress.update({
-        title: "Duyet media that bai",
+        title: "Không thể duyệt media",
         message,
         steps,
       });
