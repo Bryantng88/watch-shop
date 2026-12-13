@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/domains/service/**'
       - 'src/domains/contacts/**'
+      - 'src/domains/media/server/private-vendor-thumbnail.ts'
       - 'src/domains/vendor/shared/**'
       - 'src/domains/user/shared/**'
       - 'src/app/(admin)/admin/users/**'

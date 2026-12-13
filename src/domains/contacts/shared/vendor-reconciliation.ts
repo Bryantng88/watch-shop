@@ -19,6 +19,8 @@ export const reconciliationQuery = z
   .strict();
 export type ReconciliationQuery = z.infer<typeof reconciliationQuery>;
 export type ReconciliationWatch = {
+  id: string;
+  imageUrl?: string;
   title: string;
   sku: string | null;
   quantity: number;
@@ -26,6 +28,7 @@ export type ReconciliationWatch = {
 export type ReconciliationRow = {
   id: string;
   kind: string;
+  action: string;
   reference: string;
   date: string;
   direction: "IN" | "OUT";
@@ -61,3 +64,32 @@ export const reconciliationSourceLabel = (kind: string) =>
     TECHNICAL_ISSUE: "Kỹ thuật",
     SERVICE: "Dịch vụ",
   })[kind] ?? kind;
+
+export const reconciliationImageInput = z
+  .object({
+    kind: z.enum([
+      "ACQUISITION",
+      "CONSIGNMENT",
+      "ORDER",
+      "TECHNICAL_ISSUE",
+      "SERVICE",
+    ]),
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+    itemId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+  })
+  .strict();
+export type ReconciliationImageInput = z.infer<typeof reconciliationImageInput>;
+/** Transaction intent is independent of payment direction/status and current stock. */
+export function reconciliationActionLabel(action: string, vendorName: string) {
+  return (
+    {
+      BUY_FROM_VENDOR: `Shop mua từ ${vendorName}`,
+      SELL_TO_VENDOR: `Shop bán cho ${vendorName}`,
+      CONSIGN_TO_VENDOR: `Shop gửi ký gửi cho ${vendorName}`,
+      CONSIGN_FROM_VENDOR: `Shop nhận ký gửi từ ${vendorName}`,
+      CONSIGNMENT: `Ký gửi với ${vendorName}`,
+      TECHNICAL_SERVICE: `Chi phí kỹ thuật với ${vendorName}`,
+      SERVICE: `Chi phí dịch vụ với ${vendorName}`,
+    }[action] ?? "Giao dịch với vendor"
+  );
+}

@@ -46,6 +46,8 @@ class NextResponse extends Response {
   assert.equal((await middleware.middleware(req('/api/vendor/technical','GET',true))).status,403);
   assert.equal((await middleware.middleware(req('/vendor/technical','GET',true))).headers.get('location'),'https://vendor.fixture/vendor/reconciliation');
   assert.equal((await middleware.middleware(req('/api/vendor/reconciliation','POST',true))).status,404);
+  assert.equal((await middleware.middleware(req('/api/vendor/reconciliation/ORDER/o/items/oi/image','GET',true))).status,200);
+  assert.equal((await middleware.middleware(req('/api/vendor/reconciliation/ORDER/o/items/oi/image','POST',true))).status,404);
   vendor.vendorTechnicalAccount.reconciliationEnabled=false;
   assert.equal((await middleware.middleware(req('/api/vendor/reconciliation','GET',true))).status,403,'roles alone never enable finance');
   vendor.roles=oldRoles;

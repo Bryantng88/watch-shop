@@ -27,6 +27,13 @@ export async function getVendorReconciliation(
     );
     return {
       ...data,
+      items: data.items.map((row) => ({
+        ...row,
+        watches: row.watches.map((watch) => ({
+          ...watch,
+          imageUrl: `/api/vendor/reconciliation/${encodeURIComponent(row.kind)}/${encodeURIComponent(row.id)}/items/${encodeURIComponent(watch.id)}/image`,
+        })),
+      })),
       vendorName: account.vendor.name,
       customerLinked: !!vendor.reconciliationCustomerId,
       query,

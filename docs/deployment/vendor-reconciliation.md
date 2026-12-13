@@ -13,7 +13,8 @@ Preserve APP_SURFACE=vendor, environment, workers, volumes and existing ingress.
 The current production workflow's admin rollout is not proof that a separately
 managed vendor container/proxy has updated. Verify both separately.
 
-Merge the two exact GET routes from the updated vendor nginx example into the
+Merge the exact page/list GET routes and scoped item-image GET regex from the
+updated vendor nginx example into the
 live dedicated ingress without broadening `/api/`, `/admin`, general media or
 Server Action access. Validate nginx syntax before reloading and retain the old
 config for rollback. These live infrastructure steps require their usual explicit

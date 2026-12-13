@@ -54,6 +54,7 @@ const { chromium } = require(
         id: "a",
         reference: "PN-001",
         kind: "ACQUISITION",
+        action: "BUY_FROM_VENDOR",
         date: "2026-12-12T03:00:00Z",
         direction: "OUT",
         currency: "VND",
@@ -62,11 +63,19 @@ const { chromium } = require(
         remaining: 700000,
         watches: [
           {
-            title: "Omega đồng hồ mặt đen dây thép",
-            sku: "OME-001",
+            id: "i",
+            imageUrl: "/api/vendor/reconciliation/ACQUISITION/a/items/i/image",
+            title: "Đồng hồ minh hoạ có mua và bán",
+            sku: "DEMO-001",
             quantity: 1,
           },
-          { title: "Seiko mẫu", sku: "SEI-001", quantity: 1 },
+          {
+            id: "i2",
+            imageUrl: "/api/vendor/reconciliation/ACQUISITION/a/items/i2/image",
+            title: "Seiko mẫu",
+            sku: "SEI-001",
+            quantity: 1,
+          },
         ],
         watchCount: 2,
       },
@@ -74,6 +83,7 @@ const { chromium } = require(
         id: "u",
         reference: "SR-002",
         kind: "TECHNICAL_ISSUE",
+        action: "TECHNICAL_SERVICE",
         date: "2026-12-12T03:00:00Z",
         direction: "OUT",
         currency: "VND",
@@ -85,12 +95,47 @@ const { chromium } = require(
       },
     ],
   };
+  base.items.push({
+    id: "o",
+    reference: "OD-001",
+    kind: "ORDER",
+    action: "SELL_TO_VENDOR",
+    date: "2026-12-13T03:00:00Z",
+    direction: "IN",
+    currency: "VND",
+    total: 2000000,
+    paid: 600000,
+    remaining: 1400000,
+    watches: [
+      {
+        id: "oi",
+        imageUrl: "/api/vendor/reconciliation/ORDER/o/items/oi/image",
+        title: "Đồng hồ minh hoạ có mua và bán",
+        sku: "DEMO-001",
+        quantity: 1,
+      },
+    ],
+    watchCount: 1,
+  });
+  const thumbnail = await fs.readFile(path.join(root,"public/temp_watch.jpg"));
   let status = 200,
     hold = false,
     requests = [],
     writes = [];
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
+    if (
+      url.pathname.startsWith("/api/vendor/reconciliation/") &&
+      url.pathname.endsWith("/image")
+    ) {
+      if (url.pathname.includes("/items/i2/")) {
+        res.statusCode = 404;
+        return res.end();
+      }
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.end(thumbnail);
+    }
     if (url.pathname === "/bundle.js") {
       res.setHeader("Content-Type", "application/javascript");
       return res.end(
@@ -170,13 +215,34 @@ const { chromium } = require(
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(origin);
       await page.getByText("PN-001", { exact: true }).waitFor();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[aria-label="Watch trong PN-001"] img')
+            ?.naturalWidth > 0,
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('[aria-label="Watch trong PN-001"] img')[1]
+            ?.hidden === true,
+      );
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
         "no horizontal overflow " + width,
       );
-      await page.getByText("Xem đủ 2 sản phẩm").click();
+      assert.equal(
+        await page.getByText("Shop mua từ NCC mẫu", { exact: true }).count(),
+        2,
+      );
+      assert.equal(
+        await page.getByText("Shop bán cho NCC mẫu", { exact: true }).count(),
+        1,
+      );
+      assert.equal(
+        await page.locator('[aria-label="Watch trong PN-001"] li').count(),
+        2,
+      );
       await page.getByText("Seiko mẫu", { exact: false }).waitFor();
       await page.screenshot({
         path: path.join(shots, "vendor-reconciliation-" + width + ".png"),
@@ -240,7 +306,7 @@ const { chromium } = require(
     );
     assert.deepEqual(errors, []);
     console.log(
-      "PASS reconciliation UI 320/390/768/1440: responsive rows, item disclosure, filters, pagination, error/retry, explicit financial grant and customer selection, draft retention.",
+      "PASS reconciliation UI 320/390/768/1440: full inline watch lists, buy/sell actions, private images/fallback, filters, pagination, error/retry, explicit financial grant and customer selection, draft retention.",
     );
   } finally {
     await browser?.close();

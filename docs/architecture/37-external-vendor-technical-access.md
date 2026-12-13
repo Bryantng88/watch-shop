@@ -194,3 +194,30 @@ ops/deployment/nginx-vendor-public.conf.example; changing that example does not
 change a live proxy or deploy a vendor container. Preserve the current dedicated
 APP_SURFACE=vendor isolation, rate limits, TLS/private origin and deny-by-default
 rules. See docs/deployment/vendor-reconciliation.md for release acceptance.
+
+
+### Watch identity and transaction intent (2026-12-13)
+
+Every item in a visible statement document is listed with inline thumbnail,
+title, SKU, quantity and a concrete shop-perspective action. Purchase/Trade-in/
+Buy-back documents mean Shop mua từ vendor; linked Customer orders mean Shop bán
+cho vendor. The same watch can appear in both, as distinct historical transactions.
+Actions do not derive from amount due, paid state or current stock stage.
+Consignment direction and service costs retain their own labels and never become
+purchase/sale actions merely because money flows IN/OUT. Document totals stay at
+the document level and are not multiplied or repeated per watch.
+
+The DTO exposes item IDs and private same-origin thumbnail paths only. The exact
+GET image route is /api/vendor/reconciliation/{kind}/{documentId}/items/{itemId}/image.
+Both account financial access and source document/item/counterparty ownership are
+checked before storage and after resizing. Order images additionally require the
+current explicit Customer link; internal/unaccepted/cancelled/draft records do not
+grant image access. Requests never choose a product ID, storage key or remote URL.
+INLINE ProductImage is preferred, with the existing product identity fallbacks.
+Technical and financial thumbnails share bounded server-only storage decoding:
+12 MB encoded cap, 20M pixels, WebP output, two active/eight waiting per instance
+and existing storage timeout. Financial output is at most 160px; technical output
+retains 480px. Responses are private/no-store and failure keeps fixed-size UI
+placeholders. No general media signing API or public CDN link is exposed.
+
+Financial inline images have a separate ingress quota (120 requests/minute/IP, burst 20), so viewing watch photos does not exhaust the unchanged vendor command/list quota. Backend decoding limits remain shared and independent of the ingress limit.

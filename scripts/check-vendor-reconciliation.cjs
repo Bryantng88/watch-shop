@@ -125,6 +125,89 @@ async function load(file, ports = {}) {
       repo.vendorReconciliationRepo(db, "v1", "c1", { ...q, ...patch });
     const all = await read({});
     assert.equal(all.total, 8);
+    assert.equal(
+      all.items.find((row) => row.id === "a").action,
+      "BUY_FROM_VENDOR",
+    );
+    assert.equal(
+      all.items.find((row) => row.id === "o").action,
+      "SELL_TO_VENDOR",
+    );
+    assert.equal(
+      all.items.find((row) => row.id === "consign").action,
+      "CONSIGN_TO_VENDOR",
+    );
+    assert.equal(
+      all.items.find((row) => row.id === "t").action,
+      "TECHNICAL_SERVICE",
+    );
+    assert.equal(all.items.find((row) => row.id === "a").watches[0].id, "i");
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", "c1", {
+        kind: "ACQUISITION",
+        id: "a",
+        itemId: "i",
+      }),
+      "p",
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v2", "c2", {
+        kind: "ACQUISITION",
+        id: "a",
+        itemId: "i",
+      }),
+      null,
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", "c1", {
+        kind: "ACQUISITION",
+        id: "a",
+        itemId: "i2",
+      }),
+      null,
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", "c1", {
+        kind: "ORDER",
+        id: "o",
+        itemId: "oi",
+      }),
+      "p",
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", "c2", {
+        kind: "ORDER",
+        id: "o",
+        itemId: "oi",
+      }),
+      null,
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", null, {
+        kind: "ORDER",
+        id: "o",
+        itemId: "oi",
+      }),
+      null,
+    );
+    assert.equal(
+      await repo.vendorReconciliationImageProductRepo(db, "v1", "c1", {
+        kind: "TECHNICAL_ISSUE",
+        id: "t",
+        itemId: "sr",
+      }),
+      "p",
+    );
+    for (const id of ["unaccepted", "internal"])
+      assert.equal(
+        await repo.vendorReconciliationImageProductRepo(db, "v1", "c1", {
+          kind: "TECHNICAL_ISSUE",
+          id,
+          itemId: "sr",
+        }),
+        null,
+      );
+
     assert.doesNotMatch(
       JSON.stringify(all),
       /OTHER_VENDOR_SECRET|OTHER-SECRET|ORDER-SECRET|DRAFT-SECRET|INTERNAL-SECRET|UNACCEPTED-SECRET|CANCELLED-SECRET/,
@@ -223,6 +306,132 @@ async function load(file, ports = {}) {
     await assert.rejects(
       service.getVendorReconciliation("user2", new URLSearchParams(), db),
     );
+
+    const statement = await service.getVendorReconciliation(
+      "user1",
+      new URLSearchParams("view=all"),
+      db,
+    );
+    assert.equal(
+      statement.items.find((row) => row.id === "a").watches[0].imageUrl,
+      "/api/vendor/reconciliation/ACQUISITION/a/items/i/image",
+    );
+    assert.doesNotMatch(
+      JSON.stringify(statement),
+      /storageKey|fileKey|api\/media\/sign/,
+    );
+    assert.equal(
+      shared.reconciliationImageInput.safeParse({
+        kind: "ORDER",
+        id: "o",
+        itemId: "../secret",
+      }).success,
+      false,
+    );
+    let imageReads = 0,
+      imageMode = "normal",
+      linkedCustomerId = "c1";
+    db.vendor.findUniqueOrThrow = async () => ({
+      reconciliationCustomerId: linkedCustomerId,
+    });
+    db.product = {
+      findUnique: async (input) => {
+        assert.equal(input.where.id, "p");
+        assert.equal(input.select.productImage.where.role, "INLINE");
+        return {
+          primaryImageUrl: "fallback.png",
+          storefrontImageKey: null,
+          productImage: [{ fileKey: "private-inline.png" }],
+        };
+      },
+    };
+    class ThumbnailError extends Error {}
+    const images = await load(
+      "src/domains/contacts/server/vendor-reconciliation-image.service.ts",
+      {
+        "@/server/db/client": { prisma: {} },
+        "@/domains/media/server/private-vendor-thumbnail": {
+          PrivateVendorThumbnailError: ThumbnailError,
+          readPrivateVendorThumbnail: async (key, size) => {
+            imageReads++;
+            assert.equal(key, "private-inline.png");
+            assert.equal(size, 160);
+            if (imageMode === "revoke") account.reconciliationEnabled = false;
+            if (imageMode === "unlink") linkedCustomerId = null;
+            return Buffer.from("safe-thumbnail");
+          },
+        },
+      },
+    );
+    assert.equal(
+      (
+        await images.getVendorReconciliationImage(
+          "user1",
+          { kind: "ACQUISITION", id: "a", itemId: "i" },
+          db,
+        )
+      ).toString(),
+      "safe-thumbnail",
+    );
+    const imageCount = imageReads;
+    for (const input of [
+      { kind: "ACQUISITION", id: "other", itemId: "i2" },
+      { kind: "ACQUISITION", id: "a", itemId: "i2" },
+      { kind: "TECHNICAL_ISSUE", id: "internal", itemId: "sr" },
+    ])
+      await assert.rejects(
+        images.getVendorReconciliationImage("user1", input, db),
+      );
+    await assert.rejects(
+      images.getVendorReconciliationImage(
+        "user2",
+        { kind: "ACQUISITION", id: "a", itemId: "i" },
+        db,
+      ),
+    );
+    assert.equal(imageReads, imageCount, "deny before storage");
+    imageMode = "revoke";
+    await assert.rejects(
+      images.getVendorReconciliationImage(
+        "user1",
+        { kind: "ACQUISITION", id: "a", itemId: "i" },
+        db,
+      ),
+    );
+    account.reconciliationEnabled = true;
+    imageMode = "unlink";
+    await assert.rejects(
+      images.getVendorReconciliationImage(
+        "user1",
+        { kind: "ORDER", id: "o", itemId: "oi" },
+        db,
+      ),
+    );
+    linkedCustomerId = "c1";
+    imageMode = "normal";
+    const imageRoute = await load(
+      "src/app/api/vendor/reconciliation/[kind]/[id]/items/[itemId]/image/route.ts",
+      {
+        "@/domains/contacts/server/vendor-reconciliation-image.service": {
+          getVendorReconciliationImage: async () => Buffer.from("fixture-webp"),
+        },
+        "@/domains/service/server/vendor-portal/vendor-portal-http": {
+          vendorRequestUser: async () => ({ id: "user1" }),
+          vendorPortalResponseError: () => new Response(null, { status: 403 }),
+        },
+      },
+    );
+    const response = await imageRoute.GET(
+      new Request(
+        "https://vendor.invalid/api/vendor/reconciliation/ACQUISITION/a/items/i/image",
+      ),
+      {
+        params: Promise.resolve({ kind: "ACQUISITION", id: "a", itemId: "i" }),
+      },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(response.headers.get("Content-Type"), "image/webp");
     account.reconciliationEnabled = false;
     await assert.rejects(
       service.getVendorReconciliation("user1", new URLSearchParams(), db),
@@ -356,7 +565,7 @@ async function load(file, ports = {}) {
     );
     assert.equal(createdAccount.reconciliationEnabled, false);
     console.log(
-      "PASS reconciliation real PostgreSQL: vendor/customer isolation, paid/partial/unknown, currencies, canonical payments, filtering/pagination, FK/unique migration, explicit finance grant and revocation.",
+      "PASS reconciliation real PostgreSQL: vendor/customer/item-image isolation, concrete buy/sell actions, paid/partial/unknown, currencies, canonical payments, filtering/pagination, FK/unique migration, explicit finance grant and revocation.",
     );
   } finally {
     await pg.close();

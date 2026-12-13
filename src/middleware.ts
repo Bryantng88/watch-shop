@@ -42,7 +42,7 @@ export async function middleware(req: NextRequest) {
             const account = user.vendorTechnicalAccount;
             const access = vendorPortalCapabilities(account, user.roles, user.isActive);
             const path = req.nextUrl.pathname;
-            const financial = path === "/vendor/reconciliation" || path === "/api/vendor/reconciliation";
+            const financial = path === "/vendor/reconciliation" || path === "/api/vendor/reconciliation" || path.startsWith("/api/vendor/reconciliation/");
             const profile = path === "/vendor/profile" || path.startsWith("/api/vendor/profile");
             const permitted = financial ? access.reconciliation : profile ? access.technical || access.reconciliation : access.technical;
             const decision = externalVendorRoute(path, req.method);

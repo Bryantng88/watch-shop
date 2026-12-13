@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import {
   AdminButton,
-  AdminDisclosureSummary,
   AdminAnchorAction,
   AdminPageCanvas,
   AdminPageHeader,
@@ -10,9 +9,11 @@ import {
 } from "@/domains/shared/ui/admin-design-contract";
 import { AdminLoadingStatus } from "@/domains/shared/ui/admin-design-contract/AdminLoadingStatus";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
+import { AdminListThumbnail } from "@/domains/shared/ui/admin-design-contract/AdminListThumbnail";
 import PaymentStatusSignal from "@/domains/payment/ui/signals/PaymentStatusSignal";
 import {
   reconciliationSourceLabel,
+  reconciliationActionLabel,
   type ReconciliationPage,
   type ReconciliationQuery,
 } from "../shared/vendor-reconciliation";
@@ -271,7 +272,7 @@ export default function VendorReconciliationWorkspace() {
       >
         <div className="hidden grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-4 bg-slate-50 px-3 py-3 text-xs text-slate-500 lg:grid">
           <span>Giao dịch / đồng hồ</span>
-          <span>Giá trị</span>
+          <span>Giá trị giao dịch</span>
           <span>Đã thanh toán</span>
           <span>Còn phải thanh toán</span>
         </div>
@@ -292,33 +293,41 @@ export default function VendorReconciliationWorkspace() {
                   ? "Shop trả vendor"
                   : "Vendor trả shop"}
               </p>
-              {row.watches.length > 0 && (
-                <div className="mt-2">
-                  <p className="break-words text-sm text-slate-700">
-                    {row.watches[0].title || "Đồng hồ"}
-                    {row.watches[0].sku ? ` · ${row.watches[0].sku}` : ""}
-                  </p>
-                  {row.watchCount > 1 && (
-                    <details className="mt-1 text-xs text-slate-500">
-                      <AdminDisclosureSummary className="cursor-pointer">
-                        Xem đủ {row.watchCount} sản phẩm
-                      </AdminDisclosureSummary>
-                      <ul className="mt-2 space-y-2">
-                        {row.watches.map((w, i) => (
-                          <li key={i} className="break-words">
-                            {w.title || "Đồng hồ"}
-                            {w.sku ? ` · ${w.sku}` : ""} · SL {w.quantity}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </div>
+              <ul
+                className="mt-3 space-y-3"
+                aria-label={`Watch trong ${row.reference}`}
+              >
+                {row.watches.map((watch) => (
+                  <li key={watch.id} className="flex min-w-0 items-start gap-3">
+                    <AdminListThumbnail
+                      src={watch.imageUrl}
+                      label={watch.title || "Đồng hồ"}
+                    />
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-slate-950">
+                        {watch.title || "Đồng hồ"}
+                      </p>
+                      <p className="mt-1 break-words text-xs text-slate-500">
+                        {watch.sku || "Chưa có SKU"} · SL {watch.quantity}
+                      </p>
+                      <p
+                        className={`mt-1 text-xs font-medium ${row.action === "SELL_TO_VENDOR" ? "text-blue-700" : "text-slate-600"}`}
+                      >
+                        {reconciliationActionLabel(row.action, data.vendorName)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {!row.watches.length && (
+                <p className="mt-2 text-xs text-slate-600">
+                  {reconciliationActionLabel(row.action, data.vendorName)}
+                </p>
               )}
             </div>
             <div>
               <span className="text-xs text-slate-500 lg:hidden">
-                Giá trị ·{" "}
+                Giá trị giao dịch ·{" "}
               </span>
               <span className="text-sm tabular-nums text-slate-950">
                 {money(row.total, row.currency)}
@@ -347,11 +356,11 @@ export default function VendorReconciliationWorkspace() {
                       ? "unpriced"
                       : row.total === 0 && (row.paid ?? 0) === 0
                         ? "none"
-                      : row.remaining === 0
-                        ? "paid"
-                        : (row.paid ?? 0) > 0
-                          ? "partial"
-                          : "unpaid"
+                        : row.remaining === 0
+                          ? "paid"
+                          : (row.paid ?? 0) > 0
+                            ? "partial"
+                            : "unpaid"
                   }
                   totalAmount={row.total}
                   remainingAmount={row.remaining}
