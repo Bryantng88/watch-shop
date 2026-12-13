@@ -154,7 +154,13 @@ export function replacementBody(c, target, namespaceMap = {}) {
     NetworkingConfig: { EndpointsConfig: networks },
   };
 }
-export async function replaceClient(c, target, operationId, namespaceMap = {}) {
+export async function replaceClient(
+  c,
+  target,
+  operationId,
+  namespaceMap = {},
+  { start = true } = {},
+) {
   const name = c.Name.slice(1),
     retired = `${name}-db-${operationId.slice(0, 8)}`;
   await docker('POST', `/containers/${c.Id}/update`, {
@@ -166,7 +172,7 @@ export async function replaceClient(c, target, operationId, namespaceMap = {}) {
     `/containers/create?name=${encodeURIComponent(name)}`,
     replacementBody(c, target, namespaceMap),
   );
-  await docker('POST', `/containers/${next.Id}/start`);
+  if (start) await docker('POST', `/containers/${next.Id}/start`);
   return { name, oldId: c.Id, newId: next.Id, retired };
 }
 export async function waitClient(id) {

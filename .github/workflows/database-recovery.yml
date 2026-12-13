@@ -36,7 +36,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx eslint ops/database/*.mjs
-      - run: node --test ops/database/recovery.test.mjs ops/database/recovery-agent-http.test.mjs
+      - run: node --test ops/database/recovery.test.mjs ops/database/recovery-agent-http.test.mjs ops/database/recovery-fence.test.mjs
       - run: node scripts/check-database-recovery-api.cjs
       - run: node --import tsx --test src/domains/ai-assistant/readiness.test.ts
       - run: bash ops/deployment/release-workspace.test.sh && bash ops/deployment/production-runner.test.sh

@@ -218,6 +218,47 @@ if ! reattach_ben "$new_worker_image"; then
   die "Deployment failed Ben worker verification"
 fi
 
+reattach_vendor() {
+  local existing_vendor image_digest vendor_config_dir expected_sha
+  existing_vendor="$($docker_bin inspect watch-shop-vendor-app --format='{{.Image}}' 2>/dev/null || true)"
+  if [[ -z "$existing_vendor" ]]; then
+    log "No dedicated vendor runtime is provisioned; leaving vendor ingress unchanged"
+    return 0
+  fi
+  image_digest="$($docker_bin inspect "$container_name" --format='{{.Image}}')" || return 1
+  [[ "$image_digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  vendor_config_dir="${WATCHSHOP_VENDOR_CONFIG_DIR:-/share/WatchShop/vendor-production}"
+  local -a ingress_args=()
+  if [[ -e "$vendor_config_dir/vendor-nginx.release-candidate.conf" || -e "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha" ]]; then
+    [[ -f "$vendor_config_dir/vendor-nginx.release-candidate.conf" && -f "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha" && -f "$vendor_config_dir/vendor-nginx.conf" ]] || return 1
+    expected_sha="$(cat "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha")"
+    [[ "$expected_sha" =~ ^[a-f0-9]{64}$ ]] || return 1
+    ingress_args=(-e "VENDOR_INGRESS_EXPECTED_SHA=$expected_sha"
+      -v "$vendor_config_dir/vendor-nginx.conf:/vendor-ingress/current.conf:rw"
+      -v "$vendor_config_dir/vendor-nginx.release-candidate.conf:/vendor-ingress/candidate.conf:ro")
+  fi
+  "$docker_bin" run --rm --network none --user 0 --entrypoint node \
+    -e "VENDOR_RUNTIME_IMAGE=$image_digest" "${ingress_args[@]}" \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    -v "$release_dir/ops:/release-ops:ro" \
+    "watch-shop:$image_tag" /release-ops/deployment/reattach-vendor-runtime.mjs
+}
+log "Updating dedicated vendor runtime to the verified application release"
+if ! reattach_vendor; then
+  log "Vendor verification failed; restoring the prior application and Ben worker"
+  if [[ -n "$previous_image" ]] && "$docker_bin" image inspect "$previous_image" >/dev/null 2>&1; then
+    "$docker_bin" tag "$previous_image" "watch-shop:$image_tag"
+    compose up -d --no-deps --force-recreate app
+    for _ in $(seq 1 20); do
+      status="$($docker_bin inspect "$container_name" --format='{{.State.Health.Status}}' 2>/dev/null || true)"
+      [[ "$status" == healthy ]] && break
+      sleep 3
+    done
+    reattach_ben "$previous_worker_image" || log "ERROR: Ben worker recovery needs attention"
+  fi
+  die "Deployment failed vendor runtime verification"
+fi
+
 log "Starting notification worker"
 compose up -d --no-deps notifications
 

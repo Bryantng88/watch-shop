@@ -25,6 +25,8 @@ const checkNames: Record<string, string> = {
   nasDurability: 'Ghi bền vững và kiểm tra dữ liệu NAS',
   runtimeRoles: 'Tài khoản ứng dụng và khóa ghi',
   writers: 'Các ứng dụng và tác vụ nền',
+  nasIdentity: 'Định danh máy chủ và cụm PostgreSQL NAS',
+  backgroundProducers: 'Danh sách worker chờ chuyển nguồn hoàn tất',
   maintenanceIngress: 'Chế độ bảo trì toàn bộ cổng truy cập',
   externalKeyCustody: 'Bản giữ khóa giải mã ngoài NAS',
   restoreDrill: 'Kiểm tra phục hồi backup',

@@ -1,3 +1,4 @@
+import { grantRuntimePrivileges } from './recovery-commission.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir, rm, access } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -104,6 +105,7 @@ const config = {
   externalKeyEscrowVerifiedAt: new Date().toISOString(),
   offsite: { bucket: 'fixture-only' },
   clients: [workerName, clientName],
+  backgroundClients: [workerName],
   ingress: [proxyName],
   ingressVerifiedAt: new Date().toISOString(),
   acceptanceVerifiedAt: new Date().toISOString(),
@@ -143,6 +145,14 @@ try {
     }
   }
   assert(connected, 'Fixture PostgreSQL startup');
+  config.nasDockerDaemonId = (await docker('GET', '/info')).ID;
+  config.nasDatabaseContainerId = nas.Id;
+  config.nasClusterSystemId = (
+    await sql(
+      target,
+      'SELECT system_identifier::text FROM pg_control_system();',
+    )
+  ).trim();
   await sql(
     target,
     `CREATE ROLE ${targetRole} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '${pass}';`,
@@ -151,6 +161,14 @@ try {
     source,
     `CREATE ROLE ${sourceRole} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '${pass}'; CREATE TABLE "_prisma_migrations"(migration_name text,finished_at timestamptz,rolled_back_at timestamptz); INSERT INTO "_prisma_migrations" VALUES ('fixture',now(),NULL); CREATE TABLE "PersonalCodexRun"(status text); CREATE TABLE fixture(id serial primary key,body text); INSERT INTO fixture(body) VALUES ('Đồng hồ'),('Before transfer'); GRANT USAGE ON SCHEMA public TO ${sourceRole}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ${sourceRole}; GRANT USAGE,SELECT,UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${sourceRole};`,
   );
+  await sql(
+    source,
+    `CREATE TABLE public."Bank"(id int primary key); INSERT INTO public."Bank" VALUES (1); ALTER TABLE public."Bank" ENABLE ROW LEVEL SECURITY; CREATE TABLE public."ProductImage"(id int primary key); INSERT INTO public."ProductImage" VALUES (1); ALTER TABLE public."ProductImage" ENABLE ROW LEVEL SECURITY;`,
+  );
+  await grantRuntimePrivileges(config.profiles.supabase, [
+    sourceRole,
+    targetRole,
+  ]);
   await writeFile(
     root + '/runtime.env',
     `DATABASE_URL=${sourceRuntime}\nDIRECT_URL=${sourceRuntime}\nAUTH_SECRET=fixture-secret-preserve\n`,
@@ -264,6 +282,14 @@ try {
     { id: randomBytes(16).toString('hex'), provider: 'nas' },
     async () => {
       console.log('fixture transfer phase: ' + state.transfer?.phase);
+      if (state.transfer?.phase === 'ready-to-open') {
+        const c = await docker('GET', `/containers/${workerName}/json`);
+        assert.equal(
+          c.State.Running,
+          false,
+          'Background producers must stay stopped until primary epoch is committed',
+        );
+      }
       if (state.transfer?.phase === 'source-fenced') {
         fenced = true;
         assert.equal((await fetch(`http://${proxyIp}/`)).status, 503);
@@ -278,6 +304,8 @@ try {
   assert(fenced);
   assert.equal(state.primary, 'nas');
   assert.equal(state.epoch, 1);
+  assert.equal(state.verifiedBackup.provider, 'nas');
+  assert.equal(state.drill.backupId, state.verifiedBackup.id);
   assert.equal((await fetch(`http://${proxyIp}/`)).status, 200);
   const active = await docker('GET', `/containers/${clientName}/json`);
   assert(active.Config.Env.includes('DATABASE_URL=' + targetRuntime));
@@ -393,11 +421,14 @@ try {
       plannedTransfer: true,
       privateIngressMaintenance: true,
       fullRowAndSequenceComparison: true,
+      reviewedBankAndProductImageRlsAccessPreserved: true,
       allPoolsRecreated: true,
       canonicalCredentialsUpdated: true,
       sourceRoleFenced: true,
       retiredRestartDisabled: true,
       namespaceWorkerReattached: true,
+      backgroundStartedOnlyAfterEpochCommit: true,
+      nasVerifiedRecoveryPointBeforeTraffic: true,
       workerStatePreserved: true,
       runningJobDrainEnforced: true,
       interruptedReverseTransferStayedClosed: true,

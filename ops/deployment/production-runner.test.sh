@@ -5,7 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 mkdir -p "$fixture/bin" "$fixture/config" "$fixture/source/ops/deployment"
-cp "$root/ops/deployment/release-workspace.sh" "$fixture/source/ops/deployment/"
+cp "$root/ops/deployment/release-workspace.sh" "$root/ops/deployment/reattach-vendor-runtime.mjs" "$fixture/source/ops/deployment/"
 cp "$root/compose.yaml" "$fixture/source/compose.yaml"
 printf 'synthetic-runtime\n' > "$fixture/config/.env.production"
 printf 'synthetic-build\n' > "$fixture/config/.env.build"
@@ -29,6 +29,8 @@ case "$1" in
  build) echo 'Raw Docker build is unavailable on this fixture/NAS' >&2; exit 97;;
  inspect)
   if [[ "$2" == watch-shop-production-ben-worker ]]; then printf 'sha256:%064d\n' 1
+  elif [[ "$2" == watch-shop-vendor-app ]]; then printf 'sha256:%064d\n' 3
+  elif [[ "$2" == watch-shop-app-1 && "$*" == *'{{.Image}}'* ]]; then printf 'sha256:%064d\n' 2
   elif [[ "$*" == *State.Health.Status* ]]; then echo healthy
   elif [[ -f "$FAKE_APP_STATE" ]]; then echo watch-shop:release-aaaaaaaa
   else echo watch-shop:previous; fi;;
@@ -38,7 +40,7 @@ case "$1" in
   if [[ "$*" == *'build ben-worker-release'* && "${FAKE_FAIL_WORKER:-0}" == 1 ]]; then exit 47; fi
   if [[ "$*" == *'backfill-purchase-request-work.ts --production --apply'* && "${FAKE_FAIL_BACKFILL:-0}" == 1 ]]; then exit 48; fi
   if [[ "$*" == *'up -d --no-deps app'* ]]; then touch "$FAKE_APP_STATE"; fi;;
- run) [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]];;
+ run) if [[ "$*" == *VENDOR_RUNTIME_IMAGE=sha256:* ]]; then [[ "${FAKE_FAIL_VENDOR:-0}" != 1 ]]; else [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]]; fi;;
  *) exit 96;;
 esac
 DOCKER
@@ -79,4 +81,10 @@ if FAKE_FAIL_BACKFILL=1 bash "$root/ops/deployment/deploy-production-runner.sh" 
 grep -q 'Customer request transfer failed' "$fixture/backfill-failure.log"
 grep -q 'Rolling the application image back to watch-shop:previous' "$fixture/backfill-failure.log"
 [[ ! -e "$WATCHSHOP_RELEASE_ROOT/current" ]]
+export WATCHSHOP_RELEASE_ROOT="$fixture/vendor-failure-releases"
+rm -f -- "$FAKE_APP_STATE"
+if FAKE_FAIL_VENDOR=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/vendor-failure.log" 2>&1; then exit 1; fi
+grep -q 'Deployment failed vendor runtime verification' "$fixture/vendor-failure.log"
+[[ ! -e "$WATCHSHOP_RELEASE_ROOT/current" ]]
+grep -q 'VENDOR_RUNTIME_IMAGE=sha256:' "$FAKE_CALLS"
 echo 'PASS real runner: Compose worker build, failure before database boundary, safe fresh-source retry and active-release rejection'

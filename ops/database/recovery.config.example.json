@@ -45,5 +45,13 @@
   "nasDatabaseContainer": "watch-shop-database-recovery-database-1",
   "operatorSecretHash": null,
   "operatorOrigin": "https://admin.vinticwatches.vn",
-  "operatorIngressVerifiedAt": null
+  "operatorIngressVerifiedAt": null,
+  "backgroundClients": [
+    "watch-shop-notifications-1",
+    "watch-shop-production-ben-worker"
+  ],
+  "nasDockerDaemonId": null,
+  "nasDatabaseContainerId": null,
+  "nasClusterSystemId": null,
+  "externalFenceProofFile": "/run/secrets/nas-fence-proof.json"
 }

@@ -45,6 +45,9 @@ services:
       - ${APP_ENV_FILE:-.env.production}
     environment:
       WORK_PUSH_APP_URL: http://app:3000
+      DATABASE_RECOVERY_CONTROL_URL: ""
+      DATABASE_RECOVERY_CONTROL_SECRET: ""
+      DATABASE_RECOVERY_OPERATOR_URL: ""
       STOREFRONT_MONITOR_ENABLED: ${STOREFRONT_MONITOR_ENABLED:-1}
       STOREFRONT_MONITOR_URL: ${STOREFRONT_MONITOR_URL:-https://vinticwatches.vn}
     command: ["node", "ops/notifications/worker.mjs"]

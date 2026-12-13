@@ -19,3 +19,4 @@ jobs:
       - run: bash ops/deployment/release-workspace.test.sh
       - run: bash ops/deployment/production-runner.test.sh
       - run: node --test ops/deployment/reattach-ben-worker.test.cjs
+      - run: node --test ops/deployment/reattach-vendor-runtime.test.mjs

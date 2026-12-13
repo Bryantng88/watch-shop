@@ -1,4 +1,12 @@
 import {
+  managedNasIdentityMatches,
+  resolveNasFence,
+} from './recovery-fence.mjs';
+import {
+  grantRuntimePrivileges,
+  verifyRuntimeAccess,
+} from './recovery-commission.mjs';
+import {
   readFile,
   writeFile,
   rm,
@@ -71,7 +79,7 @@ async function roleReady(profile, active) {
     throw Error('DEDICATED_RUNTIME_ROLE_REQUIRED');
   const found = await sql(
     profile.url,
-    `SELECT count(*) FROM pg_roles WHERE rolname=${literal(profile.runtimeRole)} AND NOT rolsuper AND NOT rolcreaterole AND NOT rolcreatedb AND NOT rolreplication;`,
+    `SELECT count(*) FROM pg_roles WHERE rolname=${literal(profile.runtimeRole)} AND NOT rolsuper AND NOT rolcreaterole AND NOT rolcreatedb AND NOT rolreplication AND NOT rolbypassrls;`,
   );
   if (found !== '1') throw Error('RUNTIME_ROLE_TOO_PRIVILEGED_OR_MISSING');
   const user = active
@@ -103,6 +111,47 @@ async function ingressReady(config) {
   }
   if (!fresh(config.ingressVerifiedAt, 7 * 86400000))
     throw Error('INGRESS_DRILL_REQUIRED');
+}
+function backgroundClients(config) {
+  if (
+    !Array.isArray(config.backgroundClients) ||
+    new Set(config.backgroundClients).size !==
+      config.backgroundClients.length ||
+    config.backgroundClients.some((name) => !config.clients?.includes(name))
+  )
+    throw Error('BACKGROUND_PRODUCER_INVENTORY_REQUIRED');
+  return new Set(config.backgroundClients);
+}
+async function verifyTargetRecoveryPoint(
+  config,
+  state,
+  provider,
+  save,
+  adapters,
+) {
+  const snapshot = await backup(config, provider, config.backupDir, adapters);
+  const drill = await restoreDrill(
+    config,
+    snapshot.id,
+    config.backupDir,
+    adapters,
+  );
+  state.backup = snapshot;
+  state.drill = drill;
+  state.verifiedBackup = drill.backup;
+  state.transfer.targetRecoveryBackupId = snapshot.id;
+  await save();
+}
+async function startBackground(replacements, config) {
+  const names = backgroundClients(config);
+  for (const item of replacements)
+    if (names.has(item.name)) {
+      await docker('POST', `/containers/${item.newId}/start`);
+      await waitClient(item.newId);
+      const c = await docker('GET', `/containers/${item.newId}/json`);
+      if (c.HostConfig.NetworkMode?.startsWith('container:'))
+        await verifyNamespace(item.newId);
+    }
 }
 export async function preflight(config, state) {
   const checks = [];
@@ -196,6 +245,26 @@ export async function preflight(config, state) {
       () => noRunningJobs(config.profiles[state.primary].url),
     ],
     ['writers', () => inventory(config, state.primary)],
+    ['backgroundProducers', () => backgroundClients(config)],
+    [
+      'nasIdentity',
+      async () => {
+        const daemon = await docker('GET', '/info');
+        const c = await docker(
+          'GET',
+          `/containers/${config.nasDatabaseContainer}/json`,
+        );
+        if (
+          !managedNasIdentityMatches(config, daemon, c) ||
+          !config.nasClusterSystemId ||
+          (await sql(
+            config.profiles.nas.url,
+            'SELECT system_identifier::text FROM pg_control_system();',
+          )) !== config.nasClusterSystemId
+        )
+          throw Error('COMMISSIONED_NAS_IDENTITY_REQUIRED');
+      },
+    ],
     ['maintenanceIngress', () => ingressReady(config)],
     [
       'independentOperator',
@@ -370,11 +439,14 @@ export async function switchPrimary(config, state, job, save, adapters = {}) {
   }
   if ((await fingerprint(target.url)) !== sourceFingerprint)
     throw Error('RESTORED_DATA_MISMATCH');
-  await sql(
-    target.url,
-    `GRANT USAGE ON SCHEMA public TO ${quote(target.runtimeRole)}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ${quote(target.runtimeRole)}; GRANT USAGE,SELECT,UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${quote(target.runtimeRole)}; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO ${quote(target.runtimeRole)}; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE,SELECT,UPDATE ON SEQUENCES TO ${quote(target.runtimeRole)}; ALTER ROLE ${quote(target.runtimeRole)} LOGIN;`,
+  await grantRuntimePrivileges(
+    target,
+    Object.values(config.profiles).map((p) => p.runtimeRole),
   );
+  await sql(target.url, `ALTER ROLE ${quote(target.runtimeRole)} LOGIN;`);
+  await verifyRuntimeAccess(target);
   await roleReady(target, true);
+  await verifyTargetRecoveryPoint(config, state, job.provider, save, adapters);
   state.transfer.phase = 'restored-verified';
   await save();
   // Update canonical host config as well as live pools. Keep private old files for
@@ -393,16 +465,21 @@ export async function switchPrimary(config, state, job, save, adapters = {}) {
   }
   const namespaceMap = {};
   for (const c of clients) {
-    const replacement = await replaceClient(c, target, job.id, namespaceMap);
+    const deferred = backgroundClients(config).has(c.Name.slice(1));
+    const replacement = await replaceClient(c, target, job.id, namespaceMap, {
+      start: !deferred,
+    });
     namespaceMap[c.Id] =
       namespaceMap[c.Id.slice(0, 12)] =
       namespaceMap[c.Name.slice(1)] =
         replacement.newId;
     state.transfer.replacements.push(replacement);
     await save();
-    await waitClient(replacement.newId);
-    if (c.HostConfig.NetworkMode?.startsWith('container:'))
-      await verifyNamespace(replacement.newId);
+    if (!deferred) {
+      await waitClient(replacement.newId);
+      if (c.HostConfig.NetworkMode?.startsWith('container:'))
+        await verifyNamespace(replacement.newId);
+    }
   }
   // Reinspect every recreated client; no URL credentials are serialized to status.
   for (const replacement of state.transfer.replacements) {
@@ -426,6 +503,7 @@ export async function switchPrimary(config, state, job, save, adapters = {}) {
   state.preflight = null;
   state.transfer.phase = 'ready-to-open';
   await save();
+  await startBackground(state.transfer.replacements, config);
   // Epoch commit comes before reopening ingress. A crash leaves maintenance on and
   // requires explicit operator inspection, not automatic retries of a restore.
   await rm(join(config.maintenanceDir, 'maintenance'));
@@ -491,38 +569,10 @@ export async function recoveryPreflight(
       },
     ],
     ['targetRuntimeRole', () => roleReady(config.profiles.supabase, false)],
+    ['backgroundProducers', () => backgroundClients(config)],
     ['writers', () => inventory(config, state.primary, { allowStopped: true })],
     ['maintenanceIngress', () => ingressReady(config)],
-    [
-      'externalFence',
-      async () => {
-        if (config.nasDatabaseContainer) {
-          const c = await docker(
-            'GET',
-            `/containers/${config.nasDatabaseContainer}/json`,
-          );
-          if (
-            c.Config.Labels?.['com.docker.compose.project'] !==
-              'watch-shop-database-recovery' ||
-            c.Config.Labels?.['com.docker.compose.service'] !== 'database' ||
-            Object.keys(c.HostConfig.PortBindings || {}).length
-          )
-            throw Error('NAS_DATABASE_FENCE_NOT_SUPPORTED');
-        } else {
-          const proof = JSON.parse(
-            await readFile(config.externalFenceProofFile, 'utf8'),
-          );
-          if (
-            proof.epoch !== state.epoch ||
-            proof.primary !== 'nas' ||
-            !fresh(proof.verifiedAt, 3600000) ||
-            !proof.operator ||
-            !['power-isolated', 'network-isolated'].includes(proof.method)
-          )
-            throw Error('INDEPENDENT_NAS_FENCE_PROOF_REQUIRED');
-        }
-      },
-    ],
+    ['externalFence', () => resolveNasFence(config, state)],
     [
       'persistentConfiguration',
       async () => {
@@ -578,11 +628,9 @@ export async function recoverSupabase(config, state, job, save, adapters = {}) {
   );
   for (const c of [...clients].reverse())
     if (c.State.Running) await docker('POST', `/containers/${c.Id}/stop?t=60`);
-  if (config.nasDatabaseContainer) {
-    const c = await docker(
-      'GET',
-      `/containers/${config.nasDatabaseContainer}/json`,
-    );
+  const nasFence = await resolveNasFence(config, state);
+  if (nasFence) {
+    const c = nasFence;
     await docker('POST', `/containers/${c.Id}/update`, {
       RestartPolicy: { Name: 'no' },
     });
@@ -647,11 +695,14 @@ export async function recoverSupabase(config, state, job, save, adapters = {}) {
   } finally {
     await rm(artifact.dir, { recursive: true, force: true });
   }
-  await sql(
-    target.url,
-    `GRANT USAGE ON SCHEMA public TO ${quote(target.runtimeRole)}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ${quote(target.runtimeRole)}; GRANT USAGE,SELECT,UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${quote(target.runtimeRole)}; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO ${quote(target.runtimeRole)}; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE,SELECT,UPDATE ON SEQUENCES TO ${quote(target.runtimeRole)}; ALTER ROLE ${quote(target.runtimeRole)} LOGIN;`,
+  await grantRuntimePrivileges(
+    target,
+    Object.values(config.profiles).map((p) => p.runtimeRole),
   );
+  await sql(target.url, `ALTER ROLE ${quote(target.runtimeRole)} LOGIN;`);
+  await verifyRuntimeAccess(target);
   await roleReady(target, true);
+  await verifyTargetRecoveryPoint(config, state, job.provider, save, adapters);
   for (const m of config.envFiles) {
     let text = await readFile(m.path, 'utf8');
     if (!/^DATABASE_URL=/m.test(text) || !/^DIRECT_URL=/m.test(text))
@@ -665,16 +716,21 @@ export async function recoverSupabase(config, state, job, save, adapters = {}) {
   }
   const namespaceMap = {};
   for (const c of clients) {
-    const replacement = await replaceClient(c, target, job.id, namespaceMap);
+    const deferred = backgroundClients(config).has(c.Name.slice(1));
+    const replacement = await replaceClient(c, target, job.id, namespaceMap, {
+      start: !deferred,
+    });
     namespaceMap[c.Id] =
       namespaceMap[c.Id.slice(0, 12)] =
       namespaceMap[c.Name.slice(1)] =
         replacement.newId;
     state.transfer.replacements.push(replacement);
     await save();
-    await waitClient(replacement.newId);
-    if (c.HostConfig.NetworkMode?.startsWith('container:'))
-      await verifyNamespace(replacement.newId);
+    if (!deferred) {
+      await waitClient(replacement.newId);
+      if (c.HostConfig.NetworkMode?.startsWith('container:'))
+        await verifyNamespace(replacement.newId);
+    }
   }
   for (const name of config.ingress) {
     await containerCommand(name, ['nginx', '-t']);
@@ -685,6 +741,7 @@ export async function recoverSupabase(config, state, job, save, adapters = {}) {
   state.preflight = null;
   state.transfer.phase = 'disaster-ready-to-open';
   await save();
+  await startBackground(state.transfer.replacements, config);
   await rm(join(config.maintenanceDir, 'maintenance'));
   state.transfer.openedWrites = true;
   state.transfer.phase = 'complete-with-recovery-point';
