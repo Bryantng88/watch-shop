@@ -196,3 +196,7 @@ The NAS profile requires fsync, full_page_writes, synchronous_commit and page
 checksums enabled. No public SQL port is published.
 
 On QNAP, use an actual persistent data-volume path such as `/share/CACHEDEV1_DATA/WatchShopRecovery`; a manually created `/share/WatchShopRecovery` directory may live on the 16 MB RAM filesystem. Backup refuses tmpfs/ramfs and less than 256 MB free. Verify mounts and free capacity before commissioning.
+
+### Controller filesystem identity
+
+Run the controller with the dedicated deployment account UID/GID and only the Docker socket supplemental group. On this NAS these are UID 1000, GID 100 and socket GID 0. Set `DATABASE_RECOVERY_UID`, `DATABASE_RECOVERY_GID` and `DATABASE_RECOVERY_DOCKER_GID` explicitly. The existing mode-0700 state/backup directories belong to that account; chown the commissioned private config and backup files to the same account and retain mode-0600 files / mode-0700 directories (the separate ingress flag directory stays 0755). Do not relax world access or grant extra Linux capabilities. Root with all capabilities dropped cannot traverse another user's private directory. CI runs independent HTTP/auth with non-root UID, read-only root, dropped capabilities, writable temporary storage and actual Docker-socket group access.

@@ -16,6 +16,9 @@ services:
     networks:
       - runtime
       - database
+    user: '${DATABASE_RECOVERY_UID:?Recovery account UID required}:${DATABASE_RECOVERY_GID:?Recovery account GID required}'
+    group_add:
+      - '${DATABASE_RECOVERY_DOCKER_GID:?Docker socket group required}'
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,size=64m,mode=1777

@@ -1,6 +1,14 @@
 import { test } from 'node:test';
+import { constants } from 'node:fs';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, mkdir, readFile, rm } from 'node:fs/promises';
+import {
+  mkdtemp,
+  writeFile,
+  mkdir,
+  readFile,
+  rm,
+  access,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -9,6 +17,10 @@ test(
   'independent recovery HTTP/auth works without any business DB, rejects cross-site commands and throttles wrong keys',
   { skip: process.platform === 'win32' },
   async () => {
+    if (process.env.RECOVERY_VERIFY_DOCKER_SOCKET === '1') {
+      assert.notEqual(process.getuid(), 0);
+      await access('/var/run/docker.sock', constants.R_OK | constants.W_OK);
+    }
     const dir = await mkdtemp(join(tmpdir(), 'watchshop-controller-http-')),
       stateDir = join(dir, 'state');
     await mkdir(stateDir);

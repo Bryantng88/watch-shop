@@ -78,3 +78,10 @@ jobs:
 
       - name: Build independent recovery controller and operator UI
         run: docker build --target database-recovery -t watchshop-recovery-contract:test .
+
+      - name: Verify non-root controller with production restrictions
+        run: |
+          docker run --rm --user 1000:100 --group-add "$(stat -c %g /var/run/docker.sock)" \
+            --cap-drop ALL --read-only --tmpfs /tmp:rw,nosuid,size=64m,mode=1777 \
+            -v /var/run/docker.sock:/var/run/docker.sock -e RECOVERY_VERIFY_DOCKER_SOCKET=1 \
+            --entrypoint node watchshop-recovery-contract:test --test ops/database/recovery-agent-http.test.mjs
