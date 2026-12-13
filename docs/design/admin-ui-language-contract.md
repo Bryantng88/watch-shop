@@ -2254,3 +2254,7 @@ AppProgressProvider dùng một line xanh 4px và phần trăm căn phải cho t
 Ưu tiên phần trăm do caller cung cấp; nếu không có, tính số bước done/skipped trên tổng bước (tiến độ xử lý, không phải tỷ lệ nghiệp vụ thành công). Pending/running/error chưa tính hoàn tất; đồng bộ nền không tự thành 100%. Không tăng phần trăm theo timer. Không có số đo thì hiển thị Đang xử lý… với line chuyển động, không bịa số. Clamp số hữu hạn trong 0–100. Lỗi dừng chuyển động, giữ thông báo và chi tiết; reduced motion dùng marker tĩnh.
 
 Chuẩn này áp dụng phản hồi thao tác foreground hiện có qua shared provider, không đổi trạng thái/quyền/callback/hủy, không biến thao tác nhỏ thành modal, không thay loading điều hướng hoặc các progress nghiệp vụ ở bảng/board. Những progress nghiệp vụ đó tiếp tục dùng ProgressMetric theo contract riêng.
+
+### Cover: tách nền rembg
+
+Cover hiển thị nút Xóa phông rembg theo capability runtime từ API có quyền PRODUCT_UPDATE, không theo public build flag staging. Khi chưa sẵn sàng, các công cụ hiện có vẫn dùng được. Xử lý tạo preview chờ xác nhận, không tự đổi ảnh cover hoặc xuất bản; giữ ảnh nguồn, derivative, căn chỉnh Sharp và xác nhận Cover. Pending khóa gửi trùng, lỗi giữ ảnh đang chọn. Không tự chuyển sang PhotoRoom trả phí khi rembg lỗi. Quy trình đóng gói, enable/disable và kiểm tra model ở ops/rembg/README.md.
