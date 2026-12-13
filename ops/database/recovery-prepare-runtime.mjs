@@ -4,6 +4,20 @@ import { pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { updateProfileFile } from './recovery-environment.mjs';
 import { verifyRuntimeAccess } from './recovery-commission.mjs';
+export function canonicalDatabaseUrl(text) {
+  let raw = text.match(/^DATABASE_URL=(.*)$/m)?.[1]?.trim();
+  if (!raw) throw Error('CANONICAL_DATABASE_URL_MISSING');
+  if (raw.startsWith('"') || raw.startsWith("'")) {
+    if (raw.length < 3 || raw.at(-1) !== raw[0])
+      throw Error('CANONICAL_DATABASE_URL_INVALID');
+    raw = raw.slice(1, -1);
+  }
+  try {
+    return new URL(raw);
+  } catch {
+    throw Error('CANONICAL_DATABASE_URL_INVALID');
+  }
+}
 export async function prepareRuntime(
   config,
   {
@@ -39,8 +53,7 @@ export async function prepareRuntime(
   const runtimePath = join(runtimeDir, '.env.production'),
     opsPath = join(runtimeDir, '.env.ops.production');
   const runtime = await readFile(runtimePath, 'utf8');
-  const raw = runtime.match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/\r$/, '');
-  const u = new URL(raw),
+  const u = canonicalDatabaseUrl(runtime),
     expected = new URL(target.url);
   // Supabase's existing transaction/session pooler ports identify the same database.
   if (
