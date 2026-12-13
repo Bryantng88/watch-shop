@@ -16,6 +16,15 @@ config_dir="${WATCHSHOP_CONFIG_DIR:-/share/WatchShop/app}"
 release_root="${WATCHSHOP_RELEASE_ROOT:-/share/WatchShop/releases}"
 docker_bin="${WATCHSHOP_DOCKER_BIN:-/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker}"
 keep_releases="${WATCHSHOP_KEEP_RELEASES:-5}"
+recovery_state_dir="${WATCHSHOP_DATABASE_RECOVERY_STATE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/state}"
+recovery_maintenance_dir="${WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/ingress}"
+recovery_root="${WATCHSHOP_DATABASE_RECOVERY_ROOT:-/share/CACHEDEV1_DATA/WatchShopRecovery}"
+recovery_env="$recovery_root/private/compose.production.env"
+recovery_enabled=false
+recovery_compose() {
+  "$docker_bin" compose --env-file "$recovery_env" -f compose.database-recovery.yaml --profile recovery "$@"
+}
+data_plane_lock=""
 project_name="watch-shop"
 container_name="watch-shop-app-1"
 
@@ -58,6 +67,9 @@ fi
 
 staging_dir="$(mktemp -d "$release_root/.staging-${image_tag}.XXXXXX")"
 cleanup_staging() {
+  if [[ -n "${data_plane_lock:-}" && -d "$data_plane_lock" ]]; then
+    rmdir -- "$data_plane_lock" || true
+  fi
   if [[ -n "${staging_dir:-}" && -d "$staging_dir" ]]; then
     rm -rf -- "$staging_dir"
   fi
@@ -68,6 +80,10 @@ log "Preparing $release_tag ($tag_commit)"
 git archive "$tag_commit" | tar -x -C "$staging_dir"
 cp "$config_dir/.env.production" "$staging_dir/.env.production"
 cp "$config_dir/.env.build" "$staging_dir/.env.build"
+if [[ -f "$config_dir/.env.ops.production" ]]; then
+  cp "$config_dir/.env.ops.production" "$staging_dir/.env.ops.production"
+  export OPS_ENV_FILE=.env.ops.production
+fi
 printf '%s\n' "$tag_commit" > "$staging_dir/RELEASE_COMMIT"
 printf '%s\n' "$release_tag" > "$staging_dir/RELEASE_TAG"
 printf '%s\n' "$tag_commit" > "$staging_dir/.build-retry-allowed"
@@ -105,6 +121,12 @@ for attempt in 1 2 3; do
 done
 [[ "$build_ok" == true ]] || die "Production image build failed after 3 attempts"
 
+if [[ -f "$recovery_env" ]]; then
+  [[ "$recovery_root" == /* && "$recovery_root" != / ]] || die "Invalid private recovery root"
+  recovery_compose build database-recovery
+  recovery_enabled=true
+fi
+
 log "Preparing the intake-name worker update from its current immutable image"
 previous_worker_image="$($docker_bin inspect watch-shop-production-ben-worker --format='{{.Image}}')"
 [[ "$previous_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify previous Ben worker image"
@@ -115,6 +137,28 @@ compose --profile tools build ben-worker-release
 new_worker_image="$($docker_bin image inspect "watch-shop-ben:$image_tag" --format='{{.Id}}')"
 [[ "$new_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify candidate Ben worker image"
 
+# The recovery controller and production releases share one host-side lease.
+# A failed database transfer deliberately retains its lease/maintenance marker.
+if [[ -d "$recovery_state_dir" ]]; then
+  [[ ! -e "$recovery_maintenance_dir/maintenance" ]] || die "Database recovery maintenance is active"
+  mkdir -- "$recovery_state_dir/data-plane.lock" || die "Database transfer/deployment already holds the data-plane lease"
+  data_plane_lock="$recovery_state_dir/data-plane.lock"
+fi
+if [[ "$recovery_enabled" == true ]]; then
+  log "Preparing verified runtime/operations identities for the recorded current database"
+  "$docker_bin" run --rm --network watch-shop_default \
+    --user 1000:100 --cap-drop ALL --read-only --tmpfs /tmp:rw,nosuid,size=32m,mode=1777 \
+    -v "$recovery_root/private:/private:ro" -v "$recovery_state_dir:/state:rw" \
+    -v "$config_dir:/runtime:rw" --entrypoint node \
+    "watch-shop-database-recovery:$image_tag" ops/database/recovery-prepare-runtime.mjs
+fi
+# A database transfer may have completed while images were building. Never deploy
+# an earlier source URL copied before acquiring the shared data-plane lease.
+cp "$config_dir/.env.production" "$release_dir/.env.production"
+if [[ -f "$config_dir/.env.ops.production" ]]; then
+  cp "$config_dir/.env.ops.production" "$release_dir/.env.ops.production"
+  export OPS_ENV_FILE=.env.ops.production
+fi
 log "Checking Sale Admin routing and pending request backfill (read-only)"
 compose --profile tools run --rm migrate node --import tsx scripts/backfill-purchase-request-work.ts --production
 
@@ -194,8 +238,60 @@ if ! reattach_ben "$new_worker_image"; then
   die "Deployment failed Ben worker verification"
 fi
 
+reattach_vendor() {
+  local existing_vendor image_digest vendor_config_dir expected_sha
+  existing_vendor="$($docker_bin inspect watch-shop-vendor-app --format='{{.Image}}' 2>/dev/null || true)"
+  if [[ -z "$existing_vendor" ]]; then
+    log "No dedicated vendor runtime is provisioned; leaving vendor ingress unchanged"
+    return 0
+  fi
+  image_digest="$($docker_bin inspect "$container_name" --format='{{.Image}}')" || return 1
+  [[ "$image_digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  vendor_config_dir="${WATCHSHOP_VENDOR_CONFIG_DIR:-/share/WatchShop/vendor-production}"
+  local -a ingress_args=()
+  if [[ -e "$vendor_config_dir/vendor-nginx.release-candidate.conf" || -e "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha" ]]; then
+    [[ -f "$vendor_config_dir/vendor-nginx.release-candidate.conf" && -f "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha" && -f "$vendor_config_dir/vendor-nginx.conf" ]] || return 1
+    expected_sha="$(cat "$vendor_config_dir/vendor-nginx.release-candidate.expected-sha")"
+    [[ "$expected_sha" =~ ^[a-f0-9]{64}$ ]] || return 1
+    ingress_args=(-e "VENDOR_INGRESS_EXPECTED_SHA=$expected_sha"
+      -v "$vendor_config_dir/vendor-nginx.conf:/vendor-ingress/current.conf:rw"
+      -v "$vendor_config_dir/vendor-nginx.release-candidate.conf:/vendor-ingress/candidate.conf:ro")
+  fi
+  "$docker_bin" run --rm --network none --user 0 --entrypoint node \
+    -e "VENDOR_RUNTIME_IMAGE=$image_digest" "${ingress_args[@]}" \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    -v "$release_dir/ops:/release-ops:ro" \
+    "watch-shop:$image_tag" /release-ops/deployment/reattach-vendor-runtime.mjs
+}
+log "Updating dedicated vendor runtime to the verified application release"
+if ! reattach_vendor; then
+  log "Vendor verification failed; restoring the prior application and Ben worker"
+  if [[ -n "$previous_image" ]] && "$docker_bin" image inspect "$previous_image" >/dev/null 2>&1; then
+    "$docker_bin" tag "$previous_image" "watch-shop:$image_tag"
+    compose up -d --no-deps --force-recreate app
+    for _ in $(seq 1 20); do
+      status="$($docker_bin inspect "$container_name" --format='{{.State.Health.Status}}' 2>/dev/null || true)"
+      [[ "$status" == healthy ]] && break
+      sleep 3
+    done
+    reattach_ben "$previous_worker_image" || log "ERROR: Ben worker recovery needs attention"
+  fi
+  die "Deployment failed vendor runtime verification"
+fi
+
 log "Starting notification worker"
 compose up -d --no-deps notifications
+
+if [[ "$recovery_enabled" == true ]]; then
+  log "Starting the independent recovery controller; database services remain unchanged"
+  recovery_compose up -d --no-deps database-recovery
+  recovery_ok=false
+  for _ in $(seq 1 20); do
+    if recovery_compose exec -T database-recovery node ops/database/recovery-cli.mjs /run/secrets/recovery.json status >/dev/null; then recovery_ok=true; break; fi
+    sleep 3
+  done
+  [[ "$recovery_ok" == true ]] || die "Independent recovery controller needs inspection; application remains on its recorded primary"
+fi
 
 ln -sfn "$release_dir" "$release_root/current"
 

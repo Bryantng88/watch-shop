@@ -244,7 +244,12 @@ if (require.main === module) (async () => {
     assert.equal(saveCalls.filter(a=>a.name==='updatePersonalWorkAction').length,1);
     assert.equal(saveCalls.filter(a=>a.name==='syncPersonalWorkCalendarAction').length,1);
     assert.equal(saveCalls.find(a=>a.name==='updatePersonalWorkAction').input.updateBody,'500.000');
-    assert.equal(saveCalls.find(a=>a.name==='updatePersonalWorkAction').input.note, 'Ghi chú đầy đủ của công việc mẫu');
+    const patch=saveCalls.find(a=>a.name==='updatePersonalWorkAction').input;
+    assert.equal(patch.note,undefined,'unchanged note is not resent');
+    assert.equal(patch.tags,undefined,'unchanged tags are not rewritten');
+    assert.equal(patch.targets,undefined,'unchanged bindings are not reconciled');
+    assert.equal(saveCalls.filter(a=>a.name==='replacePersonalWorkSharesAction').length,0,'unchanged shares create no extra save request');
+    assert.equal(await phone.evaluate(()=>window.__fixture.items.find(item=>item.id==='item-29').note),'Ghi chú đầy đủ của công việc mẫu','patch save retains the stored note');
     await phone.goto(origin+'/?view=list&item=item-29');
     await phone.getByRole('dialog').waitFor();
     await phone.evaluate(()=>{window.__saveError=true});

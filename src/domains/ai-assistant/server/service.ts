@@ -1,3 +1,5 @@
+import {runBusinessEventTransaction,type BusinessEventTransactionDelivery} from "@/domains/event/server/business-event-transaction";
+import {dispatchCommittedConsumers} from "@/domains/event/server/committed-consumer-policy";
 import { recoverStaleAssistantRun } from "./run-recovery";
 import { assistantRunTimeout } from "../run-timeout";
 import { recordPersonalChecklistCreated } from "@/domains/personal-work/server/personal-work-events";
@@ -68,7 +70,7 @@ type State=AssistantState;
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 const state=(row:CustomerAssistantConversation)=>row.state as unknown as State;
 const evidence=(row:CustomerAssistantConversation)=>row.evidence as unknown as Evidence[];
-async function transaction<T>(fn:(tx:Tx)=>Promise<T>):Promise<T>{for(let attempt=0;;attempt++){try{return await prisma.$transaction(fn,{isolationLevel:"Serializable",timeout:45000,maxWait:10000});}catch(e){if(attempt<3&&e instanceof Prisma.PrismaClientKnownRequestError&&(["P2034","P2002"].includes(e.code)||(e.code==="P2010"&&["40001","40P01"].includes(String(e.meta?.code))))){await new Promise(resolve=>setTimeout(resolve,10*(attempt+1)));continue;}throw e;}}}
+async function transaction<T>(fn:(tx:Tx,delivery:BusinessEventTransactionDelivery)=>Promise<T>):Promise<T>{for(let attempt=0;;attempt++){try{return await runBusinessEventTransaction(fn,{consumerMode:"worker",allowNoEvents:true,isolationLevel:"Serializable",timeout:45000,maxWait:10000});}catch(e){if(attempt<3&&e instanceof Prisma.PrismaClientKnownRequestError&&(["P2034","P2002"].includes(e.code)||(e.code==="P2010"&&["40001","40P01"].includes(String(e.meta?.code))))){await new Promise(resolve=>setTimeout(resolve,10*(attempt+1)));continue;}throw e;}}}
 async function owned(db:DB,id:string,userId:string){const row=await db.customerAssistantConversation.findFirst({where:{id,ownerId:userId}});if(!row || (row.state as Prisma.JsonObject).purpose === "ACQUISITION_QUICK_NAME")throw new AssistantError("Không có quyền xem cuộc trao đổi này.",403);return row;}
 async function lock(tx:Tx,id:string){await tx.$queryRaw`SELECT "id" FROM "CustomerAssistantConversation" WHERE "id"=${id} FOR UPDATE`;}
 async function quota(tx:Tx,userId:string){const since=Date.now()-3600000;const configured=Number(process.env.CUSTOMER_AI_MAX_TURNS_PER_HOUR||30);const max=Number.isInteger(configured)&&configured>=1&&configured<=100?configured:30;const rows=await tx.customerAssistantConversation.findMany({where:{ownerId:userId,updatedAt:{gte:new Date(since)},state:{path:["messages"],array_contains:[]}},select:{state:true},take:101});const count=rows.reduce((sum,r)=>sum+((r.state as unknown as State).turnTimes||[]).filter(t=>new Date(t).getTime()>=since).length,0);if(rows.length>100||count>=max)throw new AssistantError("Bạn đã dùng hết lượt trợ lý trong giờ này. Hãy thử lại sau.",429);}
@@ -477,7 +479,7 @@ async function requestFromPlan(tx:DB,row:CustomerAssistantConversation,plan:Assi
 }
 
 export async function approveAssistant(userId:string,id:string,revision:number,defer:(work:()=>Promise<void>)=>void){
- const completed=await transaction(async tx=>{
+ const completed=await transaction(async (tx,delivery)=>{
    await lock(tx,id);const row=await owned(tx,id,userId);const actor=await assistantActor(tx,userId);
    const replay=(state(row).approvedRequests||[]).find(r=>r.revision===revision);
    if(replay)return {row,work:[]};
@@ -510,7 +512,7 @@ export async function approveAssistant(userId:string,id:string,revision:number,d
        const item=await tx.taskItem.create({data:{taskId:space.task.id,title:c.requirement,note:["workTypeKey: ad-hoc-work","blueprintKey: ad-hoc-work","blueprintSource: REGISTRY","workspaceKind: STANDALONE_WORKSPACE","operationWorkspaceRole: AD_HOC_WORK","ownerType: USER","workspaceType: ad-hoc-work","shareGroupKey: operation","itemLabel: Việc phát sinh","defaultView: items","identityTargetType: WATCH",`requestDetail: ${c.expected.replace(/[\r\n]/g," ")}`,note].join("\n"),userId,assignedToUserId:person.id,workTypeId:"ad-hoc-work"}});
        await ensureTaskItemReferenceBinding(tx,{taskId:space.task.id,taskItemId:item.id,targetType:"WATCH",targetId:plan.productId,actionType:"LINKED",createdByUserId:userId,metadataJson:{source:"CUSTOMER_AI",customerAssistantId:id,customerId:plan.customerId,workTypeKey:"ad-hoc-work",targetTitle:String(now.title||r.watch),targetRef:r.watch,targetHref:`/admin/watches/${plan.productId}`,intakeNote:c.expected}});
        await tx.taskItemActivity.create({data:{taskItemId:item.id,actorUserId:userId,sourceType:"SYSTEM",sourceId:id,title:"Giao việc sau khi duyệt yêu cầu khách hàng",body:c.expected}});
-       await recordBusinessEvent(tx,{eventKey:"task.item.created",targetType:"TASK_ITEM",targetId:item.id,actorUserId:userId,payload:{taskId:space.task.id,taskItemId:item.id,taskItemTitle:item.title,assignedToUserId:person.id,workspaceKind:"STANDALONE_WORKSPACE",operationWorkspaceRole:"AD_HOC_WORK",workTypeKey:"ad-hoc-work"}},{deferConsumers:register});
+       delivery.track(await recordBusinessEvent(tx,{eventKey:"task.item.created",targetType:"TASK_ITEM",targetId:item.id,actorUserId:userId,payload:{taskId:space.task.id,taskItemId:item.id,taskItemTitle:item.title,assignedToUserId:person.id,workspaceKind:"STANDALONE_WORKSPACE",operationWorkspaceRole:"AD_HOC_WORK",workTypeKey:"ad-hoc-work"}},{deferConsumers:register}));
        await queueWorkNotification(tx,{key:`work:created:${item.id}:${person.id}`,userId:person.id,actorId:userId,taskItemId:item.id,kind:"ASSIGNED",title:item.title,route:workRoute(item.id,false)});r.conditions[i].linkedRef=item.id;r.conditions[i].progress=item.status;
      }
    }
@@ -550,7 +552,7 @@ export async function approveAssistantOrder(userId:string,id:string,revision:num
  return dto(updated);
 }
 export async function approvePermissionSupport(userId:string,id:string,revision:number,defer:(work:()=>Promise<void>)=>void){
- const completed=await transaction(async tx=>{
+ const completed=await transaction(async (tx,delivery)=>{
   await lock(tx,id);const row=await owned(tx,id,userId),actor=await assistantActor(tx,userId),s=state(row);
   if(s.permissionRequests?.some(r=>r.revision===revision))return {row,work:[]};
   if(["QUEUED","RUNNING"].includes(row.status)||row.revision!==revision||s.permissionRequest?.revision!==revision)throw new AssistantError("Bản yêu cầu hỗ trợ đã thay đổi. Hãy xem lại trước khi gửi.",409);
@@ -566,7 +568,7 @@ export async function approvePermissionSupport(userId:string,id:string,revision:
   await tx.taskItemActivity.create({data:{taskItemId:item.id,actorUserId:userId,sourceType:"SYSTEM",sourceId:id,title:"Người dùng duyệt yêu cầu Long hỗ trợ quyền hạn",body:reference}});
   await tx.notification.create({data:{userId:contact.id,type:`BEN_PERMISSION_${id}_${revision}`,title:"Ben: yêu cầu xem xét quyền hạn",message:`${reference} · ${actor.name||"Người dùng"} cần Long xem xét quyền hạn.`,taskId:space.task.id,metadata:{customerAssistantId:id,taskItemId:item.id,route:"/admin/coordination/operation?view=ad-hoc-work"}}});
   const work:(()=>Promise<void>)[]=[];
-  await recordBusinessEvent(tx,{eventKey:"task.item.created",targetType:"TASK_ITEM",targetId:item.id,actorUserId:userId,payload:{taskId:space.task.id,taskItemId:item.id,taskItemTitle:item.title,assignedToUserId:contact.id,workspaceKind:"STANDALONE_WORKSPACE",operationWorkspaceRole:"AD_HOC_WORK",workTypeKey:"ad-hoc-work"}},{deferConsumers:fn=>work.push(fn)});
+  delivery.track(await recordBusinessEvent(tx,{eventKey:"task.item.created",targetType:"TASK_ITEM",targetId:item.id,actorUserId:userId,payload:{taskId:space.task.id,taskItemId:item.id,taskItemTitle:item.title,assignedToUserId:contact.id,workspaceKind:"STANDALONE_WORKSPACE",operationWorkspaceRole:"AD_HOC_WORK",workTypeKey:"ad-hoc-work"}},{deferConsumers:fn=>work.push(fn)}));
   s.permissionRequests=[...(s.permissionRequests||[]),{revision,reference}];s.permissionTaskIds={...(s.permissionTaskIds||{}),[revision]:item.id};delete s.permissionRequest;delete s.permissionRequestScope;
   const updated=await tx.customerAssistantConversation.update({where:{id},data:{state:json(message(s,`Đã tạo ${reference} để Long xem xét quyền hạn. Quyền của bạn chưa thay đổi; thao tác ban đầu chưa được thực hiện.`))}});
   return {row:updated,work};
@@ -776,7 +778,7 @@ export async function approveAssistantPersonalWork(
     });
     return results;
   });
-  for(const work of workEvents){if(defer)defer(work);else await work();}
+  await dispatchCommittedConsumers({deferConsumers:defer},async()=>{for(const work of workEvents)await work();});
   for (const recipient of new Set(
     outcomes.flatMap((o) =>
       o.recipient && o.recipient !== userId ? [o.recipient] : [],

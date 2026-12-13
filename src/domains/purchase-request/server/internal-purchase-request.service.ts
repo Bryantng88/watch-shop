@@ -122,5 +122,5 @@ export async function createInternalPurchaseRequest(input: CreateInternalPurchas
       source: "ADMIN_PURCHASE_REQUEST",
     }));
     return created;
-  }, { allowNoEvents: true });
+  }, {consumerMode:"worker", allowNoEvents: true });
 }

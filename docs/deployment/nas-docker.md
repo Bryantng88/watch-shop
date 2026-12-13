@@ -1,10 +1,11 @@
 # NAS Docker deployment
 
-This deployment keeps Supabase PostgreSQL and S3-compatible media storage outside
-the application container. Supabase is the only production database primary. A
-NAS database, when used, is an isolated restore target rather than a second write
-destination. The web image is immutable; database migrations, backups and
-projection maintenance are explicit operations.
+The application uses one production PostgreSQL primary. Supabase remains primary
+until the explicit PR214 NAS cutover is commissioned. The existing NAS shadow is
+an isolated restore fixture, never a second write destination. The approved NAS
+primary and Supabase backup/recovery setup is described in
+[database-primary-recovery.md](database-primary-recovery.md). Web images remain
+immutable; migrations, backups and projection maintenance are explicit operations.
 
 ## Prerequisites
 

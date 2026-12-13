@@ -57,11 +57,29 @@ CMD ["node", "server.js"]
 # Compatibility target for deployments that previously selected rembg-trial.
 FROM runtime AS rembg-trial
 
+# Independent recovery controller. Never start this with the application profile;
+# private config, writer inventory, ingress fencing and off-site credentials must
+# be commissioned first. The web app receives no Docker socket or backup key.
+FROM deps AS recovery-deps
+COPY tsconfig.json tailwind.config.* postcss.config.* ./
+COPY src ./src
+COPY ops/database ./ops/database
+RUN npx esbuild ops/database/operator-ui.tsx --bundle --platform=browser --jsx=automatic --minify --define:process.env.NODE_ENV='"production"' --outfile=/recovery-ui/app.js \
+    && npx tailwindcss -c ops/database/tailwind.config.cjs -i src/app/globals.css -o /recovery-ui/global.css --minify \
+    && cat /recovery-ui/app.css >> /recovery-ui/global.css
+FROM postgres:17-bookworm AS database-recovery
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libatomic1 ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+WORKDIR /control
+COPY --from=recovery-deps /app/node_modules ./node_modules
+COPY --from=recovery-deps /recovery-ui /recovery-ui
+COPY ops/database ./ops/database
+CMD ["node", "ops/database/recovery-agent.mjs"]
+
 # One-shot operational image; no rembg/Python dependency is added here.
 FROM deps AS ops
 ENV NODE_ENV=production
 COPY . .
 RUN npx prisma generate
 CMD ["npx", "prisma", "migrate", "deploy"]
-
 

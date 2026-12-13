@@ -3,7 +3,7 @@ import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from "react"
 import {RefreshCw} from "lucide-react";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {AdminAnchoredPopover} from "@/domains/shared/ui/admin-design-contract/AdminAnchoredPopover";
-import {personalWorkUpdateReceiptsAction} from "../actions/personal-work.actions";
+import {loadUpdateReceipt} from "./update-receipts-client";
 import type {WorkUpdateViewer} from "../shared/update-views";
 const moment=(value:string)=>new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));
 export function PersonalWorkActivityCard({workId,activityId,className,children,metadata,inlineDetails=false}:{workId:string;activityId:string;className?:string;children:ReactNode;metadata?:ReactNode;inlineDetails?:boolean}){
@@ -14,7 +14,7 @@ export function PersonalWorkActivityCard({workId,activityId,className,children,m
   const node=content.current;if(!node)return;let active=true,intersects=false,busy=false,marked=false;
   let timer:ReturnType<typeof setTimeout>|undefined;
   const visible=()=>intersects&&document.visibilityState==="visible"&&document.hasFocus();
-  const load=async(markViewed=false)=>{if(!active||!visible())return;if(busy){if(markViewed)timer=setTimeout(()=>void load(true),200);return;}busy=true;try{const result=await personalWorkUpdateReceiptsAction({taskItemId:workId,activityIds:[activityId],markViewed});if(active){setViewers(result[0]?.viewers||[]);setError(false);if(markViewed)marked=true;}}catch{if(active)setError(true);}finally{busy=false;}};
+  const load=async(markViewed=false)=>{if(!active||!visible())return;if(busy){if(markViewed)timer=setTimeout(()=>void load(true),200);return;}busy=true;try{const result=await loadUpdateReceipt(workId,activityId,markViewed);if(active){setViewers(result[0]?.viewers||[]);setError(false);if(markViewed)marked=true;}}catch{if(active)setError(true);}finally{busy=false;}};
   const update=()=>{if(timer)clearTimeout(timer);if(!visible())return;void load();if(!marked)timer=setTimeout(()=>{if(visible())void load(true);},800);};
   const observer=new IntersectionObserver(entries=>{const entry=entries[0];intersects=entry.isIntersecting&&entry.intersectionRect.height>=Math.min(24,entry.boundingClientRect.height);update();},{threshold:[0,0.1,0.5,1]});observer.observe(node);
   const poll=setInterval(()=>{if(visible()){void load();if(!marked)update();}},15000);

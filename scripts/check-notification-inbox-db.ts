@@ -65,6 +65,12 @@ async function main(){
   assert.equal((await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id],markViewed:true},{id:owner.id}))[0].viewers.find(u=>u.id===owner.id)!.viewedAt,firstView,"reopening preserves first view of the same content");
   const unseen=await prisma.taskItemActivity.create({data:{taskItemId:task.id,sourceType:"DISCUSSION",actorUserId:other.id,title:"Other update",body:"Not yet shown"}});
   assert.equal(await prisma.personalWorkUpdateView.count({where:{activityId:unseen.id}}),0,"opening work/one update never marks the others");
+  const batchActivities=await prisma.taskItemActivity.createManyAndReturn({data:Array.from({length:30},(_,i)=>({taskItemId:task.id,sourceType:"DISCUSSION" as const,actorUserId:other.id,title:`Batch update ${i}`,body:"Visible content"})),select:{id:true}});
+  const batchInput={taskItemId:task.id,activityIds:batchActivities.map(row=>row.id),markViewed:true};
+  const batchReceipt=await workUpdateReceipts(batchInput,{id:owner.id});
+  assert.equal(batchReceipt.length,30);assert.ok(batchReceipt.every(row=>row.viewers.find(u=>u.id===owner.id)?.viewedAt));
+  assert.equal(await prisma.personalWorkUpdateView.count({where:{activityId:{in:batchInput.activityIds},userId:owner.id}}),30);
+  assert.deepEqual(await workUpdateReceipts(batchInput,{id:owner.id}),batchReceipt,"batch replay preserves first-view timestamps");
   await prisma.taskItemActivity.update({where:{id:activity.id},data:{body:"Revised content"}});
   assert.equal((await workUpdateReceipts({taskItemId:task.id,activityIds:[activity.id]},{id:owner.id}))[0].viewers.find(u=>u.id===owner.id)!.viewedAt,null,"old content view is not credited to revised content");
   await prisma.personalTaskShare.deleteMany({where:{taskItemId:task.id,userId:owner.id}});

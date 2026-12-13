@@ -43,3 +43,7 @@ PLAYWRIGHT_MODULE_PATH and optional CHROMIUM_EXECUTABLE. The vendor CI installs
 both tools outside app dependencies, applies the forward migration and runs the
 existing technical portal/profile/auth regression checks. No production seed is
 part of these tests.
+
+The production runner now updates an existing dedicated vendor runtime after the app and Ben are healthy. It uses the same immutable runtime digest, preserves vendor origin/authentication/environment, bind/security settings, copies only the active runtime DB identity and strips recovery-control credentials. Candidate private-surface checks run before retiring the old runtime; network aliases and proxy reload follow promotion. Failed probes keep the original runtime; later failures restore it and fail the release. The stopped old vendor is retained with restart disabled.
+
+To apply a reviewed vendor ingress candidate in that release, provision `vendor-nginx.release-candidate.conf` and `vendor-nginx.release-candidate.expected-sha` under `/share/WatchShop/vendor-production`. The latter is the SHA-256 of the current `vendor-nginx.conf`. Independently validate candidate nginx syntax first. The runner refuses changed current configuration; it never replaces the live proxy from an unchecked repository example. Private backups of the current configuration remain part of the commissioning procedure.

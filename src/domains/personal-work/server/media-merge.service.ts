@@ -67,7 +67,7 @@ export async function mergeMediaWork(raw:unknown,auth:unknown){
     for(const image of images)await tx.mediaBinding.update({where:{id:image.id},data:{ownerId:id}});
     await tx.taskItemActivity.create({data:{taskItemId:id,sourceType:"SYSTEM",title:`Gộp ${rows.length} công việc media`,body:`Giữ ${preview.total} đầu việc, ${preview.done} đã hoàn thành. Báo cáo công việc tính một việc chung.`,actorUserId:userId,metadataJson:{source:"PERSONAL_MEDIA_MERGE",sourceIds:rows.map(r=>r.id),total:preview.total,done:preview.done}}});
     return {id:target.id,created:true};
-  },{isolationLevel:"Serializable",timeout:30000,allowNoEvents:true});}catch(error){
+  },{consumerMode:"worker",isolationLevel:"Serializable",timeout:30000,allowNoEvents:true});}catch(error){
     if(attempt<2&&error instanceof Prisma.PrismaClientKnownRequestError&&(["P2034","P2002"].includes(error.code)||error.code==="P2010"&&["40001","40P01"].includes(String(error.meta?.code))))continue;
     throw error;
   }}

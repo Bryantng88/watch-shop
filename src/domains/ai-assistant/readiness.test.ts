@@ -24,3 +24,9 @@ test('production pilot requires its own token and the exact configured database 
     assert.equal(customerAssistantReady({ ...env, ...change }), false);
   }
 });
+
+test('production Ben accepts only the explicit NAS production identity and fails closed on staging/unknown providers',()=>{
+ const env={CUSTOMER_AI_ENABLED:'1',BEN_CUSTOMER_ENVIRONMENT:'production',BEN_CUSTOMER_WORKER_TOKEN:'x'.repeat(40),CUSTOMER_AI_PERMISSION_CONTACT_USER_ID:'long',APP_URL:'https://admin.vinticwatches.vn',DATABASE_PRIMARY_PROVIDER:'nas',BEN_PRODUCTION_DATABASE_USER:'watchshop_runtime_nas',DATABASE_URL:'postgresql://watchshop_runtime_nas:fixture@database:5432/watch_shop_production'};
+ assert.equal(productionBenReady(env),true);
+ for(const change of [{DATABASE_PRIMARY_PROVIDER:undefined},{DATABASE_PRIMARY_PROVIDER:'other'},{DATABASE_URL:'postgresql://watchshop_runtime_nas:p@watch-shop-staging-db/watch_shop_production'},{DATABASE_URL:'postgresql://watchshop_runtime_nas:p@database/watch_shop_storefront_staging'},{BEN_PRODUCTION_DATABASE_USER:'wrong-role'},{APP_URL:'https://admin-staging.vinticwatches.vn'}])assert.equal(productionBenReady({...env,...change}),false);
+});

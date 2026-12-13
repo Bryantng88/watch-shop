@@ -1,5 +1,4 @@
 import { OrderStatus, OrderVerificationStatus, Prisma } from "@prisma/client";
-import { prisma } from "@/server/db/client";
 import { genRefNo } from "@/domains/shared/utils/AutoGenRef";
 import * as serviceRequestService from "@/domains/service/server";
 import { createFromOrderTx } from "@/domains/shipment/server";
@@ -28,17 +27,25 @@ import {
   recordOrderMutations,
   type OrderMutation,
 } from "../events";
-import { processBusinessEventOperation } from "@/domains/event/delivery";
+import {processBusinessEventOperation} from "@/domains/event/delivery";
+import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
 import { recordBusinessEvent } from "@/domains/event/server/business-event.service";
 
-async function processRecordedOperations(
-  events: Array<{ projectionDeliveryKey?: string | null }>,
-) {
-  for (const key of [...new Set(
-    events.map((event) => String(event.projectionDeliveryKey ?? "").trim()).filter(Boolean),
-  )]) {
-    await processBusinessEventOperation(key);
-  }
+type OrderRuntime={deferConsumers?:(work:()=>Promise<void>)=>void};
+async function orderEventTransaction<T extends {events?:Array<{projectionDeliveryKey?:string|null}>;event?:{projectionDeliveryKey?:string|null}}>(
+ work:(tx:Prisma.TransactionClient)=>Promise<T>,runtime:OrderRuntime,
+){
+ const result=await runBusinessEventTransaction(async(tx,delivery)=>{
+  const result=await work(tx);
+  for(const event of result.events??(result.event?[result.event]:[]))delivery.track(event);
+  return result;
+ },{allowNoEvents:true,deferConsumers:runtime.deferConsumers});
+ // Compatibility: existing Order clients expect their required read models ready.
+ // Await only coordination/workflow barriers + projection, never timeline/push.
+ for(const key of new Set((result.events??(result.event?[result.event]:[])).map(event=>event.projectionDeliveryKey).filter((key):key is string=>Boolean(key)))){
+  await processBusinessEventOperation(key,{barriersOnly:true});
+ }
+ return result;
 }
 
 async function recordServiceIntakeEvents(
@@ -83,7 +90,7 @@ async function recordServiceIntakeEvents(
   }
   return events;
 }
-function assertPositiveOrderSubtotal(order: { subtotal?: unknown; orderItem?: any[] }) {
+function assertPositiveOrderSubtotal(order: { subtotal?: unknown; orderItem?: Array<{subtotal?:unknown}> }) {
   const subtotal = Number(order.subtotal ?? 0);
 
   const itemSubtotal = (order.orderItem ?? []).reduce(
@@ -98,7 +105,7 @@ function assertPositiveOrderSubtotal(order: { subtotal?: unknown; orderItem?: an
   }
 }
 export async function postOneOrderTx(tx: Prisma.TransactionClient, orderId: string) {
-  const order = await getOrderForPostRepo(tx as any, orderId);
+  const order = await getOrderForPostRepo(tx, orderId);
   if (!order) throw new Error("Order không tồn tại");
   if (order.status !== OrderStatus.DRAFT) {
     throw new Error(`Chỉ được post order ở trạng thái DRAFT. Hiện tại: ${order.status}`);
@@ -113,17 +120,17 @@ export async function postOneOrderTx(tx: Prisma.TransactionClient, orderId: stri
       padding: 6,
     }));
 
-  await markOrderPostedRepo(tx as any, order.id, refNo);
+  await markOrderPostedRepo(tx, order.id, refNo);
   await syncWatchInventoryFromOrderId(tx, order.id);
 
   if (order.verificationStatus === OrderVerificationStatus.PENDING) {
-    await updateOrderVerificationRepo(tx as any, order.id, OrderVerificationStatus.VERIFIED);
+    await updateOrderVerificationRepo(tx, order.id, OrderVerificationStatus.VERIFIED);
   }
 
   const initialPayments = await createInitialPaymentsForOrderApplicationTx(tx, order.id);
 
   const shipment = order.hasShipment
-    ? await createFromOrderTx(tx as any, {
+    ? await createFromOrderTx(tx, {
       id: order.id,
       orderRefNo: refNo,
       customerName: order.customerName,
@@ -136,14 +143,14 @@ export async function postOneOrderTx(tx: Prisma.TransactionClient, orderId: stri
     : null;
 
   const serviceIntake = order.orderItem.some((item) => item.kind === "SERVICE")
-    ? await serviceRequestService.createFromOrderTx(tx as any, { ...order, items: order.orderItem } as any)
+    ? await serviceRequestService.createFromOrderTx(tx, { ...order, items: order.orderItem })
     : { created: 0, skipped: 0, ids: [], entries: [] };
 
   return { id: order.id, status: "POSTED" as const, refNo, shipment, initialPayments, serviceIntake };
 }
 
-export async function postOneOrder(orderId: string) {
-  const result = await prisma.$transaction(async (tx) => {
+export async function postOneOrder(orderId: string, runtime:OrderRuntime={}) {
+  const result = await orderEventTransaction(async (tx) => {
     const posted = await postOneOrderTx(tx, orderId);
     const events = [];
     if (posted.shipment) {
@@ -183,14 +190,13 @@ export async function postOneOrder(orderId: string) {
         projectionDeliveryKey: event.projectionDeliveryKey,
       })),
     };
-  });
-  await processRecordedOperations(result.events);
+  },runtime);
   return result;
 }
 
-export async function postOrders(orderIds: string[]) {
-  const result = await prisma.$transaction(async (tx) => {
-    const orders = await getOrdersForPostRepo(tx as any, orderIds);
+export async function postOrders(orderIds: string[], runtime:OrderRuntime={}) {
+  const result = await orderEventTransaction(async (tx) => {
+    const orders = await getOrdersForPostRepo(tx, orderIds);
     if (!orders.length) throw new Error("Không có order DRAFT nào để post");
 
     let posted = 0;
@@ -248,8 +254,7 @@ export async function postOrders(orderIds: string[]) {
         projectionDeliveryKey: event.projectionDeliveryKey,
       })),
     };
-  });
-  await processRecordedOperations(result.events);
+  },runtime);
   return result;
 }
 
@@ -261,7 +266,7 @@ async function cancelOrderSideEffectsTx(
   const shipments = await tx.shipment.findMany({
     where: {
       orderId,
-      status: { notIn: ["DELIVERED", "RETURNED", "CANCELLED"] as any },
+      status: { notIn: ["DELIVERED", "RETURNED", "CANCELLED"] },
     },
     select: {
       id: true,
@@ -277,22 +282,22 @@ async function cancelOrderSideEffectsTx(
     where: {
       orderId,
       status: {
-        notIn: ["DELIVERED", "RETURNED", "CANCELLED"] as any,
+        notIn: ["DELIVERED", "RETURNED", "CANCELLED"],
       },
     },
     data: {
-      status: "CANCELLED" as any,
+      status: "CANCELLED",
       notes: reason ?? undefined,
       updatedAt: new Date(),
     },
   });
 
-  const paymentMutations = await cancelPendingOwnerPaymentsTx(tx as any, { ownerType: "ORDER", ownerId: orderId, note: reason });
+  const paymentMutations = await cancelPendingOwnerPaymentsTx(tx, { ownerType: "ORDER", ownerId: orderId, note: reason });
 
   await tx.order.update({
     where: { id: orderId },
     data: {
-      paymentStatus: "UNPAID" as any,
+      paymentStatus: "UNPAID",
       depositPaid: new Prisma.Decimal(0),
       updatedAt: new Date(),
     },
@@ -315,9 +320,9 @@ async function cancelOrderSideEffectsTx(
   };
 }
 
-export async function cancelOrder(input: { id: string; reason?: string | null }) {
-  const result = await prisma.$transaction(async (tx) => {
-    const updated = await cancelOrderRepo(tx as any, input.id, input.reason ?? null);
+export async function cancelOrder(input: { id: string; reason?: string | null }, runtime:OrderRuntime={}) {
+  const result = await orderEventTransaction(async (tx) => {
+    const updated = await cancelOrderRepo(tx, input.id, input.reason ?? null);
 
     const sideEffects = await cancelOrderSideEffectsTx(tx, input.id, input.reason ?? null);
 
@@ -343,13 +348,12 @@ export async function cancelOrder(input: { id: string; reason?: string | null })
         projectionDeliveryKey: event.projectionDeliveryKey,
       })),
     };
-  });
-  await processRecordedOperations(result.events);
+  },runtime);
   return result.updated;
 }
 
-export async function verifyOrder(input: { id: string; status: "VERIFIED" | "REJECTED" }) {
-  const result = await prisma.$transaction(async (tx) => {
+export async function verifyOrder(input: { id: string; status: "VERIFIED" | "REJECTED" }, runtime:OrderRuntime={}) {
+  const result = await orderEventTransaction(async (tx) => {
     const updated = toPlain(
       await updateOrderVerificationRepo(
         tx,
@@ -364,7 +368,6 @@ export async function verifyOrder(input: { id: string; status: "VERIFIED" | "REJ
       source: "ORDER_VERIFY",
     });
     return { updated, event };
-  });
-  await processRecordedOperations([result.event]);
+  },runtime);
   return result.updated;
 }

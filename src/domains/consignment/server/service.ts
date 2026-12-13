@@ -92,29 +92,22 @@ async function refreshProjection(productId: string) {
     return true;
   }
 }
+type ConsignmentRuntime={deferConsumers?:(work:()=>Promise<void>)=>void};
 async function transact(
   work: (
     tx: Tx,
     delivery: BusinessEventTransactionDelivery,
   ) => Promise<{ id: string; productId: string }>,
+  runtime:ConsignmentRuntime,
 ) {
-  const drains: Array<() => Promise<void>> = [];
-  const result = await runBusinessEventTransaction(work, {
-    allowNoEvents: true,
-    timeout: 30000,
-    deferConsumers: (run) => {
-      drains.push(run);
-    },
+  return runBusinessEventTransaction(work, {
+    allowNoEvents:true,timeout:30000,deferConsumers:runtime.deferConsumers,
   });
-  const outcomes = await Promise.allSettled(drains.map((run) => run()));
-  return {
-    ...result,
-    deliveryPending: outcomes.some((outcome) => outcome.status === "rejected"),
-  };
 }
 export async function createConsignment(
   input: unknown,
   actor: ConsignmentActor,
+  runtime:ConsignmentRuntime = {},
 ) {
   requireConsignment(actor, [
     P.WATCH_ACQUISITION_CREATE,
@@ -252,16 +245,17 @@ export async function createConsignment(
       }),
     );
     return { id: acquisition.id, productId };
-  });
+  }, runtime);
   return {
     ...result,
     projectionPending:
-      (await refreshProjection(result.productId)) || result.deliveryPending,
+      await refreshProjection(result.productId),
   };
 }
 export async function commandConsignment(
   input: unknown,
   actor: ConsignmentActor,
+  runtime:ConsignmentRuntime = {},
 ) {
   const value = commandSchema.parse(input);
   requireConsignment(
@@ -554,11 +548,11 @@ export async function commandConsignment(
       }),
     );
     return { id: row.id, productId: document.productId };
-  });
+  }, runtime);
   return {
     ...result,
     projectionPending:
-      (await refreshProjection(result.productId)) || result.deliveryPending,
+      await refreshProjection(result.productId),
   };
 }
 export async function listConsignments(

@@ -63,7 +63,7 @@ export async function saveWatchContent(
     delivery.track(event);
 
     return content;
-  });
+  },{consumerMode:"worker"});
 }
 
 export async function syncWatchContentSnapshot(productId: string) {

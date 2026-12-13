@@ -1,3 +1,4 @@
+import { enqueueLinkedCalendarSync } from "./calendar-sync-outbox.repo";
 import { watchShopWorkKind } from "../shared/watchshop-work-kinds";
 import { visibleWorkAttachmentCounts } from "@/domains/work-media/server/work-attachment-summary";
 import {mediaWorkPresentation, legacyMediaWorkType} from "../shared/media-work-policy";
@@ -247,7 +248,7 @@ export function normalizePersonalDomain(value: unknown): PersonalWorkDomain {
   return domainKeys.has(domain) ? domain : "GENERAL";
 }
 
-export async function getPersonalWorkPageData(auth: unknown, options: {summary?: boolean; ids?: string[]; row?: boolean; context?: PersonalWorkPageData} = {}): Promise<PersonalWorkPageData> {
+export async function getPersonalWorkPageData(auth: unknown, options: {detail?: boolean; summary?: boolean; ids?: string[]; row?: boolean; context?: PersonalWorkPageData} = {}): Promise<PersonalWorkPageData> {
   const userId = getAuthUserId(auth);
   if (!userId) throw new Error("Không xác định được người dùng");
   const adminObserver=Boolean(options.ids?.length)&&await isPersonalWorkAdmin(prisma,userId);
@@ -294,14 +295,14 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
       },
       orderBy: [{ isDone: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
     }),
-    context ? null : prisma.googleCalendarConnection.findUnique({ where: { userId } }),
-    context ? context.availableUsers : prisma.user.findMany({
+    context || options.detail ? null : prisma.googleCalendarConnection.findUnique({ where: { userId } }),
+    context ? context.availableUsers : options.detail ? [] : prisma.user.findMany({
       where: { isActive: true, id: { not: userId } },
       select: { id: true, name: true, email: true, avatarUrl: true },
       orderBy: [{ name: "asc" }, { email: "asc" }],
     }),
     context ? context.categories : listPersonalCategories(userId),
-    context ? context.canManageDefaultCategories : canManageDefaultCategories(userId),
+    context ? context.canManageDefaultCategories : options.detail ? false : canManageDefaultCategories(userId),
   ]);
   // One bounded result per visible entry; do not depend on the parent's 20 recent activities.
   const updateEntryIds=options.summary||options.row?[]:items.flatMap(item=>{
@@ -410,7 +411,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {summary?:
       }
       return result;
     }),
-    codex: context?.codex ?? { ...codexExecutionReadiness(), canDispatch: Boolean(await prisma.user.findFirst({ where: { id: userId, isActive: true, roles: { some: { name: "ADMIN" } } }, select: { id: true } })) },
+    codex: options.detail ? undefined : context?.codex ?? { ...codexExecutionReadiness(), canDispatch: Boolean(await prisma.user.findFirst({ where: { id: userId, isActive: true, roles: { some: { name: "ADMIN" } } }, select: { id: true } })) },
     currentUserId: userId,
     availableUsers,
     calendar: context ? context.calendar : {
@@ -668,6 +669,7 @@ export async function updatePersonalWorkItem(
     : null;
   if (input.updateChecklistItemId && (event || !input.updateBody?.trim())) throw new Error("Chọn đầu việc cần kèm nội dung cập nhật cho công việc.");
   const transaction=<T>(fn:(tx:Prisma.TransactionClient)=>Promise<T>)=>db===prisma?prisma.$transaction(fn,{timeout:30000}):withDbTransaction(db,fn);
+  let calendarQueued=false;
   const mutate=()=>transaction(async (tx) => {
     await guardPurchaseRequestWorkMutation(tx,input.id,input,auth);
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${input.id} FOR UPDATE`;
@@ -781,6 +783,7 @@ export async function updatePersonalWorkItem(
       }
     }
     if (transition.cancelling||transition.restoring||scheduleChanged && !updateNotified) await queuePersonalChange(tx,input.id,current.userId,transition.cancelling?"CANCELLED":transition.restoring?"RESTORED":"CHANGED",input.updateBody?.trim());
+    calendarQueued=(await enqueueLinkedCalendarSync(tx,input.id))>0;
     if (input.domain || input.tags || category) {
       await setTargetTagsRepo(tx, {
         ...personalWorkTagOwner(current),
@@ -794,6 +797,7 @@ export async function updatePersonalWorkItem(
     if(db===prisma&&input.status&&attempt<2&&error instanceof Prisma.PrismaClientKnownRequestError&&(error.code==="P2034"||error.code==="P2010"&&["40001","40P01"].includes(String(error.meta?.code))))continue;
     throw error;
   }}
+  return {calendarQueued};
 }
 
 function checklistProgress(total: number, done: number) {
@@ -828,7 +832,7 @@ function assertChecklistOpen(item: { status: TaskStatus; checklistLockedAt: Date
   if (item.status === TaskStatus.CANCELLED) throw new Error("Công việc đã bị hủy");
 }
 
-export async function addPersonalWorkChecklistItem(taskItemId: string, title: string, auth: unknown) {
+export async function addPersonalWorkChecklistItem(taskItemId: string, title: string, auth: unknown, deferConsumers?: (work: () => Promise<void>) => void) {
   const current = await assertPersonalWorkAccess(taskItemId, auth, "EDIT");
   assertChecklistOpen(current);
   const normalizedTitle = title.trim();
@@ -851,7 +855,7 @@ export async function addPersonalWorkChecklistItem(taskItemId: string, title: st
     await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:"Thêm đầu việc",body:normalizedTitle}});
     delivery.track(await recordPersonalChecklistCreated(tx,{taskItemId,id:checklist.id,title:checklist.title,actorUserId:current.userId}));
     return checklist;
-  });
+  }, {deferConsumers});
 }
 
 export async function assertPersonalChecklistAccess(taskItemId:string,checklistItemId:string,auth:unknown,required:"VIEW"|"EDIT"="VIEW",db:DB=prisma) {
@@ -981,6 +985,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
       },
     });
     await queuePersonalUpdate(tx,{taskItemId,actorId:current.userId,activityId:completionActivity.id});
+    await enqueueLinkedCalendarSync(tx,taskItemId);
     return { total, done };
   });
 }
@@ -998,7 +1003,8 @@ export async function replacePersonalWorkShares(taskItemId: string, shares: Shar
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${taskItemId} FOR UPDATE`;
     await assertPersonalWorkAccess(taskItemId, auth, "OWNER", tx);
-    const previous = await tx.personalTaskShare.findMany({where:{taskItemId},select:{userId:true}});
+    const previous = await tx.personalTaskShare.findMany({where:{taskItemId},select:{userId:true,accessLevel:true}});
+    if(previous.length===unique.size&&previous.every(share=>unique.get(share.userId)===share.accessLevel))return;
     const item = await tx.taskItem.findUniqueOrThrow({where:{id:taskItemId}});
     await tx.personalTaskShare.deleteMany({ where: { taskItemId, userId: {notIn:[...unique.keys()]} } });
     for (const [userId, accessLevel] of unique) await tx.personalTaskShare.upsert({
@@ -1020,6 +1026,7 @@ export async function recomputePersonalChecklistSchedule(tx: Prisma.TransactionC
   const range = checklistScheduleRange(entries);
   await tx.taskItem.update({where:{id:taskItemId},data:isContinuousWork(task.workTypeId)?{dueAt:null,scheduledEndAt:null}:{dueAt:range.dueAt,scheduledEndAt:range.scheduledEndAt,
     estimatedDays:range.dueAt&&range.scheduledEndAt?Math.max(1,Math.ceil((Date.parse(range.scheduledEndAt)-Date.parse(range.dueAt))/86400000)):1}});
+  await enqueueLinkedCalendarSync(tx,taskItemId);
   return range;
 }
 export async function editPersonalChecklist(input:{taskItemId:string;checklistItemId:string;title:string;startAt:string|null;deadlineAt:string|null;updateBody?:string;expectedUpdatedAt?:string},auth:unknown) {

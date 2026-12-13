@@ -460,3 +460,5 @@ bun-debug.log*
 
 
 /generated/prisma
+.env.ops.production
+recovery.private.json

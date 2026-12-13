@@ -1,4 +1,5 @@
 "use server";
+import {after} from "next/server";
 
 import { MediaRole } from "@prisma/client";
 import { MediaPostCreationError } from "../server/media-post.service";
@@ -82,9 +83,9 @@ export async function createMediaPostAction(input: {
       ? await createMediaPostWithGallerySelections({
           ...createInput,
           selections: input.watchSelections,
-        })
+        },{deferConsumers:work=>after(work)})
       : {
-          post: await createMediaPost(createInput),
+          post: await createMediaPost(createInput,{deferConsumers:work=>after(work)}),
           media: { copied: [], errors: [] },
         };
     const { post, media } = created;

@@ -1,3 +1,4 @@
+import {dispatchCommittedConsumers} from "./committed-consumer-policy";
 import type { Prisma } from "@prisma/client";
 
 import { processBusinessEventOperation } from "@/domains/event/delivery";
@@ -24,6 +25,8 @@ export type BusinessEventTransactionDelivery = {
 
 export type RunBusinessEventTransactionOptions = {
   deferConsumers?: (work: () => Promise<void>) => void;
+  /** Explicitly synchronous CLI/maintenance callers only; never request handlers. */
+  consumerMode?: "inline" | "worker";
   /** Idempotent no-ops and non-projected maintenance commands may emit no new event. */
   allowNoEvents?: boolean;
   isolationLevel?: Prisma.TransactionIsolationLevel;
@@ -81,11 +84,7 @@ export async function runBusinessEventTransaction<T>(
   });
 
   const drain = () => processCommittedDeliveries(committed.deliveryKeys);
-  if (options.deferConsumers) {
-    options.deferConsumers(drain);
-  } else {
-    await drain();
-  }
+  await dispatchCommittedConsumers(options,drain);
 
   return committed.value;
 }

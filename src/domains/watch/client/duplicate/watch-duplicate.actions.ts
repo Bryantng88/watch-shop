@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { Prisma, TaskExecutionActionType, TaskExecutionTargetType } from "@prisma/client";
 
@@ -94,7 +95,7 @@ export async function confirmDuplicateWatchAction(input: { productId: string }) 
       actorUserId: user.id,
       occurredAt: confirmedAt,
     }));
-  });
+  }, {deferConsumers: work => after(work)});
 
   invalidateWatchListCountCache();
   revalidatePath("/admin/watches");
@@ -153,7 +154,7 @@ export async function restoreDuplicateWatchAction(input: { productId: string }) 
       actorUserId: user.id,
       occurredAt: restoredAt,
     }));
-  });
+  }, {deferConsumers: work => after(work)});
 
   invalidateWatchListCountCache();
   revalidatePath("/admin/watches");

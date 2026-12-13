@@ -2962,6 +2962,22 @@ model GoogleCalendarConnection {
   @@index([tokenExpiresAt])
 }
 
+model PersonalCalendarSyncDelivery {
+  userId String
+  taskItemId String
+  revision Int @default(1)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  leaseToken String?
+  leaseUntil DateTime?
+  lastErrorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  link PersonalTaskCalendarLink @relation(fields: [userId, taskItemId], references: [userId, taskItemId], onDelete: Cascade, map: "PersonalCalendarSyncDelivery_link_fkey")
+  @@id([userId, taskItemId])
+  @@index([nextAttemptAt, leaseUntil])
+}
+
 model PersonalTaskCalendarLink {
   id String @id @default(dbgenerated("(gen_random_uuid())::text"))
 
@@ -2979,6 +2995,8 @@ model PersonalTaskCalendarLink {
   user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   taskItem   TaskItem                 @relation(fields: [taskItemId], references: [id], onDelete: Cascade)
   connection GoogleCalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  syncDelivery PersonalCalendarSyncDelivery?
 
   @@unique([userId, taskItemId])
   @@unique([connectionId, calendarId, eventId])

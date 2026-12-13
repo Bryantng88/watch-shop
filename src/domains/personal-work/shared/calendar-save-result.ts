@@ -1,6 +1,7 @@
-export type CalendarSaveResult = { ok: true; calendarSync: "SYNCED" | "NOT_LINKED" | "FAILED" };
+export type CalendarSaveResult = { ok: true; calendarSync: "SYNCED" | "NOT_LINKED" | "FAILED" | "QUEUED" };
 
 export function personalWorkSavedMessage(result: CalendarSaveResult) {
+  if(result.calendarSync==="QUEUED")return "Đã cập nhật công việc. Google Calendar đang chờ đồng bộ.";
   return result.calendarSync === "SYNCED"
     ? "Đã cập nhật công việc và Google Calendar"
     : result.calendarSync === "FAILED"

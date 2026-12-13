@@ -18,6 +18,13 @@ if check candidate; then exit 1; fi # Already active releases cannot be resumed.
 printf 'changed\n' > "$fixture/config/.env.production"
 if check previous; then exit 1; fi # Configuration drift must not be overwritten.
 cp "$fixture/release/.env.production" "$fixture/config/.env.production"
+printf 'synthetic-ops\n' > "$fixture/config/.env.ops.production"
+if check previous; then exit 1; fi
+cp "$fixture/config/.env.ops.production" "$fixture/release/.env.ops.production"
+check previous
+printf 'changed-ops\n' > "$fixture/config/.env.ops.production"
+if check previous; then exit 1; fi
+cp "$fixture/release/.env.ops.production" "$fixture/config/.env.ops.production"
 printf 'other-sha\n' > "$fixture/release/RELEASE_COMMIT"
 if check previous; then exit 1; fi
 printf 'approved-sha\n' > "$fixture/release/RELEASE_COMMIT"

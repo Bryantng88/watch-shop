@@ -29,7 +29,7 @@ function scenario(options={}) {
   s.storage={stat:async key=>{assert.equal(s.active,false,'NAS stat cannot run inside a DB transaction');return metadata(key)},copy:async(source,key)=>{assert.equal(s.active,false,'NAS copy cannot hold a DB transaction open');s.time+=1000;s.copies.push({source,key});s.files.add(key);if(s.copies.length===options.failCopy)throw Error('Storage verification failure after write');return metadata(key)},delete:async key=>{s.deleted.push(key);s.files.delete(key)}};
   s.register=async(input,verified,db)=>{checkpoint();assert.equal(db,s.db);assert.equal(verified.key,input.storageKey);s.registered.push(input);return {id:input.storageKey,storageKey:input.storageKey}};
   s.bind=async(input,db)=>{checkpoint();assert.equal(db,s.db);if(options.failDb)throw Error('DB failed');s.bindings.push(input)};
-  s.transaction=async(work,config)=>{s.transactions++;assert.equal(s.time,7000,'all seven slow copies finish before DB transaction starts');s.active=true;s.opened=s.time;try{const result=await work(s.db,{emit:async event=>{checkpoint();s.events.push(event);return {projectionDeliveryKey:event.eventKey}}});s.active=false;config.deferConsumers(async()=>{if(options.failDelivery)throw Error('Durable delivery pending')});return result}catch(error){s.active=false;s.posts=[];s.bindings=[];s.registered=[];s.events=[];throw error}};
+  s.transaction=async(work,config)=>{s.transactions++;assert.equal(s.time,7000,'all seven slow copies finish before DB transaction starts');s.active=true;s.opened=s.time;try{const result=await work(s.db,{emit:async event=>{checkpoint();s.events.push(event);return {projectionDeliveryKey:event.eventKey}}});s.active=false;config.deferConsumers?.(async()=>{if(options.failDelivery)throw Error('Durable delivery pending')});return result}catch(error){s.active=false;s.posts=[];s.bindings=[];s.registered=[];s.events=[];throw error}};
   global.__postTest=s;return {s,input:{selections,createdByUserId:'synthetic-user'}};
 }
 (async()=>{
@@ -42,7 +42,9 @@ function scenario(options={}) {
     assert.equal(fixture.s.posts.length,0);assert.equal(fixture.s.files.size,0,'rollback cleans every unique destination, including failed verification');assert.equal(fixture.s.bindings.length,0);
     assert.ok(fixture.s.deleted.every(key=>key.startsWith('media/posts/')),'Gallery originals are never deleted');
   }
-  fixture=scenario({failDelivery:true});const committed=await create(fixture.input);
+  fixture=scenario({failDelivery:true});const pending=[];const committed=await create(fixture.input,{deferConsumers:work=>pending.push(work)});
+  assert.equal(pending.length,1,'post response schedules exactly one durable consumer drain');
+  await assert.rejects(pending[0](),/Durable delivery pending/);
   assert.ok(committed.post.id);assert.equal(fixture.s.posts.length,1);assert.equal(fixture.s.files.size,7);assert.equal(fixture.s.deleted.length,0,'post-commit delivery errors must not delete committed media or invite a duplicate retry');
   delete global.__postTest;
   console.log('PASS Media Post: seven simulated slow NAS copies outside DB transaction, atomic records/events, stale Gallery recheck, rollback and partial-copy cleanup, committed delivery failure remains success. No real DB/NAS writes.');

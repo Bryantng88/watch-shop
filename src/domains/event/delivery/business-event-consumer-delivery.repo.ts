@@ -103,7 +103,7 @@ export async function enqueueBusinessEventConsumerDeliveries(
 
 export async function claimBusinessEventConsumerDeliveries(
   db: DB,
-  input: { operationKey?: string; limit?: number; lockTimeoutMinutes?: number } = {},
+  input: { operationKey?: string; limit?: number; lockTimeoutMinutes?: number; barriersOnly?:boolean } = {},
 ) {
   const limit = Math.max(1, Math.min(100, Math.trunc(input.limit ?? 20)));
   const lockTimeoutMinutes = Math.max(
@@ -123,6 +123,7 @@ export async function claimBusinessEventConsumerDeliveries(
         )
       )
       AND "attempts" < 8
+      ${input.barriersOnly ? Prisma.sql`AND "consumerKey" IN ('coordination','workflow')` : Prisma.empty}
       AND NOT (
         "consumerKey" <> 'coordination'
         AND EXISTS (

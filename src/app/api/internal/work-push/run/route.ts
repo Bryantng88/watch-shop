@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
+import { recoverDurableDeliveries } from "@/domains/projection/server/projection-maintenance.service";
 import { NextResponse } from "next/server";
 import { runWorkPush } from "@/domains/notification/server/work-push.service";
 import { recordStorefrontSamples } from "@/domains/notification/server/storefront-monitor.service";
@@ -20,6 +22,10 @@ export async function POST(req: Request) {
       try { await recordStorefrontSamples(parsed.data); }
       catch { monitorAccepted = false; }
     }
+    after(async () => {
+      try {await recoverDurableDeliveries();}
+      catch {console.error("[durable-delivery] recovery cycle failed");}
+    });
     // A monitor persistence failure must not skip the existing reminder cycle.
     return NextResponse.json({...await runWorkPush(),monitorAccepted},{headers:{"Cache-Control":"no-store"}});
   }

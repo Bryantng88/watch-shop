@@ -17,10 +17,13 @@ export function productionBenReady(env: Readonly<Record<string, string | undefin
 
   try {
     const db = new URL(env.DATABASE_URL || "");
+    const provider=env.DATABASE_PRIMARY_PROVIDER||"supabase";
+    const databaseMatches=provider==="nas"
+      ? db.hostname==="database"&&db.pathname==="/watch_shop_production"
+      : provider==="supabase"&&db.hostname==="aws-1-ap-southeast-1.pooler.supabase.com"&&db.pathname==="/postgres";
     return env.APP_URL === "https://admin.vinticwatches.vn" &&
       ["postgresql:", "postgres:"].includes(db.protocol) &&
-      db.hostname === "aws-1-ap-southeast-1.pooler.supabase.com" &&
-      db.pathname === "/postgres" &&
+      databaseMatches &&
       decodeURIComponent(db.username) === env.BEN_PRODUCTION_DATABASE_USER;
   } catch {
     return false;
