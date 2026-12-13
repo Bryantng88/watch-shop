@@ -39,6 +39,16 @@ class NextResponse extends Response {
   assert.equal((await middleware.middleware(req('/api/vendor/technical'))).status,401,'staff cookie never works');
   assert.equal((await middleware.middleware(req('/api/vendor/technical','GET',true))).status,200);
   assert.equal((await middleware.middleware(req('/vendor/technical','POST',true))).status,404,'no server actions');
+  const oldRoles=vendor.roles;
+  vendor.roles=[{name:'EXTERNAL_VENDOR_RECONCILIATION',permissions:[{code:'VENDOR_RECONCILIATION_ACCESS'}]}];
+  vendor.vendorTechnicalAccount.reconciliationEnabled=true;
+  assert.equal((await middleware.middleware(req('/api/vendor/reconciliation','GET',true))).status,200);
+  assert.equal((await middleware.middleware(req('/api/vendor/technical','GET',true))).status,403);
+  assert.equal((await middleware.middleware(req('/vendor/technical','GET',true))).headers.get('location'),'https://vendor.fixture/vendor/reconciliation');
+  assert.equal((await middleware.middleware(req('/api/vendor/reconciliation','POST',true))).status,404);
+  vendor.vendorTechnicalAccount.reconciliationEnabled=false;
+  assert.equal((await middleware.middleware(req('/api/vendor/reconciliation','GET',true))).status,403,'roles alone never enable finance');
+  vendor.roles=oldRoles;
   vendor.vendorTechnicalAccount.isActive=false;
   assert.equal((await middleware.middleware(req('/api/vendor/technical','GET',true))).status,403);
   const anonymous=await middleware.middleware(req('/vendor/technical'));
@@ -74,9 +84,10 @@ class NextResponse extends Response {
   });
   assert(await loginPage.default(),'anonymous vendor login page renders');
   const publicLayout=await load('src/app/vendor/layout.tsx',{
+    '@/server/auth/getVendorCurrentUser':{getVendorCurrentUser:async()=>null},
     '@/domains/shared/ui/admin-design-contract/AdminButton':{AdminButtonProvider:({children})=>children},
   });
-  assert(publicLayout.default({children:'login'}),'public layout does not redirect login');
+  assert(await publicLayout.default({children:'login'}),'public layout does not redirect login');
   const protectedLayout=await load('src/app/vendor/technical/layout.tsx',{
     'next/navigation':{redirect:path=>{throw Error('redirect:'+path)}},
     '@/server/auth/getVendorCurrentUser':{getVendorCurrentUser:async()=>null},
@@ -93,7 +104,7 @@ class NextResponse extends Response {
   let logins=0;
   const loginRoute=await load('src/app/api/vendor/auth/login/route.ts',{
     'next/server':{NextResponse},
-    '@/app/(admin)/admin/auth/_server/auth.service':{vendorLoginService:async()=>{logins++;}},
+    '@/app/(admin)/admin/auth/_server/auth.service':{vendorLoginService:async()=>{logins++;return {homePath:"/vendor/technical"};}},
     '@/domains/service/server/vendor-portal/vendor-portal-http':http,
   });
   for(const origin of [undefined,'https://attacker.fixture','https://sibling.fixture']) {

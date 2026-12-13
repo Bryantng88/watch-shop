@@ -154,6 +154,7 @@ model Complication {
 }
 
 model Customer {
+  reconciliationVendor Vendor? @relation("VendorReconciliationCustomer")
   id             String           @id @default(dbgenerated("(gen_random_uuid())::text"))
   name           String
   email          String?          @unique
@@ -1685,6 +1686,8 @@ model Permission {
 }
 
 model Vendor {
+  reconciliationCustomerId String? @unique
+  reconciliationCustomer Customer? @relation("VendorReconciliationCustomer", fields: [reconciliationCustomerId], references: [id], onDelete: Restrict)
   technicalAccount VendorTechnicalAccount?
   technicalReports VendorTechnicalReport[]
   id                  String                @id @default(dbgenerated("(gen_random_uuid())::text"))
@@ -4190,6 +4193,7 @@ model PersonalWorkUpdateView {
 
 // External identity is deliberately separate from staff permissions and technicianId.
 model VendorTechnicalAccount {
+  reconciliationEnabled Boolean @default(false)
   userId String @id
   vendorId String @unique
   isActive Boolean @default(true)

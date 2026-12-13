@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import * as React from "react";
 import { X } from "lucide-react";
 import styles from "./AppProgressProvider.module.css";
@@ -168,10 +168,10 @@ export function AppProgressProvider({
                             </div>
                         </div>
                         {activeStep ? <p className={`mt-2 text-xs ${hasError ? "text-rose-700" : "text-slate-500"}`} role="status">
-                            {activeStep.label}{activeStep.detail ? ` · ${activeStep.detail}` : ""}
+                            {activeStep.label}{hasError && activeStep.detail ? ` · ${activeStep.detail}` : ""}
                         </p> : null}
                         {state.steps.length ? <details className="mt-3 text-xs text-slate-500">
-                            <summary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Chi tiết xử lý ({state.steps.length})</summary>
+                            <AdminDisclosureSummary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Chi tiết xử lý ({state.steps.length})</AdminDisclosureSummary>
                             <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
                                 {state.steps.map(step => <li key={step.id} className={step.status === "error" ? "text-rose-700" : undefined}>
                                     <span className="font-medium">{step.label}</span> · {stepLabels[step.status ?? "pending"]}

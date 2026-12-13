@@ -2258,3 +2258,9 @@ Chuẩn này áp dụng phản hồi thao tác foreground hiện có qua shared 
 ### Cover: tách nền rembg
 
 Cover hiển thị nút Xóa phông rembg theo capability runtime từ API có quyền PRODUCT_UPDATE, không theo public build flag staging. Khi chưa sẵn sàng, các công cụ hiện có vẫn dùng được. Xử lý tạo preview chờ xác nhận, không tự đổi ảnh cover hoặc xuất bản; giữ ảnh nguồn, derivative, căn chỉnh Sharp và xác nhận Cover. Pending khóa gửi trùng, lỗi giữ ảnh đang chọn. Không tự chuyển sang PhotoRoom trả phí khi rembg lỗi. Quy trình đóng gói, enable/disable và kiểm tra model ở ops/rembg/README.md.
+
+### Portal đối chiếu công nợ vendor
+
+Portal dùng AdminPageCanvas, header gọn, hàng giao dịch phẳng, nền header slate-50 và hover blue-50. Tách Shop cần trả / Vendor cần trả theo từng loại tiền; không dùng một tổng bù trừ. Khoản chưa chốt có nhãn rõ và không biến thành 0 hoặc Đã thanh toán. Tổng theo bộ lọc nguồn/chiều/tìm kiếm, không phụ thuộc tab thanh toán; chú thích phạm vi và thời điểm đọc. Desktop căn cột giá trị/đã trả/còn lại; mobile xếp có label, không ép bảng rộng. Danh sách sản phẩm của từng phiếu thu gọn, xem đủ khi mở. Dùng badge thanh toán chung, loading inline tinh tế, lỗi/thử lại và phân trang chung. Thu hồi quyền xóa dữ liệu đang hiển thị.
+
+Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Khách hàng tương ứng bằng thao tác rõ ràng. Thông báo phạm vi dữ liệu sẽ được chia sẻ. Không tự nối theo tên/số điện thoại, không tự cấp quyền tài chính cho NCC kỹ thuật cũ. Portal công nợ chỉ đọc, không có nút tạo/sửa/duyệt thanh toán hoặc tự xác nhận số dư.

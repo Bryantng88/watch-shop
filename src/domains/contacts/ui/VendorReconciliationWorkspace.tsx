@@ -1,0 +1,383 @@
+"use client";
+import { useEffect, useState } from "react";
+import {
+  AdminButton,
+  AdminDisclosureSummary,
+  AdminAnchorAction,
+  AdminPageCanvas,
+  AdminPageHeader,
+  ADMIN_UI,
+} from "@/domains/shared/ui/admin-design-contract";
+import { AdminLoadingStatus } from "@/domains/shared/ui/admin-design-contract/AdminLoadingStatus";
+import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
+import PaymentStatusSignal from "@/domains/payment/ui/signals/PaymentStatusSignal";
+import {
+  reconciliationSourceLabel,
+  type ReconciliationPage,
+  type ReconciliationQuery,
+} from "../shared/vendor-reconciliation";
+
+const money = (n: number | null, currency: string) =>
+  currency === "MIXED"
+    ? "Cần đối chiếu"
+    : n === null
+      ? "Chưa chốt"
+      : `${n.toLocaleString("vi-VN")} ${currency}`;
+const date = (value: string) =>
+  new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(value));
+
+export default function VendorReconciliationWorkspace() {
+  const [query, setQuery] = useState<ReconciliationQuery>({
+    page: 1,
+    view: "unpaid",
+    source: "all",
+    direction: "all",
+    q: "",
+  });
+  const [data, setData] = useState<ReconciliationPage | null>(null),
+    [busy, setBusy] = useState(true),
+    [error, setError] = useState(""),
+    [retry, setRetry] = useState(0),
+    [search, setSearch] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    setBusy(true);
+    setError("");
+    const params = new URLSearchParams({ ...query, page: String(query.page) });
+    void fetch(`/api/vendor/reconciliation?${params}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          if (
+            !controller.signal.aborted &&
+            (response.status === 401 || response.status === 403)
+          )
+            setData(null);
+          throw new Error(result.message || "Chưa tải được công nợ.");
+        }
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted)
+          setError(e instanceof Error ? e.message : "Chưa tải được công nợ.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [query, retry]);
+  function filter(patch: Partial<ReconciliationQuery>) {
+    setQuery((q) => ({ ...q, ...patch, page: 1 }));
+  }
+  const select = ADMIN_UI.input + " min-h-11 px-3 text-sm";
+  return (
+    <AdminPageCanvas className="!px-4 sm:!px-6">
+      <AdminPageHeader
+        title="Đối chiếu công nợ"
+        description={
+          data?.vendorName ?? "Giao dịch của vendor được liên kết với tài khoản"
+        }
+        meta={
+          <div className="flex flex-wrap gap-2">
+            <AdminButton
+              variant="secondary"
+              density="compact"
+              disabled={busy}
+              onClick={() => setRetry((n) => n + 1)}
+            >
+              Tải lại
+            </AdminButton>
+            <AdminAnchorAction
+              variant="quiet"
+              density="compact"
+              href="/vendor/profile"
+            >
+              Hồ sơ
+            </AdminAnchorAction>
+            <AdminButton
+              variant="quiet"
+              density="compact"
+              onClick={async () => {
+                const response = await fetch("/api/vendor/auth/logout", {
+                  method: "POST",
+                });
+                if (response.ok) window.location.assign("/vendor/login");
+              }}
+            >
+              Đăng xuất
+            </AdminButton>
+          </div>
+        }
+      />
+      <p className="text-xs text-slate-500">
+        Chỉ xem và đối chiếu; liên hệ shop khi số liệu chưa khớp. Trang này
+        không xác nhận thanh toán hoặc tự bù trừ công nợ.
+      </p>
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          filter({ q: search.trim() });
+        }}
+      >
+        <label className="min-w-0 basis-full text-xs text-slate-600 sm:basis-0 sm:flex-1">
+          Tìm giao dịch hoặc đồng hồ
+          <input
+            value={search}
+            maxLength={200}
+            onChange={(e) => setSearch(e.target.value)}
+            className={select + " mt-1.5 w-full"}
+            placeholder="Mã phiếu, tên đồng hồ, SKU…"
+          />
+        </label>
+        <label className="text-xs text-slate-600">
+          Loại giao dịch
+          <select
+            aria-label="Loại giao dịch"
+            value={query.source}
+            onChange={(e) =>
+              filter({
+                source: e.target.value as ReconciliationQuery["source"],
+              })
+            }
+            className={select + " mt-1.5 block"}
+          >
+            <option value="all">Tất cả</option>
+            {[
+              "ACQUISITION",
+              "ORDER",
+              "CONSIGNMENT",
+              "TECHNICAL_ISSUE",
+              "SERVICE",
+            ].map((s) => (
+              <option key={s} value={s}>
+                {reconciliationSourceLabel(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs text-slate-600">
+          Chiều công nợ
+          <select
+            aria-label="Chiều công nợ"
+            value={query.direction}
+            onChange={(e) =>
+              filter({
+                direction: e.target.value as ReconciliationQuery["direction"],
+              })
+            }
+            className={select + " mt-1.5 block"}
+          >
+            <option value="all">Hai chiều</option>
+            <option value="OUT">Shop cần trả</option>
+            <option value="IN">Vendor cần trả</option>
+          </select>
+        </label>
+        <AdminButton type="submit" variant="secondary" disabled={busy}>
+          Tìm
+        </AdminButton>
+      </form>
+      {data && (
+        <section
+          aria-label="Tổng hợp công nợ"
+          className="border-y border-slate-100 py-4"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {data.summaries.map((s) => (
+              <div key={s.direction + s.currency}>
+                <p className="text-xs text-slate-500">
+                  {s.direction === "OUT"
+                    ? "Shop cần trả vendor"
+                    : "Vendor cần trả shop"}{" "}
+                  · {s.currency}
+                </p>
+                <p className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+                  {money(
+                    s.remaining ?? (s.currency === "MIXED" ? null : 0),
+                    s.currency,
+                  )}
+                </p>
+                {s.unpriced > 0 && (
+                  <p className="mt-1 text-xs text-orange-700">
+                    Chưa gồm {s.unpriced} khoản chưa chốt/cần đối chiếu.
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            Số dư theo loại giao dịch, chiều công nợ và tìm kiếm; không phụ
+            thuộc tab thanh toán. Không cộng khác loại tiền. Cập nhật{" "}
+            {date(data.asOf)}.
+          </p>
+        </section>
+      )}
+      {data && !data.customerLinked && (
+        <p className="text-sm text-slate-600">
+          Shop chưa liên kết hồ sơ khách hàng: hiện chưa có dữ liệu đơn bán cho
+          vendor trong báo cáo này.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2" aria-label="Lọc thanh toán">
+        {(
+          [
+            ["unpaid", "Còn phải thanh toán"],
+            ["paid", "Đã thanh toán"],
+            ["all", "Tất cả"],
+          ] as const
+        ).map(([value, label]) => (
+          <AdminButton
+            key={value}
+            variant={query.view === value ? "secondary" : "quiet"}
+            density="compact"
+            aria-pressed={query.view === value}
+            onClick={() => filter({ view: value })}
+          >
+            {label}
+          </AdminButton>
+        ))}
+      </div>
+      {busy && <AdminLoadingStatus>Đang tải danh sách…</AdminLoadingStatus>}
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 text-sm text-rose-700"
+        >
+          {error}
+          <AdminButton
+            variant="secondary"
+            density="compact"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            Thử lại
+          </AdminButton>
+        </div>
+      )}
+      <section
+        aria-label="Danh sách đối chiếu"
+        aria-busy={busy}
+        className="min-w-0"
+      >
+        <div className="hidden grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-4 bg-slate-50 px-3 py-3 text-xs text-slate-500 lg:grid">
+          <span>Giao dịch / đồng hồ</span>
+          <span>Giá trị</span>
+          <span>Đã thanh toán</span>
+          <span>Còn phải thanh toán</span>
+        </div>
+        {data?.items.map((row) => (
+          <article
+            key={row.kind + row.id}
+            className="grid min-w-0 gap-3 border-b border-slate-100 px-3 py-4 hover:bg-blue-50 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] lg:gap-4"
+          >
+            <div className="min-w-0">
+              <h2 className="break-words text-sm font-semibold text-slate-950">
+                {row.reference}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {reconciliationSourceLabel(row.kind)} · {date(row.date)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {row.direction === "OUT"
+                  ? "Shop trả vendor"
+                  : "Vendor trả shop"}
+              </p>
+              {row.watches.length > 0 && (
+                <div className="mt-2">
+                  <p className="break-words text-sm text-slate-700">
+                    {row.watches[0].title || "Đồng hồ"}
+                    {row.watches[0].sku ? ` · ${row.watches[0].sku}` : ""}
+                  </p>
+                  {row.watchCount > 1 && (
+                    <details className="mt-1 text-xs text-slate-500">
+                      <AdminDisclosureSummary className="cursor-pointer">
+                        Xem đủ {row.watchCount} sản phẩm
+                      </AdminDisclosureSummary>
+                      <ul className="mt-2 space-y-2">
+                        {row.watches.map((w, i) => (
+                          <li key={i} className="break-words">
+                            {w.title || "Đồng hồ"}
+                            {w.sku ? ` · ${w.sku}` : ""} · SL {w.quantity}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
+            <div>
+              <span className="text-xs text-slate-500 lg:hidden">
+                Giá trị ·{" "}
+              </span>
+              <span className="text-sm tabular-nums text-slate-950">
+                {money(row.total, row.currency)}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-slate-500 lg:hidden">
+                Đã thanh toán ·{" "}
+              </span>
+              <span className="text-sm tabular-nums text-slate-700">
+                {money(row.paid, row.currency)}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-slate-500 lg:hidden">
+                Còn lại ·{" "}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-slate-950">
+                {money(row.remaining, row.currency)}
+              </span>
+              <div className="mt-2">
+                <PaymentStatusSignal
+                  variant="badge"
+                  displayState={
+                    row.remaining === null
+                      ? "unpriced"
+                      : row.total === 0 && (row.paid ?? 0) === 0
+                        ? "none"
+                      : row.remaining === 0
+                        ? "paid"
+                        : (row.paid ?? 0) > 0
+                          ? "partial"
+                          : "unpaid"
+                  }
+                  totalAmount={row.total}
+                  remainingAmount={row.remaining}
+                  paidAmount={row.paid}
+                />
+              </div>
+            </div>
+          </article>
+        ))}
+        {!busy && !error && data?.items.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">
+            Không có giao dịch trong bộ lọc này.
+          </p>
+        )}
+      </section>
+      {data && (
+        <AdminListFooter
+          total={data.total}
+          unit="giao dịch"
+          page={data.query.page}
+          totalPages={Math.max(1, Math.ceil(data.total / data.pageSize))}
+          pending={busy}
+          onPrevious={() => setQuery((q) => ({ ...q, page: q.page - 1 }))}
+          onNext={() => setQuery((q) => ({ ...q, page: q.page + 1 }))}
+        />
+      )}
+    </AdminPageCanvas>
+  );
+}

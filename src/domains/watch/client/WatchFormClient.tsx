@@ -1265,26 +1265,26 @@ export default function WatchFormClient({
     let steps: AppProgressStep[] = [
       {
         id: "approve",
-        label: "Duyet content va hinh anh",
-        detail: "Dang chay workflow approve-media cho item Workspace.",
+        label: "Duyệt nội dung và hình ảnh",
+        detail: "Đang kiểm tra gói media.",
         status: "running",
       },
       {
         id: "publish",
-        label: "Chuyen sang Dang bai",
-        detail: "Tao item Publish workspace tu event ready_for_publish.",
+        label: "Chuyển sang Đăng bài",
+        detail: "Đưa đồng hồ sang danh sách Đăng bài.",
         status: "pending",
       },
       {
         id: "notification",
-        label: "Gui notification",
+        label: "Gửi thông báo",
         detail:
-          "Gui Zalo notification theo rule watch.media.ready_for_publish.",
+          "Gửi thông báo theo cấu hình của shop.",
         status: "pending",
       },
       {
         id: "close",
-        label: "Hoan tat va lam moi workspace",
+        label: "Hoàn tất và làm mới danh sách",
         status: "pending",
       },
     ];

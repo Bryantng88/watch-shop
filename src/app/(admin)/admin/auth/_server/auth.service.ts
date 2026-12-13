@@ -1,7 +1,7 @@
 // app/(admin)/admin/auth/_server/auth.service.ts
 "use server";
 
-import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { vendorPortalCapabilities, vendorPortalHome } from "@/domains/vendor/shared/vendor-portal-capabilities";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { cookies } from "next/headers";
@@ -30,9 +30,9 @@ async function authenticate(rawInput: unknown, vendorOnly: boolean) {
         throw new Error("mật khẩu không đúng");
     }
 
-    if (user.vendorTechnicalAccount && (!user.vendorTechnicalAccount.isActive || !user.vendorTechnicalAccount.vendor.isActive || !hasVendorTechnicalRole(user.vendorTechnicalAccount.vendor)
-        || !user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"))))
-        throw new Error("Tài khoản kỹ thuật không còn quyền truy cập.");
+    const access = vendorPortalCapabilities(user.vendorTechnicalAccount, user.roles, user.isActive);
+    if (user.vendorTechnicalAccount && !access.technical && !access.reconciliation)
+        throw new Error("Tài khoản đối tác không còn quyền truy cập.");
 
     // Keep the signed expiry and persistent cookie lifetime aligned.
     const cookieStore = await cookies();
@@ -54,8 +54,8 @@ async function authenticate(rawInput: unknown, vendorOnly: boolean) {
         id: user.id,
         email: user.email,
         name: user.name,
-        roles: user.vendorTechnicalAccount ? ["EXTERNAL_VENDOR_TECHNICIAN"] : user.roles.map(r => r.name),
-        homePath: user.vendorTechnicalAccount ? "/vendor/technical" : "/admin/dashboard",
+        roles: user.vendorTechnicalAccount ? [...(access.technical ? ["EXTERNAL_VENDOR_TECHNICIAN"] : []), ...(access.reconciliation ? ["EXTERNAL_VENDOR_RECONCILIATION"] : [])] : user.roles.map(r => r.name),
+        homePath: user.vendorTechnicalAccount ? vendorPortalHome(access) : "/admin/dashboard",
     };
 }
 

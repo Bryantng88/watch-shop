@@ -44,6 +44,8 @@ server {
         proxy_pass http://vendor_app;
     }
     location = /api/vendor/auth/logout { limit_except POST { deny all; } proxy_pass http://vendor_app; }
+    location = /vendor/reconciliation { limit_except GET { deny all; } proxy_pass http://vendor_app; }
+    location = /api/vendor/reconciliation { limit_except GET { deny all; } limit_req zone=vendor_api burst=20 nodelay; proxy_pass http://vendor_app; }
     location = /api/vendor/technical {
         limit_except GET { deny all; }
         limit_req zone=vendor_api burst=20 nodelay;

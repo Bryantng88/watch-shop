@@ -6,7 +6,8 @@ export function vendorSurfaceRoute(path: string, method: string) {
   // Health is exposed only to the container network by the vendor ingress.
   if (read && path === "/api/health") return "PUBLIC";
   if (method === "POST" && /^\/api\/vendor\/auth\/(login|logout)$/.test(path)) return "PUBLIC";
-  if (read && (path === "/vendor/technical" || path === "/vendor/profile")) return "PROTECTED";
+  if (read && (path === "/vendor/technical" || path === "/vendor/profile" || path === "/vendor/reconciliation")) return "PROTECTED";
+  if (read && path === "/api/vendor/reconciliation") return "PROTECTED";
   if (read && path === "/api/vendor/technical") return "PROTECTED";
   if (read && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}\/image$/.test(path)) return "PROTECTED";
   if (method === "POST" && /^\/api\/vendor\/technical\/[A-Za-z0-9_-]{1,100}$/.test(path)) return "PROTECTED";

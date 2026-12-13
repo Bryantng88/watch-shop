@@ -6,14 +6,14 @@ export default function VendorLoginForm() {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const pending = useRef(false);
   return <AdminPageCanvas><div className="mx-auto w-full max-w-sm py-8">
-    <AdminPageHeader title="Kỹ thuật đối tác" description="Đăng nhập để xem và cập nhật phiếu shop giao cho bạn." />
+    <AdminPageHeader title="Cổng đối tác" description="Đăng nhập để xem phiếu kỹ thuật và đối chiếu công nợ được shop cấp quyền." />
     <form className="mt-6 space-y-4" onSubmit={async event => {
       event.preventDefault(); if (pending.current) return;
       const form = new FormData(event.currentTarget);
       pending.current = true; setBusy(true); setError("");
       try {
         const response = await fetch("/api/vendor/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password") }) });
-        if (response.ok) { window.location.assign("/vendor/technical"); return; }
+        if (response.ok) { const data = await response.json(); window.location.assign(data.homePath === "/vendor/reconciliation" ? data.homePath : "/vendor/technical"); return; }
         setError(response.status === 429 ? "Bạn thử đăng nhập quá nhiều lần. Vui lòng đợi một phút." : "Thông tin đăng nhập không đúng hoặc tài khoản đã bị khóa.");
       } catch { setError("Chưa kết nối được. Vui lòng thử lại."); }
       finally { pending.current = false; setBusy(false); }
