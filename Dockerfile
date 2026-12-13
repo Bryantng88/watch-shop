@@ -18,11 +18,12 @@ RUN npx prisma generate
 # environment keeps unrelated runtime credentials out of the build process.
 # QNAP overlay2 can return mkdir errno -10 under Next's parallel output writes.
 # Compile in bounded tmpfs; persist only the two runtime artifacts as serial archives.
+# Next copies dotenv files into standalone output; exclude them from the archive.
 # Build credentials remain a BuildKit secret and never enter a copied layer.
 RUN --mount=type=secret,id=env_build,target=/app/.env.production,required=true \
     --mount=type=tmpfs,target=/app/.next,size=2147483648 \
     npm run build \
-    && tar --owner=1001 --group=1001 -C /app/.next/standalone -cf /tmp/next-standalone.tar . \
+    && tar --owner=1001 --group=1001 --exclude='./.env' --exclude='./.env.*' -C /app/.next/standalone -cf /tmp/next-standalone.tar . \
     && tar --owner=1001 --group=1001 -C /app/.next/static -cf /tmp/next-static.tar .
 
 # CPU/model dependencies are installed at build time, never on an image request.
