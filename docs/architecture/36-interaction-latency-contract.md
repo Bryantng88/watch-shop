@@ -70,7 +70,8 @@ payloads and same-origin protection whenever they can record visibility.
 Pure receipt reads do not acquire a parent mutation lock. Recording a view must
 still lock the parent, recheck current access and check the content hash. Mark only
 content actually visible in a focused tab; mounting a hidden component is not a view.
-Batch at most 30 updates per work/mode/request. A server/action compatibility entry
+Batch at most 30 updates per work/mode/request; batch persistence as one upsert
+statement, not 30 sequential writes under the parent lock. A server/action compatibility entry
 point can remain without being used as a per-card poller.
 
 ## 4. Changed fields, notifications and refresh ownership
