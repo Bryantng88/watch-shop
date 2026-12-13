@@ -507,7 +507,7 @@ export default function MediaBrowserDialog({
 
     return (
         <div data-media-browser data-presentation={presentation} className={cx(styles.root,presentation === "page" || presentation === "inline" ? "min-h-0 w-full" : "fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4")}>
-            <div role={presentation === "dialog" ? "dialog" : undefined} aria-modal={presentation === "dialog" ? true : undefined} aria-label={title} className={cx(styles.panel,presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl")}>
+            <div role={presentation === "dialog" ? "dialog" : undefined} aria-modal={presentation === "dialog" ? true : undefined} aria-label={title} className={cx(styles.panel,presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-none flex-col overflow-hidden rounded-2xl bg-white shadow-2xl")}>
                 <div className={`${styles.header} flex items-center justify-between border-b border-slate-200 px-5 py-4`}>
                     <div className="min-w-0">
                         <div className="truncate text-base font-semibold text-slate-900">
