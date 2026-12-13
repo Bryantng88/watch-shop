@@ -4,6 +4,10 @@ on:
     paths:
       - 'src/domains/analytics/storefront/**'
       - 'src/domains/storefront/shared/catalog-crawl-policy*'
+      - 'src/domains/storefront/server/exchange-rate*'
+      - 'src/domains/storefront/server/read-timing.ts'
+      - 'src/domains/storefront/content/load-view.ts'
+      - 'src/app/(public)/layout.tsx'
       - 'src/domains/storefront/ui/CatalogFilters.tsx'
       - 'src/app/(public)/products/page.tsx'
       - 'src/app/robots.ts'
@@ -55,6 +59,7 @@ jobs:
       - run: npx prisma generate --generator client
       - run: npx prisma db push --skip-generate
       - run: node --import tsx --test src/domains/analytics/storefront/*.test.ts src/domains/storefront/shared/catalog-crawl-policy.test.ts src/domains/storefront/server/public-catalog-facet-cache.test.ts
+      - run: node --import tsx --test src/domains/storefront/server/exchange-rate.service.test.ts
       - run: node --test scripts/probe-storefront-availability.test.mjs
       - run: node --import tsx --test src/domains/notification/server/storefront-monitor-state.test.ts
       - run: node --test tests/pwa/ben-service-worker.test.mjs
@@ -69,6 +74,9 @@ jobs:
           npx eslint src/domains/analytics/storefront
           src/domains/storefront/shared/catalog-crawl-policy.ts
           src/domains/storefront/shared/catalog-crawl-policy.test.ts
+          src/domains/storefront/server/exchange-rate.service.ts
+          src/domains/storefront/server/exchange-rate.service.test.ts
+          src/domains/storefront/server/read-timing.ts
           src/domains/storefront/ui/CatalogFilters.tsx
           src/app/robots.ts src/app/api/analytics/events/route.ts
           'src/app/(public)/products/page.tsx'
