@@ -1290,7 +1290,6 @@ export default function WatchFormClient({
     ];
     progress.show({
       steps,
-      appearance: "line",
       title: "Đang duyệt media",
       message: "Đang duyệt nội dung, hình ảnh và chuyển sang Đăng bài…",
     });

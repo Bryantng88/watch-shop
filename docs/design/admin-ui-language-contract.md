@@ -2247,8 +2247,10 @@ product decision.
 
 - Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.
 
-### Media approval foreground feedback
+### Tiến độ thao tác toàn hệ thống
 
-Media approval opts into AppProgressProvider appearance="line": one 4px blue track and a short Vietnamese status, without step cards or a large spinner. Waiting is indeterminate because the client receives one server response; elapsed time must not simulate percentage or step completion. Explicit completion may fill the track; errors stop animation and retain the error message. Background Publish/notification synchronization remains described as pending, not falsely completed. Reduced motion keeps a static marker. Other progress callers retain the default steps presentation.
+AppProgressProvider dùng một line xanh 4px và phần trăm căn phải cho toàn bộ consumer: phiếu nhập, đơn hàng, vận chuyển, media, kỹ thuật và vận hành. Không dùng icon lớn hoặc thẻ cho từng bước. Tiêu đề và thông báo ngắn; bước đang chạy/lỗi hiện một dòng, danh sách bước nằm trong disclosure Chi tiết xử lý không khung để giữ thông tin kiểm tra và lỗi hàng loạt.
 
-Media approval line also shows a right-aligned percentage, derived from done/skipped steps over all steps unless a caller supplies an explicit percent. No timer-based increments: a single server response can move the value in a jump. Deferred/error steps are not counted as complete.
+Ưu tiên phần trăm do caller cung cấp; nếu không có, tính số bước done/skipped trên tổng bước (tiến độ xử lý, không phải tỷ lệ nghiệp vụ thành công). Pending/running/error chưa tính hoàn tất; đồng bộ nền không tự thành 100%. Không tăng phần trăm theo timer. Không có số đo thì hiển thị Đang xử lý… với line chuyển động, không bịa số. Clamp số hữu hạn trong 0–100. Lỗi dừng chuyển động, giữ thông báo và chi tiết; reduced motion dùng marker tĩnh.
+
+Chuẩn này áp dụng phản hồi thao tác foreground hiện có qua shared provider, không đổi trạng thái/quyền/callback/hủy, không biến thao tác nhỏ thành modal, không thay loading điều hướng hoặc các progress nghiệp vụ ở bảng/board. Những progress nghiệp vụ đó tiếp tục dùng ProgressMetric theo contract riêng.

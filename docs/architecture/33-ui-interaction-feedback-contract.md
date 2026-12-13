@@ -175,3 +175,14 @@ Migration is incremental:
 5. remove local loading code only after equivalent scoped behavior is covered.
 
 The personal-work checklist is the first reference implementation.
+
+## Foreground progress presentation
+
+All existing AppProgressProvider callers use the shared compact line presentation:
+4px blue track, right-aligned measured percentage, short status and optional flat
+step details under a disclosure. Unknown progress is indeterminate with no invented
+percentage. Explicit caller progress takes precedence; otherwise done/skipped steps
+count as processed units. This does not mean all units succeeded. Errors stop the
+animation and remain readable; reduced motion disables animation. Keep cancellation
+callbacks and per-step diagnostics. Do not substitute this foreground modal for
+route loading, inline mutation feedback or business checklist ProgressMetric bars.
