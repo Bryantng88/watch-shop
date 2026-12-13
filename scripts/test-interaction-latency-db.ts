@@ -3,6 +3,7 @@ import {readFile} from "node:fs/promises";
 import {test} from "node:test";
 import {PrismaClient} from "@prisma/client";
 import {enqueueLinkedCalendarSync} from "../src/domains/personal-work/server/calendar-sync-outbox.repo";
+import {claimBusinessEventConsumerDeliveries} from "../src/domains/event/delivery/business-event-consumer-delivery.repo";
 import {processPersonalCalendarSync} from "../src/domains/personal-work/server/calendar-sync-outbox.service";
 const raw=process.env.CALENDAR_TEST_DATABASE_URL;
 test("Calendar durable delivery on isolated PostgreSQL",{skip:!raw},async t=>{
@@ -21,6 +22,19 @@ test("Calendar durable delivery on isolated PostgreSQL",{skip:!raw},async t=>{
   for(const sql of migration.split(";").map(s=>s.trim()).filter(Boolean))await db.$executeRawUnsafe(sql);
   await db.$executeRaw`INSERT INTO "TaskItem" (id,status,"dueAt",title) VALUES ('w','TODO',CURRENT_TIMESTAMP,'original')`;
   await db.$executeRaw`INSERT INTO "PersonalTaskCalendarLink" ("userId","taskItemId") VALUES ('u','w')`;
+  await t.test("required projection barriers never claim timeline or notification",async()=>{
+   await db.$executeRawUnsafe(`CREATE TABLE "BusinessEventConsumerDelivery" (
+    id TEXT PRIMARY KEY,"consumerKey" TEXT,"operationKey" TEXT,status TEXT DEFAULT 'PENDING',attempts INTEGER DEFAULT 0,
+    "nextAttemptAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,"createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,"lockedAt" TIMESTAMP,"lastError" TEXT)`);
+   for(const key of ["coordination","workflow","timeline","notification"])await db.$executeRaw`INSERT INTO "BusinessEventConsumerDelivery" (id,"consumerKey","operationKey") VALUES (${key},${key},'operation')`;
+   const first=await claimBusinessEventConsumerDeliveries(db,{operationKey:"operation",barriersOnly:true});assert.deepEqual(first.map(row=>row.consumerKey),["coordination"]);
+   await db.$executeRaw`UPDATE "BusinessEventConsumerDelivery" SET status='SUCCEEDED' WHERE id='coordination'`;
+   const second=await claimBusinessEventConsumerDeliveries(db,{operationKey:"operation",barriersOnly:true});assert.deepEqual(second.map(row=>row.consumerKey),["workflow"]);
+   await db.$executeRaw`UPDATE "BusinessEventConsumerDelivery" SET status='SUCCEEDED' WHERE id='workflow'`;
+   assert.equal((await claimBusinessEventConsumerDeliveries(db,{operationKey:"operation",barriersOnly:true})).length,0);
+   assert.deepEqual((await claimBusinessEventConsumerDeliveries(db,{operationKey:"operation"})).map(row=>row.consumerKey).sort(),["notification","timeline"]);
+  });
   await t.test("business change and enqueue roll back together",async()=>{
    await assert.rejects(db.$transaction(async tx=>{await tx.$executeRaw`UPDATE "TaskItem" SET title='changed' WHERE id='w'`;await enqueueLinkedCalendarSync(tx,"w");throw Error("rollback");}));
    assert.equal((await db.$queryRaw<{title:string}[]>`SELECT title FROM "TaskItem" WHERE id='w'`)[0].title,"original");assert.equal(await db.personalCalendarSyncDelivery.count(),0);

@@ -309,7 +309,7 @@ export async function deletePersonalTaskFromGoogle(userId: string, taskItemId: s
   if (!link) return;
   const auth = await accessToken(userId);
   const endpoint = `${GOOGLE_CALENDAR_API}/calendars/${encodeURIComponent(link.calendarId)}/events/${encodeURIComponent(link.eventId)}`;
-  const { response } = await fetchGoogleWithTokenRetry(userId, endpoint, { method: "DELETE", cache: "no-store" });
+  const { response } = await fetchGoogleWithTokenRetry(userId, endpoint, { method: "DELETE", cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!response.ok && response.status !== 404 && response.status !== 410) {
     throw await googleApiError(response, "Google Calendar delete");
   }

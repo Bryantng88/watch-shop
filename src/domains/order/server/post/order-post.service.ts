@@ -27,6 +27,7 @@ import {
   recordOrderMutations,
   type OrderMutation,
 } from "../events";
+import {processBusinessEventOperation} from "@/domains/event/delivery";
 import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
 import { recordBusinessEvent } from "@/domains/event/server/business-event.service";
 
@@ -34,11 +35,17 @@ type OrderRuntime={deferConsumers?:(work:()=>Promise<void>)=>void};
 async function orderEventTransaction<T extends {events?:Array<{projectionDeliveryKey?:string|null}>;event?:{projectionDeliveryKey?:string|null}}>(
  work:(tx:Prisma.TransactionClient)=>Promise<T>,runtime:OrderRuntime,
 ){
- return runBusinessEventTransaction(async(tx,delivery)=>{
+ const result=await runBusinessEventTransaction(async(tx,delivery)=>{
   const result=await work(tx);
   for(const event of result.events??(result.event?[result.event]:[]))delivery.track(event);
   return result;
  },{allowNoEvents:true,deferConsumers:runtime.deferConsumers});
+ // Compatibility: existing Order clients expect their required read models ready.
+ // Await only coordination/workflow barriers + projection, never timeline/push.
+ for(const key of new Set((result.events??(result.event?[result.event]:[])).map(event=>event.projectionDeliveryKey).filter((key):key is string=>Boolean(key)))){
+  await processBusinessEventOperation(key,{barriersOnly:true});
+ }
+ return result;
 }
 
 async function recordServiceIntakeEvents(

@@ -87,10 +87,12 @@ export async function processBusinessEventConsumerDeliveries(input?: {
   limit?: number;
   concurrency?: number;
   processProjection?: boolean;
+  barriersOnly?:boolean;
 }) {
   const db = input?.db ?? prisma;
   const rows = await claimBusinessEventConsumerDeliveries(db, {
     operationKey: input?.operationKey,
+    barriersOnly:input?.barriersOnly,
     limit: input?.limit ?? 20,
   });
   const concurrency = Math.max(1, Math.min(8, Math.trunc(input?.concurrency ?? 4)));
@@ -128,7 +130,7 @@ export async function processBusinessEventConsumerDeliveries(input?: {
 
 export async function processBusinessEventOperation(
   operationKey: string,
-  input?: { db?: DB },
+  input?: { db?: DB; barriersOnly?:boolean },
 ) {
   const db = input?.db ?? prisma;
   const passes = [];
@@ -136,6 +138,7 @@ export async function processBusinessEventOperation(
     const result = await processBusinessEventConsumerDeliveries({
       db,
       operationKey,
+      barriersOnly:input?.barriersOnly,
       limit: 20,
       concurrency: 4,
     });

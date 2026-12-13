@@ -15,6 +15,12 @@ Existing per-item delivery handles and eligibility locks remain mandatory for
 projected operational/bulk commands. Do not repeat a committed command to retry
 its downstream deliveries.
 
+Order's existing clients still require ready read models at response time. Their
+managed transaction explicitly awaits only coordination/workflow barriers and
+projection reconciliation with `barriersOnly`; Timeline/Notification stay deferred.
+This compatibility path must not be widened to all consumers. A future client
+migration can wait on the returned delivery handles without blocking the request.
+
 Request critical path: authenticate/authorize, validate, write required business
 truth + audit/outbox atomically, commit, serialize the outcome and invalidate the
 relevant read surface. A service layer in the modular monolith is a local call;

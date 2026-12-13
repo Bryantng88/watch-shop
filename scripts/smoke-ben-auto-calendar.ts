@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createPersonalWorkItem } from "../src/domains/personal-work/server/personal-work.service";
+import {processPersonalCalendarSync} from "../src/domains/personal-work/server/calendar-sync-outbox.service";
 import { updatePersonalWorkWithCalendar, finalizePersonalWorkWithCalendar } from "../src/domains/personal-work/server/personal-work-calendar-mutations";
 import { prisma } from "../src/server/db/client";
 import { encryptCalendarToken } from "../src/domains/personal-work/server/google-calendar-crypto";
@@ -179,8 +180,13 @@ async function main() {
     await syncPersonalTaskToGoogle(owner.id,edited.id);
     const beforeEditEvents=events.size;
     fail.add(`fixture-${owner.id}`);
+    const beforeQueuedSave=googleCalls;
     const saved=await updatePersonalWorkWithCalendar({id:edited.id,title:"Saved title",dueAt:"2026-11-18T09:00:00+07:00",updateBody:"500.000"},editorAuth);
-    assert.deepEqual(saved,{ok:true,calendarSync:"FAILED"});
+    assert.deepEqual(saved,{ok:true,calendarSync:"QUEUED"});
+    assert.equal(googleCalls,beforeQueuedSave,"local save must not await/call Google");
+    await processPersonalCalendarSync();
+    const failedDelivery=await prisma.personalCalendarSyncDelivery.findUniqueOrThrow({where:{userId_taskItemId:{userId:owner.id,taskItemId:edited.id}}});
+    assert.equal(failedDelivery.attempts,1);assert.equal(failedDelivery.lastErrorCode,"CALENDAR_SYNC_FAILED");
     assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:edited.id}})).title,"Saved title");
     assert.equal(await prisma.taskItemActivity.count({where:{taskItemId:edited.id,body:"500.000"}}),1);
     fail.clear();
@@ -189,7 +195,9 @@ async function main() {
     await syncPersonalTaskToGoogle(owner.id,edited.id);
     assert.equal(events.size,beforeEditEvents,"Retry updates existing event without duplicate");
     assert.equal(await prisma.taskItemActivity.count({where:{taskItemId:edited.id,body:"500.000"}}),1,"Calendar retry does not repeat the work update");
-    assert.equal((await updatePersonalWorkWithCalendar({id:edited.id,note:"Synced update"},editorAuth)).calendarSync,"SYNCED");
+    assert.equal((await updatePersonalWorkWithCalendar({id:edited.id,note:"Synced update"},editorAuth)).calendarSync,"QUEUED");
+    await processPersonalCalendarSync();
+    assert.equal(await prisma.personalCalendarSyncDelivery.count({where:{taskItemId:edited.id}}),0,"worker acknowledges successful sync without repeating the source mutation");
     const unlinked=await createPersonalWorkItem({title:"Synthetic unlinked edit"},editorAuth);
     const callsBefore=googleCalls;
     assert.equal((await updatePersonalWorkWithCalendar({id:unlinked.id,note:"No Google needed"},editorAuth)).calendarSync,"NOT_LINKED");
@@ -200,12 +208,16 @@ async function main() {
     assert.equal(await prisma.taskItemActivity.count({where:{taskItemId:edited.id,body:"forbidden"}}),0);
     await prisma.taskItemChecklist.create({data:{taskItemId:edited.id,title:"Synthetic completed head",isDone:true,doneAt:new Date()}});
     fail.add(`fixture-${owner.id}`);
-    assert.equal((await finalizePersonalWorkWithCalendar(edited.id,editorAuth)).calendarSync,"FAILED");
+    assert.equal((await finalizePersonalWorkWithCalendar(edited.id,editorAuth)).calendarSync,"QUEUED");
+    await processPersonalCalendarSync();
+    assert.equal((await prisma.personalCalendarSyncDelivery.findUniqueOrThrow({where:{userId_taskItemId:{userId:owner.id,taskItemId:edited.id}}})).attempts,1);
     const finished=await prisma.taskItem.findUniqueOrThrow({where:{id:edited.id}});assert.equal(finished.status,"DONE");assert.ok(finished.checklistLockedAt);
     fail.clear();
     // Expired Google tokens are also an external failure, never a failed local save.
     await prisma.googleCalendarConnection.update({where:{userId:owner.id},data:{tokenExpiresAt:new Date(0),refreshTokenCipher:null}});
-    assert.equal((await updatePersonalWorkWithCalendar({id:edited.id,note:"Saved with expired Google auth"},editorAuth)).calendarSync,"FAILED");
+    assert.equal((await updatePersonalWorkWithCalendar({id:edited.id,note:"Saved with expired Google auth"},editorAuth)).calendarSync,"QUEUED");
+    await processPersonalCalendarSync();
+    assert.equal((await prisma.personalCalendarSyncDelivery.findUniqueOrThrow({where:{userId_taskItemId:{userId:owner.id,taskItemId:edited.id}}})).attempts,1);
     assert.equal((await prisma.taskItem.findUniqueOrThrow({where:{id:edited.id}})).note,"Saved with expired Google auth");
     const revoked = await prepare();
     await prisma.role.update({ where: { id: role.id }, data: { permissions: { set: [] } } });

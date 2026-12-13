@@ -11,7 +11,7 @@
 | Work save | Diff fields/targets/tags/category subtype/shares; remove automatic duplicate route refresh; admin notification expansion once | Diff/no-op tests; existing authorization guards retained |
 | Calendar | Atomic coalescing outbox + revision/lease/timeout/retry/dead accounting; QUEUED acknowledgement | Unit tests; CI isolated PostgreSQL rollback/concurrency/lease/migration tests |
 | Other exceptions | Watch duplicate actions pass after(); Consignment and gallery Media Post stop manually awaiting captured consumer callbacks | Type/build + existing domain checks |
-| Legacy transaction producers | Order post/cancel/verify, Assistant and Sales Intake use managed runner; directly recorded event handles are tracked; request adapters forward schedulers where available | Existing after-commit gate passes without adding legacy exceptions |
+| Legacy transaction producers | Order post/cancel/verify, Assistant and Sales Intake use managed runner; directly recorded event handles are tracked; request adapters forward schedulers where available | Existing after-commit gate passes without adding legacy exceptions; Order compatibility waits only required projection barriers |
 | Existing worker callers | Media content, standalone expense, internal purchase request, work merge/followup and inline repair explicitly declare worker policy | AST gate inventories all direct managed calls |
 | Architecture | Contracts28/35 updated; shared contract36 and CI gate added | Architecture checks; bounded enforcement documented |
 
