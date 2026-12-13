@@ -22,6 +22,7 @@ test("Calendar durable delivery on isolated PostgreSQL",{skip:!raw},async t=>{
   for(const sql of migration.split(";").map(s=>s.trim()).filter(Boolean))await db.$executeRawUnsafe(sql);
   await db.$executeRaw`INSERT INTO "TaskItem" (id,status,"dueAt",title) VALUES ('w','TODO',CURRENT_TIMESTAMP,'original')`;
   await db.$executeRaw`INSERT INTO "PersonalTaskCalendarLink" ("userId","taskItemId") VALUES ('u','w')`;
+  const workerPorts={db,canSync:async()=>true};
   await t.test("required projection barriers never claim timeline or notification",async()=>{
    await db.$executeRawUnsafe(`CREATE TABLE "BusinessEventConsumerDelivery" (
     id TEXT PRIMARY KEY,"consumerKey" TEXT,"operationKey" TEXT,status TEXT DEFAULT 'PENDING',attempts INTEGER DEFAULT 0,
@@ -42,22 +43,22 @@ test("Calendar durable delivery on isolated PostgreSQL",{skip:!raw},async t=>{
   await t.test("coalescing, concurrent claim and newer revision acknowledgement",async()=>{
    await enqueueLinkedCalendarSync(db,"w");await enqueueLinkedCalendarSync(db,"w");assert.equal((await db.personalCalendarSyncDelivery.findFirstOrThrow()).revision,2);
    let start!:()=>void,release!:()=>void;const started=new Promise<void>(r=>start=r),gate=new Promise<void>(r=>release=r);
-   const processing=processPersonalCalendarSync(1,{db,sync:async()=>{start();await gate;},remove:async()=>{throw Error("unexpected remove")}});
+   const processing=processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{start();await gate;},remove:async()=>{throw Error("unexpected remove")}});
    await started;
-   const duplicate=await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("duplicate")},remove:async()=>{}});assert.equal(duplicate.claimed,0);
+   const duplicate=await processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{throw Error("duplicate")},remove:async()=>{}});assert.equal(duplicate.claimed,0);
    await enqueueLinkedCalendarSync(db,"w");release();await processing;
    const pending=await db.personalCalendarSyncDelivery.findFirstOrThrow();assert.equal(pending.revision,3);assert.equal(pending.leaseToken,null);
-   await processPersonalCalendarSync(1,{db,sync:async()=>{},remove:async()=>{}});assert.equal(await db.personalCalendarSyncDelivery.count(),0);
+   await processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{},remove:async()=>{}});assert.equal(await db.personalCalendarSyncDelivery.count(),0);
   });
   await t.test("abandoned lease can be reclaimed; retries stop after eight failures",async()=>{
    await enqueueLinkedCalendarSync(db,"w");await db.personalCalendarSyncDelivery.updateMany({data:{leaseToken:"crashed-worker",leaseUntil:new Date(0),attempts:7}});
-   const result=await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("offline")},remove:async()=>{}});assert.equal(result.dead,1);
-   assert.equal((await processPersonalCalendarSync(1,{db,sync:async()=>{},remove:async()=>{}})).claimed,0);
+   const result=await processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{throw Error("offline")},remove:async()=>{}});assert.equal(result.dead,1);
+   assert.equal((await processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{},remove:async()=>{}})).claimed,0);
    await enqueueLinkedCalendarSync(db,"w");assert.equal((await db.personalCalendarSyncDelivery.findFirstOrThrow()).attempts,0);
   });
   await t.test("cancel cleanup cannot recreate Google event and link deletion cascades delivery",async()=>{
    await db.$executeRaw`UPDATE "TaskItem" SET status='CANCELLED' WHERE id='w'`;
-   let removed=0;await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("cancel must never sync")},remove:async()=>{removed++;await db.$executeRaw`DELETE FROM "PersonalTaskCalendarLink" WHERE "userId"='u' AND "taskItemId"='w'`;}});
+   let removed=0;await processPersonalCalendarSync(1,{...workerPorts,sync:async()=>{throw Error("cancel must never sync")},remove:async()=>{removed++;await db.$executeRaw`DELETE FROM "PersonalTaskCalendarLink" WHERE "userId"='u' AND "taskItemId"='w'`;}});
    assert.equal(removed,1);assert.equal(await db.personalCalendarSyncDelivery.count(),0);
   });
  }finally{

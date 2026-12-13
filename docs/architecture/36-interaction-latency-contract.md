@@ -98,7 +98,9 @@ provider-confirmation behavior.
 
 A worker claims <=4 deliveries with SKIP LOCKED and a 180-second lease, executes
 <=2 concurrently outside database locks, and reads current source/access before
-calling Google. Acknowledgement is conditional on lease token and revision. A new
+calling Google, including active user, current TASK_VIEW capability and work edit
+scope. Revoked access skips provider writes/deletes and acknowledges the obsolete
+revision. Acknowledgement is conditional on lease token and revision. A new
 mutation during an older provider call remains pending. Crashed leases expire.
 Failures back off from 30 seconds to one hour and stop after eight attempts; dead
 counts are surfaced to the existing job summary and sanitized logs. A new source
