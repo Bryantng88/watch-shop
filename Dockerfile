@@ -16,8 +16,14 @@ COPY . .
 RUN npx prisma generate
 # NEXT_PUBLIC values are inlined by Next.js during this step. A dedicated build
 # environment keeps unrelated runtime credentials out of the build process.
+# QNAP overlay2 can return mkdir errno -10 under Next's parallel output writes.
+# Compile in bounded tmpfs; persist only the two runtime artifacts as serial archives.
+# Build credentials remain a BuildKit secret and never enter a copied layer.
 RUN --mount=type=secret,id=env_build,target=/app/.env.production,required=true \
-    npm run build
+    --mount=type=tmpfs,target=/app/.next,size=2147483648 \
+    npm run build \
+    && tar --owner=1001 --group=1001 -C /app/.next/standalone -cf /tmp/next-standalone.tar . \
+    && tar --owner=1001 --group=1001 -C /app/.next/static -cf /tmp/next-static.tar .
 
 # CPU/model dependencies are installed at build time, never on an image request.
 # The builder and operational image stay independent of Python.
@@ -42,8 +48,12 @@ RUN groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 --gid nodejs nextjs
 
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder /tmp/next-standalone.tar /tmp/next-static.tar /tmp/
+RUN tar -xf /tmp/next-standalone.tar -C /app \
+    && mkdir -p /app/.next/static \
+    && tar -xf /tmp/next-static.tar -C /app/.next/static \
+    && chown nextjs:nodejs /app/.next/static \
+    && rm /tmp/next-standalone.tar /tmp/next-static.tar
 
 COPY --from=builder --chown=nextjs:nodejs /app/ops/notifications ./ops/notifications
 COPY --chown=nextjs:nodejs ops/rembg/segment.py ./ops/rembg/segment.py
