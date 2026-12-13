@@ -1,0 +1,33 @@
+name: Media storage copy safety
+on:
+  pull_request:
+    paths:
+      - 'src/domains/media/storage/**'
+      - 'src/server/s3.ts'
+      - 'scripts/check-media-storage-copy.cjs'
+      - '.github/workflows/media-storage-copy.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/storage_fixture
+      DIRECT_URL: postgresql://fixture:fixture@127.0.0.1:5432/storage_fixture
+      AUTH_SECRET: synthetic-ci-only-storage-fixture
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: node --test scripts/check-media-storage-copy.cjs
+      - run: node --import tsx --test src/domains/media/storage/verified-delete.test.ts
+      - run: npx eslint src/domains/media/storage/s3-media-storage.adapter.ts scripts/check-media-storage-copy.cjs
+      - run: node scripts/check-domain-layering.mjs
+      - run: npx tsc --noEmit
+      - run: npm run build

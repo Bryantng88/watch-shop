@@ -5,6 +5,7 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
+  type PutObjectCommandInput,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { normalizeKey } from "@/server/lib/storage-key";
@@ -95,13 +96,40 @@ export class S3MediaStorage implements MediaStorage {
     const sourceMetadata = await this.stat(source);
     if (!sourceMetadata) throw new Error(`Media source does not exist: ${source}`);
 
-    await s3.send(
-      new CopyObjectCommand({
-        Bucket: S3_BUCKET,
-        CopySource: copySource(source),
-        Key: destination,
-      }),
-    );
+    try {
+      await s3.send(
+        new CopyObjectCommand({
+          Bucket: S3_BUCKET,
+          CopySource: copySource(source),
+          Key: destination,
+        }),
+      );
+    } catch (error: unknown) {
+      const detail = error as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+      if (detail.$metadata?.httpStatusCode !== 400 || (detail.name !== "InvalidURI" && detail.Code !== "InvalidURI")) throw error;
+      // QuObjects can reject a UTF-8 CopySource header while HEAD/GET of the
+      // same key succeed. Stream the original bytes; never rename/transcode.
+      const original = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: source }));
+      if (!original.Body) throw new Error("Media copy source body is empty.");
+      try {
+        await s3.send(new PutObjectCommand({
+          Bucket: S3_BUCKET,
+          Key: destination,
+          Body: original.Body as PutObjectCommandInput["Body"],
+          ContentLength: original.ContentLength ?? sourceMetadata.sizeBytes ?? undefined,
+          ContentType: original.ContentType,
+          CacheControl: original.CacheControl,
+          ContentDisposition: original.ContentDisposition,
+          ContentEncoding: original.ContentEncoding,
+          ContentLanguage: original.ContentLanguage,
+          Expires: original.Expires,
+          Metadata: original.Metadata,
+        }));
+      } finally {
+        // Release the source stream on both upload success and failure.
+        (original.Body as { destroy?: () => void }).destroy?.();
+      }
+    }
 
     const destinationMetadata = await this.stat(destination);
     if (!destinationMetadata) {
