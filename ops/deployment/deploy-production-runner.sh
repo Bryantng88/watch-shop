@@ -18,6 +18,12 @@ docker_bin="${WATCHSHOP_DOCKER_BIN:-/share/CACHEDEV1_DATA/.qpkg/container-statio
 keep_releases="${WATCHSHOP_KEEP_RELEASES:-5}"
 recovery_state_dir="${WATCHSHOP_DATABASE_RECOVERY_STATE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/state}"
 recovery_maintenance_dir="${WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/ingress}"
+recovery_root="${WATCHSHOP_DATABASE_RECOVERY_ROOT:-/share/CACHEDEV1_DATA/WatchShopRecovery}"
+recovery_env="$recovery_root/private/compose.production.env"
+recovery_enabled=false
+recovery_compose() {
+  "$docker_bin" compose --env-file "$recovery_env" -f compose.database-recovery.yaml --profile recovery "$@"
+}
 data_plane_lock=""
 project_name="watch-shop"
 container_name="watch-shop-app-1"
@@ -115,6 +121,12 @@ for attempt in 1 2 3; do
 done
 [[ "$build_ok" == true ]] || die "Production image build failed after 3 attempts"
 
+if [[ -f "$recovery_env" ]]; then
+  [[ "$recovery_root" == /* && "$recovery_root" != / ]] || die "Invalid private recovery root"
+  recovery_compose build database-recovery
+  recovery_enabled=true
+fi
+
 log "Preparing the intake-name worker update from its current immutable image"
 previous_worker_image="$($docker_bin inspect watch-shop-production-ben-worker --format='{{.Image}}')"
 [[ "$previous_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify previous Ben worker image"
@@ -131,6 +143,14 @@ if [[ -d "$recovery_state_dir" ]]; then
   [[ ! -e "$recovery_maintenance_dir/maintenance" ]] || die "Database recovery maintenance is active"
   mkdir -- "$recovery_state_dir/data-plane.lock" || die "Database transfer/deployment already holds the data-plane lease"
   data_plane_lock="$recovery_state_dir/data-plane.lock"
+fi
+if [[ "$recovery_enabled" == true ]]; then
+  log "Preparing verified runtime/operations identities for the recorded current database"
+  "$docker_bin" run --rm --network watch-shop_default \
+    --user 1000:100 --cap-drop ALL --read-only --tmpfs /tmp:rw,nosuid,size=32m,mode=1777 \
+    -v "$recovery_root/private:/private:ro" -v "$recovery_state_dir:/state:rw" \
+    -v "$config_dir:/runtime:rw" --entrypoint node \
+    "watch-shop-database-recovery:$image_tag" ops/database/recovery-prepare-runtime.mjs
 fi
 # A database transfer may have completed while images were building. Never deploy
 # an earlier source URL copied before acquiring the shared data-plane lease.
@@ -261,6 +281,17 @@ fi
 
 log "Starting notification worker"
 compose up -d --no-deps notifications
+
+if [[ "$recovery_enabled" == true ]]; then
+  log "Starting the independent recovery controller; database services remain unchanged"
+  recovery_compose up -d --no-deps database-recovery
+  recovery_ok=false
+  for _ in $(seq 1 20); do
+    if recovery_compose exec -T database-recovery node ops/database/recovery-cli.mjs /run/secrets/recovery.json status >/dev/null; then recovery_ok=true; break; fi
+    sleep 3
+  done
+  [[ "$recovery_ok" == true ]] || die "Independent recovery controller needs inspection; application remains on its recorded primary"
+fi
 
 ln -sfn "$release_dir" "$release_root/current"
 

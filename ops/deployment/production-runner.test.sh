@@ -40,7 +40,7 @@ case "$1" in
   if [[ "$*" == *'build ben-worker-release'* && "${FAKE_FAIL_WORKER:-0}" == 1 ]]; then exit 47; fi
   if [[ "$*" == *'backfill-purchase-request-work.ts --production --apply'* && "${FAKE_FAIL_BACKFILL:-0}" == 1 ]]; then exit 48; fi
   if [[ "$*" == *'up -d --no-deps app'* ]]; then touch "$FAKE_APP_STATE"; fi;;
- run) if [[ "$*" == *VENDOR_RUNTIME_IMAGE=sha256:* ]]; then [[ "${FAKE_FAIL_VENDOR:-0}" != 1 ]]; else [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]]; fi;;
+ run) if [[ "$*" == *recovery-prepare-runtime.mjs* ]]; then [[ "${FAKE_FAIL_RECOVERY_PREPARE:-0}" != 1 ]]; elif [[ "$*" == *VENDOR_RUNTIME_IMAGE=sha256:* ]]; then [[ "${FAKE_FAIL_VENDOR:-0}" != 1 ]]; else [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]]; fi;;
  *) exit 96;;
 esac
 DOCKER
@@ -49,6 +49,7 @@ export PATH="$fixture/bin:$PATH"
 export RELEASE_TAG=production-fixture EXPECTED_RELEASE_SHA="$FAKE_SHA"
 export WATCHSHOP_CONFIG_DIR="$fixture/config" WATCHSHOP_RELEASE_ROOT="$fixture/releases"
 export WATCHSHOP_DOCKER_BIN="$fixture/bin/docker"
+export WATCHSHOP_DATABASE_RECOVERY_ROOT="$fixture/recovery-root"
 export WATCHSHOP_DATABASE_RECOVERY_STATE_DIR="$fixture/recovery-state" WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR="$fixture/recovery-ingress"
 mkdir "$WATCHSHOP_DATABASE_RECOVERY_STATE_DIR" "$WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR"
 if FAKE_FAIL_WORKER=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/first.log" 2>&1; then exit 1; fi
@@ -87,4 +88,17 @@ if FAKE_FAIL_VENDOR=1 bash "$root/ops/deployment/deploy-production-runner.sh" > 
 grep -q 'Deployment failed vendor runtime verification' "$fixture/vendor-failure.log"
 [[ ! -e "$WATCHSHOP_RELEASE_ROOT/current" ]]
 grep -q 'VENDOR_RUNTIME_IMAGE=sha256:' "$FAKE_CALLS"
+mkdir -p "$WATCHSHOP_DATABASE_RECOVERY_ROOT/private"
+printf 'synthetic-private-paths\n' > "$WATCHSHOP_DATABASE_RECOVERY_ROOT/private/compose.production.env"
+export WATCHSHOP_RELEASE_ROOT="$fixture/recovery-failure-releases"
+rm -f -- "$FAKE_APP_STATE"
+if FAKE_FAIL_RECOVERY_PREPARE=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/recovery-failure.log" 2>&1; then exit 1; fi
+[[ ! -e "$WATCHSHOP_RELEASE_ROOT/current" ]]
+export WATCHSHOP_RELEASE_ROOT="$fixture/recovery-success-releases"
+rm -f -- "$FAKE_APP_STATE"
+bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/recovery-success.log" 2>&1
+grep -q 'up -d --no-deps database-recovery' "$FAKE_CALLS"
+if grep -q 'up -d database$' "$FAKE_CALLS"; then exit 1; fi
+[[ "$(cat "$WATCHSHOP_RELEASE_ROOT/current/RELEASE_COMMIT")" == "$FAKE_SHA" ]]
+
 echo 'PASS real runner: Compose worker build, failure before database boundary, safe fresh-source retry and active-release rejection'
