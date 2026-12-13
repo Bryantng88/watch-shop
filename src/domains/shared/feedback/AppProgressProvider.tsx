@@ -3,6 +3,8 @@
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import * as React from "react";
 import { CheckCircle2, Circle, Loader2, X, XCircle } from "lucide-react";
+import styles from "./AppProgressProvider.module.css";
+import { ADMIN_UI_FOUNDATION as F } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 
 export type AppProgressStep = {
     id: string;
@@ -12,6 +14,7 @@ export type AppProgressStep = {
 };
 
 type ProgressOptions = {
+    appearance?: "steps" | "line";
     title?: string;
     message?: string;
     percent?: number;
@@ -28,6 +31,7 @@ type AppProgressApi = {
 };
 
 type ProgressState = {
+    appearance: "steps" | "line";
     open: boolean;
     title?: string;
     message?: string;
@@ -47,6 +51,7 @@ export function AppProgressProvider({
 }) {
     const [state, setState] = React.useState<ProgressState>({
         open: false,
+        appearance: "steps",
         title: "",
         message: "",
         percent: undefined,
@@ -58,6 +63,7 @@ export function AppProgressProvider({
     const show = React.useCallback((options?: ProgressOptions) => {
         setState({
             open: true,
+            appearance: options?.appearance ?? "steps",
             title: options?.title ?? "Đang xử lý",
             message: options?.message ?? "Vui lòng chờ trong giây lát",
             percent: options?.percent,
@@ -72,6 +78,7 @@ export function AppProgressProvider({
         setState((prev) => ({
             ...prev,
             open: true,
+            appearance: options?.appearance ?? prev.appearance,
             title: options?.title ?? prev.title,
             message: options?.message ?? prev.message,
             percent: options?.percent ?? prev.percent,
@@ -85,6 +92,7 @@ export function AppProgressProvider({
     const hide = React.useCallback(() => {
         setState({
             open: false,
+            appearance: "steps",
             title: "",
             message: "",
             percent: undefined,
@@ -116,18 +124,21 @@ export function AppProgressProvider({
             {state.open ? (
                 <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[1px]" />
-                    <div className="relative z-[1] w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+                    <div className="relative z-[1] w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+                        role="dialog" aria-modal="true" aria-label={state.title}>
                         <div className="flex items-center gap-4">
+                            {state.appearance !== "line" ? (
                             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
                                 <Loader2 className="h-6 w-6 animate-spin text-slate-700" />
                             </div>
+                            ) : null}
 
                             <div className="min-w-0">
                                 <div className="text-base font-semibold text-slate-950">
                                     {state.title}
                                 </div>
                                 {state.message ? (
-                                    <div className="mt-1 text-sm text-slate-500">
+                                    <div className="mt-1 text-sm text-slate-500" role="status" aria-live="polite">
                                         {state.message}
                                     </div>
                                 ) : null}
@@ -145,7 +156,20 @@ export function AppProgressProvider({
                             ) : null}
                         </div>
 
-                        {state.steps.length ? (
+                        {state.appearance === "line" ? (
+                            <div className="mt-4" role="progressbar" aria-label={state.title}
+                                aria-valuemin={0} aria-valuemax={100}
+                                aria-valuenow={typeof state.percent === "number" ? Math.max(0, Math.min(100, state.percent)) : undefined}
+                                aria-valuetext={state.message}>
+                                <div className={styles.track} style={{ background: F.colors.divider, "--progress-fill": F.progress.fill, "--progress-error": F.colors.danger } as React.CSSProperties}>
+                                    <div className={typeof state.percent === "number" || state.steps.some(step => step.status === "error") ? styles.fill : styles.indeterminate}
+                                        data-error={state.steps.some(step => step.status === "error") || undefined}
+                                        style={typeof state.percent === "number" ? { width: `${Math.max(0, Math.min(100, state.percent))}%` } : undefined} />
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {state.appearance !== "line" && state.steps.length ? (
                             <div className="mt-4 max-h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-3">
                                 {state.steps.map((step) => (
                                     <div
@@ -168,7 +192,7 @@ export function AppProgressProvider({
                             </div>
                         ) : null}
 
-                        {typeof state.percent === "number" ? (
+                        {state.appearance !== "line" && typeof state.percent === "number" ? (
                             <div className="mt-4">
                                 <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                                     <span>Tiến độ</span>

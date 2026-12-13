@@ -1290,14 +1290,15 @@ export default function WatchFormClient({
     ];
     progress.show({
       steps,
+      appearance: "line",
       title: "Đang duyệt media",
-      message: "He thong dang duyet media va chuyen item sang Dang bai.",
+      message: "Đang duyệt nội dung, hình ảnh và chuyển sang Đăng bài…",
     });
     let elapsedSeconds = 0;
     const heartbeat = window.setInterval(() => {
       elapsedSeconds += 6;
       progress.update({
-        message: `Server dang xu ly workflow, event, notification... (${elapsedSeconds}s)`,
+        message: `Đang xử lý yêu cầu duyệt media… (${elapsedSeconds} giây)`,
         steps,
       });
     }, 6000);
@@ -1383,7 +1384,7 @@ export default function WatchFormClient({
       );
       steps = setStepStatus(steps, "close", "running");
       progress.update({
-        message: "Dang lam moi workspace.",
+        message: "Đang làm mới danh sách…",
         steps,
       });
 
@@ -1416,10 +1417,11 @@ export default function WatchFormClient({
       );
       progress.update({
         message: eventDeferred
-          ? "Duyet media hoan tat; he thong dang dong bo Publish."
+          ? "Đã duyệt media; Đăng bài đang được đồng bộ nền."
           : notificationStep.status === "done"
-            ? "Duyet media hoan tat."
-            : "Duyet media hoan tat, notification can kiem tra.",
+            ? "Đã duyệt media."
+            : "Đã duyệt media; cần kiểm tra thông báo.",
+        percent: eventDeferred ? undefined : 100,
         steps,
       });
       hideDelay = 2200;
@@ -1444,7 +1446,7 @@ export default function WatchFormClient({
           : step,
       );
       progress.update({
-        title: "Duyet media that bai",
+        title: "Không thể duyệt media",
         message,
         steps,
       });

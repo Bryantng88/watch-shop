@@ -2246,3 +2246,7 @@ product decision.
 - Giá từng TI phân biệt Dự kiến / NCC đề nghị / Đã chốt. Tổng hồ sơ chưa xong ghi Chi phí tạm tính, khi hoàn tất ghi Chi phí đã chốt; không thay đổi phép cộng hoặc dữ liệu chi phí hiện tại.
 
 - Chốt vị trí (2026-12-11): header kỹ thuật chỉ ảnh/tên watch/mã SR. Tiến độ Shop hoàn tất nằm bên trái hàng thao tác dưới header; trên mobile có hàng riêng trước các action. Thông tin thêm là disclosure contextual không khung, chevron trước chữ, sát mép trái dưới nội dung TI; không đặt chung form hoàn thành hoặc căn phải theo tổng kết. Bản nháp và kiểm tra khả dụng giữ nguyên.
+
+### Media approval foreground feedback
+
+Media approval opts into AppProgressProvider appearance="line": one 4px blue track and a short Vietnamese status, without step cards or a large spinner. Waiting is indeterminate because the client receives one server response; elapsed time must not simulate percentage or step completion. Explicit completion may fill the track; errors stop animation and retain the error message. Background Publish/notification synchronization remains described as pending, not falsely completed. Reduced motion keeps a static marker. Other progress callers retain the default steps presentation.
