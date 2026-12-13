@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { prepareRuntime } from './recovery-prepare-runtime.mjs';
+import {
+  prepareRuntime,
+  canonicalDatabaseUrl,
+} from './recovery-prepare-runtime.mjs';
 test(
   'release follows persisted NAS primary and preserves private app settings while separating owner credentials',
   { skip: process.platform === 'win32' },
@@ -82,3 +85,21 @@ test(
     }
   },
 );
+
+test('canonical profile accepts quoted NAS dotenv values without exposing them and rejects malformed wrappers', () => {
+  const value =
+    'postgresql://runtime:p%24%26@database:5432/watch_shop_production?sslmode=disable';
+  for (const wrapped of [value, '"' + value + '"', "'" + value + "'"])
+    assert.equal(
+      canonicalDatabaseUrl('DATABASE_URL=' + wrapped + '\r\n').href,
+      new URL(value).href,
+    );
+  assert.throws(
+    () => canonicalDatabaseUrl('DATABASE_URL="' + value),
+    /URL_INVALID/,
+  );
+  assert.throws(
+    () => canonicalDatabaseUrl('AUTH_SECRET=unchanged'),
+    /URL_MISSING/,
+  );
+});

@@ -155,3 +155,8 @@ compatible with the previously deployed application image.
   been verified.
 - Review the Actions log and the release metadata files `RELEASE_TAG`,
   `RELEASE_COMMIT`, and `PREVIOUS_IMAGE` when diagnosing a failed deployment.
+
+
+## QNAP build output
+
+The legacy `Unknown system error -10 ... mkdir /app/.next/...` is an observed overlay2 build failure on this NAS; it is not a TypeScript failure or database outage. The current Dockerfile keeps Next's parallel output in a bounded 2 GiB tmpfs mount, then serially archives standalone/static artifacts into image layers. Runtime extracts the same artifacts with the nextjs UID/GID; build credentials remain a BuildKit secret. Do not fall back to the legacy builder with this Dockerfile: it cannot handle the required secret mount. Do not delete Docker storage or restart the Docker daemon to work around this build error.
