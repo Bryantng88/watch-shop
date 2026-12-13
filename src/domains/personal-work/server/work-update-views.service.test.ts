@@ -8,7 +8,7 @@ function fixture(allowed=true,count=1){
  const task={id:"work",personalOwnerUserId:"owner",task:null,personalOwner:owner,personalShares:allowed?[{user:reader,userId:"reader",accessLevel:"VIEWER"}]:[],checklists:[],status:"TODO"};
  const db={
   $queryRaw:async(query:unknown)=>{if(Array.isArray(query)){seen.push("lock");return[]}seen.push("write");return Array.from({length:count},(_,i)=>({activityId:count===1?"a":`a${i}`,firstViewedAt:new Date("2026-12-13T00:00:00Z")}))},
-  taskItem:{findFirst:async()=>{seen.push("access");return task},findUniqueOrThrow:async()=>task},
+  taskItem:{findFirst:async()=>{seen.push("access");return task},findFirstOrThrow:async()=>task},
   taskItemActivity:{findMany:async()=>Array.from({length:count},(_,i)=>({id:count===1?"a":`a${i}`,title:"Update",body:"body",metadataJson:{},actorUserId:"owner",updateViews:[]}))},
   user:{findFirst:async()=>null,findMany:async()=>[]},
   personalWorkUpdateView:{upsert:async()=>{seen.push("write");return {firstViewedAt:new Date("2026-12-13T00:00:00Z")}}},

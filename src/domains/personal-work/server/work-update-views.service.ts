@@ -16,7 +16,7 @@ export async function workUpdateReceipts(input:{taskItemId:string;activityIds:st
   if(activities.length!==new Set(input.activityIds).size)throw Object.assign(new Error("Không tìm thấy cập nhật."),{status:404});
   let full=false;
   try{await assertPersonalWorkAccess(input.taskItemId,auth,"VIEW",tx);full=true;}catch(error){if(!(error&&typeof error==="object"&&"status" in error&&error.status===403))throw error;}
-  const item=await tx.taskItem.findUniqueOrThrow({where:{id:input.taskItemId,...personalWorkScopeWhere},include:{task:true,personalShares:{include:{user:{select:{id:true,name:true,isActive:true}}}},personalOwner:{select:{id:true,name:true,isActive:true}},checklists:{include:{personalShares:{include:{user:{select:{id:true,name:true,isActive:true}}}}}}}});
+  const item=await tx.taskItem.findFirstOrThrow({where:{...personalWorkScopeWhere,id:input.taskItemId},include:{task:true,personalShares:{include:{user:{select:{id:true,name:true,isActive:true}}}},personalOwner:{select:{id:true,name:true,isActive:true}},checklists:{include:{personalShares:{include:{user:{select:{id:true,name:true,isActive:true}}}}}}}});
   const legacyIds=item.task?.kind==="PERSONAL"?[item.task.createdByUserId,item.task.assignedToUserId].filter((id):id is string=>Boolean(id)&&id!==item.personalOwner?.id&&!item.personalShares.some(s=>s.user.id===id)):[];
   const legacyPeople=legacyIds.length?await tx.user.findMany({where:{id:{in:legacyIds}},select:{id:true,name:true,isActive:true}}):[];
   const pendingViews:{activityId:string;contentHash:string}[]=[];
