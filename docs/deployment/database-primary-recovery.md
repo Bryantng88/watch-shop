@@ -48,7 +48,7 @@ It is an opt-in operational stack; normal application deployment cannot start it
 7. Build the pinned `database-recovery` target and provision the opt-in Compose
    stack with private config/state/backup/runtime paths. The controller is privileged
    operational tooling: only it receives the Docker socket and database/backup keys.
-   It has no published port. The app receives only the private control URL and a
+   Its operator listener is bound only to NAS loopback `127.0.0.1:18468`, for the existing host-network private admin proxy. No external interface publishes it. The app receives only the private control URL and a
    separate shared control secret:
 
    ```dotenv
@@ -152,7 +152,7 @@ HTTPS `operatorOrigin`. Never reuse AUTH_SECRET, the S3 key or the control secre
 `/recovery/database/` is served by the controller, not Next middleware/layout or
 business authentication. It requires the independent code, keeps it only in browser
 memory, throttles failures and checks the POST Origin. A known staff cookie does
-not grant recovery access. The private controller still has no published port.
+not grant recovery access. The operator listener is published only on NAS loopback, never on external interfaces.
 
 On the PRIVATE admin ingress only, forward `/recovery/database/` to the controller
 and exempt that exact path from the business-maintenance gate:
@@ -163,7 +163,7 @@ if (-f /watchshop-recovery/maintenance) { set $database_gate 1; }
 if ($uri ~ "^/recovery/database/") { set $database_gate 0; }
 if ($database_gate = 1) { return 503; }
 location ^~ /recovery/database/ {
-    proxy_pass http://database-recovery:8088;
+    proxy_pass http://127.0.0.1:18468;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
 }

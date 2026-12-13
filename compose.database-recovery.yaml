@@ -13,6 +13,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       # Canonical app/vendor/worker env files are under this private directory.
       - ${DATABASE_RECOVERY_RUNTIME_DIR:?Private runtime directory required}:/runtime
+    ports:
+      - "127.0.0.1:18468:8088"
     networks:
       - runtime
       - database
@@ -29,7 +31,8 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s
     profiles: [recovery]
-    # No published port. The admin talks over the private runtime network.
+    # Loopback-only operator ingress for the existing host-network private admin proxy.
+    # The admin application uses the private runtime network; no public listener.
   database:
     image: postgres:17-bookworm
     environment:
