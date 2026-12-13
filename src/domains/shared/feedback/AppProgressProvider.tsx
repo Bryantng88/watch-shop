@@ -117,6 +117,10 @@ export function AppProgressProvider({
         hide();
     }, [hide, state]);
 
+    const linePercent = state.percent ?? (state.steps.length
+        ? Math.round(state.steps.filter(step => step.status === "done" || step.status === "skipped").length / state.steps.length * 100)
+        : undefined);
+
     return (
         <AppProgressContext.Provider value={value}>
             {children}
@@ -159,12 +163,18 @@ export function AppProgressProvider({
                         {state.appearance === "line" ? (
                             <div className="mt-4" role="progressbar" aria-label={state.title}
                                 aria-valuemin={0} aria-valuemax={100}
-                                aria-valuenow={typeof state.percent === "number" ? Math.max(0, Math.min(100, state.percent)) : undefined}
+                                aria-valuenow={typeof linePercent === "number" ? Math.max(0, Math.min(100, linePercent)) : undefined}
                                 aria-valuetext={state.message}>
+                                {typeof linePercent === "number" ? (
+                                    <div className="mb-2 flex items-center justify-between gap-3 text-xs text-slate-500" aria-hidden="true">
+                                        <span>Tiến độ</span>
+                                        <span className="font-medium tabular-nums text-slate-700">{Math.max(0, Math.min(100, Math.round(linePercent)))}%</span>
+                                    </div>
+                                ) : null}
                                 <div className={styles.track} style={{ background: F.colors.divider, "--progress-fill": F.progress.fill, "--progress-error": F.colors.danger } as React.CSSProperties}>
-                                    <div className={typeof state.percent === "number" || state.steps.some(step => step.status === "error") ? styles.fill : styles.indeterminate}
+                                    <div className={typeof linePercent === "number" || state.steps.some(step => step.status === "error") ? styles.fill : styles.indeterminate}
                                         data-error={state.steps.some(step => step.status === "error") || undefined}
-                                        style={typeof state.percent === "number" ? { width: `${Math.max(0, Math.min(100, state.percent))}%` } : undefined} />
+                                        style={typeof linePercent === "number" ? { width: `${Math.max(0, Math.min(100, linePercent))}%` } : undefined} />
                                 </div>
                             </div>
                         ) : null}

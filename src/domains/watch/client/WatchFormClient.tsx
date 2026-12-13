@@ -1421,7 +1421,6 @@ export default function WatchFormClient({
           : notificationStep.status === "done"
             ? "Đã duyệt media."
             : "Đã duyệt media; cần kiểm tra thông báo.",
-        percent: eventDeferred ? undefined : 100,
         steps,
       });
       hideDelay = 2200;

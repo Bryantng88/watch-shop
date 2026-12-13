@@ -2250,3 +2250,5 @@ product decision.
 ### Media approval foreground feedback
 
 Media approval opts into AppProgressProvider appearance="line": one 4px blue track and a short Vietnamese status, without step cards or a large spinner. Waiting is indeterminate because the client receives one server response; elapsed time must not simulate percentage or step completion. Explicit completion may fill the track; errors stop animation and retain the error message. Background Publish/notification synchronization remains described as pending, not falsely completed. Reduced motion keeps a static marker. Other progress callers retain the default steps presentation.
+
+Media approval line also shows a right-aligned percentage, derived from done/skipped steps over all steps unless a caller supplies an explicit percent. No timer-based increments: a single server response can move the value in a jump. Deferred/error steps are not counted as complete.
