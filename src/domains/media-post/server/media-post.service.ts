@@ -193,7 +193,7 @@ async function createMediaPostRecord(tx: Prisma.TransactionClient, input: Create
   });
 }
 
-export async function createMediaPost(input: CreateMediaPostInput) {
+export async function createMediaPost(input: CreateMediaPostInput, runtime:{deferConsumers?:(work:()=>Promise<void>)=>void}={}) {
   return runBusinessEventTransaction(async (tx, delivery) => {
     const post = await createMediaPostRecord(tx, input);
     await delivery.emit({
@@ -204,7 +204,7 @@ export async function createMediaPost(input: CreateMediaPostInput) {
       payload: { refNo: post.refNo, title: post.title, targetIds: post.targets.map((item) => item.postTargetId) },
     });
     return post;
-  });
+  },{deferConsumers:runtime.deferConsumers});
 }
 
 export class MediaPostCreationError extends Error {}
@@ -287,6 +287,7 @@ async function assertMediaPostGallerySelections(
 export async function createMediaPostWithGallerySelections(
   input: CreateMediaPostInput & { selections: MediaPostThemeSelection[] },
   hooks: {
+    deferConsumers?:(work:()=>Promise<void>)=>void;
     beforeCreate?: (tx: Prisma.TransactionClient) => Promise<void>;
     afterCreate?: (
       tx: Prisma.TransactionClient,
@@ -309,7 +310,6 @@ export async function createMediaPostWithGallerySelections(
     source: StoredMediaMetadata;
     destination: StoredMediaMetadata;
   }> = [];
-  let drainConsumers: (() => Promise<void>) | null = null;
   let committed: {
     post: Awaited<ReturnType<typeof createMediaPostRecord>>;
     media: {
@@ -431,9 +431,7 @@ export async function createMediaPostWithGallerySelections(
       {
         timeout: hooks.beforeCreate ? 45000 : 30000,
         maxWait: 10000,
-        deferConsumers(work) {
-          drainConsumers = work;
-        },
+        deferConsumers:hooks.deferConsumers,
       },
     );
   } catch (error) {
@@ -447,16 +445,6 @@ export async function createMediaPostWithGallerySelections(
     throw error;
   }
 
-  const drain = drainConsumers as (() => Promise<void>) | null;
-  if (drain) {
-    try {
-      await drain();
-    } catch {
-      console.error("[media-post:delivery-pending]", {
-        postId: committed.post.id,
-      });
-    }
-  }
   return committed;
 }
 
@@ -809,7 +797,7 @@ export async function updateMediaPostContent(input: {
       },
     });
     return post;
-  });
+  },{consumerMode:"worker"});
 }
 
 export async function removeMediaFromPost(input: {

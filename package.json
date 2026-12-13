@@ -79,7 +79,9 @@
     "customer-assistant:check": "node --import tsx scripts/check-customer-assistant-configuration.ts",
     "customer-assistant:smoke": "node --import tsx scripts/smoke-customer-assistant.ts",
     "customer-assistant:smoke-http": "node --import tsx scripts/smoke-customer-assistant-http.ts",
-    "check:admin-buttons": "node scripts/check-admin-buttons.mjs"
+    "check:admin-buttons": "node scripts/check-admin-buttons.mjs",
+    "check:interaction-latency": "node scripts/check-interaction-latency.mjs",
+    "test:interaction-latency": "node --import tsx --test src/domains/event/server/committed-consumer-policy.test.ts src/domains/personal-work/ui/update-receipts-client.test.ts src/domains/personal-work/shared/edit-patch.test.ts src/domains/personal-work/shared/calendar-save-result.test.ts src/domains/personal-work/server/work-update-views.service.test.ts src/domains/personal-work/server/calendar-sync-outbox.service.test.ts src/domains/notification/server/personal-update-fanout.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

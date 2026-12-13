@@ -78,7 +78,7 @@ export async function queuePersonalUpdate(db: DB, input: {taskItemId:string;chec
   const admins=await adminWorkRecipients(db);
   const full = new Set([...admins,item.personalOwnerUserId,item.task?.kind === "PERSONAL" ? item.task.createdByUserId : null,item.task?.kind === "PERSONAL" ? item.task.assignedToUserId : null,...item.personalShares.map(share=>share.userId)]);
   const recipients = new Set([...full,...(entry?.personalShares.map(share=>share.userId)??[])]);
-  for (const userId of recipients) if (userId && (userId !== input.actorId||admins.includes(userId))) await queueWorkNotification(db, {
+  for (const userId of recipients) if (userId && (userId !== input.actorId||admins.includes(userId))) await queueWorkRecipient(db, {
     key:`work:UPDATED:${input.activityId}:${userId}`,userId,actorId:input.actorId,taskItemId:item.id,checklistItemId:entry?.id,kind:"UPDATED",
     title:entry ? entry.title : item.title,route:workRoute(item.id,true,entry?.id),
     presentation:{...workUpdatePresentation({title:item.title,number:item.personalWorkNumber,entryTitle:entry?.title,actor:activity.actorUser?.name||"Người phụ trách",body:activity.body,activityTitle:activity.title,metadata:activity.metadataJson,fullRead:full.has(userId)}),scope:full.has(userId)?"FULL":"ENTRY"},

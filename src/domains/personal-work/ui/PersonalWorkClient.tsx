@@ -1,4 +1,5 @@
 "use client";
+import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
 import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
 import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
@@ -356,7 +357,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     return()=>{cancelled=true;};
   }, [workItems, editingItemId, requestedItem]);
 
-  function run<T>(action: () => Promise<T>, success?: string | ((result: T) => string), onSuccess?: () => void, refresh = true) {
+  function run<T>(action: () => Promise<T>, success?: string | ((result: T) => string), onSuccess?: () => void, refresh = false) {
     setMessage(null);
     setMessageIsError(false);
     startTransition(async () => {
@@ -1030,8 +1031,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               }
               run(
                 async () => {
-                  const result = await updatePersonalWorkAction({
-                    id: editingItem.id,
+                  const patch = personalWorkEditPatch(editingItem, {
                     title: nextTitle,
                     reminderMinutes: editReminder,
                     note: editNote,
@@ -1042,10 +1042,12 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                     ...(editingItem.checklist.length ? {} : editedSchedule),
                     estimatedDays: editEstimatedDays,
                     targets: editTargets,
-                    updateBody: editUpdateBody,
                   });
+                  const result = Object.keys(patch).length || editUpdateBody.trim()
+                    ? await updatePersonalWorkAction({id:editingItem.id,...patch,updateBody:editUpdateBody})
+                    : {ok:true as const,calendarSync:"NOT_LINKED" as const};
                   rememberCalendarSave(editingItem, result);
-                  if (editingItem.access === "OWNER")
+                  if (editingItem.access === "OWNER" && sharesChanged(editingItem.sharedWith,editShares))
                     await replacePersonalWorkSharesAction({
                       taskItemId: editingItem.id,
                       shares: editShares.map((share) => ({ userId: share.user.id, accessLevel: share.accessLevel })),

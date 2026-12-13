@@ -82,7 +82,7 @@ export async function repairWatchInlineMedia(input: {
       actorUserId: input.actorUserId,
       sourceId: `watch-inline-repair:${watch.id}:${Date.now()}`,
     }));
-  });
+  },{consumerMode:"worker"});
 
   return {
     ok: true as const,

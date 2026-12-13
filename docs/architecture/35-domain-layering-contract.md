@@ -50,9 +50,18 @@ Projection-backed display and source-backed edit preparation remain distinct.
 This pilot preserves selections, ordering, mapping and public APIs. It does not
 declare every existing Order service fully migrated.
 
+## Interactive request behavior
+
+Follow [36-interaction-latency-contract.md](36-interaction-latency-contract.md)
+when changing read/mutation paths. Preserve atomic outbox writes and permission
+checks; use explicit delivery policy, bounded reads/polling, changed-field updates
+and a single refresh owner. Async integration requires durable recovery, not a
+fire-and-forget promise. Services receive runtime schedulers from adapters.
+
 ## Enforcement and rollout
 
-Run `node scripts/check-domain-layering.mjs`. It traces runtime imports from
+Run `node scripts/check-domain-layering.mjs` and
+`npm run check:interaction-latency`. It traces runtime imports from
 `use client` entrypoints through local imports/re-exports/dynamic imports, stops
 at Server Action RPC modules, and checks the Order pilot for inline model queries.
 It is a conservative source boundary check, not proof of the emitted browser

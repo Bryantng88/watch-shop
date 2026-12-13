@@ -142,6 +142,6 @@ export async function createStandaloneExpensePayment(input: CreateStandaloneExpe
       },
     }));
     return toPlain(payment);
-  });
+  },{consumerMode:"worker"});
 }
 

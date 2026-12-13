@@ -1,3 +1,4 @@
+import {runBusinessEventTransaction,type BusinessEventTransactionDelivery} from "@/domains/event/server/business-event-transaction";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/server/db/client";
@@ -15,9 +16,9 @@ const leaseSeconds = 120;
 const activeStatuses = ["TODO", "IN_PROGRESS"] as const;
 export const followupBusinessKey = (customerId: string, productId: string, kind: string) => createHash("sha256").update(JSON.stringify([customerId, productId, kind])).digest("hex");
 
-async function transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+async function transaction<T>(fn: (tx: Tx, delivery:BusinessEventTransactionDelivery) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    try { return await prisma.$transaction(fn, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 20000 }); }
+    try { return await runBusinessEventTransaction(fn, {consumerMode:"worker",allowNoEvents:true,isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 20000 }); }
     catch (error) {
       if (attempt < 3 && error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) continue;
       throw error;
@@ -129,7 +130,7 @@ async function freshEvidence(tx: Tx, plan: IntakePlan, evidence: LookupEvidence[
 
 export async function finishSalesIntake(id: string, leaseToken: string, raw: unknown, failed = false) {
   const plan = failed ? null : intakePlanSchema.parse(raw);
-  return transaction(async tx => {
+  return transaction(async (tx,delivery) => {
     const prior = await tx.salesCodexIntake.findUnique({ where: { id } });
     if (prior?.leaseToken === leaseToken && ["APPLIED", "NEEDS_INFO", "FAILED"].includes(prior.status)) return { accepted: true };
     const row = await leased(tx, id, leaseToken);
@@ -176,7 +177,7 @@ export async function finishSalesIntake(id: string, leaseToken: string, raw: unk
       await ensureTaskItemReferenceBinding(tx, { taskId: space.task.id, taskItemId: item.id, targetType: "WATCH", targetId: lead.productId!, actionType: "LINKED", createdByUserId: creator.id, metadataJson: { source: "SALES_CODEX", salesIntakeId: id, customerId: lead.customerId!, department: definition.department, followupKind: followup.kind, workTypeKey: "ad-hoc-work", targetTitle: product.title, targetRef: product.sku, targetHref: `/admin/watches/${lead.productId}`, intakeNote: followup.description } });
       await tx.taskItemActivity.create({ data: { taskItemId: item.id, actorUserId: creator.id, sourceType: "SYSTEM", sourceId: id, title: "Tự tạo từ yêu cầu tư vấn Sale", body: followup.description } });
       const recipient = await validRecipient(tx, assignedToUserId);
-      await recordBusinessEvent(tx, { eventKey: "task.item.created", targetType: "TASK_ITEM", targetId: item.id, actorUserId: creator.id, payload: { taskId: space.task.id, taskTitle: space.task.title, taskKind: space.task.kind, taskKindLabel: "Vận hành", taskItemId: item.id, taskItemTitle: title, creatorUserId: creator.id, creatorName: creator.name ?? "Sale", assignedToUserId, assignedToName: recipient?.name ?? "Nhân viên", priority: item.priority, dueAt: null, dueLabel: "-", tagNames: [], tagLabel: "", workspaceKind: "STANDALONE_WORKSPACE", operationWorkspaceRole: "AD_HOC_WORK", workTypeKey: "ad-hoc-work", businessTarget: { targetType: "WATCH", targetId: lead.productId!, title: product.title } } });
+      delivery.track(await recordBusinessEvent(tx, { eventKey: "task.item.created", targetType: "TASK_ITEM", targetId: item.id, actorUserId: creator.id, payload: { taskId: space.task.id, taskTitle: space.task.title, taskKind: space.task.kind, taskKindLabel: "Vận hành", taskItemId: item.id, taskItemTitle: title, creatorUserId: creator.id, creatorName: creator.name ?? "Sale", assignedToUserId, assignedToName: recipient?.name ?? "Nhân viên", priority: item.priority, dueAt: null, dueLabel: "-", tagNames: [], tagLabel: "", workspaceKind: "STANDALONE_WORKSPACE", operationWorkspaceRole: "AD_HOC_WORK", workTypeKey: "ad-hoc-work", businessTarget: { targetType: "WATCH", targetId: lead.productId!, title: product.title } } }));
       await tx.notification.create({ data: { userId: assignedToUserId, taskId: space.task.id, type: `SALES_CODEX_${item.id}`, title: "Việc theo dõi tư vấn mới", message: title, metadata: { route: "/admin/coordination/operation?view=ad-hoc-work", taskItemId: item.id, salesIntakeId: id, department: definition.department } } });
       const data = { customerId: lead.customerId!, productId: lead.productId!, kind: followup.kind, taskItemId: item.id, intakeId: id };
       await tx.salesCodexFollowup.upsert({ where: { businessKey: key }, create: { ...data, businessKey: key }, update: data });

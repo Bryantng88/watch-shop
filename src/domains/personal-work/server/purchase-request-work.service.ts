@@ -20,7 +20,7 @@ async function ensureAdminRecipients(db: DB, item: {id: string; title: string; p
 
 /** Durable consumer: one work per request, never one work per retry or watch. */
 export async function ensurePurchaseRequestWork(requestId: string, db: DB = prisma, onEvent?: (event: RecordedBusinessEvent) => void): Promise<{ id: string; created: boolean }> {
-  if (db === prisma) return runBusinessEventTransaction((tx, delivery) => ensurePurchaseRequestWork(requestId, tx, event => delivery.track(event)), {allowNoEvents:true,timeout:15000});
+  if (db === prisma) return runBusinessEventTransaction((tx, delivery) => ensurePurchaseRequestWork(requestId, tx, event => delivery.track(event)), {consumerMode:"worker",allowNoEvents:true,timeout:15000});
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"purchase-request-work:" + requestId}, 0))`;
   await db.$queryRaw`SELECT "id" FROM "PurchaseRequest" WHERE "id"=${requestId} FOR UPDATE`;
   const request = await db.purchaseRequest.findUniqueOrThrow({where:{id:requestId},include:{items:{orderBy:{createdAt:"asc"}}}});
@@ -47,7 +47,7 @@ export async function ensurePurchaseRequestWork(requestId: string, db: DB = pris
 }
 export async function consumePurchaseRequestWork(db: DB, context: BusinessEventDispatchContext, onEvent?: (event: RecordedBusinessEvent) => void): Promise<unknown> {
   if (context.targetType !== "PURCHASE_REQUEST" || !["purchase_request.created","purchase_request.items_added"].includes(context.eventKey)) return {ok:true,skipped:true,reason:"NOT_PURCHASE_REQUEST_INTAKE"};
-  if(db === prisma)return runBusinessEventTransaction((tx,delivery)=>consumePurchaseRequestWork(tx,context,event=>delivery.track(event)),{allowNoEvents:true,timeout:15000});
+  if(db === prisma)return runBusinessEventTransaction((tx,delivery)=>consumePurchaseRequestWork(tx,context,event=>delivery.track(event)),{consumerMode:"worker",allowNoEvents:true,timeout:15000});
   const request = await db.purchaseRequest.findUnique({where:{id:context.targetId},select:{status:true,orderId:true,reference:true}});
   if (!request) throw new Error("PURCHASE_REQUEST_NOT_FOUND");
   if (request.status === "COMPLETED" || request.orderId) return {ok:true,skipped:true,reason:"PURCHASE_REQUEST_TERMINAL"};

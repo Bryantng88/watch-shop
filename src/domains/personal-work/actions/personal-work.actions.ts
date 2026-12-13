@@ -8,6 +8,8 @@ import { previewMediaMerge, mergeMediaWork } from "../server/media-merge.service
 import { hydrateTaskItemsWithTagsRepo } from "@/domains/task/server/tag/task-tag.repo";
 import { codexExecutionReadiness } from "../server/codex/codex-config";
 import { requestPersonalCodexRun, cancelPersonalCodexRun } from "../server/codex/personal-codex.service";
+import { measureInteraction } from "@/server/observability/interaction-timing";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { PersonalTaskShareAccess, TaskStatus, type TaskPriority } from "@prisma/client";
 import { requirePermission } from "@/server/auth/requirePermission";
@@ -34,7 +36,7 @@ import {
 } from "../server/google-calendar.service";
 import type { PersonalWorkDomain, PersonalWorkTarget, PersonalWorkTargetType } from "../shared/personal-work.types";
 import { savePersonalCategory, deletePersonalCategory } from "../server/personal-work-categories.service";
-import { syncChecklistParentCalendar, updatePersonalWorkWithCalendar, finalizePersonalWorkWithCalendar, cleanupCancelledPersonalCalendar } from "../server/personal-work-calendar-mutations";
+import { syncChecklistParentCalendar, updatePersonalWorkWithCalendar, finalizePersonalWorkWithCalendar } from "../server/personal-work-calendar-mutations";
 
 export async function savePersonalWorkCategoryAction(input: {key?:string;label:string;color:string;parentKey?:string|null}) {
   await savePersonalCategory(input, await auth());
@@ -63,6 +65,10 @@ export async function mergePersonalMediaWorkAction(input:unknown) {
   catch(error){return {ok:false as const,error:error instanceof MediaMergeError?error.message:"Chưa thể xác nhận kết quả gộp. Hãy tải lại danh sách trước khi thử lại; không tạo yêu cầu gộp khác."};}
 }
 function refresh() {
+  after(async () => {
+    const {processPersonalCalendarSync}=await import("../server/calendar-sync-outbox.service");
+    await processPersonalCalendarSync();
+  });
   revalidatePath("/admin/personal-work");
   revalidatePath("/admin/dashboard");
 }
@@ -83,7 +89,7 @@ export async function createPersonalWorkAction(input: {
 }) {
   const user = await auth();
   for (const target of input.targets || []) await requirePermission(targetPermission[target.type]);
-  const item = await createPersonalWorkItem(input, user);
+  const item = await createPersonalWorkItem(input, user, prisma, {deferConsumers: work => after(work)});
   if (codexExecutionReadiness().ready && user.roles.includes("ADMIN") && input.tags?.some(tag => tag.trim().toLowerCase() === "codex")) await requestPersonalCodexRun(item.id, user);
   refresh();
   return { ok: true, id: item.id };
@@ -126,7 +132,7 @@ export async function updatePersonalWorkAction(input: {
   const addingCodexTag = codexExecutionReadiness().ready && user.roles.includes("ADMIN") && input.tags?.some(tag => tag.trim().toLowerCase() === "codex");
   const tagOwner = addingCodexTag ? await assertPersonalWorkAccess(input.id, user, "EDIT") : null;
   const previousTags = addingCodexTag ? await hydrateTaskItemsWithTagsRepo(prisma, [{ id: input.id }]) : [];
-  const result = await updatePersonalWorkWithCalendar(input, user);
+  const result = await measureInteraction("personal-work.update",()=>updatePersonalWorkWithCalendar(input, user));
   if (addingCodexTag && tagOwner?.access === "OWNER" && !previousTags[0]?.tags.some(tag => tag.name.trim().toLowerCase() === "codex")) await requestPersonalCodexRun(input.id, user);
   refresh();
   return result;
@@ -134,7 +140,7 @@ export async function updatePersonalWorkAction(input: {
 
 export async function addPersonalWorkChecklistItemAction(input: { taskItemId: string; title: string }) {
   const user = await auth();
-  const item = await addPersonalWorkChecklistItem(input.taskItemId, input.title, user);
+  const item = await addPersonalWorkChecklistItem(input.taskItemId, input.title, user, work => after(work));
   refresh();
   return { ok: true, item: { id: item.id, title: item.title, isDone: item.isDone, startAt:item.startAt?.toISOString()??null,deadlineAt:item.deadlineAt?.toISOString()??null,updatedAt:item.updatedAt.toISOString() } };
 }
@@ -171,8 +177,7 @@ export async function cancelPersonalWorkAction(input:{id:string;reason:string;co
   const user=await auth();
   if(typeof input.reason!=="string"||!input.reason.trim()||input.reason.length>2000)throw new Error("Nhập lý do hủy, tối đa 2000 ký tự.");
   await updatePersonalWorkItem({id:input.id,status:"CANCELLED",updateBody:input.reason,confirmRunning:input.confirmRunning},user);
-  const cleanup=await cleanupCancelledPersonalCalendar(input.id);
-  refresh();return {ok:true,calendarCleanupFailed:cleanup.calendarSync==="FAILED"};
+  refresh();return {ok:true,calendarCleanupFailed:false};
 }
 
 export async function restorePersonalWorkAction(input:{id:string;date?:string}) {
@@ -262,7 +267,8 @@ export async function loadPersonalWorkPageAction(input: import("../shared/work-l
 export async function loadPersonalWorkDetailAction(id: string) {
   if(typeof id!=="string" || !/^[\w:-]{1,160}$/.test(id)) throw new Error("Công việc không hợp lệ.");
   const {getPersonalWorkPageData} = await import("../server/personal-work.service");
-  const data = await getPersonalWorkPageData(await auth(), {ids:[id]});
+  const user=await auth();
+  const data = await measureInteraction("personal-work.detail",()=>getPersonalWorkPageData(user, {ids:[id], detail:true}));
   if(!data.items[0]) throw new Error("Công việc không còn khả dụng hoặc quyền xem đã thay đổi.");
   return data.items[0];
 }

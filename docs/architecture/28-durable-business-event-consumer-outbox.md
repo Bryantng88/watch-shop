@@ -99,7 +99,8 @@ runBusinessEventTransaction
   -> collect projectionDeliveryKey with delivery.track(event)
   -> commit
   -> schedule the exact operation keys with Next.js after(), or
-     process them synchronously when no scheduler is supplied
+     leave them durably queued for the recurring maintenance worker
+  -> explicit inline processing is reserved for CLI/maintenance callers
 ```
 
 An emitter called with a `TransactionClient` never owns after-commit dispatch.
@@ -109,11 +110,16 @@ does not satisfy the delivery contract.
 Direct event emitters inside a raw `prisma.$transaction()` are prohibited for
 new code. `npm run check:business-event-after-commit` enforces this rule. The
 small reviewed legacy list contains producers that already forward an explicit
-after-commit scheduler or drain returned delivery keys; it must only shrink.
+after-commit scheduler or retain reviewed legacy delivery handling; it must only
+shrink. New source also passes `check:interaction-latency`; this separately checks
+explicit policy and rejects inline application consumers.
 
 The recurring projection-maintenance worker remains the recovery layer. It is
-not the normal immediate runner: a successful interactive command must attempt
-its exact delivery without waiting for cron.
+not the preferred immediate runner: interactive adapters pass after() to attempt
+their exact delivery promptly. Missing scheduler never means a synchronous drain;
+worker recovery preserves correctness at the cost of delayed visibility. The
+existing authenticated notification tick also schedules bounded recovery.
+See [36-interaction-latency-contract.md](36-interaction-latency-contract.md).
 
 ## Compatibility
 

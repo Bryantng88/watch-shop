@@ -1,3 +1,4 @@
+import {after} from "next/server";
 import { NextResponse } from "next/server";
 
 import { bulkPostOrdersApplication } from "@/domains/order/application";
@@ -11,12 +12,12 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Không có đơn hàng nào để post." }, { status: 400 });
         }
 
-        const result = await bulkPostOrdersApplication(orderIds);
+        const result = await bulkPostOrdersApplication(orderIds,{deferConsumers:work=>after(work)});
 
         return NextResponse.json({ ok: true, ...result });
-    } catch (error: any) {
+    } catch (error: unknown) {
         return NextResponse.json(
-            { error: error?.message ?? "Không thể post đơn hàng." },
+            { error: (error instanceof Error ? error.message : null) ?? "Không thể post đơn hàng." },
             { status: 400 },
         );
     }

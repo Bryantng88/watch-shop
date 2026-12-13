@@ -4,6 +4,7 @@ import { personalWorkSavedMessage, personalWorkActionFailure } from "./calendar-
 
 test("saved work and external sync have distinct truthful outcomes", () => {
   assert.match(personalWorkSavedMessage({ok:true,calendarSync:"SYNCED"}), /và Google Calendar/);
+  assert.match(personalWorkSavedMessage({ok:true,calendarSync:"QUEUED"}), /đang chờ đồng bộ/);
   assert.equal(personalWorkSavedMessage({ok:true,calendarSync:"NOT_LINKED"}), "Đã cập nhật công việc");
   assert.match(personalWorkSavedMessage({ok:true,calendarSync:"FAILED"}), /Đã lưu công việc\. Chưa đồng bộ/);
   assert.equal(personalWorkActionFailure(new Error("Không có quyền")), "Không có quyền");

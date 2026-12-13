@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
@@ -152,8 +153,8 @@ export async function POST(request: NextRequest) {
       throw new ConsignmentError("Dữ liệu không hợp lệ.");
     const result =
       body.action === "CREATE"
-        ? await createConsignment(body, auth)
-        : await commandConsignment(body, auth);
+        ? await createConsignment(body, auth, {deferConsumers:work=>after(work)})
+        : await commandConsignment(body, auth, {deferConsumers:work=>after(work)});
     return NextResponse.json({ ok: true, ...result }, { headers });
   } catch (error) {
     return failure(error);

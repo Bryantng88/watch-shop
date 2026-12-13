@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {test} from "node:test";
+import {PrismaClient} from "@prisma/client";
+import {enqueueLinkedCalendarSync} from "../src/domains/personal-work/server/calendar-sync-outbox.repo";
+import {processPersonalCalendarSync} from "../src/domains/personal-work/server/calendar-sync-outbox.service";
+const raw=process.env.CALENDAR_TEST_DATABASE_URL;
+test("Calendar durable delivery on isolated PostgreSQL",{skip:!raw},async t=>{
+ const url=new URL(raw!);
+ assert.ok(["localhost","127.0.0.1"].includes(url.hostname)&&url.pathname==="/calendar_outbox_test","Refuse anything except the dedicated local test database");
+ const schema="interaction_"+Date.now().toString(36);assert.match(schema,/^interaction_[a-z0-9]+$/);
+ const bootstrap=new PrismaClient({datasources:{db:{url:url.toString()}}});
+ await bootstrap.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
+ url.searchParams.set("schema",schema);url.searchParams.set("connection_limit","3");
+ const db=new PrismaClient({datasources:{db:{url:url.toString()}}});
+ try{
+  assert.equal((await db.$queryRaw<{current_schema:string}[]>`SELECT current_schema()`)[0].current_schema,schema);
+  await db.$executeRawUnsafe(`CREATE TABLE "TaskItem" ("id" TEXT PRIMARY KEY,"status" TEXT NOT NULL,"dueAt" TIMESTAMP(3),"title" TEXT)`);
+  await db.$executeRawUnsafe(`CREATE TABLE "PersonalTaskCalendarLink" ("userId" TEXT,"taskItemId" TEXT,UNIQUE("userId","taskItemId"))`);
+  const migration=await readFile(new URL("../prisma/migrations/20261213090000_personal_calendar_sync_outbox/migration.sql",import.meta.url),"utf8");
+  for(const sql of migration.split(";").map(s=>s.trim()).filter(Boolean))await db.$executeRawUnsafe(sql);
+  await db.$executeRaw`INSERT INTO "TaskItem" (id,status,"dueAt",title) VALUES ('w','TODO',CURRENT_TIMESTAMP,'original')`;
+  await db.$executeRaw`INSERT INTO "PersonalTaskCalendarLink" ("userId","taskItemId") VALUES ('u','w')`;
+  await t.test("business change and enqueue roll back together",async()=>{
+   await assert.rejects(db.$transaction(async tx=>{await tx.$executeRaw`UPDATE "TaskItem" SET title='changed' WHERE id='w'`;await enqueueLinkedCalendarSync(tx,"w");throw Error("rollback");}));
+   assert.equal((await db.$queryRaw<{title:string}[]>`SELECT title FROM "TaskItem" WHERE id='w'`)[0].title,"original");assert.equal(await db.personalCalendarSyncDelivery.count(),0);
+  });
+  await t.test("coalescing, concurrent claim and newer revision acknowledgement",async()=>{
+   await enqueueLinkedCalendarSync(db,"w");await enqueueLinkedCalendarSync(db,"w");assert.equal((await db.personalCalendarSyncDelivery.findFirstOrThrow()).revision,2);
+   let start!:()=>void,release!:()=>void;const started=new Promise<void>(r=>start=r),gate=new Promise<void>(r=>release=r);
+   const processing=processPersonalCalendarSync(1,{db,sync:async()=>{start();await gate;},remove:async()=>{throw Error("unexpected remove")}});
+   await started;
+   const duplicate=await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("duplicate")},remove:async()=>{}});assert.equal(duplicate.claimed,0);
+   await enqueueLinkedCalendarSync(db,"w");release();await processing;
+   const pending=await db.personalCalendarSyncDelivery.findFirstOrThrow();assert.equal(pending.revision,3);assert.equal(pending.leaseToken,null);
+   await processPersonalCalendarSync(1,{db,sync:async()=>{},remove:async()=>{}});assert.equal(await db.personalCalendarSyncDelivery.count(),0);
+  });
+  await t.test("abandoned lease can be reclaimed; retries stop after eight failures",async()=>{
+   await enqueueLinkedCalendarSync(db,"w");await db.personalCalendarSyncDelivery.updateMany({data:{leaseToken:"crashed-worker",leaseUntil:new Date(0),attempts:7}});
+   const result=await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("offline")},remove:async()=>{}});assert.equal(result.dead,1);
+   assert.equal((await processPersonalCalendarSync(1,{db,sync:async()=>{},remove:async()=>{}})).claimed,0);
+   await enqueueLinkedCalendarSync(db,"w");assert.equal((await db.personalCalendarSyncDelivery.findFirstOrThrow()).attempts,0);
+  });
+  await t.test("cancel cleanup cannot recreate Google event and link deletion cascades delivery",async()=>{
+   await db.$executeRaw`UPDATE "TaskItem" SET status='CANCELLED' WHERE id='w'`;
+   let removed=0;await processPersonalCalendarSync(1,{db,sync:async()=>{throw Error("cancel must never sync")},remove:async()=>{removed++;await db.$executeRaw`DELETE FROM "PersonalTaskCalendarLink" WHERE "userId"='u' AND "taskItemId"='w'`;}});
+   assert.equal(removed,1);assert.equal(await db.personalCalendarSyncDelivery.count(),0);
+  });
+ }finally{
+  await db.$disconnect();await bootstrap.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);await bootstrap.$disconnect();
+ }
+});

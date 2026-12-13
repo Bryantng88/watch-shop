@@ -1,0 +1,49 @@
+name: Interaction latency contract
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'prisma/**'
+      - 'scripts/check-interaction-latency*'
+      - 'scripts/test-interaction-latency*'
+      - 'docs/architecture/**'
+      - '.github/workflows/interaction-latency.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/calendar_outbox_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/calendar_outbox_test
+      NEXTAUTH_SECRET: interaction-ci-fixture-only
+      NEXTAUTH_URL: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: calendar_outbox_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: node scripts/check-business-event-after-commit.mjs
+      - run: node scripts/check-domain-layering.mjs
+      - run: node scripts/check-interaction-latency.mjs
+      - run: node --test scripts/check-interaction-latency.test.mjs
+      - run: npm run test:interaction-latency
+      - run: node --import tsx --test scripts/test-interaction-latency-db.ts
+        env:
+          CALENDAR_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/calendar_outbox_test
+      - run: npx tsc --noEmit
+      - run: npm run build
