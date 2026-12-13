@@ -1,11 +1,12 @@
 import { getArticle, readHome, resolveImages, selectedWatches } from "./service";
+import { measureStorefrontRead } from "../server/read-timing";
 export async function loadHomeView(preview = false) {
-  const content = await readHome(preview);
+  const content = await measureStorefrontRead("home.content", () => readHome(preview));
   const [images, watches, journal] = await Promise.all([
     resolveImages("home", "HOME", content, preview),
-    selectedWatches(content.featured.productIds, true, content.featured.images),
+    measureStorefrontRead("home.featured", () => selectedWatches(content.featured.productIds, true, content.featured.images)),
     content.journal.articleId
-      ? getArticle(content.journal.articleId, preview)
+      ? measureStorefrontRead("home.journal", () => getArticle(content.journal.articleId!, preview))
       : Promise.resolve(null),
   ]);
   return {

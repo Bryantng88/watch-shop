@@ -9,6 +9,7 @@ import PwaRuntime from "@/domains/storefront/ui/PwaRuntime";
 import "./storefront.css";
 import { loadStorefrontCartItems } from "@/domains/storefront/server/request-cart.service";
 import { getStorefrontUsdRate } from "@/domains/storefront/server/exchange-rate.service";
+import { measureStorefrontRead } from "@/domains/storefront/server/read-timing";
 import { StorefrontLocaleProvider } from "@/domains/storefront/ui/StorefrontLocale";
 import { StorefrontAnalyticsRuntime } from "@/domains/analytics/storefront/StorefrontAnalytics";
 
@@ -28,10 +29,10 @@ export const viewport: Viewport = { themeColor: "#252525", width: "device-width"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const [initialItems, rate, cookieStore, home] = await Promise.all([
-    loadStorefrontCartItems(),
-    getStorefrontUsdRate(),
+    measureStorefrontRead("layout.cart", () => loadStorefrontCartItems()),
+    measureStorefrontRead("layout.rate", () => getStorefrontUsdRate()),
     cookies(),
-    readHome(),
+    measureStorefrontRead("layout.content", () => readHome()),
   ]);
   const locale = cookieStore.get("vintic-locale")?.value === "en" ? "en" : "vi";
   return (
