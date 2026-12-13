@@ -1,10 +1,11 @@
+import { vendorPortalHome } from "@/domains/vendor/shared/vendor-portal-capabilities";
 import bcrypt from "bcryptjs";
 import sharp from "sharp";
 import { z } from "zod";
 import { prisma, type DB } from "@/server/db/client";
 import { optionalAccountEmail } from "@/domains/user/shared/login-identity";
 import { vendorPasswordInput, type VendorProfile } from "../../shared/vendor-account";
-import { requireVendorPortalAccount, VendorPortalError } from "./vendor-portal-access";
+import { requireVendorIdentity, VendorPortalError } from "./vendor-portal-access";
 
 const input = z.object({
   userVersion: z.iso.datetime(), vendorVersion: z.iso.datetime(),
@@ -15,11 +16,11 @@ const input = z.object({
 const passwordInput = z.object({currentPassword:z.string().min(1).max(256),password:vendorPasswordInput}).strict();
 
 async function readProfile(db: DB, userId: string): Promise<VendorProfile> {
-  const account = await requireVendorPortalAccount(db,userId);
+  const account = await requireVendorIdentity(db,userId);
   const user = await db.user.findUniqueOrThrow({where:{id:userId},select:{username:true,name:true,email:true,avatarUrl:true,updatedAt:true}});
   const vendor = await db.vendor.findUniqueOrThrow({where:{id:account.vendorId},select:{email:true,phone:true,bankName:true,bankAcc:true,updatedAt:true}});
   const banks = await db.bank.findMany({select:{bankName:true},orderBy:{bankName:"asc"}});
-  return {username:user.username,name:user.name||account.vendor.name,email:user.email||vendor.email||"",avatarUrl:user.avatarUrl,phone:vendor.phone||"",bankName:vendor.bankName||"",bankAcc:vendor.bankAcc||"",userVersion:user.updatedAt.toISOString(),vendorVersion:vendor.updatedAt.toISOString(),banks:banks.map(bank=>bank.bankName)};
+  return {portalHome: vendorPortalHome(account.access),username:user.username,name:user.name||account.vendor.name,email:user.email||vendor.email||"",avatarUrl:user.avatarUrl,phone:vendor.phone||"",bankName:vendor.bankName||"",bankAcc:vendor.bankAcc||"",userVersion:user.updatedAt.toISOString(),vendorVersion:vendor.updatedAt.toISOString(),banks:banks.map(bank=>bank.bankName)};
 }
 export async function getVendorProfile(userId:string){return readProfile(prisma,userId);}
 
@@ -29,7 +30,7 @@ async function lockProfile(db:DB,userId:string){
   await db.$queryRaw`SELECT "id" FROM "Vendor" WHERE "id" = ${identity.vendorId} FOR UPDATE`;
   await db.$queryRaw`SELECT "userId" FROM "VendorTechnicalAccount" WHERE "userId" = ${userId} FOR UPDATE`;
   await db.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
-  return requireVendorPortalAccount(db,userId);
+  return requireVendorIdentity(db,userId);
 }
 async function avatarImage(raw:string|null|undefined){
   if(raw===undefined||raw===null)return raw;
@@ -46,7 +47,7 @@ async function avatarImage(raw:string|null|undefined){
 }
 export async function updateVendorProfile(userId:string,raw:unknown){
   const parsed=input.safeParse(raw);if(!parsed.success)throw new VendorPortalError("Thông tin hồ sơ chưa hợp lệ.");
-  await requireVendorPortalAccount(prisma,userId);
+  await requireVendorIdentity(prisma,userId);
   const data=parsed.data,avatar=await avatarImage(data.avatar);
   try{return await prisma.$transaction(async tx=>{
     const account=await lockProfile(tx,userId),current=await readProfile(tx,userId);
@@ -61,7 +62,7 @@ export async function updateVendorProfile(userId:string,raw:unknown){
 }
 export async function changeVendorPassword(userId:string,raw:unknown){
   const parsed=passwordInput.safeParse(raw);if(!parsed.success)throw new VendorPortalError("Nhập mật khẩu hiện tại và mật khẩu mới từ 6 ký tự (tối đa 72 byte).");
-  await requireVendorPortalAccount(prisma,userId);
+  await requireVendorIdentity(prisma,userId);
   const hash=await bcrypt.hash(parsed.data.password,10);
   await prisma.$transaction(async tx=>{
     await lockProfile(tx,userId);

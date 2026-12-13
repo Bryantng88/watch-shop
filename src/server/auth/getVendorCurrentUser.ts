@@ -1,4 +1,4 @@
-import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { vendorPortalCapabilities } from "@/domains/vendor/shared/vendor-portal-capabilities";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { verifyVendorAuthToken } from "./auth-token";
@@ -10,7 +10,7 @@ export const getVendorCurrentUser = cache(async function getVendorCurrentUser() 
   if (!session) return null;
   const user = await findUserById(session.userId);
   const account = user?.vendorTechnicalAccount;
-  if (!user?.isActive || !account?.isActive || !account.vendor.isActive || !hasVendorTechnicalRole(account.vendor)
-    || !user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"))) return null;
-  return { id: user.id, name: user.name, vendorId: account.vendorId };
+  const access = vendorPortalCapabilities(account, user?.roles ?? [], user?.isActive ?? false);
+  if (!user || !account || (!access.technical && !access.reconciliation)) return null;
+  return { id: user.id, name: user.name, vendorId: account.vendorId, ...access };
 });

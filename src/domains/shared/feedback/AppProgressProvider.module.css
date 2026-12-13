@@ -1,0 +1,7 @@
+.track { height: 4px; overflow: hidden; border-radius: 2px; }
+.fill, .indeterminate { height: 100%; border-radius: inherit; background: var(--progress-fill); }
+.fill { transition: width 200ms ease-out; }
+.fill[data-error] { width: 100%; background: var(--progress-error); }
+.indeterminate { width: 35%; animation: progress-slide 1.5s ease-in-out infinite; }
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
+@media (prefers-reduced-motion: reduce) { .indeterminate { animation: none; } .fill { transition: none; } }

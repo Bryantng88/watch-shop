@@ -134,3 +134,90 @@ The additive migration snapshots existing suggestions and backfills a primary
 line for existing reports with a catalog. Older clients can read the prior fields;
 editing an itemized report requires reloading the new form. Rollback retains the
 new tables and existing history. No new public route or permission is introduced.
+
+## Vendor reconciliation portal (2026-12-13)
+
+This extension adds read-only `/vendor/reconciliation` and GET-only
+`/api/vendor/reconciliation`. It does not accept vendor/actor/customer IDs from
+portal query parameters, change payments, reconcile balances automatically or
+confirm settlement. Each request derives vendor identity from the live dedicated
+account in a repeatable-read snapshot. Staff sessions never work on this surface;
+external accounts still cannot access general admin/customer/media APIs.
+
+Access requires an explicit account `reconciliationEnabled` flag (default false)
+and a separate `VENDOR_RECONCILIATION_ACCESS` permission through
+`EXTERNAL_VENDOR_RECONCILIATION`. Existing technical accounts are not granted this
+permission by a migration or login. Active trade/strap vendors can use finance-only
+accounts; technical eligibility and every technical command retain their prior
+role/permission and assignment guards. A combined account may use both areas.
+The historical VendorTechnicalAccount table/name remains the shared external
+identity to avoid duplicate credentials. Profile remains shared. Deactivated
+user/account/vendor and revoked permissions block subsequent reads; the UI clears
+financial data on 401/403.
+
+Account administration stays in the Vendor account dialog. Financial grants and
+customer links additionally require ADMIN, or existing account-management rights
+plus PAYMENT_VIEW_ALL, ACQUISITION_VIEW_ALL, ORDER_VIEW and CUSTOMER_VIEW. Technical
+account administration alone does not authorize a new financial grant. Saving
+unrelated account fields does not resend/regrant finance access.
+
+Vendor.reconciliationCustomerId is nullable, unique and references Customer with
+Restrict deletion. Staff deliberately chooses an existing customer; no phone/name
+inference, automatic linking, production backfill or account seed. That explicit
+link makes the linked customer's recorded orders visible to the vendor. One
+customer can be linked to only one vendor. Removing/changing the link affects the
+next request; missing links omit sales with a clear notice rather than guessing.
+
+The external DTO contains references, dates, transaction kinds, watch/item titles,
+SKU/quantity and only that counterparty's document amounts, paid amounts and
+remaining amounts. It excludes admin URLs, customer identity/contact, shipping,
+notes, staff details, margins and other counterparties. Purchase/consignment and
+service payment ownership follows the existing contact transaction SQL, with
+vendor filtering pushed into each source. TI financial rows require VENDOR mode,
+current counterparty attribution, DONE and confirmation; proposals/unaccepted work
+and internal TIs are excluded. Draft/cancelled documents are excluded. Sales use
+only the explicit customer link, existing Order subtotal/payment owner convention
+and posted PAID/COLLECTED IN ORDER payments in VND; pending, foreign-owner and
+wrong-currency payments do not settle a document. No shipping charge is added to
+the canonical order subtotal.
+
+Page size is 20. Filters cover source, direction, payment state and bounded search.
+Unknown values remain unpriced, never zero/paid. Summary is grouped by currency
+and direction, ignores the paid/unpaid tab and clearly excludes unknown amounts.
+There is no conversion or cross-direction netting. Partial/overpayment remains
+visible as paid amount with remaining floored at zero; the view is not a general
+credit/refund ledger.
+
+The additive customer-link migration must run before rollout. Existing public
+vendor ingress must also allow the exact GET page/API paths shown in
+ops/deployment/nginx-vendor-public.conf.example; changing that example does not
+change a live proxy or deploy a vendor container. Preserve the current dedicated
+APP_SURFACE=vendor isolation, rate limits, TLS/private origin and deny-by-default
+rules. See docs/deployment/vendor-reconciliation.md for release acceptance.
+
+
+### Watch identity and transaction intent (2026-12-13)
+
+Every item in a visible statement document is listed with inline thumbnail,
+title, SKU, quantity and a concrete shop-perspective action. Purchase/Trade-in/
+Buy-back documents mean Shop mua từ vendor; linked Customer orders mean Shop bán
+cho vendor. The same watch can appear in both, as distinct historical transactions.
+Actions do not derive from amount due, paid state or current stock stage.
+Consignment direction and service costs retain their own labels and never become
+purchase/sale actions merely because money flows IN/OUT. Document totals stay at
+the document level and are not multiplied or repeated per watch.
+
+The DTO exposes item IDs and private same-origin thumbnail paths only. The exact
+GET image route is /api/vendor/reconciliation/{kind}/{documentId}/items/{itemId}/image.
+Both account financial access and source document/item/counterparty ownership are
+checked before storage and after resizing. Order images additionally require the
+current explicit Customer link; internal/unaccepted/cancelled/draft records do not
+grant image access. Requests never choose a product ID, storage key or remote URL.
+INLINE ProductImage is preferred, with the existing product identity fallbacks.
+Technical and financial thumbnails share bounded server-only storage decoding:
+12 MB encoded cap, 20M pixels, WebP output, two active/eight waiting per instance
+and existing storage timeout. Financial output is at most 160px; technical output
+retains 480px. Responses are private/no-store and failure keeps fixed-size UI
+placeholders. No general media signing API or public CDN link is exposed.
+
+Financial inline images have a separate ingress quota (120 requests/minute/IP, burst 20), so viewing watch photos does not exhaust the unchanged vendor command/list quota. Backend decoding limits remain shared and independent of the ingress limit.

@@ -1,3 +1,4 @@
+import { rembgAvailable, RembgUnavailableError } from "@/domains/watch/server/rembg-trial";
 import { after, NextRequest, NextResponse } from "next/server";
 
 import { processWatchCoverWithRembgApplication } from "@/domains/watch/application/process-watch-cover-with-rembg.application";
@@ -50,6 +51,13 @@ function parseAdjustment(value: unknown): PhotoRoomAdjustment | null {
   };
 }
 
+// Capability metadata only; no media read, processing or publication.
+export async function GET() {
+  const auth = await requirePermissionApi(PERMISSIONS.PRODUCT_UPDATE);
+  if (auth instanceof Response) return auth;
+  return NextResponse.json({ rembg: rembgAvailable() }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -85,8 +93,9 @@ export async function POST(
       message,
       errorName: error instanceof Error ? error.name : "UnknownError",
     });
-    const status = message.includes("PHOTOROOM_API_KEY") ? 503 : 502;
+    const status = error instanceof RembgUnavailableError || message.includes("PHOTOROOM_API_KEY") ? 503 : 502;
     return NextResponse.json({ error: message }, { status });
   }
 }
+
 

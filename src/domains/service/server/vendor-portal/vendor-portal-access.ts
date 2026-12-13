@@ -1,4 +1,5 @@
 import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { vendorPortalCapabilities } from "@/domains/vendor/shared/vendor-portal-capabilities";
 import type { DB } from "@/server/db/client";
 import { VENDOR_TECHNICAL_PERMISSION } from "../../shared/vendor-technical";
 
@@ -8,7 +9,7 @@ export class VendorPortalError extends Error {
 
 export async function vendorPortalIdentity(db: DB, userId: string) {
   return db.vendorTechnicalAccount.findUnique({
-    where: { userId }, select: { userId: true, vendorId: true, isActive: true,
+    where: { userId }, select: { userId: true, vendorId: true, isActive: true, reconciliationEnabled: true,
       vendor: { select: { isActive: true, name: true, role: true, businessRoles: true } },
       user: { select: { isActive: true, name: true, roles: { select: { permissions: { select: { code: true } } } } } },
     },
@@ -20,6 +21,19 @@ export async function requireVendorPortalAccount(db: DB, userId: string) {
   if (!account?.isActive || !account.vendor.isActive || !hasVendorTechnicalRole(account.vendor) || !account.user.isActive
     || !account.user.roles.some(role => role.permissions.some(permission => permission.code === VENDOR_TECHNICAL_PERMISSION)))
     throw new VendorPortalError("Tài khoản kỹ thuật không còn quyền truy cập.", 403);
+  return account;
+}
+
+/** Shared profile identity. Technical commands still use the stricter guard above. */
+export async function requireVendorIdentity(db: DB, userId: string) {
+  const account = await vendorPortalIdentity(db, userId);
+  const access = vendorPortalCapabilities(account, account?.user.roles ?? [], account?.user.isActive ?? false);
+  if (!account || (!access.technical && !access.reconciliation)) throw new VendorPortalError("Tài khoản không còn quyền truy cập.", 403);
+  return { ...account, access };
+}
+export async function requireVendorReconciliation(db: DB, userId: string) {
+  const account = await requireVendorIdentity(db, userId);
+  if (!account.access.reconciliation) throw new VendorPortalError("Chưa được cấp quyền đối chiếu công nợ.", 403);
   return account;
 }
 

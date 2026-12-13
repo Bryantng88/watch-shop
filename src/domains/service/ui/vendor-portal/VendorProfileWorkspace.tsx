@@ -56,7 +56,7 @@ export default function VendorProfileWorkspace({ initial }: { initial: VendorPro
   const input = ADMIN_UI.input + " mt-1.5 min-h-11 w-full px-3 text-sm";
   return <AdminPageCanvas className="px-4 py-5 sm:px-6">
     <div className="mx-auto w-full max-w-3xl space-y-6">
-    <AdminPageHeader title="Hồ sơ của tôi" description={`${profile.name} · ${profile.username || ""}`} meta={<AdminAnchorAction href="/vendor/technical" variant="secondary" onClick={event => { if (draft && !window.confirm("Bạn có thay đổi chưa lưu. Rời trang?")) event.preventDefault(); }}>Phiếu kỹ thuật</AdminAnchorAction>} />
+    <AdminPageHeader title="Hồ sơ của tôi" description={`${profile.name} · ${profile.username || ""}`} meta={<AdminAnchorAction href={profile.portalHome || "/vendor/technical"} variant="secondary" onClick={event => { if (draft && !window.confirm("Bạn có thay đổi chưa lưu. Rời trang?")) event.preventDefault(); }}>{profile.portalHome === "/vendor/reconciliation" ? "Đối chiếu công nợ" : "Phiếu kỹ thuật"}</AdminAnchorAction>} />
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}{message && <p role="status" className="text-sm text-slate-600">{message}</p>}
       <AdminGroupedPanel title="Thông tin liên hệ & ngân hàng">
         <form className="space-y-5" onSubmit={event => { event.preventDefault(); void save(); }}>

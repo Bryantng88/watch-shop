@@ -1,5 +1,5 @@
 import { vendorSurfaceRoute } from "@/server/auth/vendor-surface";
-import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
+import { vendorPortalCapabilities, vendorPortalHome } from "@/domains/vendor/shared/vendor-portal-capabilities";
 import { externalVendorRoute } from "@/domains/service/shared/vendor-technical";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -40,10 +40,13 @@ export async function middleware(req: NextRequest) {
         }
         if (user.vendorTechnicalAccount) {
             const account = user.vendorTechnicalAccount;
-            const permitted = account.isActive && account.vendor.isActive && hasVendorTechnicalRole(account.vendor)
-                && user.roles.some(role => role.permissions.some(permission => permission.code === "VENDOR_TECHNICAL_ACCESS"));
-            const decision = externalVendorRoute(req.nextUrl.pathname, req.method);
-            if (permitted && decision === "HOME") return NextResponse.redirect(new URL("/vendor/technical", req.url));
+            const access = vendorPortalCapabilities(account, user.roles, user.isActive);
+            const path = req.nextUrl.pathname;
+            const financial = path === "/vendor/reconciliation" || path === "/api/vendor/reconciliation" || path.startsWith("/api/vendor/reconciliation/");
+            const profile = path === "/vendor/profile" || path.startsWith("/api/vendor/profile");
+            const permitted = financial ? access.reconciliation : profile ? access.technical || access.reconciliation : access.technical;
+            const decision = externalVendorRoute(path, req.method);
+            if ((access.technical || access.reconciliation) && (decision === "HOME" || (path === "/vendor/technical" && !access.technical))) return NextResponse.redirect(new URL(vendorPortalHome(access), req.url));
             if (permitted && decision === "PORTAL") return NextResponse.next();
             return protectedApi ? NextResponse.json({ message: "Forbidden" }, { status: 403 }) : NextResponse.redirect(new URL("/403", req.url));
         }
