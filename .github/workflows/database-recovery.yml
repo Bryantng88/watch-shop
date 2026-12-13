@@ -40,9 +40,12 @@ jobs:
       - run: node scripts/check-database-recovery-api.cjs
       - run: node --import tsx --test src/domains/ai-assistant/readiness.test.ts
       - run: bash ops/deployment/release-workspace.test.sh && bash ops/deployment/production-runner.test.sh
-      - run: npx playwright install --with-deps chromium
+      - run: npm install --prefix /tmp/recovery-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/recovery-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/admin-buttons-global.css --minify
       - run: node scripts/check-database-recovery-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/recovery-browser/node_modules/playwright
       - name: Create disposable restore targets
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}

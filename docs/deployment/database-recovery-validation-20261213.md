@@ -32,3 +32,9 @@ Repository-wide `npm run lint` reports 4,498 existing errors/warnings across leg
 Before cutover: commission the fresh primary and dedicated runtime roles, map canonical runtime/ops files, verify maintenance on every public/admin/vendor ingress and the independent operator route, run restored-domain acceptance with external delivery disabled, then follow normal reviewed-commit release and user-operated production Environment approval. Do not promote the old shadow DB or infer cutover permission from these tests.
 
 Backup snapshots are not zero-loss replication. Remote retention/pruning and proactive backup-age alert delivery are not implemented by this change; monitor capacity/RPO operationally. NAS/S3 media bytes need their own backup.
+
+## Replacement credential verification
+
+After operator replacement of the initial S3 credential, Supabase rejected the retired key on a read of a known backup object. The replacement credential uploaded/download-verified backup `20261213T123938025Z-a0f9bf154a0fa4f1` (19:39:38 Asia/Bangkok), then decrypted and transactionally restored all 129 tables / 107 migrations into the isolated drill instance. It also read and authenticated the earlier backup successfully: the database encryption key was retained. The complete replacement roundtrip took 46 seconds.
+
+The restricted local replacement credential file and NAS transfer file were deleted; only the private controller config retains the new credential. The encrypted off-NAS recovery package was refreshed and decrypted/authenticated from its on-disk files. Production source/runtime configuration remains unchanged.
