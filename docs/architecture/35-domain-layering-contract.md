@@ -77,3 +77,7 @@ transactions and event delivery; then split large Work/Coordination/Watch UI by
 use case while retaining behavior tests. Migrate legacy paths only with actual
 call-site work; remove adapters only after checking all callers. Avoid cosmetic
 repository-wide renames and do not add folders that merely forward calls.
+
+Database-primary transitions and disaster recovery follow
+[37-nas-primary-disaster-recovery.md](37-nas-primary-disaster-recovery.md). Keep
+backup keys and runtime orchestration outside browser/application data services.

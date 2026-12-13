@@ -16,6 +16,9 @@ config_dir="${WATCHSHOP_CONFIG_DIR:-/share/WatchShop/app}"
 release_root="${WATCHSHOP_RELEASE_ROOT:-/share/WatchShop/releases}"
 docker_bin="${WATCHSHOP_DOCKER_BIN:-/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker}"
 keep_releases="${WATCHSHOP_KEEP_RELEASES:-5}"
+recovery_state_dir="${WATCHSHOP_DATABASE_RECOVERY_STATE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/state}"
+recovery_maintenance_dir="${WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR:-/share/CACHEDEV1_DATA/WatchShopRecovery/ingress}"
+data_plane_lock=""
 project_name="watch-shop"
 container_name="watch-shop-app-1"
 
@@ -58,6 +61,9 @@ fi
 
 staging_dir="$(mktemp -d "$release_root/.staging-${image_tag}.XXXXXX")"
 cleanup_staging() {
+  if [[ -n "${data_plane_lock:-}" && -d "$data_plane_lock" ]]; then
+    rmdir -- "$data_plane_lock" || true
+  fi
   if [[ -n "${staging_dir:-}" && -d "$staging_dir" ]]; then
     rm -rf -- "$staging_dir"
   fi
@@ -68,6 +74,10 @@ log "Preparing $release_tag ($tag_commit)"
 git archive "$tag_commit" | tar -x -C "$staging_dir"
 cp "$config_dir/.env.production" "$staging_dir/.env.production"
 cp "$config_dir/.env.build" "$staging_dir/.env.build"
+if [[ -f "$config_dir/.env.ops.production" ]]; then
+  cp "$config_dir/.env.ops.production" "$staging_dir/.env.ops.production"
+  export OPS_ENV_FILE=.env.ops.production
+fi
 printf '%s\n' "$tag_commit" > "$staging_dir/RELEASE_COMMIT"
 printf '%s\n' "$release_tag" > "$staging_dir/RELEASE_TAG"
 printf '%s\n' "$tag_commit" > "$staging_dir/.build-retry-allowed"
@@ -115,6 +125,20 @@ compose --profile tools build ben-worker-release
 new_worker_image="$($docker_bin image inspect "watch-shop-ben:$image_tag" --format='{{.Id}}')"
 [[ "$new_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify candidate Ben worker image"
 
+# The recovery controller and production releases share one host-side lease.
+# A failed database transfer deliberately retains its lease/maintenance marker.
+if [[ -d "$recovery_state_dir" ]]; then
+  [[ ! -e "$recovery_maintenance_dir/maintenance" ]] || die "Database recovery maintenance is active"
+  mkdir -- "$recovery_state_dir/data-plane.lock" || die "Database transfer/deployment already holds the data-plane lease"
+  data_plane_lock="$recovery_state_dir/data-plane.lock"
+fi
+# A database transfer may have completed while images were building. Never deploy
+# an earlier source URL copied before acquiring the shared data-plane lease.
+cp "$config_dir/.env.production" "$release_dir/.env.production"
+if [[ -f "$config_dir/.env.ops.production" ]]; then
+  cp "$config_dir/.env.ops.production" "$release_dir/.env.ops.production"
+  export OPS_ENV_FILE=.env.ops.production
+fi
 log "Checking Sale Admin routing and pending request backfill (read-only)"
 compose --profile tools run --rm migrate node --import tsx scripts/backfill-purchase-request-work.ts --production
 

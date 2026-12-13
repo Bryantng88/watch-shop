@@ -1,0 +1,77 @@
+name: Database recovery contract
+on:
+  pull_request:
+    paths:
+      [
+        'ops/database/**',
+        'src/domains/system/**',
+        'src/app/api/admin/system/database/**',
+        'src/app/(admin)/admin/system/database/**',
+        'compose.database-recovery.yaml',
+        '.github/workflows/database-recovery.yml',
+        'Dockerfile',
+        'compose.yaml',
+        'ops/deployment/**',
+        'scripts/check-database-recovery-*.cjs',
+      ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_PASSWORD: isolated-fixture-only
+        ports: ['5432:5432']
+        options: --health-cmd='pg_isready -U postgres' --health-interval=5s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx eslint ops/database/*.mjs
+      - run: node --test ops/database/recovery.test.mjs ops/database/recovery-agent-http.test.mjs
+      - run: node scripts/check-database-recovery-api.cjs
+      - run: node --import tsx --test src/domains/ai-assistant/readiness.test.ts
+      - run: bash ops/deployment/release-workspace.test.sh && bash ops/deployment/production-runner.test.sh
+      - run: npx playwright install --with-deps chromium
+      - run: npx tailwindcss -i src/app/globals.css -o /tmp/admin-buttons-global.css --minify
+      - run: node scripts/check-database-recovery-ui.cjs
+      - name: Create disposable restore targets
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" createdb -U postgres watchshop_recovery_fixture
+          docker exec "$PG_CONTAINER" createdb -U postgres watchshop_recovery_drill
+      - name: Real PostgreSQL backup and restore with simulated object storage
+        run: |
+          docker run --rm --network host -v "$PWD:/control" -v "$(command -v node):/usr/local/bin/node:ro" -w /control \
+            -e RECOVERY_FIXTURE_DATABASE_URL='postgresql://postgres:isolated-fixture-only@127.0.0.1:5432/watchshop_recovery_fixture?sslmode=disable' \
+            postgres:17-bookworm node --test ops/database/recovery.integration.test.mjs
+      - name: Exercise full promotion and interrupted reverse transfer
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker network create watch-shop-staging
+          docker network connect --alias watch-shop-staging-db watch-shop-staging "$PG_CONTAINER"
+          docker exec "$PG_CONTAINER" createdb -U postgres watchshop_transfer_source_recovery_fixture
+          docker exec "$PG_CONTAINER" createdb -U postgres watchshop_transfer_target_recovery_fixture
+          docker exec "$PG_CONTAINER" createdb -U postgres watchshop_transfer_recovery_drill
+          fixture_dir="$(mktemp -d /tmp/watchshop-recovery-fixture-XXXXXX)"
+          docker pull node:22-bookworm-slim
+          docker pull nginx:alpine
+          docker run --rm --network watch-shop-staging -v "$PWD:/control" -v "$(command -v node):/usr/local/bin/node:ro" \
+            -v /var/run/docker.sock:/var/run/docker.sock -v "$fixture_dir:/fixture" -w /control \
+            -e GITHUB_ACTIONS=true -e RECOVERY_TRANSFER_HOST_DIR="$fixture_dir" \
+            -e RECOVERY_TRANSFER_FIXTURE_URL='postgresql://postgres:isolated-fixture-only@watch-shop-staging-db:5432/watchshop_transfer_source_recovery_fixture?sslmode=disable' \
+            -e RECOVERY_FIXTURE_POSTGRES_IMAGE=postgres:17-bookworm -e RECOVERY_FIXTURE_APP_IMAGE=node:22-bookworm-slim -e RECOVERY_FIXTURE_PROXY_IMAGE=nginx:alpine \
+            postgres:17-bookworm node ops/database/recovery-transfer.integration.mjs
+
+      - name: Build independent recovery controller and operator UI
+        run: docker build --target database-recovery -t watchshop-recovery-contract:test .

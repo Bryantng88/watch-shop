@@ -10,4 +10,7 @@ retryable_release_workspace() {
   [[ -n "$active_image" && "$active_image" != "$candidate_image" ]] || return 1
   cmp -s "$directory/.env.production" "$config/.env.production" || return 1
   cmp -s "$directory/.env.build" "$config/.env.build" || return 1
+  if [[ -f "$config/.env.ops.production" || -f "$directory/.env.ops.production" ]]; then
+    cmp -s "$directory/.env.ops.production" "$config/.env.ops.production" || return 1
+  fi
 }

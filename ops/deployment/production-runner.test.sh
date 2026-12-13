@@ -47,9 +47,19 @@ export PATH="$fixture/bin:$PATH"
 export RELEASE_TAG=production-fixture EXPECTED_RELEASE_SHA="$FAKE_SHA"
 export WATCHSHOP_CONFIG_DIR="$fixture/config" WATCHSHOP_RELEASE_ROOT="$fixture/releases"
 export WATCHSHOP_DOCKER_BIN="$fixture/bin/docker"
+export WATCHSHOP_DATABASE_RECOVERY_STATE_DIR="$fixture/recovery-state" WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR="$fixture/recovery-ingress"
+mkdir "$WATCHSHOP_DATABASE_RECOVERY_STATE_DIR" "$WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR"
 if FAKE_FAIL_WORKER=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/first.log" 2>&1; then exit 1; fi
 [[ -f "$fixture/releases/release-aaaaaaaa/.build-retry-allowed" ]]
 if grep -q 'db-backup' "$FAKE_CALLS"; then exit 1; fi
+touch "$WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR/maintenance"
+if bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/maintenance.log" 2>&1; then exit 1; fi
+grep -q 'Database recovery maintenance is active' "$fixture/maintenance.log"
+rm "$WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR/maintenance"
+mkdir "$WATCHSHOP_DATABASE_RECOVERY_STATE_DIR/data-plane.lock"
+if bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/lease.log" 2>&1; then exit 1; fi
+grep -q 'data-plane lease' "$fixture/lease.log"
+rmdir "$WATCHSHOP_DATABASE_RECOVERY_STATE_DIR/data-plane.lock"
 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/retry.log" 2>&1
 grep -q 'Retrying the approved build from a fresh source archive' "$fixture/retry.log"
 grep -q 'Production deployed successfully' "$fixture/retry.log"

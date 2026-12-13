@@ -1,0 +1,85 @@
+name: watch-shop-database-recovery
+services:
+  database-recovery:
+    image: watch-shop-database-recovery:${IMAGE_TAG:?Pin the approved release tag}
+    build:
+      context: .
+      target: database-recovery
+    volumes:
+      - ${DATABASE_RECOVERY_CONFIG_FILE:?Private configuration required}:/run/secrets/recovery.json:ro
+      - ${DATABASE_RECOVERY_STATE_DIR:?Persistent state required}:/state
+      - ${DATABASE_RECOVERY_MAINTENANCE_DIR:?Ingress flag directory required}:/maintenance
+      - ${DB_BACKUP_DIR:?Backup path required}:/backups
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Canonical app/vendor/worker env files are under this private directory.
+      - ${DATABASE_RECOVERY_RUNTIME_DIR:?Private runtime directory required}:/runtime
+    networks:
+      - runtime
+      - database
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 64
+    restart: unless-stopped
+    stop_grace_period: 60s
+    profiles: [recovery]
+    # No published port. The admin talks over the private runtime network.
+  database:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: watch_shop_production
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - production-postgres:/var/lib/postgresql/data
+      - ${DATABASE_RECOVERY_POSTGRES_PASSWORD_FILE:?Database password file required}:/run/secrets/postgres-password:ro
+    command:
+      [
+        postgres,
+        -c,
+        max_connections=60,
+        -c,
+        shared_buffers=256MB,
+        -c,
+        log_min_duration_statement=1000,
+      ]
+    networks: [database, runtime]
+    restart: unless-stopped
+    shm_size: 256m
+    mem_limit: 1536m
+    pids_limit: 128
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres -d watch_shop_production]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    profiles: [recovery]
+  recovery-drill:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: watch_shop_recovery_drill
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - recovery-drill:/var/lib/postgresql/data
+      - ${DATABASE_RECOVERY_DRILL_PASSWORD_FILE:?Separate drill password file required}:/run/secrets/postgres-password:ro
+    networks: [database]
+    restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 128
+    profiles: [recovery]
+volumes:
+  recovery-drill:
+    name: watch-shop-recovery-drill
+  production-postgres:
+    name: watch-shop-production-postgres
+networks:
+  runtime:
+    external: true
+    name: watch-shop_default
+  database:
+    name: watch-shop-recovery-database
+    internal: true

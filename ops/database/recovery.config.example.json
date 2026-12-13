@@ -1,0 +1,49 @@
+{
+  "initialPrimary": "supabase",
+  "controlSecret": "REPLACE_WITH_32_OR_MORE_RANDOM_CHARACTERS",
+  "keyId": "watchshop-recovery-20261213",
+  "encryptionKey": "REPLACE_WITH_64_HEXADECIMAL_CHARACTERS",
+  "externalKeyEscrowVerifiedAt": null,
+  "backupIntervalMinutes": 60,
+  "profiles": {
+    "nas": {
+      "url": "postgresql://postgres:OWNER_PASSWORD@database:5432/watch_shop_production?sslmode=disable",
+      "runtimeUrl": "postgresql://watchshop_runtime_nas:RUNTIME_PASSWORD@database:5432/watch_shop_production?sslmode=disable&connection_limit=5&pool_timeout=10",
+      "runtimeRole": "watchshop_runtime_nas"
+    },
+    "supabase": {
+      "url": "postgresql://postgres.PROJECT:OWNER_PASSWORD@REGION.pooler.supabase.com:5432/postgres?sslmode=require",
+      "runtimeUrl": "postgresql://watchshop_runtime_supabase.PROJECT:RUNTIME_PASSWORD@REGION.pooler.supabase.com:5432/postgres?sslmode=require&connection_limit=5&pool_timeout=10",
+      "runtimeRole": "watchshop_runtime_supabase"
+    }
+  },
+  "offsite": {
+    "endpoint": "https://PROJECT.storage.supabase.co/storage/v1/s3",
+    "region": "ap-southeast-1",
+    "bucket": "watchshop-database-backups",
+    "accessKeyId": "REPLACE_WITH_SEPARATE_STORAGE_ACCESS_KEY",
+    "secretAccessKey": "REPLACE_WITH_SEPARATE_STORAGE_SECRET_KEY"
+  },
+  "drillUrl": "postgresql://postgres:PASSWORD@recovery-drill:5432/watchshop_recovery_drill?sslmode=disable",
+  "hostStateDir": "/share/CACHEDEV1_DATA/WatchShopRecovery/state",
+  "clients": [],
+  "ingress": [],
+  "ingressVerifiedAt": null,
+  "acceptanceVerifiedAt": null,
+  "releaseCommit": null,
+  "envFiles": [
+    {
+      "kind": "runtime",
+      "path": "/runtime/.env.production"
+    },
+    {
+      "kind": "ops",
+      "path": "/runtime/.env.ops.production"
+    }
+  ],
+  "hostMaintenanceDir": "/share/CACHEDEV1_DATA/WatchShopRecovery/ingress",
+  "nasDatabaseContainer": "watch-shop-database-recovery-database-1",
+  "operatorSecretHash": null,
+  "operatorOrigin": "https://admin.vinticwatches.vn",
+  "operatorIngressVerifiedAt": null
+}
