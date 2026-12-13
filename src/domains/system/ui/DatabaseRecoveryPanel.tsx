@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { AdminButton } from '@/domains/shared/ui/admin-design-contract/AdminButton';
+import { AdminButton, AdminDisclosureSummary } from '@/domains/shared/ui/admin-design-contract/AdminButton';
 import { AdminWorkspaceHeading } from '@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading';
 import type {
   DatabaseOperation,
@@ -275,9 +275,9 @@ export default function DatabaseRecoveryPanel({
           </section>
           {state.primary === 'nas' && recoveryPoint?.provider === 'nas' && (
             <details className="space-y-3 border-t border-slate-100 pt-6">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-700">
+              <AdminDisclosureSummary className="cursor-pointer text-sm font-semibold text-slate-700">
                 Phục hồi khi database NAS ngừng hoạt động
-              </summary>
+              </AdminDisclosureSummary>
               <p className="text-sm text-slate-600">
                 Dùng backup bắt đầu {date(recoveryPoint.beganAt)}. Dữ liệu phát
                 sinh sau mốc này có thể bị thiếu. NAS cũ phải được cô lập trước
