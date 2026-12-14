@@ -28,6 +28,7 @@ import {
     isTransparentSharpCoverKey,
     sharpLayoutFromProcessedCover,
     sharpLayoutAfterLocalEdit,
+    sharpAdjustmentAfterBackgroundRemoval,
     type CoverImageAdjustment,
 } from "@/domains/watch/shared/cover-image-adjustment";
 import CoverImageEditorDialog from "./CoverImageEditorDialog";
@@ -550,24 +551,28 @@ export default function WatchImageSection({
     };
 
     const handleRemoveBackground = async () => {
-        const storageKey = (processingSourceKey || pendingCoverKey || currentCoverKey).trim();
+        const hadCutout = isTransparentSharpCoverKey(reusableSharpKey);
+        // An opaque saved canvas already contains its prior rotation. Segment that
+        // baseline, not its unrotated ancestor. Live alpha edits can reuse the original.
+        const storageKey = (hadCutout ? processingSourceKey || reusableSharpKey || "" : reusableSharpKey || pendingCoverKey || currentCoverKey).trim();
+        const nextAdjustment = sharpAdjustmentAfterBackgroundRemoval(coverAdjustment, hadCutout);
         if (!storageKey || coverPending || removingBackground || sharpPending) return;
         setRemovingBackground(true);
         setCoverEditorError(null);
         try {
             const response = await fetch(`/api/admin/watches/${productId}/storefront-image/rembg`, {
                 method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ storageKey }),
+                body: JSON.stringify({ storageKey, adjustment: nextAdjustment }),
             });
             const result = await response.json().catch(() => null);
             if (!response.ok) throw new Error(result?.error || "Không thể xóa phông. Vui lòng thử lại.");
             const outputKey = String(result?.data?.storageKey ?? "").trim();
             const cutoutKey = String(result?.data?.cutoutStorageKey ?? "").trim();
             if (!outputKey || !cutoutKey) throw new Error("Chưa nhận được ảnh đã xóa phông.");
-            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutKey);
+            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutKey, result.data.adjustment ?? nextAdjustment);
             setProcessingSourceKey(String(result.data.sourceStorageKey ?? storageKey));
             setLocalLayoutBaseKey(layout.baseKey);
-            setLocalLayoutBaseAdjustment(layout.adjustment);
+            setLocalLayoutBaseAdjustment({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80 });
             setCoverAdjustment(layout.adjustment);
             setPendingCoverKey(outputKey);
             setHasProcessedCover(true);
@@ -597,9 +602,10 @@ export default function WatchImageSection({
             if (!outputKey) throw new Error("Sharp không trả về khóa ảnh kết quả.");
             setPendingCoverKey(outputKey);
             setHasProcessedCover(true);
-            // Preserve the alpha cutout for repeated edits; opaque sources keep
-            // the existing neutral canvas behavior.
-            const layout = sharpLayoutAfterLocalEdit(reusableSharpKey, outputKey, reusableSharpBaseAdjustment, adjustment);
+            // Keep canonical source plus absolute transforms for both opaque and alpha
+            // edits. The API may have consumed an inbox key while ingesting it.
+            const canonicalSourceKey = String(json?.data?.sourceStorageKey ?? reusableSharpKey);
+            const layout = sharpLayoutAfterLocalEdit(canonicalSourceKey, outputKey, reusableSharpBaseAdjustment, adjustment);
             setLocalLayoutBaseKey(layout.baseKey);
             setLocalLayoutBaseAdjustment(layout.baseAdjustment);
             setCoverAdjustment(layout.adjustment);

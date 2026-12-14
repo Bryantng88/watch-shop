@@ -77,6 +77,7 @@ export default function CoverImageEditorDialog(props: Props) {
           {!props.canRemoveBackground && <p className={styles.hint}>Xóa phông chưa sẵn sàng. Bạn vẫn có thể căn chỉnh ảnh.</p>}
           <label className={styles.select}>Nền<select value={value.backgroundMode} disabled={!props.hasCutout} onChange={event => update("backgroundMode", event.target.value as CoverImageAdjustment["backgroundMode"])}><option value="white">Trắng</option><option value="transparent">Trong suốt</option></select></label>
           <label className={styles.select}>Bóng<select value={value.shadowMode} disabled={!props.hasCutout} onChange={event => update("shadowMode", event.target.value as CoverImageAdjustment["shadowMode"])}><option value="none">Không bóng</option><option value="soft">Mềm, nhẹ</option><option value="hard">Rõ nét</option><option value="floating">Nổi</option></select></label>
+          {props.hasCutout && <p className={styles.hint}>Bóng được dựng từ viền đồng hồ sau khi tách nền.</p>}
           {!props.hasCutout && <p className={styles.hint}>Xóa phông để thay nền và dựng bóng mới.</p>}
         </section>
         <section className={styles.section}>

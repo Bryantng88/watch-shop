@@ -2279,6 +2279,11 @@ hoặc áp bóng lần nữa. Đọc nháp có loading/lỗi/thử lại; chưa 
 ghi đè hoặc hoàn tất Cover. Khóa Cover legacy vẫn được hiển thị khi chưa có dòng
 ProductImage COVER, nhưng không tự lấy ảnh INLINE bất kỳ làm Cover.
 
+Xóa phông phải giữ góc xoay/lật/bố cục hiện tại. rembg chỉ phân đoạn alpha;
+Sharp dựng bóng từ silhouette đã biến đổi. Bóng Mềm, nhẹ phải nhìn thấy được cả
+ở preview nhỏ và ảnh xuất, không làm đổi màu chủ thể. Chế độ Không bóng phải bỏ
+lớp bóng mới thực sự. Cache phần phân đoạn độc lập với recipe bố cục/bóng.
+
 ### Sharp Media: cùng khung, giữ quy trình Media
 
 Cover và Sharp Media dùng `AdminImageEditorWorkspace` cùng token foundation: preview
