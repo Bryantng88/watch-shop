@@ -92,11 +92,11 @@ export function applyDialColorPixels(
       const [h, s, l] = hsl(data[i], data[i + 1], data[i + 2]);
       const mask =
         (1 - smooth(0.85, 1, r)) *
-        smooth(155, 180, h) *
+        smooth(150, 175, h) *
         (1 - smooth(250, 270, h)) *
-        smooth(0.08, 0.24, s) *
+        smooth(0.04, 0.16, s) *
         smooth(0.025, 0.075, l) *
-        (1 - smooth(0.78, 0.94, l));
+        (1 - smooth(0.45, 0.7, l));
       const amount = (mask * p.strength) / 100;
       if (!amount) continue;
       const hue =

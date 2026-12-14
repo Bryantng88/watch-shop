@@ -141,3 +141,12 @@ test("Sharp preview/export use final crop/rotation coordinates, and disabling co
   const center = (40 * 80 + 40) * 3;
   assert.ok(data[center + 2] > data[center + 1], "navy instead of green cast");
 });
+
+test("desaturated green-blue can become navy without recoloring pale blue highlights", () => {
+  const p = { ...DEFAULT_DIAL_COLOR, width: 100, height: 100, strength: 100 };
+  const grayTeal = Buffer.from([44, 61, 59]);
+  const out = applyDialColorPixels(grayTeal, 1, 1, 3, p);
+  assert.ok(out[2] > out[1] * 1.3, "strong setting reaches navy rather than remaining teal");
+  const highlight = Buffer.from([185, 210, 220]);
+  assert.deepEqual(applyDialColorPixels(highlight, 1, 1, 3, p), highlight);
+});
