@@ -216,7 +216,7 @@ export default function SharpMediaDialog({
   const busy = running || applying;
   const previewSource = showOriginal ? (activeImage ? resolveMediaPreviewSrc(activeImage.key) : null) : renderedPreviewSrc;
   const openLarge = (src: string, name: string) => { setPreviewZoom(100); setLargePreview({ src, name }); };
-  const range = (key: Exclude<keyof Preset, "cropAspect">, label: string, min: number, max: number, suffix = "%") => <label className={styles.range} key={key}>
+  const range = (key: Exclude<keyof Preset, "cropAspect" | "dialColor">, label: string, min: number, max: number, suffix = "%") => <label className={styles.range} key={key}>
     <span>{label}<output>{preset[key]}{suffix}</output></span>
     <input aria-label={label} type="range" min={min} max={max} step={1} value={preset[key]} onChange={event => updatePreset(current => ({ ...current, [key]: Number(event.target.value) }))}/>
   </label>;

@@ -1,37 +1,143 @@
-import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import sharp from 'sharp';
-import {DEFAULT_DIAL_COLOR,normalizeDialColor} from '../shared/dial-color';
-import {applyDialColorPixels} from './dial-color-processor';
-import {normalizeSharpImagePreset,processImageWithSharp} from './sharp-image-processor';
-const preset={...normalizeSharpImagePreset({}),metalEnhance:0,sharpen:0};
-test('optional dial correction normalizes bounded finite values and leaves legacy recipes unchanged',()=>{
- assert.equal(normalizeDialColor({enabled:false}),undefined);assert.equal(normalizeDialColor(null),undefined);
- assert.ok(!JSON.stringify(normalizeSharpImagePreset({})).includes('dialColor'));
- const p=normalizeDialColor({enabled:true,x:Infinity,y:-20,width:NaN,height:10000,strength:500,target:'url(secret)'})!;
- assert.equal(p.x,50);assert.equal(p.y,0);assert.equal(p.width,40);assert.equal(p.height,100);assert.equal(p.strength,100);assert.equal(p.target,DEFAULT_DIAL_COLOR.target);
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import sharp from "sharp";
+import { DEFAULT_DIAL_COLOR, normalizeDialColor } from "../shared/dial-color";
+import { applyDialColorPixels } from "./dial-color-processor";
+import {
+  normalizeSharpImagePreset,
+  processImageWithSharp,
+} from "./sharp-image-processor";
+const preset = {
+  ...normalizeSharpImagePreset({}),
+  metalEnhance: 0,
+  sharpen: 0,
+};
+test("optional dial correction normalizes bounded finite values and leaves legacy recipes unchanged", () => {
+  assert.equal(normalizeDialColor({ enabled: false }), undefined);
+  assert.equal(normalizeDialColor(null), undefined);
+  assert.ok(
+    !JSON.stringify(normalizeSharpImagePreset({})).includes("dialColor"),
+  );
+  const p = normalizeDialColor({
+    enabled: true,
+    x: Infinity,
+    y: -20,
+    width: NaN,
+    height: 10000,
+    strength: 500,
+    target: "url(secret)",
+  })!;
+  assert.equal(p.x, 50);
+  assert.equal(p.y, 0);
+  assert.equal(p.width, 40);
+  assert.equal(p.height, 100);
+  assert.equal(p.strength, 100);
+  assert.equal(p.target, DEFAULT_DIAL_COLOR.target);
 });
-test('only cyan/blue pixels inside the feathered mask change; whites, red and alpha survive',()=>{
- const pixels=Buffer.alloc(100*100*4);for(let i=0;i<pixels.length;i+=4){pixels[i]=32;pixels[i+1]=62;pixels[i+2]=66;pixels[i+3]=170;}
- for(const [x,color] of [[48,[240,240,240]],[49,[210,20,20]],[50,[80,80,80]]] as const){const i=(50*100+x)*4;for(let c=0;c<3;c++)pixels[i+c]=color[c];}
- const before=Buffer.from(pixels),p={...DEFAULT_DIAL_COLOR,width:60,height:60,strength:100};const out=applyDialColorPixels(pixels,100,100,4,p);
- assert.deepEqual(pixels,before,'source buffer never mutated');assert.notDeepEqual(out.subarray((50*100+53)*4,(50*100+53)*4+3),before.subarray((50*100+53)*4,(50*100+53)*4+3));
- for(let y=0;y<100;y++)for(let x=0;x<100;x++){const i=(y*100+x)*4;assert.equal(out[i+3],170);if(Math.hypot(x+.5-50,y+.5-50)>=30)assert.deepEqual(out.subarray(i,i+4),before.subarray(i,i+4));}
- for(const x of [48,49,50]){const i=(50*100+x)*4;assert.deepEqual(out.subarray(i,i+4),before.subarray(i,i+4));}
- assert.equal(applyDialColorPixels(pixels,100,100,4,{...p,strength:0}),pixels);
+test("only cyan/blue pixels inside the feathered mask change; whites, red and alpha survive", () => {
+  const pixels = Buffer.alloc(100 * 100 * 4);
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = 32;
+    pixels[i + 1] = 62;
+    pixels[i + 2] = 66;
+    pixels[i + 3] = 170;
+  }
+  for (const [x, color] of [
+    [48, [240, 240, 240]],
+    [49, [210, 20, 20]],
+    [50, [80, 80, 80]],
+  ] as const) {
+    const i = (50 * 100 + x) * 4;
+    for (let c = 0; c < 3; c++) pixels[i + c] = color[c];
+  }
+  const before = Buffer.from(pixels),
+    p = { ...DEFAULT_DIAL_COLOR, width: 60, height: 60, strength: 100 };
+  const out = applyDialColorPixels(pixels, 100, 100, 4, p);
+  assert.deepEqual(pixels, before, "source buffer never mutated");
+  assert.notDeepEqual(
+    out.subarray((50 * 100 + 53) * 4, (50 * 100 + 53) * 4 + 3),
+    before.subarray((50 * 100 + 53) * 4, (50 * 100 + 53) * 4 + 3),
+  );
+  for (let y = 0; y < 100; y++)
+    for (let x = 0; x < 100; x++) {
+      const i = (y * 100 + x) * 4;
+      assert.equal(out[i + 3], 170);
+      if (Math.hypot(x + 0.5 - 50, y + 0.5 - 50) >= 30)
+        assert.deepEqual(out.subarray(i, i + 4), before.subarray(i, i + 4));
+    }
+  for (const x of [48, 49, 50]) {
+    const i = (50 * 100 + x) * 4;
+    assert.deepEqual(out.subarray(i, i + 4), before.subarray(i, i + 4));
+  }
+  assert.equal(
+    applyDialColorPixels(pixels, 100, 100, 4, { ...p, strength: 0 }),
+    pixels,
+  );
 });
-test('rotated non-square ellipse uses physical output pixels and retains relative lightness',()=>{
- const width=200,height=100,data=Buffer.alloc(width*height*3);for(let i=0;i<data.length;i+=3){data[i]=32;data[i+1]=62;data[i+2]=66;}
- const p={...DEFAULT_DIAL_COLOR,width:60,height:20,angle:90,strength:100};const out=applyDialColorPixels(data,width,height,3,p);
- const point=(x:number,y:number)=>out.subarray((y*width+x)*3,(y*width+x)*3+3);
- assert.notDeepEqual(point(100,75),Buffer.from([32,62,66]));assert.deepEqual(point(125,50),Buffer.from([32,62,66]));
- const light=Buffer.from([50,95,105]),dark=Buffer.from([20,40,45]);const center={...p,width:100,height:100,angle:0};
- const a=applyDialColorPixels(light,1,1,3,center),b=applyDialColorPixels(dark,1,1,3,center);assert.ok(a[2]>b[2]);assert.ok(a[2]>a[1]&&b[2]>b[1]);
+test("rotated non-square ellipse uses physical output pixels and retains relative lightness", () => {
+  const width = 200,
+    height = 100,
+    data = Buffer.alloc(width * height * 3);
+  for (let i = 0; i < data.length; i += 3) {
+    data[i] = 32;
+    data[i + 1] = 62;
+    data[i + 2] = 66;
+  }
+  const p = {
+    ...DEFAULT_DIAL_COLOR,
+    width: 60,
+    height: 20,
+    angle: 90,
+    strength: 100,
+  };
+  const out = applyDialColorPixels(data, width, height, 3, p);
+  const point = (x: number, y: number) =>
+    out.subarray((y * width + x) * 3, (y * width + x) * 3 + 3);
+  assert.notDeepEqual(point(100, 75), Buffer.from([32, 62, 66]));
+  assert.deepEqual(point(125, 50), Buffer.from([32, 62, 66]));
+  const light = Buffer.from([50, 95, 105]),
+    dark = Buffer.from([20, 40, 45]);
+  const center = { ...p, width: 100, height: 100, angle: 0 };
+  const a = applyDialColorPixels(light, 1, 1, 3, center),
+    b = applyDialColorPixels(dark, 1, 1, 3, center);
+  assert.ok(a[2] > b[2]);
+  assert.ok(a[2] > a[1] && b[2] > b[1]);
 });
-test('Sharp preview/export use final crop/rotation coordinates, and disabling correction preserves bytes',async()=>{
- const source=await sharp({create:{width:160,height:80,channels:3,background:'#203e42'}}).png().toBuffer();
- const legacy=await processImageWithSharp(source,preset,{maxDimension:80});
- const disabled=await processImageWithSharp(source,{...preset,dialColor:undefined},{maxDimension:80});assert.deepEqual(disabled,legacy);
- const corrected=await processImageWithSharp(source,{...preset,cropAspect:'square',rotation:90,dialColor:{...DEFAULT_DIAL_COLOR,strength:100,width:80,height:80}},{maxDimension:80});
- const {data,info}=await sharp(corrected).raw().toBuffer({resolveWithObject:true});assert.equal(info.width,80);assert.equal(info.height,80);const center=(40*80+40)*3;assert.ok(data[center+2]>data[center+1],'navy instead of green cast');
+test("Sharp preview/export use final crop/rotation coordinates, and disabling correction preserves bytes", async () => {
+  const source = await sharp({
+    create: { width: 160, height: 80, channels: 3, background: "#203e42" },
+  })
+    .png()
+    .toBuffer();
+  const legacy = await processImageWithSharp(source, preset, {
+    maxDimension: 80,
+  });
+  const disabled = await processImageWithSharp(
+    source,
+    { ...preset, dialColor: undefined },
+    { maxDimension: 80 },
+  );
+  assert.deepEqual(disabled, legacy);
+  const corrected = await processImageWithSharp(
+    source,
+    {
+      ...preset,
+      cropAspect: "square",
+      rotation: 90,
+      dialColor: {
+        ...DEFAULT_DIAL_COLOR,
+        strength: 100,
+        width: 80,
+        height: 80,
+      },
+    },
+    { maxDimension: 80 },
+  );
+  const { data, info } = await sharp(corrected)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, 80);
+  assert.equal(info.height, 80);
+  const center = (40 * 80 + 40) * 3;
+  assert.ok(data[center + 2] > data[center + 1], "navy instead of green cast");
 });
