@@ -46,10 +46,11 @@ async function createSoftShadow(input: Buffer, options: {
     .png().toBuffer();
 }
 
-export async function composeBasicStorefrontCover(cutoutBytes: Uint8Array) {
-  return composeAdjustedStorefrontCover(cutoutBytes, {
-    ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, shadowMode: "soft",
-  }, 0, false, true, 80, true);
+export async function composeBasicStorefrontCover(cutoutBytes: Uint8Array, adjustment: CoverImageAdjustment = {
+  ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, shadowMode: "soft",
+}) {
+  return composeAdjustedStorefrontCover(cutoutBytes, adjustment,
+    adjustment.orientationDegrees + adjustment.rotationDegrees, adjustment.flipHorizontal, true, 80, true);
 }
 
 export async function composeAdjustedStorefrontCover(
@@ -212,7 +213,7 @@ export async function recreateWatchCoverWithSharpApplication(input: {
       role: MediaRole.COVER,
       recipe: {
         processor: "sharp-cover",
-        version: 2,
+        version: 3,
         sourceStorageKey: mediaObject.storageKey,
         adjustment,
         baseAdjustment,

@@ -7,6 +7,7 @@ import {
   isTransparentSharpCoverKey,
   sharpLayoutFromProcessedCover,
   sharpLayoutAfterLocalEdit,
+  sharpAdjustmentAfterBackgroundRemoval,
 } from "./cover-image-adjustment";
 
 test("horizontal mirroring is opt-in for existing covers", () => {
@@ -46,6 +47,15 @@ test("previously processed and opaque canvas results retain their geometry basel
   const plus = { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 120 };
   assert.deepEqual(sharpLayoutFromProcessedCover("photoroom-output.png", null, plus), { baseKey: "photoroom-output.png", adjustment: plus });
   const saved = sharpLayoutAfterLocalEdit("canva.jpg", "cover-sharp-new.png", DEFAULT_COVER_IMAGE_ADJUSTMENT, plus);
-  assert.equal(saved.baseKey, "cover-sharp-new.png");
-  assert.deepEqual(saved.adjustment, DEFAULT_COVER_IMAGE_ADJUSTMENT);
+  assert.equal(saved.baseKey, "canva.jpg");
+  assert.deepEqual(saved.adjustment, plus);
+  assert.deepEqual(saved.baseAdjustment, DEFAULT_COVER_IMAGE_ADJUSTMENT);
+});
+
+test("background removal preserves rotation, flip, zoom, alignment and offsets", () => {
+  const before = { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, orientationDegrees: 90 as const, rotationDegrees: -7, flipHorizontal: true, zoomPercent: 145, horizontalAlignment: "right" as const, horizontalOffsetPercent: 8, shadowMode: "none" as const };
+  const after = sharpAdjustmentAfterBackgroundRemoval(before, false);
+  assert.deepEqual(after, { ...before, shadowMode: "soft" });
+  assert.deepEqual(sharpAdjustmentAfterBackgroundRemoval(after, true), after);
+  assert.equal(sharpAdjustmentAfterBackgroundRemoval(DEFAULT_COVER_IMAGE_ADJUSTMENT, false).zoomPercent, 80);
 });

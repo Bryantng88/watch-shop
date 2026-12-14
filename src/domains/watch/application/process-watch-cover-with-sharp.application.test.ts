@@ -102,7 +102,7 @@ test("adjusting an alpha cutout renders a faint shadow and none removes it witho
     }
   }
   assert.ok(changedBackgroundPixels > 0, "shadow must exist outside the subject");
-  assert.ok(maxDarkening <= 6, `soft shadow must remain faint, darkening=${maxDarkening}`);
+  assert.ok(maxDarkening >= 8 && maxDarkening <= 40, `soft shadow must be visible but gentle, darkening=${maxDarkening}`);
   const center = { left: 1024, top: 1900, width: 1, height: 1 };
   assert.deepEqual(await sharp(soft).extract(center).raw().toBuffer(), await sharp(none).extract(center).raw().toBuffer());
 });
@@ -129,4 +129,25 @@ test("live preview renders directly on the small canvas with the same subject ge
   const meta = await sharp(preview).metadata();
   assert.equal(meta.width, 320); assert.equal(meta.height, 600);
   assert.deepEqual([...await sharp(preview).extract({ left: 160, top: 300, width: 1, height: 1 }).raw().toBuffer()], [30, 80, 110, 255]);
+});
+
+test("small preview retains a visible soft shadow instead of rounding alpha away", async () => {
+  const cutout = await sharp({ create: { width: 100, height: 200, channels: 4, background: { r: 30, g: 80, b: 110, alpha: 1 } } }).png().toBuffer();
+  const settings = { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80 };
+  const render = (shadowMode: "soft" | "none") => composeAdjustedStorefrontCover(cutout, { ...settings, shadowMode }, 0, false, true, 80, true, { width: 320, height: 600 });
+  const [soft, none] = await Promise.all([render("soft"), render("none")]);
+  const [a,b] = await Promise.all([sharp(soft).raw().toBuffer(),sharp(none).raw().toBuffer()]);
+  let maximum = 0, pixels = 0;
+  for(let i=0;i<b.length;i+=4) if(b[i]===255 && b[i+1]===255 && b[i+2]===255) { const d=255-a[i]; maximum=Math.max(maximum,d); if(d>=4)pixels++; }
+  assert.ok(maximum>=8 && maximum<=40, `preview darkening=${maximum}`);
+  assert.ok(pixels>100, `visible shadow pixels=${pixels}`);
+});
+test("rembg composition applies requested rotation exactly once", async () => {
+  const cutout = await sharp({ create: { width: 100, height: 200, channels: 4, background: { r: 30, g: 80, b: 110, alpha: 1 } } }).png().toBuffer();
+  const adjustment = { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, orientationDegrees: 90 as const, flipHorizontal: true };
+  const afterRembg = await composeBasicStorefrontCover(cutout, adjustment);
+  const afterSharp = await composeAdjustedStorefrontCover(cutout, adjustment, 90, true, true, 80, true);
+  assert.deepEqual(await sharp(afterRembg).raw().toBuffer(),await sharp(afterSharp).raw().toBuffer());
+  const bounds=await sharp(afterRembg).trim({background:"white",threshold:40}).toBuffer({resolveWithObject:true});
+  assert.ok(bounds.info.width>bounds.info.height,"portrait cutout must remain rotated to landscape");
 });

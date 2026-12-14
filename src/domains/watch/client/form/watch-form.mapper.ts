@@ -35,7 +35,7 @@ export function mapWatchDetailToFormValues(detail: any): WatchFormValues {
             .filter((img: any) => String(img?.role ?? "").toUpperCase() === "COVER")
             .sort((a: any, b: any) => Number(a?.sortOrder ?? 0) - Number(b?.sortOrder ?? 0))
             .map(toPickedMediaItem)
-            .filter(Boolean)[0] ?? null;
+            .filter(Boolean)[0] ?? toPickedMediaItem({ fileKey: detail?.storefrontImageKey, role: "COVER" });
 
     const galleryImages = images
         .filter((img: any) => String(img?.role ?? "").toUpperCase() === "GALLERY")

@@ -10,12 +10,19 @@ on:
       - 'src/domains/media/client/SharpMediaDialog*'
       - 'src/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace*'
       - 'src/domains/watch/shared/cover-image-adjustment*'
+      - 'src/domains/watch/shared/parse-cover-image-adjustment*'
       - 'src/domains/watch/shared/sharp-shadow.ts'
       - 'src/domains/watch/application/process-watch-cover-with-sharp.application*'
       - 'src/app/api/admin/watches/**/storefront-image/rembg/route.ts'
       - 'scripts/check-rembg-cover-trial.cjs'
       - 'scripts/check-rembg-availability-ui.cjs'
       - 'scripts/check-sharp-media-editor-ui.cjs'
+      - 'scripts/check-watch-cover-draft.cjs'
+      - 'src/domains/watch/application/*watch-cover-draft*'
+      - 'src/domains/watch/server/media/watch-cover-draft*'
+      - 'src/domains/watch/client/form/watch-form.cover-recovery.test.ts'
+      - 'src/domains/watch/client/form/watch-form.mapper.ts'
+      - 'src/app/api/admin/watches/**/storefront-image/route.ts'
       - '.github/workflows/rembg-cover-trial.yml'
       - 'Dockerfile'
 permissions:
@@ -45,12 +52,16 @@ jobs:
           src/domains/media/client/SharpMediaDialog.tsx
           src/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace.tsx
           src/domains/watch/shared/cover-image-adjustment.ts src/domains/watch/shared/sharp-shadow.ts
+          src/domains/watch/shared/parse-cover-image-adjustment.ts
           'src/app/api/admin/watches/[id]/storefront-image/rembg/route.ts'
           scripts/check-rembg-cover-trial.cjs scripts/check-rembg-availability-ui.cjs
           scripts/check-sharp-media-editor-ui.cjs
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-rembg-cover-trial.cjs
+      - run: node scripts/check-watch-cover-draft.cjs
+      - run: node --import tsx --test src/domains/watch/server/media/watch-cover-draft.repo.test.ts src/domains/watch/client/form/watch-form.cover-recovery.test.ts
       - run: node --import tsx --test src/domains/watch/shared/cover-image-adjustment.test.ts src/domains/watch/application/process-watch-cover-with-sharp.application.test.ts
+      - run: node --import tsx --test src/domains/watch/shared/parse-cover-image-adjustment.test.ts
       - run: node --import tsx --test src/domains/watch/application/process-watch-gallery-with-sharp.application.test.ts
       - run: npm install --prefix /tmp/rembg-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/rembg-browser/node_modules/.bin/playwright install --with-deps chromium
