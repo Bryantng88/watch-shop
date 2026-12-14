@@ -10,9 +10,12 @@ import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { useSharpLivePreview } from "./useSharpLivePreview";
 import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import { AdminImageEditorWorkspace, ADMIN_IMAGE_EDITOR_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace";
+import {DialColorControls,DialColorPreview} from "./DialColorControls";
+import type {DialColorAdjustment} from "../shared/dial-color";
 import styles from "./SharpMediaDialog.module.css";
 
 type Preset = {
+  dialColor?: DialColorAdjustment;
   brightness: number;
   saturation: number;
   contrast: number;
@@ -107,20 +110,31 @@ export default function SharpMediaDialog({
   if (!open) return null;
 
   const updatePreset = (next: Preset | ((current: Preset) => Preset)) => {
-    const value = typeof next === "function" ? next(preset) : next;
+    let value = typeof next === "function" ? next(preset) : next;
+    const geometryChanged = (["zoom","rotation","cropAspect","cropOffsetX","cropOffsetY"] as const).some(key=>value[key]!==preset[key]);
+    const clearDial=geometryChanged||value===DEFAULT_PRESET;
+    if(clearDial)value={...value,dialColor:undefined};
     setPreset(value);
     setShowOriginal(false);
     if (!activeKey) return;
     const targets = presetScope === "selected" ? Array.from(selected) : [activeKey];
+    if(!targets.includes(activeKey))targets.push(activeKey);
     setPresetsByKey((presets) => Object.fromEntries([
       ...Object.entries(presets),
-      ...targets.map((key) => [key, value] as const),
+      ...targets.map((key) => [key, {...value,dialColor:clearDial?undefined:key===activeKey?value.dialColor:presets[key]?.dialColor}] as const),
     ]));
     setStates((items) => {
       const copy = { ...items };
       targets.forEach((key) => delete copy[key]);
       return copy;
     });
+  };
+
+  const updateDialColor=(dialColor:DialColorAdjustment|undefined)=>{
+    if(!activeKey)return;
+    const value={...preset,dialColor};setPreset(value);setShowOriginal(false);
+    setPresetsByKey(current=>({...current,[activeKey]:value}));
+    setStates(current=>{const copy={...current};delete copy[activeKey];return copy;});
   };
 
   const resetPreset = () => {
@@ -223,7 +237,7 @@ export default function SharpMediaDialog({
           {previewSource && <AdminButton variant="quiet" density="compact" onClick={() => openLarge(previewSource, activeImage?.name || "Media")}><ZoomIn aria-hidden="true"/>Xem lớn</AdminButton>}
         </div>
         <div className={styles.previewStage}>
-          {previewSource ? <img src={previewSource} alt={activeImage?.name || "Media đang chỉnh"} className={styles.previewImage}
+          {preset.dialColor && !showOriginal && livePreview.src ? <DialColorPreview src={livePreview.src} alt={activeImage?.name || "Media đang chỉnh"} value={preset.dialColor} onChange={updateDialColor} disabled={busy || livePreview.pending}/> : previewSource ? <img src={previewSource} alt={activeImage?.name || "Media đang chỉnh"} className={styles.previewImage}
             style={!showOriginal && !livePreview.src && activeState?.status !== "done" ? {
               transform: `rotate(${preset.rotation}deg) scale(${preset.zoom / 100}) translate(${preset.cropOffsetX / 4}%, ${preset.cropOffsetY / 4}%)`,
               filter: `brightness(${100 + preset.brightness}%) saturate(${preset.saturation}%) contrast(${100 + preset.contrast}%)`,
@@ -283,6 +297,7 @@ export default function SharpMediaDialog({
           {range("metalEnhance", "Chi tiết kim loại", 0, 20)}
           {range("sharpen", "Độ nét", 0, 20)}
         </section>
+        {exactPreviewUrl && <DialColorControls value={preset.dialColor} onChange={updateDialColor} disabled={!activeKey}/> }
         <section className={styles.section}>
           <div className={styles.sectionHeading}><h3>Cắt & căn chỉnh</h3></div>
           <label className={styles.select}>Tỉ lệ crop<select value={preset.cropAspect} onChange={event => updatePreset(current => ({ ...current, cropAspect: event.target.value as Preset["cropAspect"] }))}>
