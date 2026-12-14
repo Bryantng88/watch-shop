@@ -252,4 +252,3 @@ export async function previewWatchCoverWithSharpApplication(input: {
     .png({ compressionLevel: 7 })
     .toBuffer();
 }
-
