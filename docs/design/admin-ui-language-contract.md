@@ -2280,8 +2280,12 @@ ghi đè hoặc hoàn tất Cover. Khóa Cover legacy vẫn được hiển th�
 ProductImage COVER, nhưng không tự lấy ảnh INLINE bất kỳ làm Cover.
 
 Xóa phông phải giữ góc xoay/lật/bố cục hiện tại. rembg chỉ phân đoạn alpha;
-Sharp dựng bóng từ silhouette đã biến đổi. Bóng Mềm, nhẹ phải nhìn thấy được cả
-ở preview nhỏ và ảnh xuất, không làm đổi màu chủ thể. Chế độ Không bóng phải bỏ
+Sharp dựng bóng từ silhouette đã biến đổi. Bóng Mềm, nhẹ phải nhìn thấy được
+ở preview và ảnh xuất với cùng ba thanh chỉnh: khoảng cách bóng, độ mờ viền,
+độ đậm. Dùng range hiện có trong nhóm Nền & bóng, không thêm card riêng;
+Không bóng hoặc chưa có cutout thì khóa các thanh chỉnh. Đổi preset/Đặt lại
+khôi phục giá trị của preset; Apply giữ các thông số đang chọn.
+Không làm đổi màu chủ thể. Chế độ Không bóng phải bỏ
 lớp bóng mới thực sự. Cache phần phân đoạn độc lập với recipe bố cục/bóng.
 
 ### Sharp Media: cùng khung, giữ quy trình Media

@@ -18,7 +18,7 @@ export async function processWatchCoverWithRembgApplication(input: { productId: 
   const adjustment = input.adjustment ?? { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, shadowMode: "soft" as const };
   const specs = [
     { variant: "cover-cutout", contentType: "image/png", role: MediaRole.THUMBNAIL, recipe: { ...recipe, output: "alpha" } },
-    { variant: "cover-edit", contentType: "image/png", role: MediaRole.COVER, recipe: { ...recipe, output: "basic-sharp", shadowProfile: "sharp-classic-v1", adjustment } },
+    { variant: "cover-edit", contentType: "image/png", role: MediaRole.COVER, recipe: { ...recipe, output: "basic-sharp", shadowProfile: "sharp-adjustable-soft-v1", adjustment } },
   ];
   let outputs = await reuseWatchMediaDerivatives({ watch, sourceMediaObjectId: mediaObject.id, outputs: specs });
   const reused = outputs.length === specs.length;

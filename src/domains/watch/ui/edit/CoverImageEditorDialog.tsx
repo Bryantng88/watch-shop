@@ -9,6 +9,7 @@ import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/Admin
 import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
 import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
 import styles from "./CoverImageEditorDialog.module.css";
+import { sharpShadowControls, SHADOW_CONTROL_LIMITS } from "../../shared/sharp-shadow";
 
 type Props = {
   productId: string; title: string; sourceKey: string | null; previewSrc: string | null;
@@ -18,11 +19,11 @@ type Props = {
   onClose: () => void; onRemoveBackground: () => void; onAdjustmentChange: (value: CoverImageAdjustment) => void; onApply: (value: CoverImageAdjustment) => void;
 };
 
-function RangeControl({ label, value, min, max, unit = "%", onChange }: {
-  label: string; value: number; min: number; max: number; unit?: string; onChange: (value: number) => void;
+function RangeControl({ label, value, min, max, unit = "%", step = 1, disabled = false, onChange }: {
+  label: string; value: number; min: number; max: number; unit?: string; step?: number; disabled?: boolean; onChange: (value: number) => void;
 }) {
   return <label className={styles.range}><span>{label}<output>{value}{unit}</output></span>
-    <input aria-label={label} type="range" min={min} max={max} value={value} onChange={event => onChange(Number(event.target.value))}/>
+    <input aria-label={label} type="range" min={min} max={max} step={step} disabled={disabled} value={value} onChange={event => onChange(Number(event.target.value))}/>
   </label>;
 }
 
@@ -32,6 +33,7 @@ export default function CoverImageEditorDialog(props: Props) {
   const [previewRetry, setPreviewRetry] = useState(0);
   useEffect(() => { setValue({ ...props.initialValue, shadowMode: props.hasCutout ? props.initialValue.shadowMode : "none" }); }, [props.initialValue, props.hasCutout]);
   const busy = props.removingBackground || props.saving;
+  const shadow = sharpShadowControls(value);
   const preview = useSharpLivePreview({
     enabled: Boolean(props.sourceKey && props.baseAdjustment && !busy),
     url: `/api/admin/watches/${props.productId}/storefront-image/sharp/preview?retry=${previewRetry}`,
@@ -76,7 +78,10 @@ export default function CoverImageEditorDialog(props: Props) {
           </AdminButton>
           {!props.canRemoveBackground && <p className={styles.hint}>Xóa phông chưa sẵn sàng. Bạn vẫn có thể căn chỉnh ảnh.</p>}
           <label className={styles.select}>Nền<select value={value.backgroundMode} disabled={!props.hasCutout} onChange={event => update("backgroundMode", event.target.value as CoverImageAdjustment["backgroundMode"])}><option value="white">Trắng</option><option value="transparent">Trong suốt</option></select></label>
-          <label className={styles.select}>Bóng<select value={value.shadowMode} disabled={!props.hasCutout} onChange={event => update("shadowMode", event.target.value as CoverImageAdjustment["shadowMode"])}><option value="none">Không bóng</option><option value="soft">Mềm, nhẹ</option><option value="hard">Rõ nét</option><option value="floating">Nổi</option></select></label>
+          <label className={styles.select}>Bóng<select value={value.shadowMode} disabled={!props.hasCutout} onChange={event => change({ ...value, shadowMode: event.target.value as CoverImageAdjustment["shadowMode"], shadowDistance: undefined, shadowBlur: undefined, shadowOpacity: undefined })}><option value="none">Không bóng</option><option value="soft">Mềm, nhẹ</option><option value="hard">Rõ nét</option><option value="floating">Nổi</option></select></label>
+          <RangeControl label="Khoảng cách bóng" value={shadow.distance} {...SHADOW_CONTROL_LIMITS.distance} step={0.5} unit=" px" disabled={!props.hasCutout || value.shadowMode === "none"} onChange={next => update("shadowDistance", next)}/>
+          <RangeControl label="Độ mờ viền" value={shadow.blur} {...SHADOW_CONTROL_LIMITS.blur} step={0.5} unit=" px" disabled={!props.hasCutout || value.shadowMode === "none"} onChange={next => update("shadowBlur", next)}/>
+          <RangeControl label="Độ đậm" value={shadow.opacity} {...SHADOW_CONTROL_LIMITS.opacity} step={0.5} disabled={!props.hasCutout || value.shadowMode === "none"} onChange={next => update("shadowOpacity", next)}/>
           {props.hasCutout && <p className={styles.hint}>Bóng được dựng từ viền đồng hồ sau khi tách nền.</p>}
           {!props.hasCutout && <p className={styles.hint}>Xóa phông để thay nền và dựng bóng mới.</p>}
         </section>
