@@ -97,3 +97,4 @@ so switching white/transparent backgrounds does not reuse a flattened intermedia
 Selecting another Cover clears the editing source. Existing opaque-source canvas
 behavior is preserved. This does not add persisted alpha-source recovery after a
 full editor/page reload; saved covers remain editable via their rendered canvas.
+`nrembg basic Cover composition uses its own `rembg-soft-v1` shadow recipe: 1.25% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. PhotoRoom profiles are unchanged. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.

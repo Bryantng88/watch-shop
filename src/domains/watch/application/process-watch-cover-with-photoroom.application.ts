@@ -24,7 +24,7 @@ const COVER_WIDTH = 2048;
 const COVER_HEIGHT = 3840;
 
 type PhotoRoomProcessingMode = "basic-sharp" | "plus";
-type SharpShadowProfile = "light" | "legacy";
+type SharpShadowProfile = "light" | "legacy" | "rembg-soft";
 
 
 function normalizedZoom(adjustment: PhotoRoomAdjustment) {
@@ -40,6 +40,13 @@ type SharpShadowSettings = {
 };
 
 const SHARP_SHADOW_PROFILES = {
+  "rembg-soft": {
+    ambientBlur: 64,
+    ambientOpacity: 0.0125,
+    ambientOffsetX: 32,
+    ambientOffsetY: 12,
+    contactOpacity: 0,
+  },
   light: {
     ambientBlur: 38,
     ambientOpacity: 0.025,
@@ -115,8 +122,8 @@ async function createSoftShadow(input: Buffer, options: {
     .toBuffer();
 }
 
-export async function composeBasicStorefrontCover(cutoutBytes: Uint8Array) {
-  const shadow = SHARP_SHADOW_PROFILES[sharpShadowProfile()];
+export async function composeBasicStorefrontCover(cutoutBytes: Uint8Array, profile: SharpShadowProfile = sharpShadowProfile()) {
+  const shadow = SHARP_SHADOW_PROFILES[profile];
   const trimmed = await sharp(cutoutBytes)
     .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
