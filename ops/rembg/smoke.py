@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix="rembg-cpu-smoke-") as folder:
     draw.line((256, 256, 310, 280), fill="black", width=5)
     source = io.BytesIO()
     image.save(source, format="PNG")
-    child_env = {"PATH": os.environ.get("PATH", ""), "HOME": folder, "U2NET_HOME": model_dir, "WATCH_REMBG_MODEL_SHA256": digest, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+    child_env = {"PATH": os.environ.get("PATH", ""), "HOME": folder, "U2NET_HOME": model_dir, "WATCH_REMBG_MODEL_SHA256": digest, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "NUMBA_DISABLE_JIT": "1"}
     command = [sys.executable, "-I", str(Path(__file__).with_name("segment.py"))]
     started = time.monotonic()
     result = subprocess.run(command, input=source.getvalue(), env=child_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, check=True)

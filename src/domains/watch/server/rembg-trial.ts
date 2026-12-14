@@ -45,7 +45,7 @@ export async function segmentWithRembg(bytes: Uint8Array) {
     return await new Promise<Uint8Array>((resolve, reject) => {
       const child = spawn("/opt/rembg/bin/python", ["-I", path.join(process.cwd(), "ops/rembg/segment.py")], {
         shell: false,
-        env: { NODE_ENV: "production", PATH: "/opt/rembg/bin:/usr/bin:/bin", HOME: "/tmp", U2NET_HOME: "/opt/rembg/models", WATCH_REMBG_MODEL_SHA256: config.modelSha, OMP_NUM_THREADS: "1", OPENBLAS_NUM_THREADS: "1", MKL_NUM_THREADS: "1" },
+        env: { NODE_ENV: "production", PATH: "/opt/rembg/bin:/usr/bin:/bin", HOME: "/tmp", U2NET_HOME: "/opt/rembg/models", WATCH_REMBG_MODEL_SHA256: config.modelSha, OMP_NUM_THREADS: "1", OPENBLAS_NUM_THREADS: "1", MKL_NUM_THREADS: "1", NUMBA_DISABLE_JIT: "1" },
         stdio: ["pipe", "pipe", "pipe"],
       });
       const chunks: Buffer[] = [];

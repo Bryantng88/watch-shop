@@ -5,6 +5,8 @@ import {
   DEFAULT_PHOTOROOM_ADJUSTMENT,
   isReusableSharpCoverKey,
   isTransparentSharpCoverKey,
+  sharpLayoutFromProcessedCover,
+  sharpLayoutAfterLocalEdit,
 } from "./photoroom-adjustment";
 
 test("horizontal mirroring is opt-in for existing covers", () => {
@@ -22,4 +24,28 @@ test("only cutout derivatives are treated as transparent Sharp sources", () => {
   assert.equal(isTransparentSharpCoverKey("media/objects/root/derivatives/cover-cutout-a1.png"), true);
   assert.equal(isTransparentSharpCoverKey("media/objects/root/derivatives/photoroom-cutout-b2.png"), true);
   assert.equal(isTransparentSharpCoverKey("media/objects/root/derivatives/cover-edit-c3.png"), false);
+});
+
+test("a fresh rembg result initializes Sharp from its alpha cutout with the basic 80% layout", () => {
+  const layout = sharpLayoutFromProcessedCover("cover-edit-new.png", "cover-cutout-new.png");
+  assert.equal(layout.baseKey, "cover-cutout-new.png");
+  assert.equal(layout.adjustment.zoomPercent, 80);
+  assert.equal(layout.adjustment.shadowMode, "none");
+});
+test("repeated Sharp edits retain the cutout and absolute adjustments instead of flattening it", () => {
+  const initial = sharpLayoutFromProcessedCover("cover-edit-new.png", "cover-cutout-new.png");
+  const first = { ...initial.adjustment, zoomPercent: 110, rotationDegrees: 5 };
+  const saved = sharpLayoutAfterLocalEdit(initial.baseKey, "cover-sharp-first.png", initial.adjustment, first);
+  const transparent = { ...first, backgroundMode: "transparent" as const, zoomPercent: 90 };
+  const next = sharpLayoutAfterLocalEdit(saved.baseKey, "cover-sharp-second.png", saved.baseAdjustment, transparent);
+  assert.equal(next.baseKey, "cover-cutout-new.png");
+  assert.deepEqual(next.adjustment, transparent);
+  assert.deepEqual(next.baseAdjustment, initial.adjustment);
+});
+test("PhotoRoom plus and opaque Canva/Sharp results retain their existing geometry baseline", () => {
+  const plus = { ...DEFAULT_PHOTOROOM_ADJUSTMENT, zoomPercent: 120 };
+  assert.deepEqual(sharpLayoutFromProcessedCover("photoroom-output.png", null, plus), { baseKey: "photoroom-output.png", adjustment: plus });
+  const saved = sharpLayoutAfterLocalEdit("canva.jpg", "cover-sharp-new.png", DEFAULT_PHOTOROOM_ADJUSTMENT, plus);
+  assert.equal(saved.baseKey, "cover-sharp-new.png");
+  assert.deepEqual(saved.adjustment, DEFAULT_PHOTOROOM_ADJUSTMENT);
 });

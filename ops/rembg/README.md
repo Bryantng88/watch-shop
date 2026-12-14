@@ -73,3 +73,29 @@ CI builds `rembg-deps`, then runs `ops/rembg/smoke.py --installed-model` as UID
 verifies the installed digest, real CPU segmentation protocol and corrupt-input
 rejection. It uses no NAS image or production credentials. Real-photo quality
 and actual production execution require separate acceptance.
+
+## CPU startup and Sharp source (2026-12-14)
+
+The isolated subprocess sets `NUMBA_DISABLE_JIT=1`; segmentation explicitly uses
+`alpha_matting=False` and `post_process_mask=False`. The normal U2NET ONNX model
+and mask inference are unchanged. This avoids eagerly compiling the unused
+pymatting/Numba functions on every request; do not enable matting without reviewing
+this contract. Python remains a bounded, single-image process, without a new service,
+port, credential or persistent model process. Model checksum validation is unchanged.
+The application reuses canonical source bytes returned by media preparation rather
+than downloading the same source twice.
+
+An isolated NAS test with one CPU, a read-only filesystem, no network and a
+512px synthetic fixture measured 79.4s reference versus 6.7s with JIT disabled.
+PNG SHA256 was identical. This measures the CPU path, not production storage,
+cover rendering, or real-watch segmentation quality; those times vary by photo.
+
+In the active Cover editor, a new rembg/basic PhotoRoom result replaces any prior
+Sharp source with its alpha cutout. The initial 80% subject fit matches basic
+composition. Repeated Sharp edits retain that cutout and absolute adjustments,
+so switching white/transparent backgrounds does not reuse a flattened intermediate.
+Selecting another Cover clears the editing source. Existing opaque-source canvas
+behavior is preserved. This does not add persisted alpha-source recovery after a
+full editor/page reload; saved covers remain editable via their rendered canvas.
+
+rembg basic Cover composition uses its own `rembg-soft-v1` shadow recipe: 1.25% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. PhotoRoom profiles are unchanged. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
