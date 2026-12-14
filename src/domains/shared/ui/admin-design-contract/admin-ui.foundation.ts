@@ -10,6 +10,8 @@ export const ADMIN_UI_FOUNDATION = {
   fontFamily: 'var(--font-geist-sans, Arial), Arial, Helvetica, sans-serif',
   spacing: { micro: 2, tight: 4, inline: 6, control: 8, related: 12, block: 16, panel: 20, section: 24, pane: 28, major: 32 },
   typography: {
+    areaTitle: { size: 20, lineHeight: 28, weight: 700 },
+    workspaceTitle: { size: 16, lineHeight: 24, weight: 600 },
     pageTitle: { size: 24, lineHeight: 32, weight: 700 },
     pageTitleMobile: { size: 20, lineHeight: 28, weight: 700 },
     dialogTitle: { size: 18, lineHeight: 28, weight: 700 },

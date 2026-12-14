@@ -2267,3 +2267,10 @@ Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Kh�
 
 
 - Công nợ vendor: hiển thị đủ từng watch theo hàng phẳng, ảnh inline AdminListThumbnail 48px (có placeholder khi thiếu/lỗi), tên/SKU/số lượng và nhãn Shop mua từ [vendor] / Shop bán cho [vendor]. Cùng watch có thể xuất hiện ở cả hai giao dịch. Ký gửi và kỹ thuật/dịch vụ có nhãn riêng, không suy từ chiều tiền. Không giấu các watch sau mục Xem đủ, không lặp tổng phiếu cho mỗi watch. Ảnh dùng API riêng tư đúng phiếu/item và quyền công nợ, không dùng media sign chung.
+
+
+### Area and workspace title hierarchy
+
+Accepted on 2026-12-14 after the Technical/Media preview: keep the white, flat surface. An area title above the left navigation uses `typography.areaTitle` (20px/28px, 700). The current screen title in the content pane uses `typography.workspaceTitle` (16px/24px, 600, body tone). Both remain one line at every viewport; ellipsis is a last resort for unusually long/localized labels, preserving full text in the DOM and a native title tooltip. Actions may wrap independently. No decorative icon, gradient, card or extra eyebrow is required for identification.
+
+Use `AdminWorkspaceHeading navigation` for an area and the default heading for a workspace. `level="section"` retains 14px section headings; compact/filter groups retain 12px. On narrow layouts, the area title remains visible above native navigation instead of being hidden with desktop links. Record names, dialog titles and report headings retain their own semantic scales; do not style all h1/h2 selectors globally. This applies through shared admin navigation and workspace components across domain screens.
