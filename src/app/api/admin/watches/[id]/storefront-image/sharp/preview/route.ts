@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/constants/permissions";
 import { previewWatchCoverWithSharpApplication } from "@/domains/watch/application";
 import {
-  DEFAULT_PHOTOROOM_ADJUSTMENT,
-  type PhotoRoomAdjustment,
-} from "@/domains/watch/shared/photoroom-adjustment";
+  DEFAULT_COVER_IMAGE_ADJUSTMENT,
+  type CoverImageAdjustment,
+} from "@/domains/watch/shared/cover-image-adjustment";
 import { requirePermissionApi } from "@/server/auth/requirePermissionApi";
 
 export const maxDuration = 30;
 
-function parseAdjustment(value: unknown): PhotoRoomAdjustment | null {
+function parseAdjustment(value: unknown): CoverImageAdjustment | null {
   if (!value || typeof value !== "object") return null;
   const input = value as Record<string, unknown>;
   const pick = <T extends string>(candidate: unknown, allowed: readonly T[], fallback: T): T =>
@@ -26,17 +26,17 @@ function parseAdjustment(value: unknown): PhotoRoomAdjustment | null {
   };
   const orientation = Number(input.orientationDegrees);
   return {
-    horizontalAlignment: pick(input.horizontalAlignment, ["left", "center", "right"], DEFAULT_PHOTOROOM_ADJUSTMENT.horizontalAlignment),
-    verticalAlignment: pick(input.verticalAlignment, ["top", "center", "bottom"], DEFAULT_PHOTOROOM_ADJUSTMENT.verticalAlignment),
-    subjectSize: pick(input.subjectSize, ["small", "default", "large", "xlarge"], DEFAULT_PHOTOROOM_ADJUSTMENT.subjectSize),
-    zoomPercent: number(input.zoomPercent, 40, 200, DEFAULT_PHOTOROOM_ADJUSTMENT.zoomPercent),
+    horizontalAlignment: pick(input.horizontalAlignment, ["left", "center", "right"], DEFAULT_COVER_IMAGE_ADJUSTMENT.horizontalAlignment),
+    verticalAlignment: pick(input.verticalAlignment, ["top", "center", "bottom"], DEFAULT_COVER_IMAGE_ADJUSTMENT.verticalAlignment),
+    subjectSize: pick(input.subjectSize, ["small", "default", "large", "xlarge"], DEFAULT_COVER_IMAGE_ADJUSTMENT.subjectSize),
+    zoomPercent: number(input.zoomPercent, 40, 200, DEFAULT_COVER_IMAGE_ADJUSTMENT.zoomPercent),
     horizontalOffsetPercent: legacyOffset(input.horizontalOffsetPercent, input.horizontalOffset),
     verticalOffsetPercent: legacyOffset(input.verticalOffsetPercent, input.verticalOffset),
-    shadowMode: pick(input.shadowMode, ["none", "soft", "hard", "floating"], DEFAULT_PHOTOROOM_ADJUSTMENT.shadowMode),
-    backgroundMode: pick(input.backgroundMode, ["white", "transparent"], DEFAULT_PHOTOROOM_ADJUSTMENT.backgroundMode),
+    shadowMode: pick(input.shadowMode, ["none", "soft", "hard", "floating"], DEFAULT_COVER_IMAGE_ADJUSTMENT.shadowMode),
+    backgroundMode: pick(input.backgroundMode, ["white", "transparent"], DEFAULT_COVER_IMAGE_ADJUSTMENT.backgroundMode),
     enhanceMetal: input.enhanceMetal === true,
     flipHorizontal: input.flipHorizontal === true,
-    orientationDegrees: [-90, 0, 90, 180].includes(orientation) ? orientation as PhotoRoomAdjustment["orientationDegrees"] : 0,
+    orientationDegrees: [-90, 0, 90, 180].includes(orientation) ? orientation as CoverImageAdjustment["orientationDegrees"] : 0,
     rotationDegrees: number(input.rotationDegrees, -15, 15, 0),
   };
 }

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Actual Cover client with synthetic capability/media ports. */
 const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path');
 const esbuild=require('esbuild'),fs=require('node:fs');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
+const chromium=process.env.COVER_EDITOR_PREVIEW ? null : require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright').chromium;
+const sharp=require('sharp');
 const root=path.resolve(__dirname,'..'),shared=process.env.ADMIN_SHARED_UI_ROOT||root;
 (async()=>{
  const stubs={
@@ -9,7 +10,7 @@ const root=path.resolve(__dirname,'..'),shared=process.env.ADMIN_SHARED_UI_ROOT|
   '@/domains/shared/ui/transitions/workspace-transition-outcome':`export const notifyParentOfWorkspaceRefresh=()=>{}`,
   '@/components/media/MediaPickerMulti':`export default ()=>null`,
   '@/components/media/MediaBrowserDialog':`export default ()=>null`,
-  '@/lib/media-profile':`export const resolveMediaPreviewSrc=()=>null`,
+  '@/lib/media-profile':`export const resolveMediaPreviewSrc=(key)=>key?'/image?key='+encodeURIComponent(key):null`,
   './shared':`import React from 'react';export const SectionCard=({children,title})=><section><h2>{title}</h2>{children}</section>`,
   '../review/SectionReviewActions':`export default ()=>null`,
   '@/domains/shared/feedback/AppDialogProvider':`export const useAppDialog=()=>({confirm:async()=>true})`,
@@ -19,7 +20,6 @@ const root=path.resolve(__dirname,'..'),shared=process.env.ADMIN_SHARED_UI_ROOT|
   '@/domains/task/ui/quick-create/TaskQuickCreateModal':`export default ()=>null`,
   '@/domains/shared/ui/icons':`export const TaskSignalIcon=()=>null`,
   '@/domains/coordination/ui/operation-delivery.client':`export const waitForOperationProjectionDeliveries=async()=>{}`,
-  './PhotoRoomAdjustmentDialog':`export default ()=>null`,
   '@/domains/media/client/SharpMediaDialog':`export default ()=>null`,
  };
  const entry=`import React from 'react';import{createRoot}from'react-dom/client';import{AdminButtonProvider}from'@/domains/shared/ui/admin-design-contract/AdminButton';import Cover from './src/domains/watch/ui/edit/WatchImageSection';createRoot(document.getElementById('root')).render(<AdminButtonProvider><Cover sectionMode="cover" poolImages={[]} galleryImages={[]} onPoolImagesChange={()=>{}} onGalleryImagesChange={()=>{}} productId="watch" watchId="watch" hideReviewActions coverImage={{key:'source.jpg',url:'/source.jpg'}} onCoverImageChange={()=>window.__coverChanges=(window.__coverChanges||0)+1}/></AdminButtonProvider>);`;
@@ -28,17 +28,44 @@ const root=path.resolve(__dirname,'..'),shared=process.env.ADMIN_SHARED_UI_ROOT|
   b.onLoad({filter:/.*/,namespace:'port'},a=>({contents:stubs[a.path],loader:'tsx',resolveDir:root}));
   b.onResolve({filter:/^@\//},a=>({path:['.ts','.tsx','/index.ts'].map(ext=>path.join(a.path.includes('/admin-design-contract/')?shared:root,'src',a.path.slice(2))+ext).find(file=>fs.existsSync(file))}));
  }}]});
- const code=built.outputFiles.find(f=>f.path.endsWith('.js')).text,css=built.outputFiles.filter(f=>f.path.endsWith('.css')).map(f=>f.text).join('\n');
+ const code=built.outputFiles.find(f=>f.path.endsWith('.js')).text,css=(process.env.COVER_EDITOR_GLOBAL_CSS?fs.readFileSync(process.env.COVER_EDITOR_GLOBAL_CSS,'utf8'):'')+'\n'+built.outputFiles.filter(f=>f.path.endsWith('.css')).map(f=>f.text).join('\n');
  let available=true,capabilityStatus=200;const writes=[];
+ const image=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="600"><rect width="320" height="600" fill="white"/><rect x="139" y="58" width="42" height="480" rx="12" fill="#795749"/><ellipse cx="164" cy="304" rx="72" ry="83" fill="#c0c6cb"/><ellipse cx="160" cy="300" rx="67" ry="78" fill="#f4eee0" stroke="#929ca3" stroke-width="5"/><path d="M160 300L160 250M160 300L190 320" stroke="#273445" stroke-width="4"/></svg>')).png().toBuffer();
  const server=http.createServer(async(req,res)=>{
-  if(req.url.includes('/storefront-image/photoroom')){res.setHeader('content-type','application/json');if(req.method==='GET'){res.statusCode=capabilityStatus;return res.end(JSON.stringify({rembg:available}));}let body='';for await(const chunk of req)body+=chunk;writes.push(JSON.parse(body));return res.end(JSON.stringify({data:{storageKey:'cover-edit.png',sourceStorageKey:'source.jpg',cutoutStorageKey:'cover-cutout.png'}}));}
-  res.setHeader('content-type','text/html;charset=utf-8');res.end('<meta name="viewport" content="width=device-width"><style>'+css+'</style><div id="root"></div><script>'+code+'</script>');
+  if(req.url.startsWith('/image')){res.setHeader('content-type','image/png');return res.end(image);}
+  if(req.url.includes('/storefront-image/rembg')){res.setHeader('content-type','application/json');if(req.method==='GET'){res.statusCode=capabilityStatus;return res.end(JSON.stringify({rembg:available}));}let body='';for await(const chunk of req)body+=chunk;writes.push({kind:'rembg',...JSON.parse(body)});await new Promise(resolve=>setTimeout(resolve,250));return res.end(JSON.stringify({data:{storageKey:'cover-edit-new.png',sourceStorageKey:'source.jpg',cutoutStorageKey:'cover-cutout-new.png'}}));}
+  if(req.url.includes('/storefront-image/sharp/preview')){let body='';for await(const chunk of req)body+=chunk;writes.push({kind:'preview',...JSON.parse(body)});res.setHeader('content-type','image/png');return res.end(image);}
+  if(req.url.endsWith('/storefront-image/sharp')){let body='';for await(const chunk of req)body+=chunk;writes.push({kind:'sharp',...JSON.parse(body)});res.setHeader('content-type','application/json');return res.end(JSON.stringify({data:{storageKey:'cover-sharp-new.png'}}));}
+  res.setHeader('content-type','text/html;charset=utf-8');res.end('<!doctype html><html lang="vi"><meta name="viewport" content="width=device-width"><style>body{margin:0;font-family:Arial;padding:16px;box-sizing:border-box}*{box-sizing:border-box}'+css+'</style><div id="root"></div><script>'+code+'</script></html>');
  });
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
+ await new Promise(resolve=>server.listen(Number(process.env.COVER_PREVIEW_PORT||0),'127.0.0.1',resolve));
+ if(process.env.COVER_EDITOR_PREVIEW){console.log('COVER_EDITOR_PREVIEW http://127.0.0.1:'+server.address().port);return;}
+ let browser;
  try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const width of [390,1440]){await page.setViewportSize({width,height:1000});available=true;capabilityStatus=200;await page.goto('http://127.0.0.1:'+server.address().port);const action=page.getByRole('button',{name:'Xóa phông rembg',exact:true});await action.waitFor();await action.click();await page.getByText('Ảnh mới đang chờ xác nhận',{exact:true}).waitFor();assert.equal(writes.at(-1).provider,'rembg');assert.equal(writes.at(-1).storageKey,'source.jpg');assert.equal(await page.evaluate(()=>window.__coverChanges||0),0,'processing must not confirm/select the Cover');
-   available=false;await page.reload();await page.getByRole('button',{name:'Xử lý PhotoRoom',exact:true}).waitFor();assert.equal(await action.count(),0);
-   available=true;capabilityStatus=403;await page.reload();await page.getByRole('button',{name:'Xử lý PhotoRoom',exact:true}).waitFor();assert.equal(await action.count(),0);
-  }assert.deepEqual(errors,[]);console.log('PASS Cover client 390/1440: runtime capability shows rembg without a public build flag; processing only sets a pending preview; disabled/unauthorized metadata leaves existing tools available.');
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:1000});available=true;capabilityStatus=200;await page.goto('http://127.0.0.1:'+server.address().port);
+   assert.equal(await page.getByText('PhotoRoom',{exact:false}).count(),0);
+   await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();
+   const dialog=page.getByRole('dialog',{name:'Xử lý ảnh Cover',exact:true});await dialog.waitFor();
+   await dialog.getByRole('button',{name:'Xóa phông',exact:true}).click();
+   await dialog.getByText('Đang tách đồng hồ khỏi nền',{exact:true}).waitFor();
+   await dialog.getByRole('button',{name:'Xóa phông lại',exact:true}).waitFor();
+   assert.equal(writes.findLast(item=>item.kind==='rembg').storageKey,'source.jpg');
+   const shadow=dialog.getByRole('combobox',{name:'Bóng',exact:true});assert.equal(await shadow.inputValue(),'soft');
+   await shadow.selectOption('none');await shadow.selectOption('soft');
+   await dialog.getByRole('slider',{name:'Thu phóng',exact:true}).press('ArrowRight');
+   await dialog.getByRole('button',{name:'Áp dụng ảnh',exact:true}).click();await dialog.waitFor({state:'detached'});
+   const saved=writes.findLast(item=>item.kind==='sharp');assert.equal(saved.storageKey,'cover-cutout-new.png');assert.equal(saved.adjustment.shadowMode,'soft');assert.equal(saved.adjustment.zoomPercent,81);
+   assert.equal(await page.evaluate(()=>window.__coverChanges||0),0,'applying a preview cannot publish/confirm Cover');
+   await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();await page.getByRole('slider',{name:'Thu phóng',exact:true}).press('ArrowRight');await page.getByRole('button',{name:'Đóng',exact:true}).click();await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();assert.equal(await page.getByRole('slider',{name:'Thu phóng',exact:true}).inputValue(),'82');await page.getByRole('button',{name:'Đóng',exact:true}).click();
+   await page.getByText('Ảnh mới đang chờ xác nhận',{exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no page overflow '+width);
+  }
+  for(const state of [{available:false,status:200},{available:true,status:403}]){
+   available=state.available;capabilityStatus=state.status;await page.reload();await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();
+   const dialog=page.getByRole('dialog',{name:'Xử lý ảnh Cover',exact:true});await dialog.waitFor();assert.equal(await dialog.getByRole('button',{name:'Xóa phông',exact:true}).isEnabled(),false);
+   assert.equal(await dialog.getByRole('slider',{name:'Thu phóng',exact:true}).isEnabled(),true);await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
+  }
+  assert.deepEqual(errors,[]);console.log('PASS unified Cover editor 320/390/768/1440: no external provider UI, capability-gated rembg, busy guard, cutout source and shadow preserved through Sharp, no implicit Cover confirmation, usable fallback, no overflow.');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

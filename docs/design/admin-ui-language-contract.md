@@ -2255,9 +2255,35 @@ AppProgressProvider dùng một line xanh 4px và phần trăm căn phải cho t
 
 Chuẩn này áp dụng phản hồi thao tác foreground hiện có qua shared provider, không đổi trạng thái/quyền/callback/hủy, không biến thao tác nhỏ thành modal, không thay loading điều hướng hoặc các progress nghiệp vụ ở bảng/board. Những progress nghiệp vụ đó tiếp tục dùng ProgressMetric theo contract riêng.
 
-### Cover: tách nền rembg
+### Cover: trình xử lý ảnh thống nhất
 
-Cover hiển thị nút Xóa phông rembg theo capability runtime từ API có quyền PRODUCT_UPDATE, không theo public build flag staging. Khi chưa sẵn sàng, các công cụ hiện có vẫn dùng được. Xử lý tạo preview chờ xác nhận, không tự đổi ảnh cover hoặc xuất bản; giữ ảnh nguồn, derivative, căn chỉnh Sharp và xác nhận Cover. Pending khóa gửi trùng, lỗi giữ ảnh đang chọn. Không tự chuyển sang PhotoRoom trả phí khi rembg lỗi. Quy trình đóng gói, enable/disable và kiểm tra model ở ops/rembg/README.md.
+Cover có một entry **Xử lý ảnh**. Dùng `AdminFormDialog layout="media"` cho không gian
+rộng tối đa 1200px, preview bên trái trên nền trung tính, công cụ trên nền trắng bên
+phải, header/footer cố định. Mobile xếp preview trước và công cụ sau; không ép hai
+cột. Nút chính xanh **Áp dụng ảnh**, icon công cụ tím, phân nhóm bằng khoảng cách và
+line; không bọc từng slider thành card. Nền trong suốt dùng checkerboard có mục đích.
+
+Xóa phông rembg ở ngay nhóm Nền & bóng, không mở modal khác. Capability/POST giữ
+PRODUCT_UPDATE; busy khóa thao tác gửi trùng và đóng. Lỗi có retry trong ngữ cảnh,
+không thay ảnh đang chọn. Preview phải khớp renderer Sharp và nguồn cutout hiện tại;
+không để response cũ thay preview của ảnh mới. Áp dụng chỉ tạo ảnh chờ xác nhận Cover,
+không tự xuất bản. PhotoRoom được gỡ khỏi UI/API/tích hợp; nhận diện tên ảnh cũ chỉ
+phục vụ tương thích dữ liệu đã có.
+
+### Sharp Media: cùng khung, giữ quy trình Media
+
+Cover và Sharp Media dùng `AdminImageEditorWorkspace` cùng token foundation: preview
+lớn bên trái, công cụ trắng bên phải, mobile xếp dọc, footer cố định trong
+`AdminFormDialog layout="media"`. Media có dải ảnh chọn/chỉnh ở dưới preview,
+phân biệt ảnh đang chỉnh với checkbox tham gia xử lý nhóm. Phạm vi thông số
+Ảnh đang chỉnh / Ảnh đã chọn phải luôn rõ ràng, không tự đổi phạm vi.
+
+Media giữ preset sáng, độ bão hòa, tương phản, chi tiết kim loại, độ nét, zoom,
+xoay, bốn tỉ lệ crop và tinh chỉnh crop hai trục. Crop dùng lưới 3×3 cho vị trí
+nhanh; slider tinh chỉnh nằm trong disclosure. Không bọc từng slider thành card.
+Giữ thông số riêng từng ảnh, queue tuần tự, cache/lỗi/thử lại, xem lớn 50–400%,
+`onBeforeApply` trước `onApply` và bước áp dụng riêng. Preview không tự thay vào
+Gallery/Media; không đưa xử lý Cover, bóng/rembg hoặc xác nhận Cover sang Media.
 
 ### Portal đối chiếu công nợ vendor
 

@@ -1,0 +1,4 @@
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:min(680px,calc(100dvh - 220px));min-height:360px;color:var(--ce-body);background:var(--ce-canvas)}
+.preview{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ce-surface)}
+.tools{min-width:0;min-height:0;overflow-y:auto;border-left:1px solid var(--ce-divider)}
+@media(max-width:767px){.workspace{display:flex;flex-direction:column;height:auto;min-height:0}.tools{overflow:visible;border-left:0;border-top:1px solid var(--ce-divider)}}

@@ -23,14 +23,14 @@ import TaskQuickCreateModal, {
 import { TaskSignalIcon } from "@/domains/shared/ui/icons";
 import { waitForOperationProjectionDeliveries } from "@/domains/coordination/ui/operation-delivery.client";
 import {
-    DEFAULT_PHOTOROOM_ADJUSTMENT,
+    DEFAULT_COVER_IMAGE_ADJUSTMENT,
     isReusableSharpCoverKey,
     isTransparentSharpCoverKey,
     sharpLayoutFromProcessedCover,
     sharpLayoutAfterLocalEdit,
-    type PhotoRoomAdjustment,
-} from "@/domains/watch/shared/photoroom-adjustment";
-import PhotoRoomAdjustmentDialog from "./PhotoRoomAdjustmentDialog";
+    type CoverImageAdjustment,
+} from "@/domains/watch/shared/cover-image-adjustment";
+import CoverImageEditorDialog from "./CoverImageEditorDialog";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
@@ -164,7 +164,7 @@ export default function WatchImageSection({
     const notify = useNotify();
     const [taskModalOpen, setTaskModalOpen] = useState(false);
     const [coverPickerOpen, setCoverPickerOpen] = useState(false);
-    const [galleryPhotoRoomOpen, setGalleryPhotoRoomOpen] = useState(false);
+    const [gallerySharpOpen, setGallerySharpOpen] = useState(false);
     const [coverPreviewOpen, setCoverPreviewOpen] = useState(false);
     const [coverPickerVersion, setCoverPickerVersion] = useState(0);
     const [pendingCoverKey, setPendingCoverKey] = useState<string | null>(null);
@@ -174,14 +174,13 @@ export default function WatchImageSection({
     const [quickPublished, setQuickPublished] = useState(
         storefrontVisible === true || (storefrontVisible == null && initiallyVisibleByStandardFlow),
     );
-    const [photoRoomPending, setPhotoRoomPending] = useState(false);
-    const [coverProcessor, setCoverProcessor] = useState<"photoroom" | "rembg" | null>(null);
+    const [removingBackground, setRemovingBackground] = useState(false);
     const [rembgAvailable, setRembgAvailable] = useState(false);
     useEffect(() => {
         setRembgAvailable(false);
         if (!showCover || !productId) return;
         const controller = new AbortController();
-        void fetch(`/api/admin/watches/${productId}/storefront-image/photoroom`, {
+        void fetch(`/api/admin/watches/${productId}/storefront-image/rembg`, {
             cache: "no-store", signal: controller.signal,
         }).then(async (response) => {
             const data = response.ok ? await response.json() : null;
@@ -189,17 +188,16 @@ export default function WatchImageSection({
         }).catch(() => { /* unavailable capabilities leave existing tools intact */ });
         return () => controller.abort();
     }, [productId, showCover]);
-    const [photoRoomAdjustmentOpen, setPhotoRoomAdjustmentOpen] = useState(false);
-    const [photoRoomError, setPhotoRoomError] = useState<string | null>(null);
-    const [adjustmentDialogMode, setAdjustmentDialogMode] = useState<"photoroom" | "sharp">("photoroom");
-    const [photoRoomSourceKey, setPhotoRoomSourceKey] = useState<string | null>(null);
-    const [hasPhotoRoomResult, setHasPhotoRoomResult] = useState(() =>
+    const [coverEditorOpen, setCoverEditorOpen] = useState(false);
+    const [coverEditorError, setCoverEditorError] = useState<string | null>(null);
+    const [processingSourceKey, setProcessingSourceKey] = useState<string | null>(null);
+    const [hasProcessedCover, setHasProcessedCover] = useState(() =>
         isReusableSharpCoverKey(getMediaKey(coverImage ?? ({} as PickedMediaItem))),
     );
-    const [photoRoomAdjustment, setPhotoRoomAdjustment] = useState<PhotoRoomAdjustment>(DEFAULT_PHOTOROOM_ADJUSTMENT);
+    const [coverAdjustment, setCoverAdjustment] = useState<CoverImageAdjustment>(DEFAULT_COVER_IMAGE_ADJUSTMENT);
     const [sharpPending, setSharpPending] = useState(false);
     const [localLayoutBaseKey, setLocalLayoutBaseKey] = useState<string | null>(null);
-    const [localLayoutBaseAdjustment, setLocalLayoutBaseAdjustment] = useState<PhotoRoomAdjustment | null>(null);
+    const [localLayoutBaseAdjustment, setLocalLayoutBaseAdjustment] = useState<CoverImageAdjustment | null>(null);
     const [taskUsers, setTaskUsers] = useState<TaskUserOption[]>([]);
     const [currentUserId, setCurrentUserId] = useState<string>("");
     const [taskContext, setTaskContext] = useState<TaskQuickCreateContext | null>(null);
@@ -217,15 +215,15 @@ export default function WatchImageSection({
     const currentCoverKey = coverImage ? getMediaKey(coverImage) : "";
     const selectedCoverKey = (pendingCoverKey || currentCoverKey).trim();
     // Canva-prepared covers are valid geometry sources even without a
-    // PhotoRoom derivative marker. Sharp trims their white canvas and only
+    // legacy derivative marker. Sharp trims their white canvas and only
     // applies zoom/alignment/rotation; it does not remove the background.
     const reusableSharpKey = localLayoutBaseKey || selectedCoverKey || null;
     const reusableSharpBaseAdjustment = localLayoutBaseAdjustment || (
         reusableSharpKey
             ? {
-                ...DEFAULT_PHOTOROOM_ADJUSTMENT,
+                ...DEFAULT_COVER_IMAGE_ADJUSTMENT,
                 shadowMode: isReusableSharpCoverKey(reusableSharpKey)
-                    ? DEFAULT_PHOTOROOM_ADJUSTMENT.shadowMode
+                    ? DEFAULT_COVER_IMAGE_ADJUSTMENT.shadowMode
                     : "none" as const,
             }
             : null
@@ -402,7 +400,7 @@ export default function WatchImageSection({
             // canonical key returned by the API so preview/reprocessing never reads
             // the consumed source object.
             setLocalLayoutBaseKey((current) => current === storageKey ? key : current);
-            setPhotoRoomSourceKey((current) => current === storageKey ? key : current);
+            setProcessingSourceKey((current) => current === storageKey ? key : current);
             setPendingCoverKey(null);
             if (nextSlug) onStorefrontSlugChange?.(nextSlug);
             notify.success({ title: "Đã chọn ảnh Cover", message: "Cover đã được lưu và đồng bộ storefront." });
@@ -495,72 +493,38 @@ export default function WatchImageSection({
         }
     };
 
-    const handlePhotoRoomProcess = async (adjustment?: PhotoRoomAdjustment, provider: "photoroom" | "rembg" = "photoroom") => {
-        const processorLabel = provider === "rembg" ? "rembg" : "PhotoRoom";
-        const storageKey = (
-            adjustment
-                ? photoRoomSourceKey || pendingCoverKey || currentCoverKey
-                : pendingCoverKey || currentCoverKey
-        ).trim();
-        if (!storageKey || coverPending || photoRoomPending) return;
-
-        setPhotoRoomPending(true);
-        setCoverProcessor(provider);
-        setPhotoRoomError(null);
+    const handleRemoveBackground = async () => {
+        const storageKey = (processingSourceKey || pendingCoverKey || currentCoverKey).trim();
+        if (!storageKey || coverPending || removingBackground || sharpPending) return;
+        setRemovingBackground(true);
+        setCoverEditorError(null);
         try {
-            const res = await fetch(`/api/admin/watches/${productId}/storefront-image/photoroom`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    storageKey,
-                    provider,
-                    adjustment: adjustment ?? null,
-                    processingKind: hasPhotoRoomResult ? "REPROCESS" : "INITIAL",
-                }),
+            const response = await fetch(`/api/admin/watches/${productId}/storefront-image/rembg`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ storageKey }),
             });
-            const json = await res.json().catch(() => null);
-            if (!res.ok) {
-                const message = json?.error || `Không nhận được ảnh hoàn chỉnh từ ${processorLabel}.`;
-                setPhotoRoomError(message);
-                notify.error({
-                    title: `${processorLabel} xử lý thất bại`,
-                    message,
-                });
-                return;
-            }
-
-            const outputKey = String(json?.data?.storageKey ?? "").trim();
-            if (!outputKey) throw new Error(`${processorLabel} không trả về khóa ảnh kết quả.`);
-            setPhotoRoomSourceKey(String(json?.data?.sourceStorageKey ?? storageKey).trim());
-            setHasPhotoRoomResult(true);
-            const cutoutStorageKey = String(json?.data?.cutoutStorageKey ?? "").trim();
-            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutStorageKey || null, adjustment);
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.error || "Không thể xóa phông. Vui lòng thử lại.");
+            const outputKey = String(result?.data?.storageKey ?? "").trim();
+            const cutoutKey = String(result?.data?.cutoutStorageKey ?? "").trim();
+            if (!outputKey || !cutoutKey) throw new Error("Chưa nhận được ảnh đã xóa phông.");
+            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutKey);
+            setProcessingSourceKey(String(result.data.sourceStorageKey ?? storageKey));
             setLocalLayoutBaseKey(layout.baseKey);
             setLocalLayoutBaseAdjustment(layout.adjustment);
-            setPhotoRoomAdjustment(layout.adjustment);
+            setCoverAdjustment(layout.adjustment);
             setPendingCoverKey(outputKey);
-            if (adjustment) setPhotoRoomAdjustmentOpen(false);
-            setCoverPickerVersion((version) => version + 1);
-            notify.success({
-                title: `${processorLabel} đã xử lý xong`,
-                message: "Hãy kiểm tra ảnh mới, sau đó bấm Xác nhận Cover để đưa lên storefront.",
-            });
+            setHasProcessedCover(true);
+            setCoverPickerVersion(version => version + 1);
         } catch (error) {
-            const message = error instanceof Error ? error.message : `Có lỗi khi xử lý ảnh bằng ${processorLabel}.`;
-            setPhotoRoomError(message);
-            notify.error({
-                title: `${processorLabel} xử lý thất bại`,
-                message,
-            });
-        } finally {
-            setPhotoRoomPending(false);
-            setCoverProcessor(null);
-        }
+            setCoverEditorError(error instanceof Error ? error.message : "Không thể xóa phông.");
+        } finally { setRemovingBackground(false); }
     };
 
-    const handleLocalAdjustment = async (adjustment: PhotoRoomAdjustment) => {
-        if (!reusableSharpKey || !reusableSharpBaseAdjustment || sharpPending || photoRoomPending) return;
+    const handleLocalAdjustment = async (adjustment: CoverImageAdjustment) => {
+        if (!reusableSharpKey || !reusableSharpBaseAdjustment || sharpPending || removingBackground) return;
         setSharpPending(true);
+        setCoverEditorError(null);
         try {
             const res = await fetch(`/api/admin/watches/${productId}/storefront-image/sharp`, {
                 method: "POST",
@@ -576,21 +540,23 @@ export default function WatchImageSection({
             const outputKey = String(json?.data?.storageKey ?? "").trim();
             if (!outputKey) throw new Error("Sharp không trả về khóa ảnh kết quả.");
             setPendingCoverKey(outputKey);
+            setHasProcessedCover(true);
             // Preserve the alpha cutout for repeated edits; opaque sources keep
             // the existing neutral canvas behavior.
             const layout = sharpLayoutAfterLocalEdit(reusableSharpKey, outputKey, reusableSharpBaseAdjustment, adjustment);
             setLocalLayoutBaseKey(layout.baseKey);
             setLocalLayoutBaseAdjustment(layout.baseAdjustment);
-            setPhotoRoomAdjustment(layout.adjustment);
-            setPhotoRoomAdjustmentOpen(false);
+            setCoverAdjustment(layout.adjustment);
+            setCoverEditorOpen(false);
             setCoverPickerVersion((version) => version + 1);
             notify.success({
                 title: "Đã dựng preview local",
-                message: "Kích thước, xoay, vị trí và nền được dựng bằng Sharp, không sử dụng quota PhotoRoom.",
+                message: "Ảnh mới đang chờ xác nhận Cover.",
             });
         } catch (error) {
+            setCoverEditorError(error instanceof Error ? error.message : "Không thể áp dụng ảnh.");
             notify.error({
-                title: "Xử lý local thất bại",
+                title: "Không thể áp dụng ảnh",
                 message: error instanceof Error ? error.message : "Có lỗi khi dựng lại bố cục local.",
             });
         } finally {
@@ -627,8 +593,8 @@ export default function WatchImageSection({
             setPendingCoverKey(null);
             setLocalLayoutBaseKey(null);
             setLocalLayoutBaseAdjustment(null);
-            setPhotoRoomSourceKey(null);
-            setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
+            setProcessingSourceKey(null);
+            setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
             onCoverImageChange?.(null);
             setCoverPickerVersion((version) => version + 1);
             notify.success({
@@ -752,7 +718,7 @@ export default function WatchImageSection({
                                 onClick={() => coverPreviewSrc
                                     ? setCoverPreviewOpen(true)
                                     : setCoverPickerOpen(true)}
-                                disabled={coverPending || photoRoomPending || sharpPending}
+                                disabled={coverPending || removingBackground || sharpPending}
                                 aria-label={coverPreviewSrc ? "Xem trước ảnh Cover trên storefront" : "Chọn ảnh Cover"}
                                 className="aspect-[3/4] w-full max-w-[168px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
                             >
@@ -770,7 +736,7 @@ export default function WatchImageSection({
                             <div className="flex min-w-0 flex-wrap content-start items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                                 <div className="mb-1 basis-full">
                                     <div className="text-sm font-semibold text-slate-900">
-                                        {pendingCoverKey ? "Preview đang chờ xác nhận" : hasPhotoRoomResult ? "Cover đã xử lý" : "Cover hiện tại"}
+                                        {pendingCoverKey ? "Preview đang chờ xác nhận" : hasProcessedCover ? "Cover đã xử lý" : "Cover hiện tại"}
                                     </div>
                                     <div className="mt-0.5 text-xs text-slate-500">
                                         {pendingCoverKey ? "Kiểm tra preview trước khi xác nhận đưa lên storefront." : "Bạn có thể đổi ảnh hoặc tiếp tục xử lý trước khi xác nhận bản mới."}
@@ -779,7 +745,7 @@ export default function WatchImageSection({
                                 <AdminButton variant="quiet" density="compact"
                                     type="button"
                                     onClick={() => setCoverPickerOpen(true)}
-                                    disabled={coverPending || photoRoomPending || sharpPending}
+                                    disabled={coverPending || removingBackground || sharpPending}
                                     className="order-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
                                 >
                                     {currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
@@ -787,52 +753,19 @@ export default function WatchImageSection({
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
                                 ) : null}
-                                {rembgAvailable && (pendingCoverKey || currentCoverKey) ? (
-                                    <AdminButton variant="secondary" density="compact" type="button"
-                                        onClick={() => void handlePhotoRoomProcess(undefined, "rembg")}
-                                        disabled={coverPending || photoRoomPending || sharpPending}>
-                                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {photoRoomPending && coverProcessor === "rembg" ? "rembg đang xử lý..." : "Xóa phông rembg"}
-                                    </AdminButton>
-                                ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
-                                    <AdminButton variant="quiet" density="compact"
-                                        type="button"
-                                        onClick={() => {
-                                            setAdjustmentDialogMode("photoroom");
-                                            setPhotoRoomAdjustmentOpen(true);
-                                        }}
-                                        disabled={coverPending || photoRoomPending}
-                                        className="order-1 inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        {photoRoomPending && coverProcessor === "photoroom" ? "PhotoRoom đang xử lý..." : "Xử lý PhotoRoom"}
-                                    </AdminButton>
-                                ) : null}
-                                {(pendingCoverKey || currentCoverKey) ? (
-                                    <AdminButton variant="quiet" density="compact"
-                                        type="button"
-                                        onClick={() => {
-                                            setAdjustmentDialogMode("sharp");
-                                            setPhotoRoomAdjustment((current) => ({
-                                                ...current,
-                                                shadowMode: "none",
-                                                enhanceMetal: false,
-                                            }));
-                                            setPhotoRoomAdjustmentOpen(true);
-                                        }}
-                                        disabled={coverPending || photoRoomPending || sharpPending}
-                                        className="order-1 inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        {sharpPending ? "Sharp đang xử lý..." : "Căn chỉnh bằng Sharp"}
+                                    <AdminButton variant="contextual" density="compact" type="button"
+                                        onClick={() => { setCoverEditorError(null); setCoverEditorOpen(true); }}
+                                        disabled={coverPending || removingBackground || sharpPending}>
+                                        <Sparkles className="h-4 w-4 text-violet-500" aria-hidden="true" />
+                                        Xử lý ảnh
                                     </AdminButton>
                                 ) : null}
                                 {pendingCoverKey ? (
                                     <AdminButton variant="primary" density="compact"
                                         type="button"
                                         onClick={() => void handleCoverConfirm()}
-                                        disabled={coverPending || photoRoomPending || sharpPending}
+                                        disabled={coverPending || removingBackground || sharpPending}
                                         className="order-2 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Check className="h-3.5 w-3.5" />
@@ -901,7 +834,7 @@ export default function WatchImageSection({
                         ].join(" ")}
                     >
                         <MediaPickerMulti compactActions
-                            toolbarActions={<AdminButton variant="quiet" density="compact" iconOnly aria-label="Chỉnh ảnh bằng Sharp" type="button" onClick={() => setGalleryPhotoRoomOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
+                            toolbarActions={<AdminButton variant="quiet" density="compact" iconOnly aria-label="Chỉnh ảnh bằng Sharp" type="button" onClick={() => setGallerySharpOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
                                 <Sparkles className="h-4 w-4"/>
                             </AdminButton>}
                             chosenCollapsed={chosenCollapsed}
@@ -960,8 +893,8 @@ export default function WatchImageSection({
                             setPendingCoverKey(currentCoverKey);
                             setLocalLayoutBaseKey(null);
                             setLocalLayoutBaseAdjustment(null);
-                            setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
-                            setPhotoRoomSourceKey(null);
+                            setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
+                            setProcessingSourceKey(null);
                             setCoverPickerOpen(false);
                         }}>
                         Dùng lại Cover hiện tại
@@ -980,9 +913,9 @@ export default function WatchImageSection({
                 onSubmit={(keys) => {
                     if (!keys[0]) return;
                     setPendingCoverKey(keys[0]);
-                    setPhotoRoomSourceKey(null);
-                    setHasPhotoRoomResult(false);
-                    setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
+                    setProcessingSourceKey(null);
+                    setHasProcessedCover(false);
+                    setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
                     setLocalLayoutBaseKey(null);
                     setLocalLayoutBaseAdjustment(null);
                     setCoverPickerOpen(false);
@@ -990,10 +923,10 @@ export default function WatchImageSection({
             /> : null}
 
             {showGallery ? <SharpMediaDialog
-                open={galleryPhotoRoomOpen}
+                open={gallerySharpOpen}
                 processUrl={`/api/admin/watches/${productId}/gallery/sharp`}
                 images={galleryImages}
-                onClose={() => setGalleryPhotoRoomOpen(false)}
+                onClose={() => setGallerySharpOpen(false)}
                 onBeforeApply={async (replacements) => {
                     const storageKeys = Array.from(replacements.values()).map((item) => item.key);
                     const response = await fetch(`/api/admin/watches/${productId}/gallery/sharp`, {
@@ -1021,28 +954,23 @@ export default function WatchImageSection({
                 }}
             /> : null}
 
-            {showCover ? <PhotoRoomAdjustmentDialog
-                open={photoRoomAdjustmentOpen}
-                mode={adjustmentDialogMode}
-                pending={photoRoomPending}
-                error={photoRoomError}
-                localPending={sharpPending}
-                previewSrc={resolveMediaPreviewSrc(localLayoutBaseKey ?? pendingCoverKey ?? currentCoverKey)}
-                canProcessLocally={Boolean(reusableSharpKey && reusableSharpBaseAdjustment)}
-                localBaseEnhanceMetal={reusableSharpBaseAdjustment?.enhanceMetal}
-                localBaseShadowMode={reusableSharpBaseAdjustment?.shadowMode}
-                localBaseAdjustment={reusableSharpBaseAdjustment}
-                previewIsTransparentCutout={isTransparentSharpCoverKey(reusableSharpKey)}
+            {showCover && coverEditorOpen ? <CoverImageEditorDialog
                 productId={productId}
-                localPreviewStorageKey={reusableSharpKey}
-                localDisabledReason="Chọn ảnh Cover hoặc xóa phông bằng rembg/PhotoRoom trước khi căn chỉnh"
-                initialValue={photoRoomAdjustment}
-                onClose={() => {
-                    setPhotoRoomError(null);
-                    setPhotoRoomAdjustmentOpen(false);
-                }}
-                onSubmit={(value) => void handlePhotoRoomProcess(value)}
-                onSubmitLocal={(value) => void handleLocalAdjustment(value)}
+                title={watchTitle || "Ảnh Cover"}
+                sourceKey={reusableSharpKey}
+                previewSrc={resolveMediaPreviewSrc(reusableSharpKey)}
+                originalPreviewSrc={resolveMediaPreviewSrc(processingSourceKey || selectedCoverKey)}
+                baseAdjustment={reusableSharpBaseAdjustment}
+                initialValue={coverAdjustment}
+                hasCutout={isTransparentSharpCoverKey(reusableSharpKey)}
+                canRemoveBackground={rembgAvailable}
+                removingBackground={removingBackground}
+                saving={sharpPending}
+                error={coverEditorError}
+                onClose={() => { setCoverEditorError(null); setCoverEditorOpen(false); }}
+                onRemoveBackground={() => void handleRemoveBackground()}
+                onAdjustmentChange={setCoverAdjustment}
+                onApply={value => void handleLocalAdjustment(value)}
             /> : null}
 
             {showCover && coverPreviewOpen && coverPreviewSrc ? (
