@@ -102,7 +102,7 @@ export default function CoverImageEditorDialog(props: Props) {
           <div className={styles.iconActions}>
             <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === 180 ? 90 : value.orientationDegrees === 90 ? 0 : value.orientationDegrees === 0 ? -90 : 180)}><RotateCcw aria-hidden="true"/>Xoay trái</AdminButton>
             <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === -90 ? 0 : value.orientationDegrees === 0 ? 90 : value.orientationDegrees === 90 ? 180 : -90)}><RotateCw aria-hidden="true"/>Xoay phải</AdminButton>
-            <AdminButton variant="contextual" density="compact" aria-pressed={value.flipHorizontal} onClick={() => update("flipHorizontal", !value.flipHorizontal)}><FlipHorizontal2 aria-hidden="true"/>Lật ngang</AdminButton>
+            <AdminButton variant="secondary" density="compact" aria-pressed={value.flipHorizontal} onClick={() => update("flipHorizontal", !value.flipHorizontal)}><FlipHorizontal2 aria-hidden="true"/>Lật ngang</AdminButton>
           </div>
           <details className={styles.details}><summary><AlignCenter className={styles.accent} aria-hidden="true"/>Tinh chỉnh vị trí</summary><div>
             <RangeControl label="Dịch ngang" value={value.horizontalOffsetPercent} min={-20} max={20} onChange={next => update("horizontalOffsetPercent", next)}/>
