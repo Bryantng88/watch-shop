@@ -1,0 +1,116 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- Signed and blob previews must retain exact PNG bytes. */
+
+import { useEffect, useState, type CSSProperties } from "react";
+import { AlignCenter, FlipHorizontal2, Loader2, RotateCcw, RotateCw, Sparkles } from "lucide-react";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { ADMIN_UI_FOUNDATION as f } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
+import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
+import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
+import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
+import styles from "./CoverImageEditorDialog.module.css";
+
+const editorStyle = {
+  fontFamily: f.fontFamily, fontSize: f.typography.body.size, lineHeight: `${f.typography.body.lineHeight}px`,
+  "--ce-text": f.colors.text, "--ce-body": f.colors.body, "--ce-muted": f.colors.muted,
+  "--ce-canvas": f.colors.canvas, "--ce-surface": f.colors.softSurface, "--ce-divider": f.colors.divider,
+  "--ce-border": f.colors.controlBorder, "--ce-accent": f.colors.actionAccent, "--ce-blue": f.colors.focusLabel,
+  "--ce-focus": f.colors.focusSurface, "--ce-ring": f.colors.focusRing,
+  "--ce-danger": f.colors.danger, "--ce-danger-surface": f.colors.dangerSurface,
+  "--ce-radius": `${f.radius.control}px`, "--ce-padding": `${f.spacing.panel}px`,
+} as CSSProperties;
+
+type Props = {
+  productId: string; title: string; sourceKey: string | null; previewSrc: string | null;
+  originalPreviewSrc: string | null; baseAdjustment: CoverImageAdjustment | null;
+  initialValue: CoverImageAdjustment; hasCutout: boolean; canRemoveBackground: boolean;
+  removingBackground: boolean; saving: boolean; error?: string | null;
+  onClose: () => void; onRemoveBackground: () => void; onAdjustmentChange: (value: CoverImageAdjustment) => void; onApply: (value: CoverImageAdjustment) => void;
+};
+
+function RangeControl({ label, value, min, max, unit = "%", onChange }: {
+  label: string; value: number; min: number; max: number; unit?: string; onChange: (value: number) => void;
+}) {
+  return <label className={styles.range}><span>{label}<output>{value}{unit}</output></span>
+    <input aria-label={label} type="range" min={min} max={max} value={value} onChange={event => onChange(Number(event.target.value))}/>
+  </label>;
+}
+
+export default function CoverImageEditorDialog(props: Props) {
+  const [value, setValue] = useState(props.initialValue);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [previewRetry, setPreviewRetry] = useState(0);
+  useEffect(() => { setValue({ ...props.initialValue, shadowMode: props.hasCutout ? props.initialValue.shadowMode : "none" }); }, [props.initialValue, props.hasCutout]);
+  const busy = props.removingBackground || props.saving;
+  const preview = useSharpLivePreview({
+    enabled: Boolean(props.sourceKey && props.baseAdjustment && !busy),
+    url: `/api/admin/watches/${props.productId}/storefront-image/sharp/preview?retry=${previewRetry}`,
+    body: { storageKey: props.sourceKey, adjustment: value, baseAdjustment: props.baseAdjustment }, delay: 450,
+  });
+  const change = (next: CoverImageAdjustment) => {
+    setShowOriginal(false); setValue(next); props.onAdjustmentChange(next);
+  };
+  const update = <K extends keyof CoverImageAdjustment>(key: K, next: CoverImageAdjustment[K]) => change({ ...value, [key]: next });
+  const reset = () => change({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: props.hasCutout ? 80 : 100, shadowMode: props.hasCutout ? "soft" : "none" });
+  const previewSrc = showOriginal ? props.originalPreviewSrc : preview.src || props.previewSrc;
+  const error = props.error || preview.error;
+  return <AdminFormDialog layout="media" title="Xử lý ảnh Cover" description={props.title} busy={busy} onClose={props.onClose}
+    footer={<div className={styles.footer} style={editorStyle}>
+      <span>Áp dụng tạo ảnh chờ xác nhận Cover.</span>
+      <div><AdminButton variant="secondary" onClick={props.onClose} disabled={busy}>Đóng</AdminButton>
+        <AdminButton variant="primary" onClick={() => props.onApply(value)} disabled={busy || preview.pending || Boolean(preview.error) || !props.sourceKey}>
+          {props.saving && <Loader2 className={styles.spin} aria-hidden="true"/>}{props.saving ? "Đang áp dụng…" : "Áp dụng ảnh"}
+        </AdminButton></div>
+    </div>}>
+    <div className={styles.workspace} style={editorStyle}>
+      <section className={styles.previewPane} aria-label="Xem trước ảnh">
+        <div className={styles.previewToolbar}>
+          <div role="group" aria-label="So sánh ảnh" className={styles.segment}>
+            <AdminButton variant="contextual" density="compact" aria-pressed={!showOriginal} onClick={() => setShowOriginal(false)}>Kết quả</AdminButton>
+            <AdminButton variant="contextual" density="compact" aria-pressed={showOriginal} onClick={() => setShowOriginal(true)}>Trước xử lý</AdminButton>
+          </div>
+          <span className={styles.previewStatus} role="status">{props.removingBackground ? "Đang xóa phông…" : props.saving ? "Đang áp dụng…" : preview.pending ? "Đang cập nhật…" : ""}</span>
+        </div>
+        <div className={styles.previewStage} data-transparent={!showOriginal && value.backgroundMode === "transparent"}>
+          {previewSrc ? /* PNG/blob preview must not be optimized or re-encoded. */ <img src={previewSrc} alt={showOriginal ? "Ảnh trước xử lý" : "Ảnh Cover sau xử lý"} className={styles.previewImage}/> : <span>Chưa có ảnh xem trước</span>}
+          {props.removingBackground && <div className={styles.processing}><Loader2 className={styles.spin} aria-hidden="true"/><span>Đang tách đồng hồ khỏi nền</span></div>}
+        </div>
+        <p className={styles.previewHint}>Ảnh gốc được giữ lại. Xem kỹ viền đồng hồ trước khi áp dụng.</p>
+      </section>
+      <fieldset className={styles.controls} disabled={busy} aria-label="Công cụ xử lý ảnh">
+        {error && <div className={styles.error} role="alert">{error}{!props.error && preview.error && <AdminButton variant="quiet" density="compact" onClick={() => setPreviewRetry(current => current + 1)}>Thử lại preview</AdminButton>}</div>}
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><h3>Nền & bóng</h3>{props.hasCutout && <span>Đã xóa phông</span>}</div>
+          <AdminButton variant="secondary" className={styles.removeButton} onClick={() => { setShowOriginal(false); props.onRemoveBackground(); }} disabled={!props.canRemoveBackground || !props.sourceKey || busy}>
+            {props.removingBackground ? <Loader2 className={styles.spin} aria-hidden="true"/> : <Sparkles className={styles.accent} aria-hidden="true"/>}
+            {props.removingBackground ? "Đang xóa phông…" : props.hasCutout ? "Xóa phông lại" : "Xóa phông"}
+          </AdminButton>
+          {!props.canRemoveBackground && <p className={styles.hint}>Xóa phông chưa sẵn sàng. Bạn vẫn có thể căn chỉnh ảnh.</p>}
+          <label className={styles.select}>Nền<select value={value.backgroundMode} disabled={!props.hasCutout} onChange={event => update("backgroundMode", event.target.value as CoverImageAdjustment["backgroundMode"])}><option value="white">Trắng</option><option value="transparent">Trong suốt</option></select></label>
+          <label className={styles.select}>Bóng<select value={value.shadowMode} disabled={!props.hasCutout} onChange={event => update("shadowMode", event.target.value as CoverImageAdjustment["shadowMode"])}><option value="none">Không bóng</option><option value="soft">Mềm, nhẹ</option><option value="hard">Rõ nét</option><option value="floating">Nổi</option></select></label>
+          {!props.hasCutout && <p className={styles.hint}>Xóa phông để thay nền và dựng bóng mới.</p>}
+        </section>
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><h3>Căn chỉnh</h3><AdminButton variant="quiet" density="compact" onClick={reset}>Đặt lại</AdminButton></div>
+          <RangeControl label="Thu phóng" value={value.zoomPercent} min={40} max={200} onChange={next => update("zoomPercent", next)}/>
+          <div className={styles.positionRow}><span>Vị trí đồng hồ</span><div className={styles.positionGrid} role="group" aria-label="Căn vị trí đồng hồ">
+            {(["top", "center", "bottom"] as const).flatMap((vertical, row) => (["left", "center", "right"] as const).map((horizontal, column) => <button type="button" key={`${vertical}-${horizontal}`}
+              aria-label={`Căn ${["trên", "giữa", "dưới"][row]} ${["trái", "giữa", "phải"][column]}`}
+              aria-pressed={value.horizontalAlignment === horizontal && value.verticalAlignment === vertical}
+              onClick={() => change({ ...value, horizontalAlignment: horizontal, verticalAlignment: vertical, horizontalOffsetPercent: 0, verticalOffsetPercent: 0 })}><span/></button>))}
+          </div></div>
+          <div className={styles.iconActions}>
+            <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === 180 ? 90 : value.orientationDegrees === 90 ? 0 : value.orientationDegrees === 0 ? -90 : 180)}><RotateCcw aria-hidden="true"/>Xoay trái</AdminButton>
+            <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === -90 ? 0 : value.orientationDegrees === 0 ? 90 : value.orientationDegrees === 90 ? 180 : -90)}><RotateCw aria-hidden="true"/>Xoay phải</AdminButton>
+            <AdminButton variant="contextual" density="compact" aria-pressed={value.flipHorizontal} onClick={() => update("flipHorizontal", !value.flipHorizontal)}><FlipHorizontal2 aria-hidden="true"/>Lật ngang</AdminButton>
+          </div>
+          <details className={styles.details}><summary><AlignCenter className={styles.accent} aria-hidden="true"/>Tinh chỉnh vị trí</summary><div>
+            <RangeControl label="Dịch ngang" value={value.horizontalOffsetPercent} min={-20} max={20} onChange={next => update("horizontalOffsetPercent", next)}/>
+            <RangeControl label="Dịch dọc" value={value.verticalOffsetPercent} min={-20} max={20} onChange={next => update("verticalOffsetPercent", next)}/>
+            <RangeControl label="Độ nghiêng" value={value.rotationDegrees} min={-15} max={15} unit="°" onChange={next => update("rotationDegrees", next)}/>
+          </div></details>
+        </section>
+      </fieldset>
+    </div>
+  </AdminFormDialog>;
+}

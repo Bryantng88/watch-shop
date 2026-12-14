@@ -182,7 +182,7 @@ export async function storeWatchMediaDerivatives(input: {
   }
   // Persist every deterministic output before creating bindings. If binding or
   // a later database write fails, the next request can reuse these outputs and
-  // never spend PhotoRoom quota a second time.
+  // never repeat external processing.
   await bindPreparedDerivatives({ watch: input.watch, created });
 
   const keepIds = new Set([rootId, input.sourceMediaObjectId, ...created.map((item) => item.mediaObjectId)]);

@@ -6,7 +6,11 @@ on:
       - 'src/domains/watch/server/rembg-trial.ts'
       - 'src/domains/watch/application/process-watch-cover-with-rembg.application.ts'
       - 'src/domains/watch/ui/edit/WatchImageSection.tsx'
-      - 'src/app/api/admin/watches/**/storefront-image/photoroom/route.ts'
+      - 'src/domains/watch/ui/edit/CoverImageEditorDialog*'
+      - 'src/domains/watch/shared/cover-image-adjustment*'
+      - 'src/domains/watch/shared/sharp-shadow.ts'
+      - 'src/domains/watch/application/process-watch-cover-with-sharp.application*'
+      - 'src/app/api/admin/watches/**/storefront-image/rembg/route.ts'
       - 'scripts/check-rembg-cover-trial.cjs'
       - 'scripts/check-rembg-availability-ui.cjs'
       - '.github/workflows/rembg-cover-trial.yml'
@@ -34,14 +38,19 @@ jobs:
           npx eslint src/domains/watch/server/rembg-trial.ts
           src/domains/watch/application/process-watch-cover-with-rembg.application.ts
           src/domains/watch/ui/edit/WatchImageSection.tsx
-          'src/app/api/admin/watches/[id]/storefront-image/photoroom/route.ts'
+          src/domains/watch/ui/edit/CoverImageEditorDialog.tsx
+          src/domains/watch/shared/cover-image-adjustment.ts src/domains/watch/shared/sharp-shadow.ts
+          'src/app/api/admin/watches/[id]/storefront-image/rembg/route.ts'
           scripts/check-rembg-cover-trial.cjs scripts/check-rembg-availability-ui.cjs
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-rembg-cover-trial.cjs
+      - run: node --import tsx --test src/domains/watch/shared/cover-image-adjustment.test.ts src/domains/watch/application/process-watch-cover-with-sharp.application.test.ts
       - run: npm install --prefix /tmp/rembg-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/rembg-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: npx tailwindcss -i src/app/globals.css -o /tmp/rembg-editor-global.css --minify
       - run: node scripts/check-rembg-availability-ui.cjs
         env:
+          COVER_EDITOR_GLOBAL_CSS: /tmp/rembg-editor-global.css
           PLAYWRIGHT_MODULE_PATH: /tmp/rembg-browser/node_modules/playwright
   cpu-model:
     runs-on: ubuntu-24.04

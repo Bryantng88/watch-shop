@@ -6,8 +6,9 @@ service, port, media store, database migration or PhotoRoom fallback is added.
 
 ## User flow (unchanged)
 
-Watch → Cover → choose an existing media source → **Xóa phông rembg** → inspect
-the pending preview → adjust using the existing Sharp editor → **Xác nhận Cover**.
+Watch → Cover → choose an existing media source → **Xử lý ảnh** → remove
+background and adjust the preview in the same editor → **Áp dụng ảnh** →
+**Xác nhận Cover**.
 Processing does not select or publish the cover. Source ingest, media ownership,
 alpha `cover-cutout` and Sharp `cover-edit` derivatives, cache recipes and
 confirmation remain the existing flow. Model digest remains part of the recipe,
@@ -35,7 +36,7 @@ another model's result. Failed processing never falls back to a paid provider.
   metadata, protected by PRODUCT_UPDATE. It checks the enable flag, digest,
   Python executable, model and script availability. The UI only shows the action
   when that runtime is ready; rebuilding the frontend to toggle it is unnecessary.
-  Capability errors leave the existing Cover/Sharp/PhotoRoom controls intact.
+  Capability errors leave the existing Cover/Sharp controls intact.
 
 The subprocess receives image bytes on stdin and emits transparent PNG on
 stdout. Its environment excludes app/DB/NAS credentials. CPU threads remain one,
@@ -90,7 +91,7 @@ An isolated NAS test with one CPU, a read-only filesystem, no network and a
 PNG SHA256 was identical. This measures the CPU path, not production storage,
 cover rendering, or real-watch segmentation quality; those times vary by photo.
 
-In the active Cover editor, a new rembg/basic PhotoRoom result replaces any prior
+In the active Cover editor, a new rembg result replaces any prior
 Sharp source with its alpha cutout. The initial 80% subject fit matches basic
 composition. Repeated Sharp edits retain that cutout and absolute adjustments,
 so switching white/transparent backgrounds does not reuse a flattened intermediate.
@@ -98,4 +99,22 @@ Selecting another Cover clears the editing source. Existing opaque-source canvas
 behavior is preserved. This does not add persisted alpha-source recovery after a
 full editor/page reload; saved covers remain editable via their rendered canvas.
 
-rembg basic Cover composition uses its own `rembg-soft-v1` shadow recipe: 1.25% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. PhotoRoom profiles are unchanged. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
+rembg basic Cover composition uses its own `rembg-soft-v2` shadow recipe: 1.25% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
+
+## Unified Cover editor
+
+Cover has one **Xử lý ảnh** entry point. The shared media dialog presents a large
+preview and grouped background/shadow, zoom, alignment, rotation, flip and fine
+position controls. Local rembg runs inside that editor through the authenticated
+`/api/admin/watches/<id>/storefront-image/rembg` capability/processing route.
+Sharp preview and Apply use the same renderer and alpha-shadow settings. Applying
+creates a pending Cover; publication/confirmation remains a separate action.
+
+The paid PhotoRoom Cover/Gallery integration, endpoints, provider dispatch and
+API-key reads have been removed. Historical storage-key recognition is retained
+only to keep already-created images editable; it does not call the retired service.
+
+Shadow alpha is materialized before opacity scaling, avoiding Sharp pipeline
+ordering applying opacity to RGB instead. Shadows are rebuilt from the transformed
+cutout with bounded overlays; no new shadow is added to flattened covers. The
+`rembg-soft-v2` and Sharp renderer-v2 recipes prevent reuse of older compositions.

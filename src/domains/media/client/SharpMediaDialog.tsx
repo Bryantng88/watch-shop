@@ -366,7 +366,7 @@ export default function SharpMediaDialog({
               <RotateCcw className="h-4 w-4" />
               Đặt lại thông số
             </AdminButton>
-            <div className="rounded-xl bg-violet-50 px-3 py-3 text-xs leading-5 text-violet-700">Xử lý lần lượt từng ảnh bằng Sharp trên máy chủ, không gọi PhotoRoom và không dùng quota ngoài.</div>
+            <div className="rounded-xl bg-violet-50 px-3 py-3 text-xs leading-5 text-violet-700">Xử lý lần lượt từng ảnh. Ảnh gốc được giữ lại cho đến khi bạn áp dụng kết quả.</div>
           </aside>
 
           <div className="min-h-0 overflow-y-auto pr-1">

@@ -3,7 +3,7 @@ import { MediaRole } from "@prisma/client";
 import { prepareWatchMediaSource, reuseWatchMediaDerivatives, storeWatchMediaDerivatives } from "@/domains/media/application";
 import { mediaStorage } from "@/domains/media/storage";
 import { rembgTrialConfig, segmentWithRembg } from "../server/rembg-trial";
-import { composeBasicStorefrontCover } from "./process-watch-cover-with-photoroom.application";
+import { composeBasicStorefrontCover } from "./process-watch-cover-with-sharp.application";
 
 export async function processWatchCoverWithRembgApplication(input: { productId: string; storageKey: string }) {
   const { modelSha } = rembgTrialConfig();
@@ -16,7 +16,7 @@ export async function processWatchCoverWithRembgApplication(input: { productId: 
   const recipe = { processor: "rembg-u2net-cpu", version: 1, modelSha256: modelSha, sourceStorageKey: mediaObject.storageKey, maxDimension: 2048 };
   const specs = [
     { variant: "cover-cutout", contentType: "image/png", role: MediaRole.THUMBNAIL, recipe: { ...recipe, output: "alpha" } },
-    { variant: "cover-edit", contentType: "image/png", role: MediaRole.COVER, recipe: { ...recipe, output: "basic-sharp", shadowProfile: "rembg-soft-v1" } },
+    { variant: "cover-edit", contentType: "image/png", role: MediaRole.COVER, recipe: { ...recipe, output: "basic-sharp", shadowProfile: "rembg-soft-v2" } },
   ];
   let outputs = await reuseWatchMediaDerivatives({ watch, sourceMediaObjectId: mediaObject.id, outputs: specs });
   const reused = outputs.length === specs.length;
@@ -30,7 +30,7 @@ export async function processWatchCoverWithRembgApplication(input: { productId: 
     if (metadata.format !== "png" || !metadata.hasAlpha) throw new Error("rembg không trả về PNG trong suốt hợp lệ.");
     const alpha = await sharp(cutout).extractChannel("alpha").stats();
     if (!alpha.channels[0]?.max) throw new Error("rembg trả về ảnh trống. Chưa tạo Cover.");
-    const cover = new Uint8Array(await composeBasicStorefrontCover(cutout, "rembg-soft"));
+    const cover = new Uint8Array(await composeBasicStorefrontCover(cutout));
     outputs = await storeWatchMediaDerivatives({ watch, sourceMediaObjectId: mediaObject.id, outputs: specs.map(spec => ({ ...spec, bytes: spec.role === MediaRole.COVER ? cover : cutout })) });
   }
   const cover = outputs.find(item => item.role === MediaRole.COVER), cutout = outputs.find(item => item.role === MediaRole.THUMBNAIL);

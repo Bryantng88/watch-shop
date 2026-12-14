@@ -1,26 +1,26 @@
-export type PhotoRoomHorizontalAlignment = "left" | "center" | "right";
-export type PhotoRoomVerticalAlignment = "top" | "center" | "bottom";
-export type PhotoRoomSubjectSize = "small" | "default" | "large" | "xlarge";
-export type PhotoRoomShadowMode = "none" | "soft" | "hard" | "floating";
-export type PhotoRoomBackgroundMode = "white" | "transparent";
-export type PhotoRoomOrientationDegrees = -90 | 0 | 90 | 180;
+export type CoverImageHorizontalAlignment = "left" | "center" | "right";
+export type CoverImageVerticalAlignment = "top" | "center" | "bottom";
+export type CoverImageSubjectSize = "small" | "default" | "large" | "xlarge";
+export type CoverImageShadowMode = "none" | "soft" | "hard" | "floating";
+export type CoverImageBackgroundMode = "white" | "transparent";
+export type CoverImageOrientationDegrees = -90 | 0 | 90 | 180;
 
-export type PhotoRoomAdjustment = {
-  horizontalAlignment: PhotoRoomHorizontalAlignment;
-  verticalAlignment: PhotoRoomVerticalAlignment;
-  subjectSize: PhotoRoomSubjectSize;
+export type CoverImageAdjustment = {
+  horizontalAlignment: CoverImageHorizontalAlignment;
+  verticalAlignment: CoverImageVerticalAlignment;
+  subjectSize: CoverImageSubjectSize;
   zoomPercent: number;
   horizontalOffsetPercent: number;
   verticalOffsetPercent: number;
-  shadowMode: PhotoRoomShadowMode;
-  backgroundMode: PhotoRoomBackgroundMode;
+  shadowMode: CoverImageShadowMode;
+  backgroundMode: CoverImageBackgroundMode;
   enhanceMetal: boolean;
   flipHorizontal: boolean;
-  orientationDegrees: PhotoRoomOrientationDegrees;
+  orientationDegrees: CoverImageOrientationDegrees;
   rotationDegrees: number;
 };
 
-export const DEFAULT_PHOTOROOM_ADJUSTMENT: PhotoRoomAdjustment = {
+export const DEFAULT_COVER_IMAGE_ADJUSTMENT: CoverImageAdjustment = {
   horizontalAlignment: "center",
   verticalAlignment: "center",
   subjectSize: "large",
@@ -58,24 +58,24 @@ export function isRenderedSharpCoverKey(storageKey: string | null | undefined) {
 }
 
 /** A fresh processor result must replace any previous Sharp editing source. */
-export function sharpLayoutFromProcessedCover(outputKey: string, cutoutKey: string | null, adjustment?: PhotoRoomAdjustment) {
+export function sharpLayoutFromProcessedCover(outputKey: string, cutoutKey: string | null, adjustment?: CoverImageAdjustment) {
   const baseKey = cutoutKey || outputKey;
-  const initialAdjustment: PhotoRoomAdjustment = adjustment ?? {
-    ...DEFAULT_PHOTOROOM_ADJUSTMENT,
+  const initialAdjustment: CoverImageAdjustment = adjustment ?? {
+    ...DEFAULT_COVER_IMAGE_ADJUSTMENT,
     // Basic cover composition fits the subject inside a 10% inset on each side.
     zoomPercent: cutoutKey ? 80 : 100,
-    shadowMode: "none",
+    shadowMode: cutoutKey ? "soft" : "none",
   };
   return { baseKey, adjustment: initialAdjustment };
 }
 
-export function sharpLayoutAfterLocalEdit(sourceKey: string, outputKey: string, baseAdjustment: PhotoRoomAdjustment, adjustment: PhotoRoomAdjustment) {
+export function sharpLayoutAfterLocalEdit(sourceKey: string, outputKey: string, baseAdjustment: CoverImageAdjustment, adjustment: CoverImageAdjustment) {
   if (isTransparentSharpCoverKey(sourceKey)) {
     return { baseKey: sourceKey, baseAdjustment, adjustment };
   }
   return {
     baseKey: outputKey,
-    baseAdjustment: DEFAULT_PHOTOROOM_ADJUSTMENT,
-    adjustment: DEFAULT_PHOTOROOM_ADJUSTMENT,
+    baseAdjustment: DEFAULT_COVER_IMAGE_ADJUSTMENT,
+    adjustment: DEFAULT_COVER_IMAGE_ADJUSTMENT,
   };
 }
