@@ -1,4 +1,4 @@
-import { SHARP_LOCAL_SHADOWS } from "../shared/sharp-shadow";
+import { SHARP_LOCAL_SHADOWS, SHARP_SHADOW_COLOR } from "../shared/sharp-shadow";
 import { MediaRole } from "@prisma/client";
 import sharp, { type OverlayOptions } from "sharp";
 
@@ -145,7 +145,7 @@ export async function composeAdjustedStorefrontCover(
     const shadow = await createSoftShadow(silhouette, {
       width: canvasWidth, height: canvasHeight, padding: 0,
       blur: Math.max(0.3, settings.ambientBlur * scale), opacity: settings.ambientOpacity,
-      color: { r: 42, g: 45, b: 47 },
+      color: SHARP_SHADOW_COLOR,
     });
     const clipped = await sharp(shadow).extract({
       left: 0, top: 0,
@@ -213,7 +213,7 @@ export async function recreateWatchCoverWithSharpApplication(input: {
       role: MediaRole.COVER,
       recipe: {
         processor: "sharp-cover",
-        version: 3,
+        version: 4,
         sourceStorageKey: mediaObject.storageKey,
         adjustment,
         baseAdjustment,

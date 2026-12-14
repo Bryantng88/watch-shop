@@ -11,7 +11,7 @@ on:
       - 'src/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace*'
       - 'src/domains/watch/shared/cover-image-adjustment*'
       - 'src/domains/watch/shared/parse-cover-image-adjustment*'
-      - 'src/domains/watch/shared/sharp-shadow.ts'
+      - 'src/domains/watch/shared/sharp-shadow*'
       - 'src/domains/watch/application/process-watch-cover-with-sharp.application*'
       - 'src/app/api/admin/watches/**/storefront-image/rembg/route.ts'
       - 'scripts/check-rembg-cover-trial.cjs'
@@ -61,7 +61,7 @@ jobs:
       - run: node scripts/check-watch-cover-draft.cjs
       - run: node --import tsx --test src/domains/watch/server/media/watch-cover-draft.repo.test.ts src/domains/watch/client/form/watch-form.cover-recovery.test.ts
       - run: node --import tsx --test src/domains/watch/shared/cover-image-adjustment.test.ts src/domains/watch/application/process-watch-cover-with-sharp.application.test.ts
-      - run: node --import tsx --test src/domains/watch/shared/parse-cover-image-adjustment.test.ts
+      - run: node --import tsx --test src/domains/watch/shared/parse-cover-image-adjustment.test.ts src/domains/watch/shared/sharp-shadow.test.ts
       - run: node --import tsx --test src/domains/watch/application/process-watch-gallery-with-sharp.application.test.ts
       - run: npm install --prefix /tmp/rembg-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/rembg-browser/node_modules/.bin/playwright install --with-deps chromium
