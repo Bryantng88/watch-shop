@@ -99,7 +99,7 @@ Selecting another Cover clears the editing source. Existing opaque-source canvas
 behavior is preserved. This does not add persisted alpha-source recovery after a
 full editor/page reload; saved covers remain editable via their rendered canvas.
 
-Cover composition uses `sharp-close-soft-v1`, expressed at 2048px export width. At the 320px preview size, soft is 3px/4px offset, 6px blur, 17.5% opacity to sit closer and slightly darker; hard is 7px/9px, 5px, 28%; floating is 14px/18px, 15px, 20%. All use RGB(30,34,36) and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
+Cover composition uses `sharp-close-soft-v1`, expressed at 2048px export width. At the 320px preview size, soft is 3px/5px offset, 6px blur, 17.5% opacity to sit closer and slightly darker; hard is 7px/9px, 5px, 28%; floating is 14px/18px, 15px, 20%. All use RGB(30,34,36) and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
 
 ## Unified Cover editor
 
