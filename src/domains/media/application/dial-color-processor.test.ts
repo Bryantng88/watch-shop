@@ -95,13 +95,11 @@ test("rotated non-square ellipse uses physical output pixels and retains relativ
     out.subarray((y * width + x) * 3, (y * width + x) * 3 + 3);
   assert.notDeepEqual(point(100, 75), Buffer.from([32, 62, 66]));
   assert.deepEqual(point(125, 50), Buffer.from([32, 62, 66]));
-  const light = Buffer.from([50, 95, 105]),
-    dark = Buffer.from([20, 40, 45]);
+  const shaded = Buffer.from([50, 95, 105, 20, 40, 45]);
   const center = { ...p, width: 100, height: 100, angle: 0 };
-  const a = applyDialColorPixels(light, 1, 1, 3, center),
-    b = applyDialColorPixels(dark, 1, 1, 3, center);
-  assert.ok(a[2] > b[2]);
-  assert.ok(a[2] > a[1] && b[2] > b[1]);
+  const result = applyDialColorPixels(shaded, 2, 1, 3, center);
+  assert.ok(result[2] > result[5], "shading within the same dial survives");
+  assert.ok(result[2] > result[1] && result[5] > result[4]);
 });
 test("Sharp preview/export use final crop/rotation coordinates, and disabling correction preserves bytes", async () => {
   const source = await sharp({
@@ -146,7 +144,95 @@ test("desaturated green-blue can become navy without recoloring pale blue highli
   const p = { ...DEFAULT_DIAL_COLOR, width: 100, height: 100, strength: 100 };
   const grayTeal = Buffer.from([44, 61, 59]);
   const out = applyDialColorPixels(grayTeal, 1, 1, 3, p);
-  assert.ok(out[2] > out[1] * 1.3, "strong setting reaches navy rather than remaining teal");
+  assert.ok(
+    out[2] > out[1] * 1.3,
+    "strong setting reaches navy rather than remaining teal",
+  );
   const highlight = Buffer.from([185, 210, 220]);
   assert.deepEqual(applyDialColorPixels(highlight, 1, 1, 3, p), highlight);
+});
+
+test("screenshot green reference visibly changes muted green dial and uses reference lightness", () => {
+  const source = Buffer.from([52, 69, 58]);
+  const p = {
+    ...DEFAULT_DIAL_COLOR,
+    width: 100,
+    height: 100,
+    target: "#43c789",
+    strength: 60,
+    brightness: -8,
+  };
+  const result = applyDialColorPixels(source, 1, 1, 3, p);
+  assert.ok(
+    result[1] - source[1] > 30,
+    "visible green response at the user's settings",
+  );
+  const darker = applyDialColorPixels(source, 1, 1, 3, {
+    ...p,
+    target: "#16412d",
+  });
+  assert.ok(
+    result[1] - darker[1] > 30,
+    "reference brightness affects the actual pixels",
+  );
+  assert.equal(normalizeDialColor({ ...p, version: 1 })!.version, 2);
+});
+
+test("Sharp reports a misplaced mask rather than silently exporting an unchanged dial", async () => {
+  const source = await sharp({
+    create: { width: 20, height: 20, channels: 3, background: "#808080" },
+  })
+    .png()
+    .toBuffer();
+  await assert.rejects(
+    processImageWithSharp(source, { ...preset, dialColor: DEFAULT_DIAL_COLOR }),
+    /Không tìm thấy vùng dial xanh/,
+  );
+  await processImageWithSharp(source, {
+    ...preset,
+    dialColor: { ...DEFAULT_DIAL_COLOR, strength: 0 },
+  });
+});
+
+test("encoded Sharp preview visibly changes green dial at the reported settings", async () => {
+  const source = await sharp({
+    create: { width: 100, height: 100, channels: 3, background: "#34453a" },
+  })
+    .png()
+    .toBuffer();
+  const corrected = await processImageWithSharp(
+    source,
+    normalizeSharpImagePreset({
+      ...preset,
+      dialColor: {
+        ...DEFAULT_DIAL_COLOR,
+        x: 43.3,
+        y: 50.7,
+        width: 26.1,
+        height: 40,
+        target: "#43c789",
+      },
+    }),
+  );
+  const { data, info } = await sharp(corrected)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const i = (51 * info.width + 43) * info.channels;
+  assert.ok(
+    data[i + 1] > 99,
+    "JPEG output contains the correction, not just the pixel helper",
+  );
+  assert.ok(
+    Math.abs(data[1] - 69) < 5,
+    "outside the selection stays unchanged after encoding",
+  );
+  const normalized = normalizeSharpImagePreset({
+    ...preset,
+    dialColor: DEFAULT_DIAL_COLOR,
+  });
+  assert.equal(
+    normalized.dialColor!.version,
+    2,
+    "normalized recipe invalidates old derivative cache",
+  );
 });

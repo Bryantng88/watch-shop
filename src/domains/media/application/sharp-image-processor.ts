@@ -86,7 +86,9 @@ export async function processImageWithSharp(
   const dial=normalizeDialColor(preset.dialColor);
   if(dial&&dial.strength>0){
     const {data,info}=await pipeline.toColourspace("srgb").raw().toBuffer({resolveWithObject:true});
-    const adjusted=applyDialColorPixels(data,info.width,info.height,info.channels,dial);
+    let matchedPixels=0;
+    const adjusted=applyDialColorPixels(data,info.width,info.height,info.channels,dial,stats=>{matchedPixels=stats.matchedPixels;});
+    if(!matchedPixels)throw new Error("Không tìm thấy vùng dial xanh trong elip. Hãy đặt lại tâm và kích thước vùng chọn trên mặt số.");
     pipeline=sharp(adjusted,{raw:{width:info.width,height:info.height,channels:info.channels}});
   }
   return pipeline.jpeg({ quality: options.quality ?? 92, chromaSubsampling: "4:4:4" }).toBuffer();
