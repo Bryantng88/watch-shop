@@ -1,24 +1,14 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Signed and blob previews must retain exact PNG bytes. */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { AlignCenter, FlipHorizontal2, Loader2, RotateCcw, RotateCw, Sparkles } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { ADMIN_UI_FOUNDATION as f } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
+import { AdminImageEditorWorkspace, ADMIN_IMAGE_EDITOR_STYLE as editorStyle } from "@/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace";
 import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
 import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
 import styles from "./CoverImageEditorDialog.module.css";
-
-const editorStyle = {
-  fontFamily: f.fontFamily, fontSize: f.typography.body.size, lineHeight: `${f.typography.body.lineHeight}px`,
-  "--ce-text": f.colors.text, "--ce-body": f.colors.body, "--ce-muted": f.colors.muted,
-  "--ce-canvas": f.colors.canvas, "--ce-surface": f.colors.softSurface, "--ce-divider": f.colors.divider,
-  "--ce-border": f.colors.controlBorder, "--ce-accent": f.colors.actionAccent, "--ce-blue": f.colors.focusLabel,
-  "--ce-focus": f.colors.focusSurface, "--ce-ring": f.colors.focusRing,
-  "--ce-danger": f.colors.danger, "--ce-danger-surface": f.colors.dangerSurface,
-  "--ce-radius": `${f.radius.control}px`, "--ce-padding": `${f.spacing.panel}px`,
-} as CSSProperties;
 
 type Props = {
   productId: string; title: string; sourceKey: string | null; previewSrc: string | null;
@@ -62,7 +52,7 @@ export default function CoverImageEditorDialog(props: Props) {
           {props.saving && <Loader2 className={styles.spin} aria-hidden="true"/>}{props.saving ? "Đang áp dụng…" : "Áp dụng ảnh"}
         </AdminButton></div>
     </div>}>
-    <div className={styles.workspace} style={editorStyle}>
+    <AdminImageEditorWorkspace preview={
       <section className={styles.previewPane} aria-label="Xem trước ảnh">
         <div className={styles.previewToolbar}>
           <div role="group" aria-label="So sánh ảnh" className={styles.segment}>
@@ -76,8 +66,7 @@ export default function CoverImageEditorDialog(props: Props) {
           {props.removingBackground && <div className={styles.processing}><Loader2 className={styles.spin} aria-hidden="true"/><span>Đang tách đồng hồ khỏi nền</span></div>}
         </div>
         <p className={styles.previewHint}>Ảnh gốc được giữ lại. Xem kỹ viền đồng hồ trước khi áp dụng.</p>
-      </section>
-      <fieldset className={styles.controls} disabled={busy} aria-label="Công cụ xử lý ảnh">
+      </section>} tools={<fieldset className={styles.controls} disabled={busy} aria-label="Công cụ xử lý ảnh">
         {error && <div className={styles.error} role="alert">{error}{!props.error && preview.error && <AdminButton variant="quiet" density="compact" onClick={() => setPreviewRetry(current => current + 1)}>Thử lại preview</AdminButton>}</div>}
         <section className={styles.section}>
           <div className={styles.sectionHeading}><h3>Nền & bóng</h3>{props.hasCutout && <span>Đã xóa phông</span>}</div>
@@ -110,7 +99,6 @@ export default function CoverImageEditorDialog(props: Props) {
             <RangeControl label="Độ nghiêng" value={value.rotationDegrees} min={-15} max={15} unit="°" onChange={next => update("rotationDegrees", next)}/>
           </div></details>
         </section>
-      </fieldset>
-    </div>
+      </fieldset>}/>
   </AdminFormDialog>;
 }

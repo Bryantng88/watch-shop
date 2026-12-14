@@ -2270,6 +2270,21 @@ không để response cũ thay preview của ảnh mới. Áp dụng chỉ tạo
 không tự xuất bản. PhotoRoom được gỡ khỏi UI/API/tích hợp; nhận diện tên ảnh cũ chỉ
 phục vụ tương thích dữ liệu đã có.
 
+### Sharp Media: cùng khung, giữ quy trình Media
+
+Cover và Sharp Media dùng `AdminImageEditorWorkspace` cùng token foundation: preview
+lớn bên trái, công cụ trắng bên phải, mobile xếp dọc, footer cố định trong
+`AdminFormDialog layout="media"`. Media có dải ảnh chọn/chỉnh ở dưới preview,
+phân biệt ảnh đang chỉnh với checkbox tham gia xử lý nhóm. Phạm vi thông số
+Ảnh đang chỉnh / Ảnh đã chọn phải luôn rõ ràng, không tự đổi phạm vi.
+
+Media giữ preset sáng, độ bão hòa, tương phản, chi tiết kim loại, độ nét, zoom,
+xoay, bốn tỉ lệ crop và tinh chỉnh crop hai trục. Crop dùng lưới 3×3 cho vị trí
+nhanh; slider tinh chỉnh nằm trong disclosure. Không bọc từng slider thành card.
+Giữ thông số riêng từng ảnh, queue tuần tự, cache/lỗi/thử lại, xem lớn 50–400%,
+`onBeforeApply` trước `onApply` và bước áp dụng riêng. Preview không tự thay vào
+Gallery/Media; không đưa xử lý Cover, bóng/rembg hoặc xác nhận Cover sang Media.
+
 ### Portal đối chiếu công nợ vendor
 
 Portal dùng AdminPageCanvas, header gọn, hàng giao dịch phẳng, nền header slate-50 và hover blue-50. Tách Shop cần trả / Vendor cần trả theo từng loại tiền; không dùng một tổng bù trừ. Khoản chưa chốt có nhãn rõ và không biến thành 0 hoặc Đã thanh toán. Tổng theo bộ lọc nguồn/chiều/tìm kiếm, không phụ thuộc tab thanh toán; chú thích phạm vi và thời điểm đọc. Desktop căn cột giá trị/đã trả/còn lại; mobile xếp có label, không ép bảng rộng. Danh sách từng watch hiển thị đủ cùng ảnh inline và hành động mua/bán rõ ràng. Dùng badge thanh toán chung, loading inline tinh tế, lỗi/thử lại và phân trang chung. Thu hồi quyền xóa dữ liệu đang hiển thị.
