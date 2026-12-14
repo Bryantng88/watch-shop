@@ -1,4 +1,4 @@
-import { SHARP_LOCAL_SHADOWS, SHARP_SHADOW_COLOR } from "../shared/sharp-shadow";
+import { resolveSharpShadowSettings, SHARP_SHADOW_COLOR } from "../shared/sharp-shadow";
 import { MediaRole } from "@prisma/client";
 import sharp, { type OverlayOptions } from "sharp";
 
@@ -33,8 +33,10 @@ async function createSoftShadow(input: Buffer, options: {
 }) {
   const width = options.width + options.padding * 2;
   const height = options.height + options.padding * 2;
-  const { data: alpha, info } = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input, left: options.padding, top: options.padding }])
+  // Blur the materialized silhouette. Sharp runs blur before composite, so
+  // compositing onto an empty canvas in this pipeline would ignore blur changes.
+  const { data: alpha, info } = await sharp(input)
+    .extend({ top: options.padding, bottom: options.padding, left: options.padding, right: options.padding, background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .blur(options.blur)
     .extractChannel("alpha")
     .raw().toBuffer({ resolveWithObject: true });
@@ -135,7 +137,7 @@ export async function composeAdjustedStorefrontCover(
   const top = Math.max(0, Math.min(availableY, alignedTop + offsetY));
   const layers: OverlayOptions[] = [];
   if (renderAlphaShadow && adjustment.shadowMode !== "none") {
-    const settings = SHARP_LOCAL_SHADOWS[adjustment.shadowMode];
+    const settings = resolveSharpShadowSettings(adjustment);
     const scale = canvasWidth / 2048;
     const offsetX = Math.round(settings.ambientOffsetX * scale), offsetY = Math.round(settings.ambientOffsetY * scale);
     // Render from the transformed silhouette on a bounded canvas: even subjects
@@ -213,7 +215,7 @@ export async function recreateWatchCoverWithSharpApplication(input: {
       role: MediaRole.COVER,
       recipe: {
         processor: "sharp-cover",
-        version: 5,
+        version: 6,
         sourceStorageKey: mediaObject.storageKey,
         adjustment,
         baseAdjustment,

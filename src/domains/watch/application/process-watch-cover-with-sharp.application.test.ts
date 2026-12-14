@@ -6,6 +6,19 @@ import sharp from "sharp";
 import { DEFAULT_COVER_IMAGE_ADJUSTMENT } from "@/domains/watch/shared/cover-image-adjustment";
 import { composeAdjustedStorefrontCover, composeBasicStorefrontCover } from "./process-watch-cover-with-sharp.application";
 
+test("custom shadow sliders affect pixels and zero opacity removes only the shadow", async () => {
+  const cutout = await sharp({ create: { width: 80, height: 160, channels: 4, background: { r: 80, g: 100, b: 120, alpha: 1 } } }).png().toBuffer();
+  const settings = { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 70, shadowDistance: 5.5, shadowBlur: 8, shadowOpacity: 28 };
+  const render = (adjustment: typeof settings) => composeAdjustedStorefrontCover(cutout, adjustment, 0, false, true, 80, true, { width: 320, height: 600 });
+  const custom = await render(settings);
+  const invisible = await render({ ...settings, shadowOpacity: 0 });
+  const none = await render({ ...settings, shadowMode: "none" });
+  assert.notDeepEqual(custom, invisible);
+  assert.deepEqual(invisible, none);
+  assert.notDeepEqual(custom, await render({ ...settings, shadowDistance: 12 }));
+  assert.notDeepEqual(custom, await render({ ...settings, shadowBlur: 2 }));
+});
+
 test("Sharp zoom 100 fits an opaque subject into the storefront cover", async () => {
   const source = await sharp({
     create: {

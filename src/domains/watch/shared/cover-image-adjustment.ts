@@ -13,6 +13,10 @@ export type CoverImageAdjustment = {
   horizontalOffsetPercent: number;
   verticalOffsetPercent: number;
   shadowMode: CoverImageShadowMode;
+  /** Optional custom controls, in 320px preview units and percent. */
+  shadowDistance?: number;
+  shadowBlur?: number;
+  shadowOpacity?: number;
   backgroundMode: CoverImageBackgroundMode;
   enhanceMetal: boolean;
   flipHorizontal: boolean;

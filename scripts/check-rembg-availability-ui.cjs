@@ -54,9 +54,17 @@ const root=path.resolve(__dirname,'..'),shared=process.env.ADMIN_SHARED_UI_ROOT|
    assert.equal(writes.findLast(item=>item.kind==='rembg').storageKey,'source.jpg');
    const shadow=dialog.getByRole('combobox',{name:'Bóng',exact:true});assert.equal(await shadow.inputValue(),'soft');
    await shadow.selectOption('none');await shadow.selectOption('soft');
+   const distance=dialog.getByRole('slider',{name:'Khoảng cách bóng',exact:true});
+   assert.equal(await distance.inputValue(),'4');
+   const shadowMode=dialog.getByRole('combobox',{name:/^Bóng/});
+   await shadowMode.selectOption('none');assert.equal(await distance.isDisabled(),true);
+   await shadowMode.selectOption('soft');assert.equal(await distance.isEnabled(),true);
+   await distance.fill('5.5');await dialog.getByRole('slider',{name:'Độ mờ viền',exact:true}).fill('8');await dialog.getByRole('slider',{name:'Độ đậm',exact:true}).fill('28');
    await dialog.getByRole('slider',{name:'Thu phóng',exact:true}).press('ArrowRight');
    await dialog.getByRole('button',{name:'Áp dụng ảnh',exact:true}).click();await dialog.waitFor({state:'detached'});
    const saved=writes.findLast(item=>item.kind==='sharp');assert.equal(saved.storageKey,'cover-cutout-new.png');assert.equal(saved.adjustment.shadowMode,'soft');assert.equal(saved.adjustment.zoomPercent,81);
+   assert.equal(saved.adjustment.shadowDistance,5.5);assert.equal(saved.adjustment.shadowBlur,8);assert.equal(saved.adjustment.shadowOpacity,28);
+   const preview=writes.findLast(item=>item.kind==='preview');assert.equal(preview.adjustment.shadowDistance,5.5);assert.equal(preview.adjustment.shadowBlur,8);assert.equal(preview.adjustment.shadowOpacity,28);
    assert.equal(await page.evaluate(()=>window.__coverChanges||0),0,'applying a preview cannot publish/confirm Cover');
    await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();await page.getByRole('slider',{name:'Thu phóng',exact:true}).press('ArrowRight');await page.getByRole('button',{name:'Đóng',exact:true}).click();await page.getByRole('button',{name:'Xử lý ảnh',exact:true}).click();assert.equal(await page.getByRole('slider',{name:'Thu phóng',exact:true}).inputValue(),'82');await page.getByRole('button',{name:'Đóng',exact:true}).click();
    await page.getByText('Ảnh mới đang chờ xác nhận',{exact:true}).waitFor();

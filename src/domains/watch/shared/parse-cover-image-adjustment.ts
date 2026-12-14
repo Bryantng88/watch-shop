@@ -1,4 +1,5 @@
 import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "./cover-image-adjustment";
+import { normalizeShadowControl } from "./sharp-shadow";
 
 export function parseCoverImageAdjustment(value: unknown): CoverImageAdjustment | null {
   if (!value || typeof value !== "object") return null;
@@ -23,6 +24,9 @@ export function parseCoverImageAdjustment(value: unknown): CoverImageAdjustment 
     horizontalOffsetPercent: offsetPercent(input.horizontalOffsetPercent, input.horizontalOffset),
     verticalOffsetPercent: offsetPercent(input.verticalOffsetPercent, input.verticalOffset),
     shadowMode: pick(input.shadowMode, ["none", "soft", "hard", "floating"], DEFAULT_COVER_IMAGE_ADJUSTMENT.shadowMode),
+    ...(normalizeShadowControl(input.shadowDistance, "distance") !== undefined ? { shadowDistance: normalizeShadowControl(input.shadowDistance, "distance") } : {}),
+    ...(normalizeShadowControl(input.shadowBlur, "blur") !== undefined ? { shadowBlur: normalizeShadowControl(input.shadowBlur, "blur") } : {}),
+    ...(normalizeShadowControl(input.shadowOpacity, "opacity") !== undefined ? { shadowOpacity: normalizeShadowControl(input.shadowOpacity, "opacity") } : {}),
     backgroundMode: pick(input.backgroundMode, ["white", "transparent"], DEFAULT_COVER_IMAGE_ADJUSTMENT.backgroundMode),
     enhanceMetal: input.enhanceMetal === true,
     flipHorizontal: input.flipHorizontal === true,
