@@ -32,7 +32,7 @@ async function load(file, stubs) {
  process.env.REMBG_SECRET_CANARY='never-forward';
  let mode='success',active,invocations=0;
  globalThis.__rembgSpawn=(command,args,options)=>{
-  invocations++;assert.equal(command,'/opt/rembg/bin/python');assert.equal(args[0],'-I');assert.equal(options.shell,false);assert.equal(options.env.DATABASE_URL,undefined);assert.equal(options.env.REMBG_SECRET_CANARY,undefined);
+  invocations++;assert.equal(command,'/opt/rembg/bin/python');assert.equal(args[0],'-I');assert.equal(options.shell,false);assert.equal(options.env.DATABASE_URL,undefined);assert.equal(options.env.REMBG_SECRET_CANARY,undefined);assert.equal(options.env.NUMBA_DISABLE_JIT,'1');
   const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();child.kill=()=>{setImmediate(()=>child.emit('close',null));return true;};active=child;
   child.stdin.on('finish',()=>{if(mode==='success'){child.stdout.write(Buffer.from('fixture'));child.emit('close',0);}else if(mode==='failure')child.emit('close',1);else if(mode==='spawn-error')child.emit('error',new Error('private runtime details'));});return child;
  };
@@ -46,7 +46,7 @@ async function load(file, stubs) {
   const source=await sharp({create:{width:32,height:40,channels:4,background:{r:70,g:80,b:90,alpha:0.7}}}).png().toBuffer();
   const test={source,cache:[],stores:0,segments:0,compose:0,mode:'success'};globalThis.__rembgTest=test;
   const app=await load('src/domains/watch/application/process-watch-cover-with-rembg.application.ts',{
-   '@/domains/media/application':`export const getWatchMediaOwner=async()=>({});export const prepareWatchMediaSource=async()=>({watch:{id:'watch'},mediaObject:{id:'source',storageKey:'canonical/source.jpg'}});export const reuseWatchMediaDerivatives=async(input)=>{globalThis.__rembgTest.recipe=input.outputs;return globalThis.__rembgTest.cache};export const storeWatchMediaDerivatives=async(input)=>{const t=globalThis.__rembgTest;t.stores++;t.stored=input;return input.outputs.map(output=>({...output,key:output.variant+'.png'}))}`,
+   '@/domains/media/application':`export const getWatchMediaOwner=async()=>({});export const prepareWatchMediaSource=async()=>({watch:{id:'watch'},mediaObject:{id:'source',storageKey:'canonical/source.jpg'},source:{bytes:globalThis.__rembgTest.source}});export const reuseWatchMediaDerivatives=async(input)=>{globalThis.__rembgTest.recipe=input.outputs;return globalThis.__rembgTest.cache};export const storeWatchMediaDerivatives=async(input)=>{const t=globalThis.__rembgTest;t.stores++;t.stored=input;return input.outputs.map(output=>({...output,key:output.variant+'.png'}))}`,
    '@/domains/media/storage':`export const mediaStorage={read:async()=>({bytes:globalThis.__rembgTest.source})}`,
    '../server/rembg-trial':`export const rembgTrialConfig=()=>({modelSha:'${'a'.repeat(64)}'});export const segmentWithRembg=async()=>{const t=globalThis.__rembgTest;t.segments++;if(t.mode==='failure')throw new Error('segmentation failed');return t.source;}`,
    './process-watch-cover-with-photoroom.application':`export const composeBasicStorefrontCover=async(bytes)=>{globalThis.__rembgTest.compose++;return bytes}`,

@@ -1,7 +1,6 @@
 import sharp from "sharp";
 import { MediaRole } from "@prisma/client";
-import { getWatchMediaOwner, prepareWatchMediaSource, reuseWatchMediaDerivatives, storeWatchMediaDerivatives } from "@/domains/media/application";
-import { mediaStorage } from "@/domains/media/storage";
+import { prepareWatchMediaSource, reuseWatchMediaDerivatives, storeWatchMediaDerivatives } from "@/domains/media/application";
 import { rembgTrialConfig, segmentWithRembg } from "../server/rembg-trial";
 import { composeBasicStorefrontCover } from "./process-watch-cover-with-photoroom.application";
 
@@ -9,10 +8,10 @@ export async function processWatchCoverWithRembgApplication(input: { productId: 
   const { modelSha } = rembgTrialConfig();
   const productId = input.productId.trim(), storageKey = input.storageKey.trim();
   if (!productId || !storageKey) throw new Error("Thiếu Watch hoặc ảnh nguồn.");
-  await getWatchMediaOwner(productId);
-  const source = await mediaStorage.read(storageKey);
+  // Preparation validates Watch ownership and already reads the canonical source.
+  // Reuse those bytes instead of downloading the same photo a second time.
+  const { watch, mediaObject, source } = await prepareWatchMediaSource({ productId, storageKey });
   if (source.bytes.length > 30 * 1024 * 1024) throw new Error("Ảnh nguồn vượt giới hạn 30 MB.");
-  const { watch, mediaObject } = await prepareWatchMediaSource({ productId, storageKey });
   const recipe = { processor: "rembg-u2net-cpu", version: 1, modelSha256: modelSha, sourceStorageKey: mediaObject.storageKey, maxDimension: 2048 };
   const specs = [
     { variant: "cover-cutout", contentType: "image/png", role: MediaRole.THUMBNAIL, recipe: { ...recipe, output: "alpha" } },

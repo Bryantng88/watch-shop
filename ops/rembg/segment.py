@@ -31,7 +31,9 @@ def main():
         canonical = io.BytesIO()
         image.save(canonical, format="PNG")
     session = new_session("u2net", providers=["CPUExecutionProvider"])
-    result = remove(canonical.getvalue(), session=session)
+    # This path uses the ONNX mask directly, never pymatting's optional Numba JIT.
+    # Keep these options explicit: enabling matting requires separate performance review.
+    result = remove(canonical.getvalue(), session=session, alpha_matting=False, post_process_mask=False)
     if not result or len(result) > MAX_BYTES:
         raise ValueError("Invalid output size")
     sys.stdout.buffer.write(result)

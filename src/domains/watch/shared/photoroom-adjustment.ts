@@ -56,3 +56,26 @@ export function isRenderedSharpCoverKey(storageKey: string | null | undefined) {
   const normalized = String(storageKey ?? "").trim().toLowerCase();
   return normalized.includes("cover-sharp-");
 }
+
+/** A fresh processor result must replace any previous Sharp editing source. */
+export function sharpLayoutFromProcessedCover(outputKey: string, cutoutKey: string | null, adjustment?: PhotoRoomAdjustment) {
+  const baseKey = cutoutKey || outputKey;
+  const initialAdjustment: PhotoRoomAdjustment = adjustment ?? {
+    ...DEFAULT_PHOTOROOM_ADJUSTMENT,
+    // Basic cover composition fits the subject inside a 10% inset on each side.
+    zoomPercent: cutoutKey ? 80 : 100,
+    shadowMode: "none",
+  };
+  return { baseKey, adjustment: initialAdjustment };
+}
+
+export function sharpLayoutAfterLocalEdit(sourceKey: string, outputKey: string, baseAdjustment: PhotoRoomAdjustment, adjustment: PhotoRoomAdjustment) {
+  if (isTransparentSharpCoverKey(sourceKey)) {
+    return { baseKey: sourceKey, baseAdjustment, adjustment };
+  }
+  return {
+    baseKey: outputKey,
+    baseAdjustment: DEFAULT_PHOTOROOM_ADJUSTMENT,
+    adjustment: DEFAULT_PHOTOROOM_ADJUSTMENT,
+  };
+}

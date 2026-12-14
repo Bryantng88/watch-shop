@@ -26,6 +26,8 @@ import {
     DEFAULT_PHOTOROOM_ADJUSTMENT,
     isReusableSharpCoverKey,
     isTransparentSharpCoverKey,
+    sharpLayoutFromProcessedCover,
+    sharpLayoutAfterLocalEdit,
     type PhotoRoomAdjustment,
 } from "@/domains/watch/shared/photoroom-adjustment";
 import PhotoRoomAdjustmentDialog from "./PhotoRoomAdjustmentDialog";
@@ -196,7 +198,6 @@ export default function WatchImageSection({
     );
     const [photoRoomAdjustment, setPhotoRoomAdjustment] = useState<PhotoRoomAdjustment>(DEFAULT_PHOTOROOM_ADJUSTMENT);
     const [sharpPending, setSharpPending] = useState(false);
-    const [, setSharpCutoutKey] = useState<string | null>(null);
     const [localLayoutBaseKey, setLocalLayoutBaseKey] = useState<string | null>(null);
     const [localLayoutBaseAdjustment, setLocalLayoutBaseAdjustment] = useState<PhotoRoomAdjustment | null>(null);
     const [taskUsers, setTaskUsers] = useState<TaskUserOption[]>([]);
@@ -401,7 +402,6 @@ export default function WatchImageSection({
             // canonical key returned by the API so preview/reprocessing never reads
             // the consumed source object.
             setLocalLayoutBaseKey((current) => current === storageKey ? key : current);
-            setSharpCutoutKey((current) => current === storageKey ? key : current);
             setPhotoRoomSourceKey((current) => current === storageKey ? key : current);
             setPendingCoverKey(null);
             if (nextSlug) onStorefrontSlugChange?.(nextSlug);
@@ -534,14 +534,12 @@ export default function WatchImageSection({
             setPhotoRoomSourceKey(String(json?.data?.sourceStorageKey ?? storageKey).trim());
             setHasPhotoRoomResult(true);
             const cutoutStorageKey = String(json?.data?.cutoutStorageKey ?? "").trim();
-            setSharpCutoutKey(cutoutStorageKey || outputKey);
+            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutStorageKey || null, adjustment);
+            setLocalLayoutBaseKey(layout.baseKey);
+            setLocalLayoutBaseAdjustment(layout.adjustment);
+            setPhotoRoomAdjustment(layout.adjustment);
             setPendingCoverKey(outputKey);
-            if (adjustment) {
-                setPhotoRoomAdjustment(adjustment);
-                setLocalLayoutBaseKey(cutoutStorageKey || outputKey);
-                setLocalLayoutBaseAdjustment(adjustment);
-                setPhotoRoomAdjustmentOpen(false);
-            }
+            if (adjustment) setPhotoRoomAdjustmentOpen(false);
             setCoverPickerVersion((version) => version + 1);
             notify.success({
                 title: `${processorLabel} đã xử lý xong`,
@@ -578,12 +576,12 @@ export default function WatchImageSection({
             const outputKey = String(json?.data?.storageKey ?? "").trim();
             if (!outputKey) throw new Error("Sharp không trả về khóa ảnh kết quả.");
             setPendingCoverKey(outputKey);
-            // The rendered cover becomes a fresh editing canvas. Its current
-            // composition is the neutral 100%/0/0/0 baseline for the next
-            // Sharp pass; previous adjustment values must not leak forward.
-            setLocalLayoutBaseKey(outputKey);
-            setLocalLayoutBaseAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
-            setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
+            // Preserve the alpha cutout for repeated edits; opaque sources keep
+            // the existing neutral canvas behavior.
+            const layout = sharpLayoutAfterLocalEdit(reusableSharpKey, outputKey, reusableSharpBaseAdjustment, adjustment);
+            setLocalLayoutBaseKey(layout.baseKey);
+            setLocalLayoutBaseAdjustment(layout.baseAdjustment);
+            setPhotoRoomAdjustment(layout.adjustment);
             setPhotoRoomAdjustmentOpen(false);
             setCoverPickerVersion((version) => version + 1);
             notify.success({
@@ -627,6 +625,10 @@ export default function WatchImageSection({
             await waitForOperationProjectionDeliveries(json?.data ?? json);
             notifyParentOfWorkspaceRefresh();
             setPendingCoverKey(null);
+            setLocalLayoutBaseKey(null);
+            setLocalLayoutBaseAdjustment(null);
+            setPhotoRoomSourceKey(null);
+            setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
             onCoverImageChange?.(null);
             setCoverPickerVersion((version) => version + 1);
             notify.success({
@@ -954,7 +956,14 @@ export default function WatchImageSection({
                 footerLeadingAction={currentCoverKey ? (
                     <div className="flex flex-wrap items-center gap-2">
                     <AdminButton variant="quiet" type="button" disabled={coverPending}
-                        onClick={() => { setPendingCoverKey(currentCoverKey); setCoverPickerOpen(false); }}>
+                        onClick={() => {
+                            setPendingCoverKey(currentCoverKey);
+                            setLocalLayoutBaseKey(null);
+                            setLocalLayoutBaseAdjustment(null);
+                            setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
+                            setPhotoRoomSourceKey(null);
+                            setCoverPickerOpen(false);
+                        }}>
                         Dùng lại Cover hiện tại
                     </AdminButton>
                     <AdminButton variant="quiet"
@@ -974,7 +983,6 @@ export default function WatchImageSection({
                     setPhotoRoomSourceKey(null);
                     setHasPhotoRoomResult(false);
                     setPhotoRoomAdjustment(DEFAULT_PHOTOROOM_ADJUSTMENT);
-                    setSharpCutoutKey(null);
                     setLocalLayoutBaseKey(null);
                     setLocalLayoutBaseAdjustment(null);
                     setCoverPickerOpen(false);
@@ -1027,7 +1035,7 @@ export default function WatchImageSection({
                 previewIsTransparentCutout={isTransparentSharpCoverKey(reusableSharpKey)}
                 productId={productId}
                 localPreviewStorageKey={reusableSharpKey}
-                localDisabledReason="Cần tạo Cover sạch bằng PhotoRoom một lần trước khi dùng Sharp"
+                localDisabledReason="Chọn ảnh Cover hoặc xóa phông bằng rembg/PhotoRoom trước khi căn chỉnh"
                 initialValue={photoRoomAdjustment}
                 onClose={() => {
                     setPhotoRoomError(null);
