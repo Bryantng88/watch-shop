@@ -2270,6 +2270,15 @@ không để response cũ thay preview của ảnh mới. Áp dụng chỉ tạo
 không tự xuất bản. PhotoRoom được gỡ khỏi UI/API/tích hợp; nhận diện tên ảnh cũ chỉ
 phục vụ tương thích dữ liệu đã có.
 
+Cover đang làm dở phải khôi phục từ Media Core khi mở lại: chỉ đọc binding COVER
+DRAFT còn AVAILABLE của đúng watch, lấy bản cập nhật gần nhất và loại Cover đã
+xác nhận. Chọn ảnh lưu liên kết nháp vào vùng canonical; không đổi
+`storefrontImageKey`, không hoàn tất mục hoặc tự xuất bản. Khi tải lại bản đã render,
+dùng chính canvas đó làm baseline trung tính, không suy đoán thông số cũ từ hash
+hoặc áp bóng lần nữa. Đọc nháp có loading/lỗi/thử lại; chưa đọc được thì không cho
+ghi đè hoặc hoàn tất Cover. Khóa Cover legacy vẫn được hiển thị khi chưa có dòng
+ProductImage COVER, nhưng không tự lấy ảnh INLINE bất kỳ làm Cover.
+
 ### Sharp Media: cùng khung, giữ quy trình Media
 
 Cover và Sharp Media dùng `AdminImageEditorWorkspace` cùng token foundation: preview
