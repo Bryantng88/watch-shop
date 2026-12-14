@@ -60,7 +60,9 @@ export async function composeAdjustedStorefrontCover(
   sourceHasTransparentBackground = true,
   baseZoomPercent = 100,
   renderAlphaShadow = false,
+  canvas = { width: COVER_WIDTH, height: COVER_HEIGHT },
 ) {
+  const canvasWidth = canvas.width, canvasHeight = canvas.height;
   const sizeScale = sourceHasTransparentBackground
     ? normalizedZoom(adjustment) / 100
     : normalizedZoom(adjustment) / Math.max(40, baseZoomPercent);
@@ -87,8 +89,8 @@ export async function composeAdjustedStorefrontCover(
       // above, so they must use the cover box as the sizing basis too. Using
       // their old pixel bounds here preserved the whitespace of the previous
       // canvas and made the Watch appear tiny when reopening Sharp.
-      width: Math.max(1, Math.floor(COVER_WIDTH * sizeScale)),
-      height: Math.max(1, Math.floor(COVER_HEIGHT * sizeScale)),
+      width: Math.max(1, Math.floor(canvasWidth * sizeScale)),
+      height: Math.max(1, Math.floor(canvasHeight * sizeScale)),
       fit: "inside",
       withoutEnlargement: false,
     })
@@ -96,10 +98,10 @@ export async function composeAdjustedStorefrontCover(
     .toBuffer({ resolveWithObject: true });
   const rawWidth = resized.info.width;
   const rawHeight = resized.info.height;
-  const overflowX = Math.max(0, rawWidth - COVER_WIDTH);
-  const overflowY = Math.max(0, rawHeight - COVER_HEIGHT);
-  const offsetX = Math.round(COVER_WIDTH * adjustment.horizontalOffsetPercent / 100);
-  const offsetY = Math.round(COVER_HEIGHT * adjustment.verticalOffsetPercent / 100);
+  const overflowX = Math.max(0, rawWidth - canvasWidth);
+  const overflowY = Math.max(0, rawHeight - canvasHeight);
+  const offsetX = Math.round(canvasWidth * adjustment.horizontalOffsetPercent / 100);
+  const offsetY = Math.round(canvasHeight * adjustment.verticalOffsetPercent / 100);
   const cropLeft = Math.max(0, Math.min(overflowX,
     (adjustment.horizontalAlignment === "left" ? 0 : adjustment.horizontalAlignment === "right" ? overflowX : Math.round(overflowX / 2)) - offsetX,
   ));
@@ -110,14 +112,14 @@ export async function composeAdjustedStorefrontCover(
     ? await sharp(resized.data).extract({
       left: cropLeft,
       top: cropTop,
-      width: Math.min(rawWidth, COVER_WIDTH),
-      height: Math.min(rawHeight, COVER_HEIGHT),
+      width: Math.min(rawWidth, canvasWidth),
+      height: Math.min(rawHeight, canvasHeight),
     }).png().toBuffer({ resolveWithObject: true })
     : resized;
   const subjectWidth = subject.info.width;
   const subjectHeight = subject.info.height;
-  const availableX = Math.max(0, COVER_WIDTH - subjectWidth);
-  const availableY = Math.max(0, COVER_HEIGHT - subjectHeight);
+  const availableX = Math.max(0, canvasWidth - subjectWidth);
+  const availableY = Math.max(0, canvasHeight - subjectHeight);
   const alignedLeft = adjustment.horizontalAlignment === "left"
     ? 0
     : adjustment.horizontalAlignment === "right"
@@ -133,27 +135,29 @@ export async function composeAdjustedStorefrontCover(
   const layers: OverlayOptions[] = [];
   if (renderAlphaShadow && adjustment.shadowMode !== "none") {
     const settings = SHARP_LOCAL_SHADOWS[adjustment.shadowMode];
+    const scale = canvasWidth / 2048;
+    const offsetX = Math.round(settings.ambientOffsetX * scale), offsetY = Math.round(settings.ambientOffsetY * scale);
     // Render from the transformed silhouette on a bounded canvas: even subjects
     // touching the edge or zoomed beyond the frame cannot create oversized overlays.
-    const silhouette = await sharp({ create: { width: COVER_WIDTH, height: COVER_HEIGHT, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    const silhouette = await sharp({ create: { width: canvasWidth, height: canvasHeight, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: subject.data, left, top }]).png().toBuffer();
     const shadow = await createSoftShadow(silhouette, {
-      width: COVER_WIDTH, height: COVER_HEIGHT, padding: 0,
-      blur: settings.ambientBlur, opacity: settings.ambientOpacity,
+      width: canvasWidth, height: canvasHeight, padding: 0,
+      blur: Math.max(0.3, settings.ambientBlur * scale), opacity: settings.ambientOpacity,
       color: { r: 42, g: 45, b: 47 },
     });
     const clipped = await sharp(shadow).extract({
       left: 0, top: 0,
-      width: COVER_WIDTH - settings.ambientOffsetX,
-      height: COVER_HEIGHT - settings.ambientOffsetY,
+      width: canvasWidth - offsetX,
+      height: canvasHeight - offsetY,
     }).png().toBuffer();
-    layers.push({ input: clipped, left: settings.ambientOffsetX, top: settings.ambientOffsetY });
+    layers.push({ input: clipped, left: offsetX, top: offsetY });
   }
   layers.push({ input: subject.data, left, top });
   return sharp({
     create: {
-      width: COVER_WIDTH,
-      height: COVER_HEIGHT,
+      width: canvasWidth,
+      height: canvasHeight,
       channels: 4,
       background: adjustment.backgroundMode === "transparent"
         ? { r: 255, g: 255, b: 255, alpha: 0 }
@@ -246,6 +250,7 @@ export async function previewWatchCoverWithSharpApplication(input: {
     isTransparentCutout,
     normalizedZoom(baseAdjustment),
     isTransparentSharpCoverKey(sourceKey),
+    { width: 320, height: 600 },
   );
   return sharp(result)
     .resize({ width: 320, height: 600, fit: "fill" })

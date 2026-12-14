@@ -122,3 +122,11 @@ test("a fresh rembg cover and an unchanged Sharp edit share the same composition
   const edited = await composeAdjustedStorefrontCover(cutout, { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, shadowMode: "soft" }, 0, false, true, 80, true);
   assert.deepEqual(await sharp(initial).raw().toBuffer(), await sharp(edited).raw().toBuffer());
 });
+
+test("live preview renders directly on the small canvas with the same subject geometry", async () => {
+  const cutout = await sharp({ create: { width: 100, height: 200, channels: 4, background: { r: 30, g: 80, b: 110, alpha: 1 } } }).png().toBuffer();
+  const preview = await composeAdjustedStorefrontCover(cutout, { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80, shadowMode: "soft" }, 0, false, true, 80, true, { width: 320, height: 600 });
+  const meta = await sharp(preview).metadata();
+  assert.equal(meta.width, 320); assert.equal(meta.height, 600);
+  assert.deepEqual([...await sharp(preview).extract({ left: 160, top: 300, width: 1, height: 1 }).raw().toBuffer()], [30, 80, 110, 255]);
+});
