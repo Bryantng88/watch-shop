@@ -213,7 +213,7 @@ export async function recreateWatchCoverWithSharpApplication(input: {
       role: MediaRole.COVER,
       recipe: {
         processor: "sharp-cover",
-        version: 4,
+        version: 5,
         sourceStorageKey: mediaObject.storageKey,
         adjustment,
         baseAdjustment,

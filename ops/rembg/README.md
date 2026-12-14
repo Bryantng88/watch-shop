@@ -99,7 +99,7 @@ Selecting another Cover clears the editing source. Existing opaque-source canvas
 behavior is preserved. This does not add persisted alpha-source recovery after a
 full editor/page reload; saved covers remain editable via their rendered canvas.
 
-Cover composition uses `sharp-classic-v1`: the pre-unification Sharp editor recipes, expressed at 2048px export width. At the 320px preview size, soft is 8px/10px offset, 10px blur, 16% opacity; hard is 7px/9px, 5px, 28%; floating is 14px/18px, 15px, 20%. All use RGB(30,34,36) and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
+Cover composition uses `sharp-close-soft-v1`, expressed at 2048px export width. At the 320px preview size, soft is 3px/4px offset, 6px blur, 17.5% opacity to sit closer and slightly darker; hard is 7px/9px, 5px, 28%; floating is 14px/18px, 15px, 20%. All use RGB(30,34,36) and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
 
 ## Unified Cover editor
 
@@ -117,7 +117,7 @@ only to keep already-created images editable; it does not call the retired servi
 Shadow alpha is materialized before opacity scaling, avoiding Sharp pipeline
 ordering applying opacity to RGB instead. Shadows are rebuilt from the transformed
 cutout with bounded overlays; no new shadow is added to flattened covers. The
-`sharp-classic-v1` and Sharp renderer-v4 recipes prevent reuse of older compositions.
+`sharp-close-soft-v1` and Sharp renderer-v5 recipes prevent reuse of older compositions.
 
 Rotation/layout continuity: rembg accepts the validated current Cover adjustment and
 includes it in the composition recipe, while the segmentation cache stays independent
