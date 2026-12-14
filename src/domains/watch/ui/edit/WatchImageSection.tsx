@@ -28,6 +28,7 @@ import {
     isTransparentSharpCoverKey,
     sharpLayoutFromProcessedCover,
     sharpLayoutAfterLocalEdit,
+    sharpAdjustmentAfterBackgroundRemoval,
     type CoverImageAdjustment,
 } from "@/domains/watch/shared/cover-image-adjustment";
 import CoverImageEditorDialog from "./CoverImageEditorDialog";
@@ -168,7 +169,10 @@ export default function WatchImageSection({
     const [coverPreviewOpen, setCoverPreviewOpen] = useState(false);
     const [coverPickerVersion, setCoverPickerVersion] = useState(0);
     const [pendingCoverKey, setPendingCoverKey] = useState<string | null>(null);
-    useEffect(() => { onCoverDraftPendingChange?.(Boolean(pendingCoverKey)); }, [pendingCoverKey, onCoverDraftPendingChange]);
+    const [coverDraftLoading, setCoverDraftLoading] = useState(showCover);
+    const [coverDraftError, setCoverDraftError] = useState<string | null>(null);
+    const [coverDraftRetry, setCoverDraftRetry] = useState(0);
+    useEffect(() => { onCoverDraftPendingChange?.(Boolean(pendingCoverKey) || coverDraftLoading || Boolean(coverDraftError)); }, [pendingCoverKey, coverDraftLoading, coverDraftError, onCoverDraftPendingChange]);
     const [coverPending, setCoverPending] = useState(false);
     const [publishPending, setPublishPending] = useState(false);
     const [quickPublished, setQuickPublished] = useState(
@@ -198,6 +202,38 @@ export default function WatchImageSection({
     const [sharpPending, setSharpPending] = useState(false);
     const [localLayoutBaseKey, setLocalLayoutBaseKey] = useState<string | null>(null);
     const [localLayoutBaseAdjustment, setLocalLayoutBaseAdjustment] = useState<CoverImageAdjustment | null>(null);
+    useEffect(() => {
+        if (!showCover || !productId) { setCoverDraftLoading(false); return; }
+        const controller = new AbortController();
+        setCoverDraftLoading(true);
+        setCoverDraftError(null);
+        setPendingCoverKey(null);
+        setProcessingSourceKey(null);
+        setLocalLayoutBaseKey(null);
+        setLocalLayoutBaseAdjustment(null);
+        setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
+        void fetch(`/api/admin/watches/${productId}/storefront-image`, { cache: "no-store", signal: controller.signal })
+            .then(async response => {
+                const payload = await response.json();
+                if (!response.ok) throw new Error("Chưa tải được Cover đang làm dở.");
+                if (controller.signal.aborted) return;
+                const draft = payload?.data?.draft;
+                const key = String(draft?.storageKey ?? "").trim();
+                if (key) {
+                    setPendingCoverKey(key);
+                    setProcessingSourceKey(String(draft?.sourceStorageKey ?? "").trim() || null);
+                    // A restored rendered canvas is the geometry baseline. Do not
+                    // infer old adjustments or apply its baked shadow a second time.
+                    setLocalLayoutBaseKey(key);
+                    setLocalLayoutBaseAdjustment({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, shadowMode: "none" });
+                    setCoverAdjustment({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, shadowMode: "none" });
+                    setHasProcessedCover(isReusableSharpCoverKey(key));
+                }
+            }).catch(() => {
+                if (!controller.signal.aborted) setCoverDraftError("Chưa tải được Cover đang làm dở. Thử lại trước khi tiếp tục.");
+            }).finally(() => { if (!controller.signal.aborted) setCoverDraftLoading(false); });
+        return () => controller.abort();
+    }, [productId, showCover, coverDraftRetry]);
     const [taskUsers, setTaskUsers] = useState<TaskUserOption[]>([]);
     const [currentUserId, setCurrentUserId] = useState<string>("");
     const [taskContext, setTaskContext] = useState<TaskQuickCreateContext | null>(null);
@@ -366,9 +402,30 @@ export default function WatchImageSection({
         return succeededKeys;
     };
 
+    const handleCoverDraftSelect = async (storageKey: string) => {
+        if (coverPending || coverDraftLoading || coverDraftError) return;
+        setCoverPending(true);
+        try {
+            const response = await fetch(`/api/admin/watches/${productId}/storefront-image`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storageKey }),
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload?.data?.storageKey) throw new Error(payload?.error || "Chưa lưu được Cover nháp.");
+            setPendingCoverKey(payload.data.storageKey);
+            setProcessingSourceKey(null);
+            setHasProcessedCover(false);
+            setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
+            setLocalLayoutBaseKey(null);
+            setLocalLayoutBaseAdjustment(null);
+            setCoverPickerOpen(false);
+        } catch (error) {
+            notify.error({ title: "Chưa lưu được Cover nháp", message: error instanceof Error ? error.message : "Vui lòng thử lại." });
+        } finally { setCoverPending(false); }
+    };
+
     const handleCoverConfirm = async () => {
         const storageKey = pendingCoverKey?.trim();
-        if (!storageKey || coverPending) return;
+        if (!storageKey || coverPending || coverDraftLoading || coverDraftError) return;
 
         setCoverPending(true);
         try {
@@ -494,24 +551,28 @@ export default function WatchImageSection({
     };
 
     const handleRemoveBackground = async () => {
-        const storageKey = (processingSourceKey || pendingCoverKey || currentCoverKey).trim();
+        const hadCutout = isTransparentSharpCoverKey(reusableSharpKey);
+        // An opaque saved canvas already contains its prior rotation. Segment that
+        // baseline, not its unrotated ancestor. Live alpha edits can reuse the original.
+        const storageKey = (hadCutout ? processingSourceKey || reusableSharpKey || "" : reusableSharpKey || pendingCoverKey || currentCoverKey).trim();
+        const nextAdjustment = sharpAdjustmentAfterBackgroundRemoval(coverAdjustment, hadCutout);
         if (!storageKey || coverPending || removingBackground || sharpPending) return;
         setRemovingBackground(true);
         setCoverEditorError(null);
         try {
             const response = await fetch(`/api/admin/watches/${productId}/storefront-image/rembg`, {
                 method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ storageKey }),
+                body: JSON.stringify({ storageKey, adjustment: nextAdjustment }),
             });
             const result = await response.json().catch(() => null);
             if (!response.ok) throw new Error(result?.error || "Không thể xóa phông. Vui lòng thử lại.");
             const outputKey = String(result?.data?.storageKey ?? "").trim();
             const cutoutKey = String(result?.data?.cutoutStorageKey ?? "").trim();
             if (!outputKey || !cutoutKey) throw new Error("Chưa nhận được ảnh đã xóa phông.");
-            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutKey);
+            const layout = sharpLayoutFromProcessedCover(outputKey, cutoutKey, result.data.adjustment ?? nextAdjustment);
             setProcessingSourceKey(String(result.data.sourceStorageKey ?? storageKey));
             setLocalLayoutBaseKey(layout.baseKey);
-            setLocalLayoutBaseAdjustment(layout.adjustment);
+            setLocalLayoutBaseAdjustment({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80 });
             setCoverAdjustment(layout.adjustment);
             setPendingCoverKey(outputKey);
             setHasProcessedCover(true);
@@ -541,9 +602,10 @@ export default function WatchImageSection({
             if (!outputKey) throw new Error("Sharp không trả về khóa ảnh kết quả.");
             setPendingCoverKey(outputKey);
             setHasProcessedCover(true);
-            // Preserve the alpha cutout for repeated edits; opaque sources keep
-            // the existing neutral canvas behavior.
-            const layout = sharpLayoutAfterLocalEdit(reusableSharpKey, outputKey, reusableSharpBaseAdjustment, adjustment);
+            // Keep canonical source plus absolute transforms for both opaque and alpha
+            // edits. The API may have consumed an inbox key while ingesting it.
+            const canonicalSourceKey = String(json?.data?.sourceStorageKey ?? reusableSharpKey);
+            const layout = sharpLayoutAfterLocalEdit(canonicalSourceKey, outputKey, reusableSharpBaseAdjustment, adjustment);
             setLocalLayoutBaseKey(layout.baseKey);
             setLocalLayoutBaseAdjustment(layout.baseAdjustment);
             setCoverAdjustment(layout.adjustment);
@@ -718,7 +780,7 @@ export default function WatchImageSection({
                                 onClick={() => coverPreviewSrc
                                     ? setCoverPreviewOpen(true)
                                     : setCoverPickerOpen(true)}
-                                disabled={coverPending || removingBackground || sharpPending}
+                                disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
                                 aria-label={coverPreviewSrc ? "Xem trước ảnh Cover trên storefront" : "Chọn ảnh Cover"}
                                 className="aspect-[3/4] w-full max-w-[168px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
                             >
@@ -736,7 +798,7 @@ export default function WatchImageSection({
                             <div className="flex min-w-0 flex-wrap content-start items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                                 <div className="mb-1 basis-full">
                                     <div className="text-sm font-semibold text-slate-900">
-                                        {pendingCoverKey ? "Preview đang chờ xác nhận" : hasProcessedCover ? "Cover đã xử lý" : "Cover hiện tại"}
+                                        {coverDraftLoading ? "Đang tải Cover đang làm dở…" : pendingCoverKey ? "Preview đang chờ xác nhận" : hasProcessedCover ? "Cover đã xử lý" : "Cover hiện tại"}
                                     </div>
                                     <div className="mt-0.5 text-xs text-slate-500">
                                         {pendingCoverKey ? "Kiểm tra preview trước khi xác nhận đưa lên storefront." : "Bạn có thể đổi ảnh hoặc tiếp tục xử lý trước khi xác nhận bản mới."}
@@ -745,18 +807,19 @@ export default function WatchImageSection({
                                 <AdminButton variant="quiet" density="compact"
                                     type="button"
                                     onClick={() => setCoverPickerOpen(true)}
-                                    disabled={coverPending || removingBackground || sharpPending}
+                                    disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
                                     className="order-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
                                 >
                                     {currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
                                 </AdminButton>
+                                {coverDraftError && <div role="alert" className="basis-full text-xs text-rose-700">{coverDraftError}<AdminButton variant="quiet" density="compact" onClick={() => setCoverDraftRetry(value => value + 1)}>Thử tải lại Cover</AdminButton></div>}
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
                                 ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
                                     <AdminButton variant="contextual" density="compact" type="button"
                                         onClick={() => { setCoverEditorError(null); setCoverEditorOpen(true); }}
-                                        disabled={coverPending || removingBackground || sharpPending}>
+                                        disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}>
                                         <Sparkles className="h-4 w-4 text-violet-500" aria-hidden="true" />
                                         Xử lý ảnh
                                     </AdminButton>
@@ -765,7 +828,7 @@ export default function WatchImageSection({
                                     <AdminButton variant="primary" density="compact"
                                         type="button"
                                         onClick={() => void handleCoverConfirm()}
-                                        disabled={coverPending || removingBackground || sharpPending}
+                                        disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
                                         className="order-2 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Check className="h-3.5 w-3.5" />
@@ -910,16 +973,7 @@ export default function WatchImageSection({
                     </AdminButton>
                     </div>
                 ) : null}
-                onSubmit={(keys) => {
-                    if (!keys[0]) return;
-                    setPendingCoverKey(keys[0]);
-                    setProcessingSourceKey(null);
-                    setHasProcessedCover(false);
-                    setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
-                    setLocalLayoutBaseKey(null);
-                    setLocalLayoutBaseAdjustment(null);
-                    setCoverPickerOpen(false);
-                }}
+                onSubmit={(keys) => { if (keys[0]) void handleCoverDraftSelect(keys[0]); }}
             /> : null}
 
             {showGallery ? <SharpMediaDialog

@@ -69,13 +69,15 @@ export function sharpLayoutFromProcessedCover(outputKey: string, cutoutKey: stri
   return { baseKey, adjustment: initialAdjustment };
 }
 
+/** Keep the canonical baseline and absolute transforms until the parent editor is left. */
 export function sharpLayoutAfterLocalEdit(sourceKey: string, outputKey: string, baseAdjustment: CoverImageAdjustment, adjustment: CoverImageAdjustment) {
-  if (isTransparentSharpCoverKey(sourceKey)) {
-    return { baseKey: sourceKey, baseAdjustment, adjustment };
-  }
-  return {
-    baseKey: outputKey,
-    baseAdjustment: DEFAULT_COVER_IMAGE_ADJUSTMENT,
-    adjustment: DEFAULT_COVER_IMAGE_ADJUSTMENT,
-  };
+  return { baseKey: sourceKey || outputKey, baseAdjustment, adjustment };
+}
+
+export function sharpAdjustmentAfterBackgroundRemoval(current: CoverImageAdjustment, hadCutout: boolean): CoverImageAdjustment {
+  const neutralGeometry = current.orientationDegrees === 0 && current.rotationDegrees === 0 && !current.flipHorizontal
+    && current.zoomPercent === 100 && current.horizontalAlignment === "center" && current.verticalAlignment === "center"
+    && current.horizontalOffsetPercent === 0 && current.verticalOffsetPercent === 0;
+  return { ...current, zoomPercent: !hadCutout && neutralGeometry ? 80 : current.zoomPercent,
+    shadowMode: hadCutout ? current.shadowMode : "soft" };
 }

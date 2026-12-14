@@ -99,7 +99,7 @@ Selecting another Cover clears the editing source. Existing opaque-source canvas
 behavior is preserved. This does not add persisted alpha-source recovery after a
 full editor/page reload; saved covers remain editable via their rendered canvas.
 
-rembg basic Cover composition uses its own `rembg-soft-v2` shadow recipe: 1.25% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
+rembg basic Cover composition uses its own `rembg-soft-v3` shadow recipe: 14% ambient opacity, 64px blur, 32px/12px offset and no contact shadow. Reprocessing an older Cover reuses its alpha cutout while rendering the new shadow recipe; existing published covers change only after normal confirmation.
 
 ## Unified Cover editor
 
@@ -117,4 +117,12 @@ only to keep already-created images editable; it does not call the retired servi
 Shadow alpha is materialized before opacity scaling, avoiding Sharp pipeline
 ordering applying opacity to RGB instead. Shadows are rebuilt from the transformed
 cutout with bounded overlays; no new shadow is added to flattened covers. The
-`rembg-soft-v2` and Sharp renderer-v2 recipes prevent reuse of older compositions.
+`rembg-soft-v3` and Sharp renderer-v3 recipes prevent reuse of older compositions.
+
+Rotation/layout continuity: rembg accepts the validated current Cover adjustment and
+includes it in the composition recipe, while the segmentation cache stays independent
+of layout. Its returned rendered Cover and subsequent Sharp preview use the same
+transform. Opaque Sharp edits retain their canonical source plus absolute controls in
+the current editor session; after reload the saved rendered canvas is the baseline.
+Segment that canvas instead of an unrotated ancestor so an existing orientation is
+preserved. Draft recovery does not invent historical adjustment/provenance metadata.
