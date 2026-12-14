@@ -1,3 +1,4 @@
+import { scopedFlowPaymentFilters } from "../shared/flow-payment-filters";
 import { dailyMediaWorkForWatches, dailyMediaWorkForProducts } from "@/domains/personal-work/server/media-daily-read.service";
 import {
   ActivitySourceType,
@@ -2858,9 +2859,15 @@ export async function getCoordinationDashboard(input: {
   const flowPageSize = Math.min(100, Math.max(10, Math.trunc(input.flowPageSize ?? 20)));
   const flowQuery = String(input.flowQuery ?? "").trim().toLocaleLowerCase("vi");
   const flowStatus = normalizeStatus(input.flowStatus);
-  const flowPaymentStatus = normalizeStatus(input.flowPaymentStatus);
-  const flowPaymentType = normalizeStatus(input.flowPaymentType);
-  let flowPaymentDirection = normalizeStatus(input.flowPaymentDirection);
+  const earlyViewConfig = getSpaceViewConfig(input.context);
+  const earlyMode = earlyViewConfig.modes.find((mode) => mode.key === input.modeKey)
+    ?? earlyViewConfig.modes.find((mode) => mode.key === earlyViewConfig.defaultModeKey);
+  const paymentFilters = scopedFlowPaymentFilters(input.context, earlyMode?.coreFlowKey, {
+    status: input.flowPaymentStatus, type: input.flowPaymentType, direction: input.flowPaymentDirection,
+  });
+  const flowPaymentStatus = normalizeStatus(paymentFilters.status);
+  const flowPaymentType = normalizeStatus(paymentFilters.type);
+  let flowPaymentDirection = normalizeStatus(paymentFilters.direction);
   const flowSort = normalizeStatus(input.flowSort) || "UPDATED_DESC";
   const hasFlowFilters = Boolean(
     flowQuery ||
@@ -2910,8 +2917,6 @@ export async function getCoordinationDashboard(input: {
     }),
   );
 
-  const earlyViewConfig = getSpaceViewConfig(input.context);
-  const earlyMode = earlyViewConfig.modes.find((mode) => mode.key === input.modeKey);
   const earlyFlow = earlyMode?.coreFlowKey
     ? earlyViewConfig.coreFlows?.find((flow) => flow.key === earlyMode.coreFlowKey)
     : null;
