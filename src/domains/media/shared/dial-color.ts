@@ -1,5 +1,6 @@
 export type DialColorAdjustment = {
   enabled: true;
+  version?: 2;
   x: number;
   y: number;
   width: number;
@@ -38,6 +39,7 @@ export function normalizeDialColor(
     d = DEFAULT_DIAL_COLOR;
   return {
     enabled: true,
+    version: 2,
     x: bounded(v.x, d.x, 0, 100),
     y: bounded(v.y, d.y, 0, 100),
     width: bounded(v.width, d.width, 2, 100),

@@ -92,8 +92,8 @@ export function DialColorControls({
           ))}
           <p>
             Crop/xoay/zoom thay đổi sẽ tắt màu dial để bạn chọn lại vùng. Màu
-            tham chiếu định hướng sắc độ; ánh sáng và phản chiếu vẫn phụ thuộc
-            ảnh gốc.
+            tham chiếu điều chỉnh sắc độ và độ sáng; bóng đổ, phản chiếu vẫn phụ
+            thuộc ảnh gốc.
           </p>
         </>
       )}
