@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Signed/blob Media previews retain exact processor bytes. */
 
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 
@@ -290,10 +290,10 @@ export default function SharpMediaDialog({
           </select></label>
           {range("zoom", "Thu phóng", 100, 250)}{range("rotation", "Xoay", -180, 180, "°")}
           <div className={styles.cropPosition}><span>Vùng crop</span><div className={styles.positionGrid} role="group" aria-label="Căn vùng crop">
-            {([-100, 0, 100] as const).flatMap((y, row) => ([-100, 0, 100] as const).map((x, column) => <button type="button" key={`${x}-${y}`} aria-label={`Lấy vùng ${["trên", "giữa", "dưới"][row]} ${["trái", "giữa", "phải"][column]}`} aria-pressed={preset.cropOffsetX === x && preset.cropOffsetY === y} onClick={() => updatePreset(current => ({ ...current, cropOffsetX: x, cropOffsetY: y }))}><span/></button>))}
+            {([-100, 0, 100] as const).flatMap((y, row) => ([-100, 0, 100] as const).map((x, column) => <AdminButton variant="contextual" type="button" key={`${x}-${y}`} aria-label={`Lấy vùng ${["trên", "giữa", "dưới"][row]} ${["trái", "giữa", "phải"][column]}`} aria-pressed={preset.cropOffsetX === x && preset.cropOffsetY === y} onClick={() => updatePreset(current => ({ ...current, cropOffsetX: x, cropOffsetY: y }))}><span/></AdminButton>))}
           </div></div>
           <p className={styles.hint}>Chọn vùng chứa chủ thể để đưa vào giữa ảnh kết quả.</p>
-          <details className={styles.details}><summary>Tinh chỉnh vùng crop</summary>{range("cropOffsetX", "Tinh chỉnh vùng crop ngang", -100, 100, "")}{range("cropOffsetY", "Tinh chỉnh vùng crop dọc", -100, 100, "")}</details>
+          <details className={styles.details}><AdminDisclosureSummary>Tinh chỉnh vùng crop</AdminDisclosureSummary>{range("cropOffsetX", "Tinh chỉnh vùng crop ngang", -100, 100, "")}{range("cropOffsetY", "Tinh chỉnh vùng crop dọc", -100, 100, "")}</details>
         </section>
       </fieldset>}/>
     </AdminFormDialog>

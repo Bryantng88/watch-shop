@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { AlignCenter, FlipHorizontal2, Loader2, RotateCcw, RotateCw, Sparkles } from "lucide-react";
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminImageEditorWorkspace, ADMIN_IMAGE_EDITOR_STYLE as editorStyle } from "@/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace";
 import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
@@ -83,17 +83,17 @@ export default function CoverImageEditorDialog(props: Props) {
           <div className={styles.sectionHeading}><h3>Căn chỉnh</h3><AdminButton variant="quiet" density="compact" onClick={reset}>Đặt lại</AdminButton></div>
           <RangeControl label="Thu phóng" value={value.zoomPercent} min={40} max={200} onChange={next => update("zoomPercent", next)}/>
           <div className={styles.positionRow}><span>Vị trí đồng hồ</span><div className={styles.positionGrid} role="group" aria-label="Căn vị trí đồng hồ">
-            {(["top", "center", "bottom"] as const).flatMap((vertical, row) => (["left", "center", "right"] as const).map((horizontal, column) => <button type="button" key={`${vertical}-${horizontal}`}
+            {(["top", "center", "bottom"] as const).flatMap((vertical, row) => (["left", "center", "right"] as const).map((horizontal, column) => <AdminButton variant="contextual" type="button" key={`${vertical}-${horizontal}`}
               aria-label={`Căn ${["trên", "giữa", "dưới"][row]} ${["trái", "giữa", "phải"][column]}`}
               aria-pressed={value.horizontalAlignment === horizontal && value.verticalAlignment === vertical}
-              onClick={() => change({ ...value, horizontalAlignment: horizontal, verticalAlignment: vertical, horizontalOffsetPercent: 0, verticalOffsetPercent: 0 })}><span/></button>))}
+              onClick={() => change({ ...value, horizontalAlignment: horizontal, verticalAlignment: vertical, horizontalOffsetPercent: 0, verticalOffsetPercent: 0 })}><span/></AdminButton>))}
           </div></div>
           <div className={styles.iconActions}>
             <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === 180 ? 90 : value.orientationDegrees === 90 ? 0 : value.orientationDegrees === 0 ? -90 : 180)}><RotateCcw aria-hidden="true"/>Xoay trái</AdminButton>
             <AdminButton variant="secondary" density="compact" onClick={() => update("orientationDegrees", value.orientationDegrees === -90 ? 0 : value.orientationDegrees === 0 ? 90 : value.orientationDegrees === 90 ? 180 : -90)}><RotateCw aria-hidden="true"/>Xoay phải</AdminButton>
             <AdminButton variant="secondary" density="compact" aria-pressed={value.flipHorizontal} onClick={() => update("flipHorizontal", !value.flipHorizontal)}><FlipHorizontal2 aria-hidden="true"/>Lật ngang</AdminButton>
           </div>
-          <details className={styles.details}><summary><AlignCenter className={styles.accent} aria-hidden="true"/>Tinh chỉnh vị trí</summary><div>
+          <details className={styles.details}><AdminDisclosureSummary><AlignCenter className={styles.accent} aria-hidden="true"/>Tinh chỉnh vị trí</AdminDisclosureSummary><div>
             <RangeControl label="Dịch ngang" value={value.horizontalOffsetPercent} min={-20} max={20} onChange={next => update("horizontalOffsetPercent", next)}/>
             <RangeControl label="Dịch dọc" value={value.verticalOffsetPercent} min={-20} max={20} onChange={next => update("verticalOffsetPercent", next)}/>
             <RangeControl label="Độ nghiêng" value={value.rotationDegrees} min={-15} max={15} unit="°" onChange={next => update("rotationDegrees", next)}/>
