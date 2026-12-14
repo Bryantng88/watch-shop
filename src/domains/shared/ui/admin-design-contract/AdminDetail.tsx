@@ -29,7 +29,7 @@ export function AdminDetailPage({ children, surface = "plain", emphasis = false,
   return <main ref={pageRef} data-admin-detail="page" data-detail-surface={surface} data-detail-emphasis={emphasis} data-detail-grouped={grouped} className={styles.page} style={detailStyle}><div data-detail-frame className={styles.frame}>{surface === "record" ? <div data-detail-record className={styles.recordSurface}>{children}</div> : children}</div></main>;
 }
 export function AdminDetailSectionHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
-  return <AdminWorkspaceHeadingRow className={styles.sectionHeader}><div><AdminWorkspaceHeading>{title}</AdminWorkspaceHeading>{description && <p className={styles.metadata}>{description}</p>}</div>{actions && <div className={styles.actions}>{actions}</div>}</AdminWorkspaceHeadingRow>;
+  return <AdminWorkspaceHeadingRow className={styles.sectionHeader}><div><AdminWorkspaceHeading level="section">{title}</AdminWorkspaceHeading>{description && <p className={styles.metadata}>{description}</p>}</div>{actions && <div className={styles.actions}>{actions}</div>}</AdminWorkspaceHeadingRow>;
 }
 export function AdminDetailSection({ id, title, description, actions, children }: { id?: string; title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
   return <section data-detail-section id={id} className={styles.section}><AdminDetailSectionHeader title={title} description={description} actions={actions}/><div className={styles.sectionBody}>{children}</div></section>;

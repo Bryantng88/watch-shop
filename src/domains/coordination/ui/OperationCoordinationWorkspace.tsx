@@ -1,4 +1,6 @@
 "use client";
+
+import { scopedFlowPaymentFilters } from "../shared/flow-payment-filters";
 import { TECHNICAL_CASE_STAGES } from "@/domains/service/shared/technical-cases";
 
 import tiCardStyles from "./TechnicalIssueBoardCard.module.css";
@@ -939,6 +941,9 @@ export default function OperationCoordinationWorkspace({
         totalPages: 1,
       }));
       setFlowListStageFilter("");
+      setFilterPayment("ALL");
+      setFilterPaymentType("ALL");
+      setFilterPaymentDirection("ALL");
       setWorkTicketView(nextModeKey === "technical-issue-flow"
         ? "TI_BOARD"
         : nextModeKey === "media-production-flow"
@@ -949,6 +954,9 @@ export default function OperationCoordinationWorkspace({
       params.set("view", nextModeKey);
       params.delete("flowStage");
       params.delete("flowPage");
+      params.delete("flowPaymentStatus");
+      params.delete("flowPaymentType");
+      params.delete("flowPaymentDirection");
       window.history.pushState(
         null,
         "",
@@ -1209,14 +1217,17 @@ export default function OperationCoordinationWorkspace({
     void force;
     const requestedFlowStageKey = requestedStageKey || activeFlowListStage;
     const separator = flowEndpoint.includes("?") ? "&" : "?";
+    const paymentFilters = scopedFlowPaymentFilters(data.context, activeCoreFlow?.key, {
+      status: filterPayment, type: filterPaymentType, direction: effectivePaymentDirection,
+    });
     const flowParams = new URLSearchParams({
       flowPage: String(requestedPage),
       flowPageSize: String(asyncFlowPagination.pageSize),
       flowQuery: filterQuery.trim(),
       flowStatus: filterWorkStatus,
-      flowPaymentStatus: filterPayment,
-      flowPaymentType: filterPaymentType,
-      flowPaymentDirection: effectivePaymentDirection,
+      flowPaymentStatus: paymentFilters.status,
+      flowPaymentType: paymentFilters.type,
+      flowPaymentDirection: paymentFilters.direction,
       flowSort: "UPDATED_DESC",
       doneRange,
     });
@@ -1272,6 +1283,8 @@ export default function OperationCoordinationWorkspace({
     activeFlowListStage,
     asyncFlowPagination.pageSize,
     flowEndpoint,
+    data.context,
+    activeCoreFlow?.key,
     filterPayment,
     filterPaymentType,
     effectivePaymentDirection,
