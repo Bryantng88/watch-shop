@@ -18,7 +18,7 @@ export function AdminWorkspaceHeading({ children, navigation = false, compact = 
   children: ReactNode; navigation?: boolean; compact?: boolean; level?: "area" | "workspace" | "section" | "filter";
 }) {
   const role = level ?? (compact ? "filter" : navigation ? "area" : "workspace");
-  const type = role === "area" ? f.typography.areaTitle : role === "workspace" ? f.typography.workspaceTitle : role === "section" ? f.typography.sectionTitle : f.typography.label;
+  const type = role === "area" ? f.typography.areaTitle : role === "workspace" ? f.typography.workspaceTitle : role === "section" ? f.typography.sectionTitle : f.typography.badge;
   return <h2 data-admin-heading={role} className={clsx(s.heading, navigation && s.navigation)}
     title={typeof children === "string" ? children : undefined}
     style={{ ...headingStyle, fontSize: type.size, fontWeight: type.weight, lineHeight: `${type.lineHeight}px`, color: role === "workspace" ? f.colors.body : f.colors.text, ...(role === "filter" ? {minHeight:24} : {}) }}>
