@@ -29,8 +29,10 @@ html[data-admin-appearance="dark"] :is(.text-emerald-600,.text-emerald-700,.text
 html[data-admin-appearance="dark"] :is(.bg-emerald-50,.bg-green-50,.bg-emerald-100,.bg-green-100) { background-color: var(--admin-color-successSurface) !important; }
 html[data-admin-appearance="dark"] :is(.text-rose-600,.text-rose-700,.text-red-600,.text-red-700) { color: var(--admin-color-danger) !important; }
 html[data-admin-appearance="dark"] :is(.bg-rose-50,.bg-red-50,.bg-rose-100,.bg-red-100) { background-color: var(--admin-color-dangerSurface) !important; }
-html[data-admin-appearance="dark"] :is(.text-amber-600,.text-amber-700,.text-orange-600,.text-orange-700,.text-yellow-700) { color: var(--admin-color-attention) !important; }
+html[data-admin-appearance="dark"] :is(.text-amber-500,.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-orange-500,.text-orange-600,.text-orange-700,.text-orange-800,.text-orange-900,.text-yellow-600,.text-yellow-700,.text-yellow-800,.text-yellow-900) { color: var(--admin-color-attention) !important; }
 html[data-admin-appearance="dark"] :is(.bg-amber-50,.bg-orange-50,.bg-yellow-50,.bg-amber-100) { background-color: var(--admin-color-attentionSurface) !important; }
+html[data-admin-appearance="dark"] :is(.border-amber-100,.border-amber-200,.border-amber-300,.border-orange-100,.border-orange-200,.border-yellow-200) { border-color: var(--admin-color-attentionBorder) !important; }
+html[data-admin-appearance="dark"] :is(.ring-amber-100,.ring-amber-200,.ring-orange-100,.ring-orange-200) { --tw-ring-color: var(--admin-color-attentionBorder) !important; }
 html[data-admin-appearance="dark"] :is(.hover\:bg-slate-50,.hover\:bg-gray-50,.hover\:bg-slate-100,.hover\:bg-blue-50):hover { background-color: var(--admin-color-rowHover) !important; }
 html[data-admin-appearance="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
   background-color: var(--admin-color-softSurface) !important;

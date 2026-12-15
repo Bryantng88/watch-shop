@@ -35,7 +35,7 @@ export const ADMIN_UI_FOUNDATION = {
     softSurface: 'var(--admin-color-softSurface, #f8fafc)', rowHover: 'var(--admin-color-rowHover, #eff6ff)', focusSurface: 'var(--admin-color-focusSurface, #eff6ff)', focusLabel: 'var(--admin-color-focusLabel, #2563eb)',
     divider: 'var(--admin-color-divider, #f1f5f9)', controlBorder: 'var(--admin-color-controlBorder, #e2e8f0)', focusDivider: 'var(--admin-color-focusDivider, #dbeafe)', focusRing: 'var(--admin-color-focusRing, #60a5fa)',
     success: 'var(--admin-color-success, #047857)', successSurface: 'var(--admin-color-successSurface, #ecfdf5)', successDot: 'var(--admin-color-successDot, #10b981)',
-    attention: 'var(--admin-color-attention, #c2410c)', attentionSurface: 'var(--admin-color-attentionSurface, #fff7ed)', attentionDot: 'var(--admin-color-attentionDot, #f59e0b)',
+    attention: 'var(--admin-color-attention, #c2410c)', attentionSurface: 'var(--admin-color-attentionSurface, #fff7ed)', attentionBorder: 'var(--admin-color-attentionBorder, #fed7aa)', attentionDot: 'var(--admin-color-attentionDot, #f59e0b)',
     danger: 'var(--admin-color-danger, #be123c)', dangerSurface: 'var(--admin-color-dangerSurface, #fff1f2)', dangerDot: 'var(--admin-color-dangerDot, #f43f5e)',
     unknown: 'var(--admin-color-unknown, #b45309)', unknownSurface: 'var(--admin-color-unknownSurface, #fffbeb)', neutralDot: 'var(--admin-color-neutralDot, #cbd5e1)',
   },
@@ -116,7 +116,7 @@ export const ADMIN_DARK_COLORS = {
  softSurface: '#1c2735', rowHover: '#22354b', focusSurface: '#20354e', focusLabel: '#93c5fd',
  divider: '#263447', controlBorder: '#40516a', focusDivider: '#355477', focusRing: '#60a5fa',
  success: '#6ee7b7', successSurface: '#123b32', successDot: '#34d399',
- attention: '#fdba74', attentionSurface: '#422c1e', attentionDot: '#fbbf24',
+ attention: '#e8c994', attentionSurface: '#332d23', attentionBorder: '#66543a', attentionDot: '#e8c994',
  danger: '#fda4af', dangerSurface: '#452530', dangerDot: '#fb7185',
  unknown: '#fcd34d', unknownSurface: '#3d321e', neutralDot: '#64748b',
 } satisfies Record<keyof typeof ADMIN_UI_FOUNDATION.colors, string>;
