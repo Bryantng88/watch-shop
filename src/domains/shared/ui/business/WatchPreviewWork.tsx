@@ -1,11 +1,18 @@
 "use client";
 
+import s from "./WatchQuickPreview.module.css";
+import { WATCH_QUICK_PREVIEW_STYLE } from "./WatchQuickPreview";
 import Link from "next/link";
 import { useState } from "react";
 import { ClipboardList, Plus } from "lucide-react";
 import { createPersonalWorkAction } from "@/domains/personal-work/actions/personal-work.actions";
 import type { BusinessEntityPreview } from "@/domains/shared/business/business-entity.types";
 import { AdminButton, ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
+
+function workTitle(value: string) {
+  if (/^Service Operation\s*-\s*Processing$/i.test(value)) return "Xử lý kỹ thuật";
+  return value.replace(/^Service Operation\s*-\s*/i, "Kỹ thuật · ");
+}
 
 /** Watch context is retained through the existing personal-work command boundary. */
 export function WatchPreviewWork({ preview, onCreated }: {preview: BusinessEntityPreview; onCreated: () => void}) {
@@ -17,14 +24,14 @@ export function WatchPreviewWork({ preview, onCreated }: {preview: BusinessEntit
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const work = preview.watchWork;
-  return <section aria-label="Công việc hiện tại" className="space-y-3 border-t border-slate-100 pt-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <section aria-label="Công việc hiện tại" className={s.section} style={WATCH_QUICK_PREVIEW_STYLE}>
+    <div className={s.sectionHead}>
       <h3 className={ADMIN_UI.sectionTitle}>Công việc hiện tại{work ? <span className="ml-2 text-xs font-normal text-slate-500">{work.items.length}</span> : null}</h3>
       {work?.canCreate && <AdminButton variant="quiet" density="compact" type="button" aria-expanded={creating} aria-controls="watch-preview-create-work" disabled={saving} onClick={() => {setCreating(value => !value); setSaved(false);}}><Plus size={16} aria-hidden="true"/>Tạo công việc</AdminButton>}
     </div>
-    {work ? work.items.length ? <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">{work.items.map(item => <li key={item.id} className="flex items-start gap-2 py-2">
+    {work ? work.items.length ? <ul className={`${s.workList} max-h-64 overflow-y-auto`}>{work.items.map(item => <li key={item.id} className="flex items-start gap-2 py-2">
       <ClipboardList size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true"/>
-      <div className="min-w-0 flex-1"><p className="break-words text-sm font-medium text-slate-900">{item.href ? <Link href={item.href} className="hover:text-blue-700 hover:underline">{item.title}</Link> : item.title}</p><p className={ADMIN_UI.metadata}>{item.assignee || "Chưa có người nhận"} · {({TODO:"Chưa bắt đầu",IN_PROGRESS:"Đang xử lý"} as Record<string,string>)[item.status] || item.status}</p></div>
+      <div className="min-w-0 flex-1"><p className={s.workTitle} title={item.title}>{item.href ? <Link href={item.href} className="hover:text-blue-700 hover:underline">{workTitle(item.title)}</Link> : workTitle(item.title)}</p><p className={s.workMeta}>{item.assignee || "Chưa có người nhận"} · {({TODO:"Chưa bắt đầu",IN_PROGRESS:"Đang xử lý"} as Record<string,string>)[item.status] || item.status}</p></div>
     </li>)}</ul> : <p className="text-xs text-slate-500">Không có công việc đang mở cho đồng hồ này.</p> : <p className="text-xs text-slate-500">Đang tải công việc…</p>}
     {creating && <form id="watch-preview-create-work" className="space-y-3" onSubmit={async event => {
       event.preventDefault(); if(saving || !title.trim()) return;
