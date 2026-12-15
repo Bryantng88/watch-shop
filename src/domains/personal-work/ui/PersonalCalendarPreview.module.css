@@ -5,15 +5,15 @@
   width: 280px;
   max-width: calc(100vw - 24px);
   overflow: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--admin-color-controlBorder, #e2e8f0);
   border-radius: 12px;
-  background: #fff;
+  background: var(--admin-color-canvas, #fff);
   padding: 10px 12px;
   box-shadow: 0 8px 32px rgb(15 23 42 / 14%);
-  color: #0f172a;
+  color: var(--admin-color-text, #0f172a);
 }
 .title { font-size: 12px; font-weight: 600; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.subline { margin-top: 2px; font-size: 11px; line-height: 16px; color: #64748b; }
-.time { margin-top: 5px; font-size: 11px; line-height: 16px; color: #334155; }
-.footer { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 10px; line-height: 15px; color: #64748b; }
-.note { margin-top: 4px; color: #64748b; font-size: 11px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.subline { margin-top: 2px; font-size: 11px; line-height: 16px; color: var(--admin-color-muted, #64748b); }
+.time { margin-top: 5px; font-size: 11px; line-height: 16px; color: var(--admin-color-body, #334155); }
+.footer { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 10px; line-height: 15px; color: var(--admin-color-muted, #64748b); }
+.note { margin-top: 4px; color: var(--admin-color-muted, #64748b); font-size: 11px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

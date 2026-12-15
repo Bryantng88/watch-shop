@@ -11,9 +11,9 @@ import { ADMIN_SPLIT_WORKSPACE as s } from "./AdminSplitWorkspace";
 export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px` } as CSSProperties;
 
 export function useAdminWorkspaceNavigationStyle(): CSSProperties {
-  const { profile, theme } = useAdminNavigationTheme();
+  const { theme } = useAdminNavigationTheme();
   return { ...ADMIN_WORKSPACE_NAVIGATION_STYLE,
-    "--admin-nav-accent": profile === "dark" ? f.colors.link : theme.active, "--admin-nav-selected": profile === "dark" ? f.colors.focusSurface : theme.selected,
+    "--admin-nav-accent": theme.active, "--admin-nav-selected": theme.selected,
     "--am-text": f.colors.text, "--am-body": f.colors.body, "--am-muted": f.colors.muted,
     "--am-soft": f.colors.softSurface, "--am-ring": f.colors.focusRing, "--am-canvas": f.colors.canvas,
     "--am-border": f.colors.controlBorder,

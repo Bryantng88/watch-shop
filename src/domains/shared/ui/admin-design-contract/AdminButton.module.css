@@ -66,7 +66,7 @@
 
 /* Supporting actions are flat; repeated row/tools actions use the quiet variant. */
 .control.control.control.control[data-admin-button="secondary"] { background-image: none; box-shadow: none; }
-.control.control.control.control[data-admin-button="secondary"]:is(:hover,:active):not(:disabled):not([aria-disabled="true"]) { background-image: none; background-color: #f8fafc; box-shadow: none; }
+.control.control.control.control[data-admin-button="secondary"]:is(:hover,:active):not(:disabled):not([aria-disabled="true"]) { background-image: none; background-color: var(--admin-color-softSurface, #f8fafc); box-shadow: none; }
 .control.control.control.control[data-admin-button="quiet"] { min-height: var(--admin-button-compact-height); padding: 5px 8px; border-color: transparent; background: transparent; box-shadow: none; font-weight: 500; }
 .control.control.control.control[data-admin-button="quiet"]:is(:hover,:active):not(:disabled):not([aria-disabled="true"]) { border-color: transparent; background: #f1f5f9; box-shadow: none; }
 .control.control.control.control[data-admin-button="quiet"][data-admin-icon="true"] { width: var(--admin-button-compact-height); min-width: var(--admin-button-compact-height); padding: 6px; }

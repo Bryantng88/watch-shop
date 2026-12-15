@@ -4,9 +4,9 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--admin-color-controlBorder, #cbd5e1);
   border-radius: 6px;
-  background: #fff;
+  background: var(--admin-color-canvas, #fff);
   transition: border-color 150ms, background-color 150ms;
 }
-.card:hover { border-color: #93c5fd; background: #eff6ff; }
+.card:hover { border-color: #93c5fd; background: var(--admin-color-focusSurface, #eff6ff); }

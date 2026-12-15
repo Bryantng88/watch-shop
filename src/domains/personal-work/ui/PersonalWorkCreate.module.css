@@ -16,7 +16,7 @@
 .range { display: flex; align-items: center; gap: 3px; }
 .range::before { content: none; }
 .timeLabel { display: block; }
-.timeLabel + .timeLabel::before { content: "–"; color: #94a3b8; margin-right: 3px; }
+.timeLabel + .timeLabel::before { content: "–"; color: var(--admin-color-tertiary, #94a3b8); margin-right: 3px; }
 .timeLabel input { width: 92px; height: 36px; padding-inline: 6px; font-size: 12px; }
 @media (max-width: 640px) {
   .toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }

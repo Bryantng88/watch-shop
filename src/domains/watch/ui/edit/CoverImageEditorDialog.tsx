@@ -65,7 +65,7 @@ export default function CoverImageEditorDialog(props: Props) {
           </div>
           <span className={styles.previewStatus} role="status">{props.removingBackground ? "Đang xóa phông…" : props.saving ? "Đang áp dụng…" : preview.pending ? "Đang cập nhật…" : ""}</span>
         </div>
-        <div className={styles.previewStage} data-transparent={!showOriginal && value.backgroundMode === "transparent"}>
+        <div className={styles.previewStage} data-admin-preserve-colors data-transparent={!showOriginal && value.backgroundMode === "transparent"}>
           {previewSrc ? /* PNG/blob preview must not be optimized or re-encoded. */ <img src={previewSrc} alt={showOriginal ? "Ảnh trước xử lý" : "Ảnh Cover sau xử lý"} className={styles.previewImage}/> : <span>Chưa có ảnh xem trước</span>}
           {props.removingBackground && <div className={styles.processing}><Loader2 className={styles.spin} aria-hidden="true"/><span>Đang tách đồng hồ khỏi nền</span></div>}
         </div>

@@ -20,7 +20,7 @@ export const ADMIN_BUTTON_SURFACE_STYLE = {
   "--admin-button-primary-pressed-bg": F.primaryAction.pressed,
   "--admin-button-primary-border": F.primaryAction.border,
   "--admin-button-primary-text": F.primaryAction.foreground,
-  "--admin-button-danger-bg": F.colors.danger,
+  "--admin-button-danger-bg": F.buttonSurface.dangerBackground,
   "--admin-button-danger-hover-bg": F.buttonSurface.dangerHover,
   "--admin-button-disabled-opacity": F.controls.disabledOpacity,
   "--admin-button-neutral-gradient": F.buttonSurface.neutral,
