@@ -1,6 +1,5 @@
 "use client";
 
-import { MediaProcessingIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -8,10 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    AlertTriangle,
-    CircleDollarSign,
     ExternalLink,
-    FileText,
     ImageIcon,
     Loader2,
     Pencil,
@@ -19,7 +15,6 @@ import {
     Send,
     X,
     ZoomIn,
-    Wrench,
 } from "lucide-react";
 import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
 import { uiFeedbackMessage } from "@/domains/shared/feedback/read-ui-response";
@@ -37,7 +32,7 @@ import { ActivityViewModelFeed } from "@/domains/task/ui/task-work/activity/Acti
 import { markTaskItemMentionsReadAction } from "@/domains/task/actions/task.actions";
 import type { TaskItemActivityViewModel } from "@/domains/task/server/activity";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
-import { WatchServiceIntakeModal } from "@/domains/service/ui/quick-service";
+import { WatchDecisionPanel } from "./WatchPreviewDecision";
 import { WatchPreviewWork } from "./WatchPreviewWork";
 import { WatchPreviewIdentity } from "./WatchPreviewIdentity";
 import { WatchPreviewGallery } from "./WatchPreviewGallery";
@@ -56,177 +51,6 @@ async function loadBusinessEntityPreview(type: BusinessEntityType, id: string, s
     const result = await response.json().catch(() => null);
     if (!response.ok) throw new Error(result?.error || "Không thể tải xem nhanh.");
     return (activityOnly ? { activity: result?.activity } : result?.preview ?? null) as BusinessEntityPreview | null;
-}
-
-function money(value?: number | null) {
-    if (value == null) return "-";
-    return `${new Intl.NumberFormat("vi-VN").format(Math.round(value))}đ`;
-}
-
-function reviewLabel(status?: string | null) {
-    const labels: Record<string, string> = {
-        DRAFT: "Bản nháp",
-        SUBMITTED: "Chờ duyệt",
-        APPROVED: "Đã duyệt",
-        REJECTED: "Bị trả về",
-    };
-    return labels[String(status ?? "DRAFT")] ?? String(status ?? "-");
-}
-
-function serviceLabel(stage: string, ready: boolean) {
-    if (stage === "NOT_ASSESSED") return "Chưa có service";
-    if (stage === "NOT_REQUIRED") return "Không cần service";
-    if (stage === "DONE") return "Đã hoàn tất service";
-    return ready ? "Sẵn sàng" : stage;
-}
-
-function WatchDecisionPanel({
-    preview,
-    reviewContext = "WATCH",
-    onDecisionChanged,
-}: {
-    preview: BusinessEntityPreview;
-    reviewContext?: "WATCH" | "MEDIA" | "SERVICE" | "PRICING" | "CONTENT";
-    onDecisionChanged?: () => void;
-}) {
-    const snapshot = preview.watchDecision;
-    const [serviceIntakeOpen, setServiceIntakeOpen] = useState(false);
-    if (!snapshot) return null;
-    const rows = [
-        {
-            key: "service",
-            icon: Wrench,
-            label: "Kỹ thuật",
-            value: snapshot.service.requestStatus || serviceLabel(snapshot.service.stage, snapshot.service.ready),
-            detail: snapshot.service.openIssueCount ? `${snapshot.service.openIssueCount} vấn đề đang mở` : snapshot.service.requestRef,
-            ready: snapshot.service.ready,
-            neutral: snapshot.service.stage === "NOT_ASSESSED",
-        },
-        {
-            key: "pricing",
-            icon: CircleDollarSign,
-            label: "Giá bán",
-            value: money(snapshot.pricing.salePrice),
-            detail: snapshot.pricing.canDiscount
-                ? `Có thể giảm tối đa ${money(snapshot.pricing.maxDiscountAmount)}`
-                : snapshot.pricing.ready ? `Biên lợi nhuận ${snapshot.pricing.marginPercent?.toFixed(1) ?? "-"}%` : "Chưa đủ dữ liệu giá",
-            ready: snapshot.pricing.ready,
-            neutral: false,
-        },
-        {
-            key: "media",
-            icon: MediaProcessingIcon,
-            label: "Media",
-            value: `${snapshot.media.galleryCount} ảnh · ${snapshot.media.hasCover ? "Có cover" : "Thiếu cover"}`,
-            detail: reviewLabel(snapshot.media.reviewStatus),
-            ready: snapshot.media.ready,
-            neutral: false,
-        },
-        {
-            key: "content",
-            icon: FileText,
-            label: "Nội dung",
-            value: snapshot.content.hasContent ? reviewLabel(snapshot.content.reviewStatus) : "Chưa có nội dung",
-            detail: null,
-            ready: snapshot.content.ready,
-            neutral: false,
-        },
-    ];
-    const editHref = `/admin/watches/${snapshot.productId}`;
-    const mediaHref = `${editHref}/edit?mode=media&focus=image&entryPoint=WATCH_QUICK_REVIEW`;
-    const contentHref = `${editHref}/edit?mode=media&focus=content&entryPoint=WATCH_QUICK_REVIEW`;
-    const serviceActive = Boolean(snapshot.service.requestStatus) || ["PENDING", "IN_SERVICE"].includes(snapshot.service.stage);
-
-    return (
-        <section className="space-y-3 border-t border-slate-100 pt-4">
-            <div className="flex items-start justify-between gap-4">
-                <div>
-                    <div className={ADMIN_UI.sectionTitle}>Tình trạng hiện tại</div>
-                    <div className={ADMIN_UI.sectionDescription}>
-                        {snapshot.decision.blockers.length
-                            ? `${snapshot.decision.blockers.length} hạng mục cần chú ý`
-                            : "Các hạng mục hiện đã sẵn sàng."}
-                    </div>
-                </div>
-                <div className="shrink-0 text-right">
-                    <div className={ADMIN_UI.rowTitle}>{snapshot.progress}%</div>
-                    <div className={ADMIN_UI.metadata}>sẵn sàng</div>
-                </div>
-            </div>
-            <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {rows.map((row) => {
-                    const Icon = row.icon;
-                    return (
-                        <div key={row.key} className="flex min-w-0 gap-2.5">
-                            <div className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center ${row.key === "service" ? ADMIN_DOMAIN_TONE.TECHNICAL.soft : row.key === "pricing" ? ADMIN_DOMAIN_TONE.SALES.soft : ADMIN_DOMAIN_TONE.MEDIA.soft}`}>
-                                <Icon className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                                    {row.label}
-                                    {row.neutral || row.ready ? null : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
-                                </div>
-                                <div className={`mt-0.5 break-words ${ADMIN_UI.rowTitle} tabular-nums`}>{row.value}</div>
-                                {row.detail ? <div className={`mt-0.5 break-words ${ADMIN_UI.metadata}`}>{row.detail}</div> : null}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-            {snapshot.decision.warnings.length ? (
-                <div className="flex items-start gap-2 text-xs leading-5 text-amber-700">
-                    {snapshot.decision.warnings[0]}
-                </div>
-            ) : null}
-            <div className="pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap justify-start gap-2">
-                        {reviewContext !== "SERVICE" ? (
-                            <>
-                            {serviceActive && snapshot.service.requestId ? (
-                                <AdminLinkAction variant="quiet" density="compact"
-                                    href={`/admin/services/${snapshot.service.requestId}`}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                                >
-                                    <Wrench className="h-3.5 w-3.5" /> Mở service
-                                </AdminLinkAction>
-                            ) : <AdminButton variant="quiet" density="compact"
-                                type="button"
-                                onClick={() => setServiceIntakeOpen(true)}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                            >
-                                <Wrench className="h-3.5 w-3.5" />
-                                Đưa vào service
-                            </AdminButton>}
-                            </>
-                        ) : null}
-                        {reviewContext !== "PRICING" ? (
-                            <AdminLinkAction variant="quiet" density="compact" href={editHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-                                <CircleDollarSign className="h-3.5 w-3.5" /> Điều chỉnh giá
-                            </AdminLinkAction>
-                        ) : null}
-                        {reviewContext !== "MEDIA" && !preview.mediaReview ? (
-                            <AdminLinkAction variant="quiet" density="compact" href={mediaHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-                                <MediaProcessingIcon className="h-3.5 w-3.5" /> Xử lý media
-                            </AdminLinkAction>
-                        ) : null}
-                        {reviewContext !== "CONTENT" ? (
-                            <AdminLinkAction variant="quiet" density="compact" href={contentHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-                                <FileText className="h-3.5 w-3.5" /> Xử lý content
-                            </AdminLinkAction>
-                        ) : null}
-                    </div>
-                </div>
-            </div>
-            <WatchServiceIntakeModal
-                open={serviceIntakeOpen}
-                productId={snapshot.productId}
-                watchLabel={preview.title || preview.refNo || snapshot.productId}
-                onClose={() => setServiceIntakeOpen(false)}
-                onCompleted={() => onDecisionChanged?.()}
-            />
-        </section>
-    );
 }
 
 function PreviewUserAvatar({

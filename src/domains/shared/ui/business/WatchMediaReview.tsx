@@ -1,4 +1,6 @@
 "use client";
+import styles from "./WatchQuickPreview.module.css";
+import { WATCH_QUICK_PREVIEW_STYLE } from "./WatchQuickPreview";
 import { useState } from "react";
 import { MediaProcessingIcon } from "@/domains/shared/ui/icons/MediaIcons";
 import { AdminButton, ADMIN_UI, AdminViewTabs } from "@/domains/shared/ui/admin-design-contract";
@@ -9,6 +11,11 @@ import WatchMediaDailyWorkButton from "@/domains/watch/ui/edit/WatchMediaDailyWo
 export function WatchMediaReview({title,media,onSelect,onProcessMedia}:{watchId:string;title:string;media:WatchPreviewMediaReview;onSelect:()=>void;onProcessMedia?:()=>void}) {
   const [tab,setTab]=useState<"POOL"|"SELECTED">(media.unselectedCount?"POOL":"SELECTED");
   const images=tab==="POOL"?media.pool:media.selected;
+  if (!media.pool.length && !media.selected.length) return <section style={WATCH_QUICK_PREVIEW_STYLE} aria-label="Hình ảnh đồng hồ" className={styles.emptyMedia}>
+    <div><p className="text-sm font-medium text-slate-700">Chưa có hình ảnh</p><p className={styles.description}>Thêm ảnh gallery và cover để hoàn thiện đồng hồ.</p></div>
+    {media.canSelect && (onProcessMedia ? <AdminButton variant="quiet" density="compact" onClick={onProcessMedia}><MediaProcessingIcon className="h-4 w-4"/>Xử lý ảnh</AdminButton> : <AdminLinkAction variant="quiet" density="compact" href={media.selectionHref} onNavigate={onSelect}><MediaProcessingIcon className="h-4 w-4"/>Xử lý ảnh</AdminLinkAction>)}
+    {media.canSchedule && media.productId && <div className="flex basis-full items-center gap-2 border-t border-slate-200 pt-2"><WatchMediaDailyWorkButton productId={media.productId} watchTitle={title} sku="" part="image"/><span className="text-xs text-slate-500">Lên lịch xử lý ảnh</span></div>}
+  </section>;
   return <section aria-label="Đánh giá ảnh và công việc media" className="space-y-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="min-w-0 flex-1"><AdminViewTabs label="Nguồn ảnh" items={[{value:"POOL",label:"Thư viện",count:media.pool.length},{value:"SELECTED",label:"Đã chọn",count:media.selected.length}]} value={tab} onValueChange={setTab} /></div>
