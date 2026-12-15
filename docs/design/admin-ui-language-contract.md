@@ -2332,3 +2332,5 @@ không đảo màu. Rời admin phải gỡ boundary để storefront giữ giao
 Adapter CSS cho utility cũ là lớp tương thích, không thay thế token trong UI mới.
 
 Khi kiểm tra appearance phải xét trạng thái thường, hover, focus bàn phím và đang chọn, không chỉ ảnh tĩnh. Tab dùng token text/muted và divider; cột thao tác sticky phải cùng nền hàng ở mọi trạng thái, không giữ nền trắng cố định khi hover. Nút phụ và tooltip phải dùng cặp nền/chữ semantic. Kiểm tra hồi quy: `scripts/smoke-admin-view-tabs.cjs` và `scripts/check-dark-interaction-surfaces.cjs` (Light/Dark, cùng CSS/component production).
+
+Thông báo nhanh: nền trung tính ở cả Light/Dark; chưa đọc dùng chấm xanh và tiêu đề đậm. Hover chuột hoặc focus 500 ms mới tải tooltip; chỉ ghi nhận đã đọc sau khi chi tiết hiển thị. Tải lỗi/rời trước khi hiển thị không đổi trạng thái; lỗi lưu giữ chưa đọc và có phản hồi. Tooltip dùng dữ liệu activity được phép xem: đầu việc, tệp, trạng thái trước–sau, tiến độ, hạn cũ–mới, người và thời gian; không dựng nội dung bổ sung khi dữ liệu không lưu. Click/chạm vẫn mở chi tiết theo luồng hiện tại.
