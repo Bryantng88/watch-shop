@@ -9,7 +9,6 @@ import { WatchMediaWorkBadge } from "@/domains/watch/ui/edit/WatchMediaWorkBadge
 import { useMediaDailyState } from "@/domains/watch/client/media-work/use-media-daily-state";
 import { WithdrawMediaSelectionButton } from "./WithdrawMediaSelectionButton";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 import {
@@ -17,7 +16,6 @@ import {
   ArrowUpFromLine,
   CheckCircle2,
   ChevronRight,
-  Activity,
   MoreHorizontal,
   Loader2,
   X,
@@ -27,7 +25,6 @@ import { ADMIN_OPERATION_LIST as styles, ADMIN_OPERATION_LIST_STYLE } from "@/do
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import type { CoordinationFlowListItemDTO } from "../server/coordination-dashboard.types";
 import { cn } from "@/lib/utils";
-import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { WorkflowStatusSignal } from "@/domains/shared/ui/signals";
 import { ProgressMetric } from "@/domains/shared/ui/progress";
 import {
@@ -159,6 +156,14 @@ function formatTime(value: string) {
   }).format(date);
 }
 
+function activityLabel(title?: string | null) {
+  const value = title?.trim();
+  if (!value || /^[a-z0-9_-]+(?:\.[a-z0-9_-]+){2,}$/i.test(value)) return "đã cập nhật";
+  const saved = /^Media work saved(?:\s+(.*))?$/i.exec(value);
+  if (saved) return `đã lưu xử lý media${saved[1] ? ` (${saved[1]})` : ""}`;
+  return value.charAt(0).toLocaleLowerCase("vi") + value.slice(1);
+}
+
 function paymentDirection(direction?: string | null) {
   return String(direction ?? "").toUpperCase() === "OUT"
     ? { label: "Chi", sign: "-", className: "bg-rose-50 text-rose-700 ring-rose-200" }
@@ -236,38 +241,6 @@ function previewSeed(item: CoordinationFlowListItemDTO): BusinessEntityPreview |
 function isInteractiveTarget(target: EventTarget | null) {
   return target instanceof HTMLElement &&
     Boolean(target.closest("a, button, input, select, textarea, [role='checkbox'], [data-row-action]"));
-}
-
-function UserAvatar({
-  label,
-  avatarUrl,
-  isSystem = false,
-}: {
-  label: string;
-  avatarUrl?: string | null;
-  isSystem?: boolean;
-}) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const imageSrc = avatarUrl
-    ? resolveMediaPreviewSrc(avatarUrl) ?? avatarUrl
-    : null;
-  const fallback = isSystem ? "S" : label.trim().slice(0, 1).toUpperCase() || "?";
-
-  return (
-    <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-[10px] font-bold text-white">
-      {imageSrc && !imageFailed ? (
-        <Image
-          src={imageSrc}
-          alt=""
-          fill
-          sizes="28px"
-          unoptimized
-          className="object-cover"
-          onError={() => setImageFailed(true)}
-        />
-      ) : fallback}
-    </span>
-  );
 }
 
 export default function FlowItemListView({
@@ -365,7 +338,7 @@ export default function FlowItemListView({
     !isMedia && !showPaymentAmount && !normalize(activeStage).includes("photography");
   const showProgressColumn = normalize(activeStage).includes("media-processing");
   const showPublishChannels = normalize(activeStage).includes("publish");
-  const columnCount = 5 + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : Number(showActionColumn)) + Number(!isCompact);
+  const columnCount = 4 + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : Number(showActionColumn));
   const visibleItems = useMemo(() => {
     const cleanQuery = query.trim().toLocaleLowerCase("vi");
     return items.filter((item) => {
@@ -855,7 +828,7 @@ export default function FlowItemListView({
   );
 
   return (
-    <div className="bg-white" style={isCompact ? ADMIN_OPERATION_LIST_STYLE : undefined}>
+    <div className="bg-white" style={ADMIN_OPERATION_LIST_STYLE}>
       {selectedItems.length ? (
         <div className={isCompact ? styles.bulkBar : "flex flex-wrap items-center gap-3 border-b border-violet-100 bg-violet-50 px-5 py-3"}>
           <span className={isCompact ? "text-sm font-semibold text-slate-700" : "text-sm font-semibold text-violet-900"}>Đã chọn {selectedItems.length} công việc</span>
@@ -934,9 +907,7 @@ export default function FlowItemListView({
               {showPaymentAmount ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.purposeColumn)}>Loại khoản</th> : null}
               {showPaymentAmount ? <th scope="col" className={cn("w-40 px-4 py-3 text-right", isCompact && styles.amountColumn)}>Số tiền</th> : null}
               {!showPaymentAmount && showActionColumn ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.actionColumn)}>{isMedia ? "Trạng thái" : "Thao tác"}</th> : null}
-              <th scope="col" className={cn("px-4 py-3", isCompact && styles.userColumn)}>{isMedia || isShipmentList ? "Người cập nhật" : "Người thao tác"}</th>
-              <th scope="col" className={cn("px-4 py-3", isCompact ? styles.updatedColumn : "text-center")}>Cập nhật</th>
-              {!isCompact && <th scope="col" className="w-64 px-4 py-3">Thao tác cuối</th>}
+              <th scope="col" className={cn("px-4 py-3", styles.activityColumn)}>Hoạt động gần nhất</th>
               <th scope="col" className={cn("w-10", isCompact && styles.previewColumn)}><span className="sr-only">{isMedia || isShipmentList ? "Thao tác" : "Xem chi tiết"}</span></th>
             </tr>
           </thead>
@@ -1318,43 +1289,18 @@ export default function FlowItemListView({
                     ) : isMedia ? processingStatus : null}
                   </td> : null}
                   <td className="px-4 py-3">
-                    {item.lastUpdatedBy ? (
-                      <div className="flex items-center gap-2">
-                        {isCompact ? (
-                        <AdminUserAvatar size="sm" user={{ name: item.lastUpdatedBy.label, avatarUrl: item.lastUpdatedBy.avatarUrl }} />
-                        ) : (
-                        <UserAvatar
-                          label={item.lastUpdatedBy.label}
-                          avatarUrl={item.lastUpdatedBy.avatarUrl}
-                          isSystem={item.lastUpdatedBy.isSystem}
-                        />
-                        )}
-                        <span className="max-w-36 truncate text-xs font-medium text-slate-700">{item.lastUpdatedBy.label}</span>
-                      </div>
-                    ) : <span className="text-xs text-slate-400">Hệ thống</span>}
-                  </td>
-                  <td className={cn("px-4 py-3 text-xs text-slate-500", !isCompact && "text-center")}>
-                    {isCompact ? <>
-                      <time className={styles.time} dateTime={item.updatedAt ?? undefined}>{formatTime(item.updatedAt)}</time>
-                      <Link href={`/admin/activity?targetType=${encodeURIComponent(item.targetType)}&q=${encodeURIComponent(item.targetId)}&period=ALL`}
-                        className={styles.activity} title={item.latestActivityTitle || "Chưa có thao tác"}
-                        aria-label={`Xem hoạt động của ${item.preview.title || item.preview.ref || "item"}`}>
-                        <Activity className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        <span>{item.latestActivityTitle && !/^[a-z0-9_-]+(?:\.[a-z0-9_-]+){2,}$/i.test(item.latestActivityTitle) ? item.latestActivityTitle : "Xem hoạt động"}</span>
-                      </Link>
-                    </> : formatTime(item.updatedAt)}
-                  </td>
-                  {!isCompact && <td className="px-4 py-3">
                     <Link
                       href={`/admin/activity?targetType=${encodeURIComponent(item.targetType)}&q=${encodeURIComponent(item.targetId)}&period=ALL`}
-                      className="flex max-w-64 items-center gap-2 text-left text-xs text-slate-600 transition hover:text-violet-700"
+                      className={styles.activityInline}
+                      title={`${item.lastUpdatedBy?.label || "Hệ thống"} ${activityLabel(item.latestActivityTitle)} · ${formatTime(item.updatedAt)}`}
+                      aria-label={`Xem hoạt động của ${item.preview.title || item.preview.ref || "item"}`}
                     >
-                      <Activity className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span className="truncate">
-                        {item.latestActivityTitle || "Chưa có thao tác"}
-                      </span>
+                      <AdminUserAvatar size="xs" user={{ name: item.lastUpdatedBy?.label || "Hệ thống", avatarUrl: item.lastUpdatedBy?.avatarUrl }} />
+                      <span className={styles.activitySentence}><strong>{item.lastUpdatedBy?.label || "Hệ thống"}</strong> {activityLabel(item.latestActivityTitle)}</span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={item.updatedAt ?? undefined}>{formatTime(item.updatedAt)}</time>
                     </Link>
-                  </td>}
+                  </td>
                   <td className="px-4 py-3" data-row-action={(isMedia || isShipmentList) || undefined} onClick={event => { if (isMedia || isShipmentList) event.stopPropagation(); }} onKeyDown={event => { if ((isMedia || isShipmentList) && (event.key === "Enter" || event.key === " ")) event.stopPropagation(); }}>
                     {isMedia || isShipmentList ? <OperationRowActions iconOnly item={item} actions={rowActions} status={processingStatus} disabled={isActionPending}
                       onOpen={() => openItemPreview(item)} onActivate={previewState.closePreview} onReloadRequested={onReloadRequested}
@@ -1991,4 +1937,3 @@ export default function FlowItemListView({
     </div>
   );
 }
-

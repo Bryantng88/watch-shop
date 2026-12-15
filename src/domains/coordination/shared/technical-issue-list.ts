@@ -132,7 +132,7 @@ export function technicalIssueLayoutUrl(
 ) {
   const url = new URL(href);
   if (layout === "list") url.searchParams.set("tiLayout", "list");
-  else url.searchParams.delete("tiLayout");
+  else url.searchParams.set("tiLayout", "board");
   return url.toString();
 }
 

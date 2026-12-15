@@ -173,6 +173,7 @@ export default function MediaBrowserDialog({
     initialLocation = "library",
     presentation = "dialog",
 }: Props) {
+    const [sort, setSort] = React.useState<"newest" | "oldest">("newest");
     const [loading, setLoading] = React.useState(false);
     const [items, setItems] = React.useState<SharedMediaItem[]>([]);
     const [folders, setFolders] = React.useState<FolderItem[]>([]);
@@ -286,6 +287,7 @@ export default function MediaBrowserDialog({
                     profile,
                     prefix,
                     maxKeys: "120",
+                    sort,
                     _t: String(Date.now()),
                 });
                 if (audienceSegment) qs.set("segment", audienceSegment);
@@ -301,6 +303,7 @@ export default function MediaBrowserDialog({
                 });
 
                 const json = await res.json().catch(() => ({}));
+                if (controller.signal.aborted || browseRequestRef.current !== controller) return;
 
                 if (!res.ok) {
                     throw new Error(
@@ -362,7 +365,7 @@ export default function MediaBrowserDialog({
                 }
             }
         },
-        [acquisitionId, audienceSegment, profile, prefix]
+        [acquisitionId, audienceSegment, profile, prefix, sort]
     );
 
     React.useEffect(() => {
@@ -595,6 +598,7 @@ export default function MediaBrowserDialog({
                             <Folder className="mr-1 h-4 w-4" />
                             <span className={styles.navLabel}>Về root</span>
                         </AdminButton>
+                        <label className="ml-auto inline-flex items-center gap-2 text-xs text-slate-500"><span className="sr-only">Sắp xếp ảnh theo thời gian cập nhật</span><select aria-label="Sắp xếp ảnh theo thời gian cập nhật" value={sort} onChange={event => { browseRequestRef.current?.abort(); setItems([]); setNextCursor(null); setHasMore(false); setSort(event.target.value as "newest" | "oldest"); }} className="min-h-8 max-w-full rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus-visible:outline-blue-500"><option value="newest">Mới nhất trước</option><option value="oldest">Cũ nhất trước</option></select></label>
                         {enableRecycle ? (
                             <>
                                 <AdminButton variant="quiet"

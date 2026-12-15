@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import * as React from "react";
 import { X } from "lucide-react";
 import styles from "./AppProgressProvider.module.css";
@@ -119,7 +119,6 @@ export function AppProgressProvider({
     const hasError = state.steps.some(step => step.status === "error");
     const activeStep = state.steps.find(step => step.status === "error")
         ?? state.steps.find(step => step.status === "running");
-    const stepLabels = { pending: "Chờ xử lý", running: "Đang xử lý", done: "Đã xong", skipped: "Bỏ qua", error: "Có lỗi" };
 
     return (
         <AppProgressContext.Provider value={value}>
@@ -167,18 +166,10 @@ export function AppProgressProvider({
                                     style={linePercent !== undefined ? { width: `${linePercent}%` } : undefined} />
                             </div>
                         </div>
-                        {activeStep ? <p className={`mt-2 text-xs ${hasError ? "text-rose-700" : "text-slate-500"}`} role="status">
+                        {hasError && activeStep ? <p className={`mt-2 text-xs ${hasError ? "text-rose-700" : "text-slate-500"}`} role="status">
                             {activeStep.label}{hasError && activeStep.detail ? ` · ${activeStep.detail}` : ""}
                         </p> : null}
-                        {state.steps.length ? <details className="mt-3 text-xs text-slate-500">
-                            <AdminDisclosureSummary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Chi tiết xử lý ({state.steps.length})</AdminDisclosureSummary>
-                            <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
-                                {state.steps.map(step => <li key={step.id} className={step.status === "error" ? "text-rose-700" : undefined}>
-                                    <span className="font-medium">{step.label}</span> · {stepLabels[step.status ?? "pending"]}
-                                    {step.detail ? <p className="mt-1">{step.detail}</p> : null}
-                                </li>)}
-                            </ul>
-                        </details> : null}
+
                     </div>
                 </div>
             ) : null}
