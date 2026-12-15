@@ -531,7 +531,7 @@ export default function WatchDetailUiProposal({
             </section>
             <div data-watch-section="service" className={detailUi.servicePanel}>
             <div className={detailUi.domainIntro}><Wrench aria-hidden="true"/><div><h2>Kỹ thuật & dịch vụ</h2><p>Theo dõi yêu cầu, lỗi kỹ thuật và tiến độ xử lý.</p></div></div>
-            <ServiceCard flat flatTitle="Yêu cầu dịch vụ"
+            <ServiceCard flat flatTitle="Lịch sử kỹ thuật"
               projection={service as Parameters<typeof ServiceCard>[0]["projection"]}
               productId={values.productId}
               title={title}

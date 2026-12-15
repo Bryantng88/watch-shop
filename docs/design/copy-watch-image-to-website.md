@@ -1,0 +1,11 @@
+# Copy selected Watch images to the website
+
+The copy action is offered on each image in “Ảnh sẽ lưu cho watch”. It is a separate website command and must never invoke gallery save/selection/review, ingest, move, delete, MediaBinding/MediaObject mutation, media workers or event delivery. The picker exposes only an optional presentation slot; existing selection/reorder/remove callbacks are unchanged. A successful copy exposes a link to the website library in a separate tab so unsaved Watch work stays open.
+
+The endpoint requires PRODUCT_UPDATE, matching the existing website library. Source authorization is read-only: an existing Watch, a readable gallery binding/legacy selection/ProductImage, or an image in the same Gallery inbox staff can already browse. Work media, unrelated canonical objects, traversal and external URLs are rejected. A newly selected inbox image is read directly, never ingested as a side effect.
+
+Only storefront/editorial is written. JPEG/PNG/WebP bytes, original resolution, EXIF/color metadata and alpha are preserved; Sharp reads metadata only and does not resize, recompress or upscale. Existing website uploads retain their current WebP conversion. Copied JPEG/PNG paths use a SHA-256 filename and are narrowly accepted by the editorial content contract. SHA-256 content addressing prevents duplicate assets on repeated/concurrent copies. Read-back verification checks size and content hash before reporting success. A failed copy cannot remove or modify the source.
+
+The existing website-sized upload limit of 20 MB and a 50-megapixel decode bound also apply to copied images. Small originals are copied without modification and reported as unsuitable for large banners rather than being silently enlarged. Copying adds a library file only; choosing, cropping and publishing it in website content remain explicit separate actions. No schema change, Watch refresh or website publication is triggered.
+
+Validation covers byte-exact copies for each supported format, full resolution, missing/oversized/invalid source, unchanged operational source on write/verification failure, duplicate reuse, source access scope and API authorization. The browser fixture exercises the real picker and copy component, verifying exact source payloads and that both success and failure leave gallery/pool callbacks untouched.
