@@ -773,10 +773,10 @@ export default function OperationCoordinationWorkspace({
   const [technicalCaseCounts,setTechnicalCaseCounts]=useState<Record<string,number>|null>(null);
   const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>({...DEFAULT_TI_LIST_STATE,scope:"ALL"});
   const [technicalLayout, setTechnicalLayout] = useState<"board" | "list">(
-    () => searchParams.get("tiLayout") === "list" ? "list" : "board",
+    () => searchParams.get("tiLayout") === "board" ? "board" : "list",
   );
   useEffect(() => {
-    setTechnicalLayout(searchParams.get("tiLayout") === "list" ? "list" : "board");
+    setTechnicalLayout(searchParams.get("tiLayout") === "board" ? "board" : "list");
   }, [searchParams]);
   const [workTicketView, setWorkTicketView] = useState<"LIST" | "TI_BOARD" | "MEDIA_BOARD">(() =>
     (searchParams.get("view") ?? data.viewConfig.defaultModeKey) === "technical-issue-flow"

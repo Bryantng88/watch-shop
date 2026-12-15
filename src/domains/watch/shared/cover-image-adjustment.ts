@@ -1,3 +1,4 @@
+import type { CoverImageTone } from "./cover-image-tone";
 export type CoverImageHorizontalAlignment = "left" | "center" | "right";
 export type CoverImageVerticalAlignment = "top" | "center" | "bottom";
 export type CoverImageSubjectSize = "small" | "default" | "large" | "xlarge";
@@ -19,6 +20,7 @@ export type CoverImageAdjustment = {
   shadowOpacity?: number;
   backgroundMode: CoverImageBackgroundMode;
   enhanceMetal: boolean;
+  tone?: CoverImageTone;
   flipHorizontal: boolean;
   orientationDegrees: CoverImageOrientationDegrees;
   rotationDegrees: number;

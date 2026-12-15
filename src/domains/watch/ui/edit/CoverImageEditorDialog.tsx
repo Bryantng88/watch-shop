@@ -7,8 +7,9 @@ import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-d
 import { AdminImageEditorWorkspace, ADMIN_IMAGE_EDITOR_STYLE as editorStyle } from "@/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace";
 import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
 import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
-import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
+import { type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
 import styles from "./CoverImageEditorDialog.module.css";
+import { COVER_TONE_CONTROLS, DEFAULT_COVER_IMAGE_TONE, normalizeCoverImageTone } from "../../shared/cover-image-tone";
 import { sharpShadowControls, SHADOW_CONTROL_LIMITS } from "../../shared/sharp-shadow";
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
 function RangeControl({ label, value, min, max, unit = "%", step = 1, disabled = false, onChange }: {
   label: string; value: number; min: number; max: number; unit?: string; step?: number; disabled?: boolean; onChange: (value: number) => void;
 }) {
-  return <label className={styles.range}><span>{label}<output>{value}{unit}</output></span>
+  return <label className={styles.range}><span>{label}<output>{Number(value.toFixed(1))}{unit}</output></span>
     <input aria-label={label} type="range" min={min} max={max} step={step} disabled={disabled} value={value} onChange={event => onChange(Number(event.target.value))}/>
   </label>;
 }
@@ -34,6 +35,7 @@ export default function CoverImageEditorDialog(props: Props) {
   useEffect(() => { setValue({ ...props.initialValue, shadowMode: props.hasCutout ? props.initialValue.shadowMode : "none" }); }, [props.initialValue, props.hasCutout]);
   const busy = props.removingBackground || props.saving;
   const shadow = sharpShadowControls(value);
+  const tone = normalizeCoverImageTone(value.tone);
   const preview = useSharpLivePreview({
     enabled: Boolean(props.sourceKey && props.baseAdjustment && !busy),
     url: `/api/admin/watches/${props.productId}/storefront-image/sharp/preview?retry=${previewRetry}`,
@@ -43,7 +45,7 @@ export default function CoverImageEditorDialog(props: Props) {
     setShowOriginal(false); setValue(next); props.onAdjustmentChange(next);
   };
   const update = <K extends keyof CoverImageAdjustment>(key: K, next: CoverImageAdjustment[K]) => change({ ...value, [key]: next });
-  const reset = () => change({ ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: props.hasCutout ? 80 : 100, shadowMode: props.hasCutout ? "soft" : "none" });
+  const reset = () => change({ ...value, horizontalAlignment: "center", verticalAlignment: "center", horizontalOffsetPercent: 0, verticalOffsetPercent: 0, orientationDegrees: 0, rotationDegrees: 0, flipHorizontal: false, zoomPercent: props.hasCutout ? 80 : 100 });
   const previewSrc = showOriginal ? props.originalPreviewSrc : preview.src || props.previewSrc;
   const error = props.error || preview.error;
   return <AdminFormDialog layout="media" title="Xử lý ảnh Cover" description={props.title} busy={busy} onClose={props.onClose}
@@ -84,6 +86,11 @@ export default function CoverImageEditorDialog(props: Props) {
           <RangeControl label="Độ đậm" value={shadow.opacity} {...SHADOW_CONTROL_LIMITS.opacity} step={0.5} disabled={!props.hasCutout || value.shadowMode === "none"} onChange={next => update("shadowOpacity", next)}/>
           {props.hasCutout && <p className={styles.hint}>Bóng được dựng từ viền đồng hồ sau khi tách nền.</p>}
           {!props.hasCutout && <p className={styles.hint}>Xóa phông để thay nền và dựng bóng mới.</p>}
+        </section>
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><h3>Ánh sáng & chi tiết</h3><AdminButton variant="quiet" density="compact" onClick={() => update("tone", { ...DEFAULT_COVER_IMAGE_TONE })}>Đặt lại</AdminButton></div>
+          {COVER_TONE_CONTROLS.map(control => <RangeControl key={control.key} label={control.label} value={tone[control.key]} min={control.min} max={control.max} onChange={next => update("tone", { ...tone, [control.key]: next })}/>)}
+          <p className={styles.hint}>Nâng vùng tối cho ảnh thiếu sáng; tăng nhẹ chi tiết kim loại và độ nét để giữ bề mặt tự nhiên.</p>
         </section>
         <section className={styles.section}>
           <div className={styles.sectionHeading}><h3>Căn chỉnh</h3><AdminButton variant="quiet" density="compact" onClick={reset}>Đặt lại</AdminButton></div>

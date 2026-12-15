@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, createElement, useContext, useCallback, useSyncExternalStore, type ReactNode } from "react";
+import { ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
 
 export type NavigationProfile = "simple" | "dark";
 const changed = "admin-navigation-profile-changed";
@@ -28,4 +29,17 @@ export function useAdminNavigationProfile(userId?: string) {
     window.dispatchEvent(new Event(changed));
   };
   return { profile, setProfile };
+}
+
+const NavigationProfileContext = createContext<NavigationProfile>("simple");
+
+/** One user-scoped preference drives every navigation surface in the shell. */
+export function AdminNavigationProfileProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const { profile } = useAdminNavigationProfile(userId);
+  return createElement(NavigationProfileContext.Provider, { value: profile }, children);
+}
+
+export function useAdminNavigationTheme() {
+  const profile = useContext(NavigationProfileContext);
+  return { profile, theme: ADMIN_UI_FOUNDATION.navigationProfiles[profile] };
 }
