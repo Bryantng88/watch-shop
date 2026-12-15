@@ -1,0 +1,50 @@
+name: Watch technical history
+on:
+  pull_request:
+    paths:
+      - 'src/domains/watch/ui/operations/side/ServiceCard.tsx'
+      - 'src/domains/watch/ui/operations/side/WatchTechnicalHistory*'
+      - 'src/domains/watch/shared/watch-service-history*'
+      - 'src/domains/watch/shared/watch-detail.projection.ts'
+      - 'src/domains/watch/server/detail/watch-detail*'
+      - 'src/domains/watch/server/detail/watch-service-history*'
+      - 'src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx'
+      - 'scripts/check-watch-technical-history-ui.cjs'
+      - '.github/workflows/watch-technical-history.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/history_ci_test
+      NEXTAUTH_SECRET: history-ci-fixture
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: >-
+          npx eslint src/domains/watch/ui/operations/side/ServiceCard.tsx
+          src/domains/watch/ui/operations/side/WatchTechnicalHistory.tsx
+          src/domains/watch/shared/watch-service-history.ts
+          src/domains/watch/shared/watch-service-history.test.ts
+          src/domains/watch/shared/watch-detail.projection.ts
+          src/domains/watch/server/detail/watch-detail.repo.ts
+          src/domains/watch/server/detail/watch-detail.service.ts
+          src/domains/watch/server/detail/watch-service-history.test.ts
+          src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx
+          scripts/check-watch-technical-history-ui.cjs
+      - run: node --import tsx --test src/domains/watch/shared/watch-service-history.test.ts src/domains/watch/server/detail/watch-service-history.test.ts
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm install --prefix /tmp/history-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/history-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-watch-technical-history-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/history-browser/node_modules/playwright
