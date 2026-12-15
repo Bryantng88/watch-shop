@@ -1,4 +1,4 @@
-.header { background: var(--nav-bg); color: var(--nav-text); }
+.header { background: var(--nav-bg); color: var(--nav-text); border-bottom: 1px solid var(--nav-border); }
 .search { background: transparent; border-color: var(--nav-border); color: var(--nav-text); }
 .search::placeholder { color: var(--nav-muted); }
 .search:focus-visible { outline: 2px solid var(--nav-active); outline-offset: 2px; }
