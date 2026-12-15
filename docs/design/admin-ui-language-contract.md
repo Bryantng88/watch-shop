@@ -2330,3 +2330,5 @@ Dialog/portal cũng theo lựa chọn tài khoản. Primary action vẫn xanh/ch
 trạng thái giữ ý nghĩa và dùng cặp nền/chữ riêng cho Dark. Ảnh/video/canvas
 không đảo màu. Rời admin phải gỡ boundary để storefront giữ giao diện riêng.
 Adapter CSS cho utility cũ là lớp tương thích, không thay thế token trong UI mới.
+
+Khi kiểm tra appearance phải xét trạng thái thường, hover, focus bàn phím và đang chọn, không chỉ ảnh tĩnh. Tab dùng token text/muted và divider; cột thao tác sticky phải cùng nền hàng ở mọi trạng thái, không giữ nền trắng cố định khi hover. Nút phụ và tooltip phải dùng cặp nền/chữ semantic. Kiểm tra hồi quy: `scripts/smoke-admin-view-tabs.cjs` và `scripts/check-dark-interaction-surfaces.cjs` (Light/Dark, cùng CSS/component production).

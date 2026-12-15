@@ -11,5 +11,5 @@
 .iconStatus { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; vertical-align: middle; border-radius: 4px; }
 .progress { vertical-align: middle; border-radius: 4px; }
 .iconStatus:focus-visible, .progress:focus-visible { outline: 2px solid var(--admin-list-focusRing, #60a5fa); outline-offset: 2px; }
-.progress:focus-visible::after, .iconStatus:focus-visible::after { content: attr(aria-label); position: absolute; z-index: 5; margin-top: 52px; padding: 4px 8px; border-radius: 4px; background: var(--admin-list-text, #020617); color: white; white-space: nowrap; font-size: 12px; line-height: 16px; }
+.progress:focus-visible::after, .iconStatus:focus-visible::after { content: attr(aria-label); position: absolute; z-index: 5; margin-top: 52px; padding: 4px 8px; border-radius: 4px; background: var(--admin-list-text, #020617); color: var(--admin-list-canvas, white); white-space: nowrap; font-size: 12px; line-height: 16px; }
 @media(prefers-reduced-motion:reduce) { .progress * { transition: none; animation: none; } }

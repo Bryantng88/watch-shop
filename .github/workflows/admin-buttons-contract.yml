@@ -8,6 +8,9 @@ on:
       - 'src/components/**'
       - 'scripts/check-admin-buttons.mjs'
       - 'scripts/check-profile-workspace.cjs'
+      - 'scripts/check-dark-interaction-surfaces.cjs'
+      - 'scripts/smoke-admin-view-tabs.cjs'
+      - 'src/app/globals.css'
       - 'scripts/smoke-admin-buttons-browser.cjs'
       - 'scripts/smoke-ti-board-preview-browser.cjs'
       - 'scripts/smoke-media-editor-tools.cjs'
@@ -44,3 +47,5 @@ jobs:
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/admin-buttons-global.css --minify
       - run: node --import tsx --test src/domains/shared/ui/admin-design-contract/admin-appearance.test.ts
       - run: node scripts/check-profile-workspace.cjs
+      - run: node scripts/check-dark-interaction-surfaces.cjs
+      - run: node scripts/smoke-admin-view-tabs.cjs
