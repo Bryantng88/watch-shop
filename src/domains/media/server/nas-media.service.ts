@@ -87,6 +87,7 @@ export async function browseMediaFolder(input: {
     prefix?: string | null;
     maxKeys?: number;
     continuationToken?: string | null;
+    sort?: string | null;
 }) {
     const profile = resolveMediaProfile(String(input.profile ?? "inline"));
     const segment =
@@ -99,17 +100,39 @@ export async function browseMediaFolder(input: {
     const prefix = sanitizeBrowsePrefix(input.prefix ?? null, profile, segment) || root;
     const maxKeys = Math.min(Math.max(Number(input.maxKeys ?? 1000), 1), 1000);
 
+    const sort = input.sort === "oldest" ? "oldest" : input.sort === "newest" ? "newest" : null;
+    let offset = 0;
+    if (sort && input.continuationToken) {
+        const match = /^sorted:(newest|oldest):(\d+)$/.exec(input.continuationToken);
+        if (!match || match[1] !== sort || !Number.isSafeInteger(Number(match[2]))) throw new Error("Thứ tự ảnh đã thay đổi. Hãy tải lại thư mục.");
+        offset = Number(match[2]);
+    }
+    // Object storage paginates by key, so date ordering must collect metadata first.
+    // Image bytes are never downloaded here.
     const result = await mediaStorage.list({
         prefix: prefix ? `${prefix}/` : undefined,
         delimiter: "/",
-        maxKeys,
-        cursor: input.continuationToken,
+        maxKeys: sort ? 1000 : maxKeys,
+        cursor: sort ? undefined : input.continuationToken,
     });
+    if (sort) {
+        let cursor = result.nextCursor;
+        const seen = new Set<string>();
+        while (result.truncated) {
+            if (!cursor || seen.has(cursor)) throw new Error("Không thể tải tiếp danh sách ảnh.");
+            seen.add(cursor);
+            const next = await mediaStorage.list({ prefix: prefix ? `${prefix}/` : undefined, delimiter: "/", maxKeys: 1000, cursor });
+            result.items.push(...next.items);
+            result.prefixes.push(...next.prefixes);
+            result.truncated = next.truncated;
+            cursor = next.nextCursor;
+        }
+    }
 
     const recyclePrefix = recycleRoot(profile, segment);
     const browsingRecycle =
         prefix === recyclePrefix || prefix.startsWith(`${recyclePrefix}/`);
-    const folders: NasMediaFolder[] = result.prefixes
+    const folders: NasMediaFolder[] = [...new Set(result.prefixes)]
         .map((item) => normalizeKey(item))
         .filter(Boolean)
         .filter((item) => item !== prefix)
@@ -125,7 +148,7 @@ export async function browseMediaFolder(input: {
         ? await reservedAcquisitionImageKeys(input.acquisitionId || undefined) : new Set<string>();
     const dedup = new Set<string>();
 
-    const files = result.items
+    const orderedFiles = result.items
         .map(toNasFile)
         .filter((item): item is NasMediaFile => Boolean(item))
         .filter(item => !reserved.has(item.key))
@@ -135,8 +158,10 @@ export async function browseMediaFolder(input: {
             dedup.add(item.key);
             return true;
         })
-        .sort((a, b) => b.lastModified - a.lastModified)
-        .map((item) => ({
+        .sort((a, b) => (sort === "oldest" ? a.lastModified - b.lastModified : b.lastModified - a.lastModified) || a.key.localeCompare(b.key));
+
+    const selectedFiles = sort ? orderedFiles.slice(offset, offset + maxKeys) : orderedFiles;
+    const files = selectedFiles.map((item) => ({
             key: item.key,
             fileKey: item.fileKey,
             name: item.name,
@@ -149,6 +174,8 @@ export async function browseMediaFolder(input: {
             }),
         }));
 
+    const hasMore = sort ? offset + files.length < orderedFiles.length : result.truncated;
+    const nextCursor = sort ? (hasMore ? `sorted:${sort}:${offset + files.length}` : null) : result.nextCursor;
     return {
         success: true,
         profile,
@@ -157,10 +184,10 @@ export async function browseMediaFolder(input: {
         folders,
         files,
         total: files.length,
-        nextCursor: result.nextCursor,
-        nextToken: result.nextCursor,
-        hasMore: result.truncated,
-        truncated: result.truncated,
+        nextCursor,
+        nextToken: nextCursor,
+        hasMore,
+        truncated: hasMore,
     };
 }
 

@@ -10,6 +10,7 @@ export const revalidate = 0;
 export async function GET(req: NextRequest) {
     try {
         const result = await browseMediaFolder({
+            sort: req.nextUrl.searchParams.get("sort"),
             acquisitionId: req.nextUrl.searchParams.get("acquisitionId"),
             profile: req.nextUrl.searchParams.get("profile"),
             segment: req.nextUrl.searchParams.get("segment"),
