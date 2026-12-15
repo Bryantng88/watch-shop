@@ -3815,7 +3815,7 @@ function TechnicalIssueBoardView({
   }
 
   return (
-    <div className={cn("min-w-0 max-w-full border-t border-slate-100 px-3 py-4 sm:px-4",layout==="list"?"bg-white":"bg-slate-50/80")}>
+    <div className={cn("min-w-0 max-w-full px-3 py-4 sm:px-4",layout==="list"?"bg-white":"border-t border-slate-100 bg-slate-50/80")}>
       {layout === "list" ? <TechnicalCaseList state={listState} onStateChange={setListState} query={query} priorityFilter={priorityFilter} commentFilter={commentFilter} doneRange={doneRange} onDoneRangeChange={onDoneRangeChange} onUpdated={()=>void onReloadRequested()} focusedIssueId={focusedIssueId} stageNavigation={stageNavigation} onCountsChange={onCaseCountsChange} /> : (
       <div className="max-w-full overflow-x-auto overscroll-x-contain pb-2">
           <div className="grid w-full min-w-[960px] grid-cols-4 gap-3">
