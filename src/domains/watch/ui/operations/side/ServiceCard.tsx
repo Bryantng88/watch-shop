@@ -1,5 +1,6 @@
 "use client";
 
+import { WatchTechnicalHistory } from "./WatchTechnicalHistory";
 import { AdminDetailSectionHeader, ADMIN_DETAIL as detailUi } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useState } from "react";
@@ -18,7 +19,7 @@ import type { WatchServiceProjection } from "@/domains/watch/shared/watch-detail
 export default function ServiceCard({
     projection,
     flat = false,
-    flatTitle = "Kỹ thuật",
+    flatTitle = "Lịch sử kỹ thuật",
     productId,
     title,
     sku,
@@ -42,7 +43,6 @@ export default function ServiceCard({
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const rows = projection.requests;
     const cleanProductId = String(productId ?? "").trim();
     const watchLabel = title || sku || cleanProductId || "watch";
 
@@ -207,94 +207,25 @@ export default function ServiceCard({
     return (
         <>
         <aside id="service" className={flat ? detailUi.section : "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"}>
-                {flat ? <AdminDetailSectionHeader title={flatTitle} description={`${projection.activeRequestCount} yêu cầu đang mở · ${projection.activeIssueCount} lỗi đang mở`} /> : (
+                {flat ? <AdminDetailSectionHeader title={flatTitle} description={`${projection.issueCount} hạng mục · ${projection.activeIssueCount} đang mở`} /> : (
                 <Header
                     icon={<Wrench className="h-4 w-4" />}
-                    title="Service"
-                    subtitle={`${projection.activeRequestCount} SR active · ${projection.activeIssueCount} TI active`}
+                    title="Lịch sử kỹ thuật"
+                    subtitle={`${projection.issueCount} hạng mục · ${projection.activeIssueCount} đang mở`}
                 />
 )}
                 <div className={flat ? detailUi.sectionBody : "p-4"}>
-                    <div className="max-h-[420px] overflow-y-auto rounded-lg border border-slate-200/80">
-                        <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-2 bg-slate-50/80 px-3 py-2.5 text-[10px] font-semibold uppercase text-slate-400">
-                            <div>Service / Technical Issue</div>
-                            <div>Trạng thái</div>
-                        </div>
-                        {rows.map((item) => (
-                            <div key={item.id} className="border-t border-slate-100">
-                                <div className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_88px] items-center gap-2 bg-slate-50/40 px-3 py-2 text-xs">
-                                    {onPreview || item.workspaceHref ? (
-                                        <AdminButton variant={flat ? "contextual" : "secondary"}
-                                            type="button"
-                                            onClick={() => {
-                                                if (onPreview) onPreview(item);
-                                                else if (item.workspaceHref) router.push(item.workspaceHref);
-                                            }}
-                                            className="truncate text-left text-slate-600 hover:text-violet-700"
-                                        >
-                                            {item.refNo}
-                                        </AdminButton>
-                                    ) : (
-                                        <div className="truncate text-slate-600">{item.refNo}</div>
-                                    )}
-                                    <div className="truncate font-medium text-indigo-600">
-                                        {item.status}
-                                    </div>
-                                </div>
-                                {item.issues.map((issue) => (
-                                    <div
-                                        key={issue.id}
-                                        className="grid grid-cols-[minmax(0,1fr)_88px] items-start gap-2 border-t border-dashed border-slate-100 px-3 py-2.5 text-xs"
-                                    >
-                                        <div className="min-w-0 pl-2">
-                                            {onIssuePreview ? (
-                                                <AdminButton variant={flat ? "contextual" : "secondary"} type="button" onClick={() => onIssuePreview(issue)} className="line-clamp-2 text-left font-medium leading-5 text-slate-800 hover:text-violet-700">
-                                                    {issue.summary}
-                                                </AdminButton>
-                                            ) : (
-                                                <div className="line-clamp-2 font-medium leading-5 text-slate-800">
-                                                    {issue.summary}
-                                                </div>
-                                            )}
-                                            <div className="mt-1 text-[10px] text-slate-400">
-                                                TI · {issue.isConfirmed ? "Đã xác nhận" : "Chưa xác nhận"}
-                                            </div>
-                                        </div>
-                                        <div className={
-                                            issue.status === "DONE"
-                                                ? "font-medium text-emerald-600"
-                                                : issue.status === "CANCELED"
-                                                  ? "font-medium text-slate-400"
-                                                  : "font-medium text-amber-600"
-                                        }>
-                                            {issue.status}
-                                        </div>
-                                    </div>
-                                ))}
-                                {!item.issues.length ? (
-                                    <div className="border-t border-dashed border-slate-100 px-5 py-2.5 text-xs text-slate-400">
-                                        SR chưa có Technical Issue.
-                                    </div>
-                                ) : null}
-                            </div>
-                        ))}
-                        {!rows.length ? (
-                            <div className="border-t border-slate-100 px-3 py-4 text-xs text-slate-400">
-                                Chưa có Service Request.
-                            </div>
-                        ) : null}
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
+                    <WatchTechnicalHistory projection={projection} onIssuePreview={onIssuePreview} onRequestPreview={request => {
+                      if (onPreview) onPreview(request);
+                      else router.push(`/admin/services/${request.id}`);
+                    }} />
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
                         <AdminButton variant="secondary" density="compact"
                             type="button"
                             onClick={openServiceBoard}
-                            className={operationButtonClass({
-                                variant: "softEmerald",
-                                size: "sm",
-                                className: "text-xs",
-                            })}
+
                         >
-                            Xem service board
+                            Mở khu kỹ thuật
                         </AdminButton>
                         <AdminButton variant="secondary" density="compact"
                             type="button"
@@ -303,11 +234,7 @@ export default function ServiceCard({
                                 setIntakeOpen(true);
                             }}
                             disabled={!cleanProductId || submitting}
-                            className={operationButtonClass({
-                                variant: "secondary",
-                                size: "sm",
-                                className: "text-xs disabled:opacity-60",
-                            })}
+
                         >
                             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                             {submitting ? "Đang tạo..." : "Tạo service"}

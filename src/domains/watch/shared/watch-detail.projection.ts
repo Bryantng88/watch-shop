@@ -3,6 +3,9 @@ export type WatchTechnicalIssueProjection = {
   summary: string;
   status: string;
   isConfirmed: boolean;
+  createdAt?: string;
+  completedAt?: string | null;
+  handlerName?: string | null;
   updatedAt: string;
 };
 

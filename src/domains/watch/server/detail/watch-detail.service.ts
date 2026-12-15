@@ -369,6 +369,9 @@ export async function getWatchServiceProjectionDetail(
       summary: issue.summary ?? issue.note ?? "Technical issue",
       status: String(issue.executionStatus),
       isConfirmed: issue.isConfirmed,
+      createdAt: issue.createdAt.toISOString(),
+      completedAt: issue.completedAt?.toISOString() ?? null,
+      handlerName: issue.actionMode === "VENDOR" ? issue.vendorNameSnap || issue.vendor?.name || "Chưa gán NCC" : issue.user?.name || "Nội bộ",
       updatedAt: issue.updatedAt.toISOString(),
     }));
 
