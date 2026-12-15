@@ -51,6 +51,7 @@ type Props = {
     description?: string;
     selectedTitle?: string;
     selectedDescription?: string;
+    renderSelectedImageAction?: (item: PickedMediaItem) => React.ReactNode;
     contextImage?: ContextImage | null;
     toolbarActions?: React.ReactNode;
     compactActions?: boolean;
@@ -385,6 +386,7 @@ function ChosenGrid({
 }
 
 function SortableGalleryCard({
+    renderAction,
     item,
     index,
     itemCount,
@@ -393,6 +395,7 @@ function SortableGalleryCard({
     onPreview,
     onPreviewClose,
 }: {
+    renderAction?: (item: PickedMediaItem) => React.ReactNode;
     item: PickedMediaItem;
     index: number;
     itemCount: number;
@@ -426,6 +429,7 @@ function SortableGalleryCard({
                 <span className="text-[10px] font-semibold text-slate-600">{index + 1}</span>
                 <AdminButton variant="quiet" density="compact" type="button" disabled={index === itemCount - 1} onClick={() => onMove(index, index + 1)} className="text-xs text-slate-500 disabled:opacity-20" aria-label={`Đưa ${label} sang phải`}>→</AdminButton>
             </div>
+            {renderAction && <div className="absolute left-1 top-1">{renderAction(item)}</div>}
             <AdminButton variant="contextual" density="compact"
                 type="button"
                 onClick={() => { onPreviewClose(); onRemove(getItemKey(item)); }}
@@ -439,6 +443,7 @@ function SortableGalleryCard({
 }
 
 function SelectedStrip({
+    renderAction,
     items,
     onRemove,
     onReorder,
@@ -447,6 +452,7 @@ function SelectedStrip({
     title = "Ảnh sẽ lưu cho watch",
     description = "Kéo thả để sắp xếp. Ảnh số 1 sẽ xuất hiện khi khách rê chuột lên card storefront.",
 }: {
+    renderAction?: (item: PickedMediaItem) => React.ReactNode;
     items: PickedMediaItem[];
     onRemove: (key: string) => void;
     onReorder: (items: PickedMediaItem[]) => void;
@@ -498,7 +504,7 @@ function SelectedStrip({
                     <SortableContext items={items.map((item) => item.key)} strategy={rectSortingStrategy}>
                         <div className="flex flex-wrap gap-3">
                             {items.map((item, index) => (
-                                <SortableGalleryCard key={item.key} item={item} index={index} itemCount={items.length} onRemove={onRemove} onMove={moveItem} onPreview={onPreview} onPreviewClose={onPreviewClose} />
+                                <SortableGalleryCard renderAction={renderAction} key={item.key} item={item} index={index} itemCount={items.length} onRemove={onRemove} onMove={moveItem} onPreview={onPreview} onPreviewClose={onPreviewClose} />
                             ))}
                         </div>
                     </SortableContext>
@@ -527,6 +533,7 @@ export default function MediaPickerMulti({
     description,
     selectedTitle,
     selectedDescription,
+    renderSelectedImageAction,
     contextImage,
     toolbarActions,
     compactActions = false,
@@ -830,6 +837,7 @@ export default function MediaPickerMulti({
             />
 
             <SelectedStrip
+                renderAction={renderSelectedImageAction}
                 items={selectedItems}
                 onRemove={handleRemoveSelected}
                 onReorder={onSelectedChange}
