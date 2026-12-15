@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminNavigationTheme } from "./AdminNavigationProfile";
 import { ADMIN_UI_FOUNDATION as f } from "./admin-ui.foundation";
 import { useRef, type ReactNode, type CSSProperties } from "react";
 import { AdminWorkspaceHeading } from "./AdminWorkspaceHeading";
@@ -7,12 +8,23 @@ import Link from "next/link";
 import { AdminButton } from "./AdminButton";
 import { ADMIN_SPLIT_WORKSPACE as s } from "./AdminSplitWorkspace";
 
-export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px`, "--admin-nav-accent": f.colors.actionAccent } as CSSProperties;
+export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px` } as CSSProperties;
+
+function useNavigationStyle(): CSSProperties {
+  const { theme } = useAdminNavigationTheme();
+  return { ...ADMIN_WORKSPACE_NAVIGATION_STYLE,
+    "--admin-nav-accent": theme.active, "--admin-nav-selected": theme.selected,
+    "--am-text": theme.text, "--am-body": theme.text, "--am-muted": theme.muted,
+    "--am-soft": theme.hover, "--am-ring": theme.active, "--am-canvas": theme.background,
+    "--am-border": theme.border,
+  } as CSSProperties;
+}
 
 /** Route links are shared by desktop and native narrow selection, including dirty guards. */
 export function AdminWorkspaceNavigation({ label, entries, selected, compact = false, selectedNavigation, nestedWide = true }: { selectedNavigation?: ReactNode; nestedWide?: boolean; compact?: boolean; label: string; entries: { href: string; label: string; icon?: ReactNode; count?: number }[]; selected: string }) {
   const ref = useRef<HTMLElement>(null);
-  return <nav ref={ref} aria-label={label} className={compact ? s.filterNavigation : undefined} style={ADMIN_WORKSPACE_NAVIGATION_STYLE}>
+  const navigationStyle = useNavigationStyle();
+  return <nav ref={ref} aria-label={label} className={compact ? s.filterNavigation : undefined} style={navigationStyle}>
     {!compact && <AdminWorkspaceHeading navigation>{label}</AdminWorkspaceHeading>}
     <div className={s.navigationLinks}>{compact && <AdminWorkspaceHeading navigation compact>{label}</AdminWorkspaceHeading>}{entries.map(entry => <div key={entry.href}><Link href={entry.href} className={s.navigationLink} data-has-navigation={selected === entry.href && Boolean(selectedNavigation) || undefined} aria-current={selected === entry.href ? "page" : undefined}>{entry.icon && <span className={s.navigationIcon} aria-hidden="true">{entry.icon}</span>}<span>{entry.label}</span>{entry.count !== undefined && <span className={s.navigationCount}>{entry.count.toLocaleString("vi-VN")}</span>}</Link>{nestedWide && selected === entry.href && selectedNavigation ? <div className={s.nestedNavigation}>{selectedNavigation}</div> : null}</div>)}</div>
     <label className={s.navigationSelect}>{compact ? label : <span className={s.hiddenLabel}>{label}</span>}<select value={selected} onChange={event => {
@@ -28,7 +40,8 @@ export function AdminWorkspaceViewNavigation<T extends string>({ label, items, v
   label: string; items: readonly { value: T; label: string; count?: number }[]; value: T; onChange: (value: T) => void;
   selectedNavigation?: ReactNode; nestedWide?: boolean; disabled?: boolean;
 }) {
-  return <nav aria-label={label} className={s.filterNavigation} style={ADMIN_WORKSPACE_NAVIGATION_STYLE}>
+  const navigationStyle = useNavigationStyle();
+  return <nav aria-label={label} className={s.filterNavigation} style={navigationStyle}>
     <AdminWorkspaceHeading navigation>{label}</AdminWorkspaceHeading>
     <div className={s.navigationLinks}>
       {items.map(item => {

@@ -36,7 +36,7 @@ export default function AdminTopbar({
 }: AdminTopbarProps) {
     const { profile } = useAdminNavigationProfile(user?.id);
     const navTheme = ADMIN_UI_FOUNDATION.navigationProfiles[profile];
-    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": ADMIN_UI_FOUNDATION.colors.actionAccent, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
+    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": navTheme.active, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
     const [loading, setLoading] = useState(false);
     const { canGoBack, goBack } = useAdminNavigationHistory();
 

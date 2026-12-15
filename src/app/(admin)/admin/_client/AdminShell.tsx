@@ -1,4 +1,5 @@
 "use client";
+import { AdminNavigationProfileProvider } from "@/domains/shared/ui/admin-design-contract/AdminNavigationProfile";
 import { AdminShellHeadingProvider } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 import { adminRouteTitle } from "@/domains/shared/ui/admin-design-contract/admin-route-title";
 import { ADMIN_WORKSPACE_FRAME, ADMIN_WORKSPACE_FRAME_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceFrame";
@@ -43,7 +44,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
     const isEmbedded = searchParams.get("embedded") === "1";
 
     return (
-        <AdminNavigationHistoryProvider>
+        <AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
         {isBen || isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
             {children}
             {isBen && !assistantLive && <p className="p-6">Ben chưa được bật ở môi trường này.</p>}
@@ -71,6 +72,6 @@ export default function AdminShell({ user, children, assistantSimulation = false
         <div hidden={isEmbedded || isBenWorkList || isTechnicianWorkspace || isBenWatchList || isBenMediaList || (isBen && !assistantLive)}>
         {(assistantSimulation || assistantLive) && <AiAssistant key={`${user.id}:${assistantLive?"live":"simulation"}`} userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} fullPage={isBen && assistantLive} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} />}
         </div>
-        </AdminNavigationHistoryProvider>
+        </AdminNavigationHistoryProvider></AdminNavigationProfileProvider>
     );
 }
