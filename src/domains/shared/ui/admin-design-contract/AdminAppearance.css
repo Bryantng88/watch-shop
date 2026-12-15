@@ -36,6 +36,9 @@ html[data-admin-appearance="dark"] :is(.bg-amber-50,.bg-orange-50,.bg-yellow-50,
 html[data-admin-appearance="dark"] :is(.border-amber-100,.border-amber-200,.border-amber-300,.border-orange-100,.border-orange-200,.border-yellow-200) { border-color: var(--admin-color-attentionBorder) !important; }
 html[data-admin-appearance="dark"] :is(.ring-amber-100,.ring-amber-200,.ring-orange-100,.ring-orange-200) { --tw-ring-color: var(--admin-color-attentionBorder) !important; }
 html[data-admin-appearance="dark"] :is(.hover\:bg-slate-50,.hover\:bg-gray-50,.hover\:bg-slate-100,.hover\:bg-blue-50):hover { background-color: var(--admin-color-rowHover) !important; }
+/* Legacy neutral hover/focus utilities use the same readable interaction tones. */
+html[data-admin-appearance="dark"] :is(.hover\:text-slate-900,.hover\:text-slate-950,.hover\:text-gray-900,.hover\:text-black):hover { color: var(--admin-color-text) !important; }
+html[data-admin-appearance="dark"] :is(.hover\:bg-white,.hover\:bg-white\/70):hover { background-color: var(--admin-color-rowHover) !important; }
 html[data-admin-appearance="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
   background-color: var(--admin-color-softSurface) !important;
   color: var(--admin-color-text) !important;
@@ -59,6 +62,9 @@ html[data-admin-appearance="dark"] dialog::backdrop { background: rgb(0 0 0 / 60
 /* Older inline neutral surfaces, excluding real media elements. */
 html[data-admin-appearance="dark"] :is([style*="background: white"],[style*="background: rgb(255, 255, 255)"],[style*="background-color: rgb(255, 255, 255)"]):not(img):not(canvas):not(video):not(svg) { background-color: var(--admin-color-canvas) !important; }
 html[data-admin-appearance="dark"] :is([style*="color: rgb(15, 23, 42)"],[style*="color: rgb(2, 6, 23)"],[style*="color: rgb(51, 65, 85)"]):not(svg) { color: var(--admin-color-body) !important; }
+/* Sticky action cells must follow the row state, including legacy white cells. */
+html[data-admin-appearance="dark"] tbody > tr:is(.bg-blue-50,.bg-blue-100,.bg-indigo-50,.bg-violet-50) > td.bg-white { background-color: var(--admin-color-focusSurface) !important; }
+html[data-admin-appearance="dark"] tbody > tr:is(:hover,:focus-within) > td.bg-white { background-color: var(--admin-color-rowHover) !important; }
 /* Explicit escape hatch for rendered image backgrounds/charts that encode real colors. */
 html[data-admin-appearance="dark"] [data-admin-preserve-colors] {
   color-scheme: light;
