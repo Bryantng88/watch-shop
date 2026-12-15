@@ -1,3 +1,4 @@
+import {inboxActivityFacts} from "../shared/inbox-detail";
 import {businessInboxRecipient} from "./business-inbox-policy";
 import {INBOX_NAVIGATION,inboxClassification} from "../shared/inbox-classification";
 import {kindFilter,groupFilter,severityFilter} from "./inbox-filters";
@@ -83,7 +84,7 @@ export async function inboxDetail(user:User,id:string){
  if(activityId&&typeof m.taskItemId==="string"){
   const activity=await prisma.taskItemActivity.findFirst({where:{id:activityId,taskItemId:m.taskItemId},include:{actorUser:{select:{name:true}}}});
   if(activity&&record(m.presentation).scope==="ENTRY"&&record(activity.metadataJson).checklistItemId!==m.checklistItemId)return result;
-  if(activity)return {...result,detailBody:activity.body||result.message,actor:activity.actorUser?.name||"Người phụ trách",activityAt:activity.occurredAt.toISOString()};
+  if(activity)return {...result,detailBody:activity.body||"",activityTitle:activity.title,detailFacts:inboxActivityFacts(activity.metadataJson,activity.body),actor:activity.actorUser?.name||"Người phụ trách",activityAt:activity.occurredAt.toISOString()};
  }
  return result;
 }

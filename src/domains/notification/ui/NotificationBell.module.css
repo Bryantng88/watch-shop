@@ -1,0 +1,2 @@
+.item { background-color: transparent; }
+.item:is(:hover, :focus-visible) { background-color: var(--admin-color-rowHover, #f8fafc); }
