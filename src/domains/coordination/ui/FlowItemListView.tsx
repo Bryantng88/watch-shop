@@ -159,6 +159,14 @@ function formatTime(value: string) {
   }).format(date);
 }
 
+function mediaActivityLabel(title?: string | null) {
+  const value = title?.trim();
+  if (!value || /^[a-z0-9_-]+(?:\\.[a-z0-9_-]+){2,}$/i.test(value)) return "đã cập nhật";
+  const saved = /^Media work saved(?:\\s+(.*))?$/i.exec(value);
+  if (saved) return `đã lưu xử lý media${saved[1] ? ` (${saved[1]})` : ""}`;
+  return value.charAt(0).toLocaleLowerCase("vi") + value.slice(1);
+}
+
 function paymentDirection(direction?: string | null) {
   return String(direction ?? "").toUpperCase() === "OUT"
     ? { label: "Chi", sign: "-", className: "bg-rose-50 text-rose-700 ring-rose-200" }
@@ -365,7 +373,7 @@ export default function FlowItemListView({
     !isMedia && !showPaymentAmount && !normalize(activeStage).includes("photography");
   const showProgressColumn = normalize(activeStage).includes("media-processing");
   const showPublishChannels = normalize(activeStage).includes("publish");
-  const columnCount = 5 + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : Number(showActionColumn)) + Number(!isCompact);
+  const columnCount = 5 - Number(isMedia) + Number(showStatusColumn) + Number(showProgressColumn) + Number(showPublishChannels) + (showPaymentAmount ? 3 : Number(showActionColumn)) + Number(!isCompact);
   const visibleItems = useMemo(() => {
     const cleanQuery = query.trim().toLocaleLowerCase("vi");
     return items.filter((item) => {
@@ -934,8 +942,10 @@ export default function FlowItemListView({
               {showPaymentAmount ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.purposeColumn)}>Loại khoản</th> : null}
               {showPaymentAmount ? <th scope="col" className={cn("w-40 px-4 py-3 text-right", isCompact && styles.amountColumn)}>Số tiền</th> : null}
               {!showPaymentAmount && showActionColumn ? <th scope="col" className={cn("w-44 px-4 py-3", isCompact && styles.actionColumn)}>{isMedia ? "Trạng thái" : "Thao tác"}</th> : null}
+              {isMedia ? <th scope="col" className={cn("px-4 py-3", styles.activityColumn)}>Hoạt động gần nhất</th> : <>
               <th scope="col" className={cn("px-4 py-3", isCompact && styles.userColumn)}>{isMedia || isShipmentList ? "Người cập nhật" : "Người thao tác"}</th>
               <th scope="col" className={cn("px-4 py-3", isCompact ? styles.updatedColumn : "text-center")}>Cập nhật</th>
+              </>}
               {!isCompact && <th scope="col" className="w-64 px-4 py-3">Thao tác cuối</th>}
               <th scope="col" className={cn("w-10", isCompact && styles.previewColumn)}><span className="sr-only">{isMedia || isShipmentList ? "Thao tác" : "Xem chi tiết"}</span></th>
             </tr>
@@ -1317,6 +1327,19 @@ export default function FlowItemListView({
                       </AdminButton>
                     ) : isMedia ? processingStatus : null}
                   </td> : null}
+                  {isMedia ? <td className="px-4 py-3">
+                    <Link
+                      href={`/admin/activity?targetType=${encodeURIComponent(item.targetType)}&q=${encodeURIComponent(item.targetId)}&period=ALL`}
+                      className={styles.activityInline}
+                      title={`${item.lastUpdatedBy?.label || "Hệ thống"} ${mediaActivityLabel(item.latestActivityTitle)} · ${formatTime(item.updatedAt)}`}
+                      aria-label={`Xem hoạt động của ${item.preview.title || item.preview.ref || "item"}`}
+                    >
+                      <AdminUserAvatar size="xs" user={{ name: item.lastUpdatedBy?.label || "Hệ thống", avatarUrl: item.lastUpdatedBy?.avatarUrl }} />
+                      <span className={styles.activitySentence}><strong>{item.lastUpdatedBy?.label || "Hệ thống"}</strong> {mediaActivityLabel(item.latestActivityTitle)}</span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={item.updatedAt ?? undefined}>{formatTime(item.updatedAt)}</time>
+                    </Link>
+                  </td> : <>
                   <td className="px-4 py-3">
                     {item.lastUpdatedBy ? (
                       <div className="flex items-center gap-2">
@@ -1344,6 +1367,7 @@ export default function FlowItemListView({
                       </Link>
                     </> : formatTime(item.updatedAt)}
                   </td>
+                  </>}
                   {!isCompact && <td className="px-4 py-3">
                     <Link
                       href={`/admin/activity?targetType=${encodeURIComponent(item.targetType)}&q=${encodeURIComponent(item.targetId)}&period=ALL`}

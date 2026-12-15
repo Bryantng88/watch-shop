@@ -62,3 +62,11 @@
 /* Shared color-only adapter: keep domain geometry, selection and callbacks. */
 .tableSurface > thead > tr > th { background: var(--admin-list-softSurface); }
 .tableSurface > tbody > tr:hover > td, .tableSurface > tbody > tr:focus-within > td { background: var(--admin-list-rowHover); }
+
+.mediaTable .activityColumn { width: 352px; }
+.activityInline { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; color: var(--admin-list-muted); font-size: var(--admin-list-meta-size); line-height: var(--admin-list-meta-line); }
+.activitySentence { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.activitySentence strong { font-weight: 500; color: var(--admin-list-body); }
+.activityInline time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.activityInline:hover { color: var(--admin-list-body); text-decoration: underline; }
+.activityInline:focus-visible { outline: 2px solid var(--admin-list-focusRing); outline-offset: 2px; }
