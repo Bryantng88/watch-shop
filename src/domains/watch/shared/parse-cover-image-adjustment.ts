@@ -1,4 +1,5 @@
 import { DEFAULT_COVER_IMAGE_ADJUSTMENT, type CoverImageAdjustment } from "./cover-image-adjustment";
+import { normalizeCoverImageTone } from "./cover-image-tone";
 import { normalizeShadowControl } from "./sharp-shadow";
 
 export function parseCoverImageAdjustment(value: unknown): CoverImageAdjustment | null {
@@ -29,6 +30,7 @@ export function parseCoverImageAdjustment(value: unknown): CoverImageAdjustment 
     ...(normalizeShadowControl(input.shadowOpacity, "opacity") !== undefined ? { shadowOpacity: normalizeShadowControl(input.shadowOpacity, "opacity") } : {}),
     backgroundMode: pick(input.backgroundMode, ["white", "transparent"], DEFAULT_COVER_IMAGE_ADJUSTMENT.backgroundMode),
     enhanceMetal: input.enhanceMetal === true,
+    ...(input.tone && typeof input.tone === "object" ? { tone: normalizeCoverImageTone(input.tone) } : {}),
     flipHorizontal: input.flipHorizontal === true,
     orientationDegrees: [-90, 0, 90, 180].includes(orientation)
       ? orientation as CoverImageAdjustment["orientationDegrees"]
@@ -36,4 +38,3 @@ export function parseCoverImageAdjustment(value: unknown): CoverImageAdjustment 
     rotationDegrees: Number.isFinite(rotation) ? Math.max(-15, Math.min(15, Math.round(rotation))) : 0,
   };
 }
-

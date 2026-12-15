@@ -9,6 +9,8 @@ on:
       - 'src/domains/watch/ui/edit/CoverImageEditorDialog*'
       - 'src/domains/media/client/SharpMediaDialog*'
       - 'src/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace*'
+      - 'src/domains/watch/shared/cover-image-tone*'
+      - 'src/domains/watch/application/cover-image-tone*'
       - 'src/domains/watch/shared/cover-image-adjustment*'
       - 'src/domains/watch/shared/parse-cover-image-adjustment*'
       - 'src/domains/watch/shared/sharp-shadow*'
@@ -53,6 +55,7 @@ jobs:
           src/domains/shared/ui/admin-design-contract/AdminImageEditorWorkspace.tsx
           src/domains/watch/shared/cover-image-adjustment.ts src/domains/watch/shared/sharp-shadow.ts
           src/domains/watch/shared/parse-cover-image-adjustment.ts
+          src/domains/watch/shared/cover-image-tone.ts src/domains/watch/application/cover-image-tone.ts src/domains/watch/application/cover-image-tone.test.ts
           'src/app/api/admin/watches/[id]/storefront-image/rembg/route.ts'
           scripts/check-rembg-cover-trial.cjs scripts/check-rembg-availability-ui.cjs
           scripts/check-sharp-media-editor-ui.cjs
@@ -61,6 +64,7 @@ jobs:
       - run: node scripts/check-watch-cover-draft.cjs
       - run: node --import tsx --test src/domains/watch/server/media/watch-cover-draft.repo.test.ts src/domains/watch/client/form/watch-form.cover-recovery.test.ts
       - run: node --import tsx --test src/domains/watch/shared/cover-image-adjustment.test.ts src/domains/watch/application/process-watch-cover-with-sharp.application.test.ts
+      - run: node --import tsx --test src/domains/watch/application/cover-image-tone.test.ts
       - run: node --import tsx --test src/domains/watch/shared/parse-cover-image-adjustment.test.ts src/domains/watch/shared/sharp-shadow.test.ts
       - run: node --import tsx --test src/domains/watch/application/process-watch-gallery-with-sharp.application.test.ts
       - run: npm install --prefix /tmp/rembg-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1

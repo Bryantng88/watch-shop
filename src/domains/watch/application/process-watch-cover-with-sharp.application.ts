@@ -1,3 +1,5 @@
+import { applyCoverImageTone } from "./cover-image-tone";
+import type { CoverImageTone } from "../shared/cover-image-tone";
 import { resolveSharpShadowSettings, SHARP_SHADOW_COLOR } from "../shared/sharp-shadow";
 import { MediaRole } from "@prisma/client";
 import sharp, { type OverlayOptions } from "sharp";
@@ -64,6 +66,7 @@ export async function composeAdjustedStorefrontCover(
   baseZoomPercent = 100,
   renderAlphaShadow = false,
   canvas = { width: COVER_WIDTH, height: COVER_HEIGHT },
+  baseTone?: CoverImageTone,
 ) {
   const canvasWidth = canvas.width, canvasHeight = canvas.height;
   const sizeScale = sourceHasTransparentBackground
@@ -99,6 +102,7 @@ export async function composeAdjustedStorefrontCover(
     })
     .png()
     .toBuffer({ resolveWithObject: true });
+  resized.data = await applyCoverImageTone(resized.data, adjustment.tone, baseTone);
   const rawWidth = resized.info.width;
   const rawHeight = resized.info.height;
   const overflowX = Math.max(0, rawWidth - canvasWidth);
@@ -203,6 +207,8 @@ export async function recreateWatchCoverWithSharpApplication(input: {
     isTransparentCutout,
     normalizedZoom(baseAdjustment),
     isTransparentSharpCoverKey(sourceKey),
+    undefined,
+    baseAdjustment.tone,
   ));
   const { watch, mediaObject } = await prepareWatchMediaSource({ productId, storageKey: sourceKey });
   const [output] = await storeWatchMediaDerivatives({
@@ -215,7 +221,7 @@ export async function recreateWatchCoverWithSharpApplication(input: {
       role: MediaRole.COVER,
       recipe: {
         processor: "sharp-cover",
-        version: 6,
+        version: 7,
         sourceStorageKey: mediaObject.storageKey,
         adjustment,
         baseAdjustment,
@@ -254,6 +260,7 @@ export async function previewWatchCoverWithSharpApplication(input: {
     normalizedZoom(baseAdjustment),
     isTransparentSharpCoverKey(sourceKey),
     { width: 320, height: 600 },
+    baseAdjustment.tone,
   );
   return sharp(result)
     .resize({ width: 320, height: 600, fit: "fill" })
