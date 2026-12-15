@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AdminButton } from "./AdminButton";
 import { ADMIN_SPLIT_WORKSPACE as s } from "./AdminSplitWorkspace";
 
-export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px` } as CSSProperties;
+export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px`, "--admin-nav-accent": f.colors.actionAccent } as CSSProperties;
 
 /** Route links are shared by desktop and native narrow selection, including dirty guards. */
 export function AdminWorkspaceNavigation({ label, entries, selected, compact = false, selectedNavigation, nestedWide = true }: { selectedNavigation?: ReactNode; nestedWide?: boolean; compact?: boolean; label: string; entries: { href: string; label: string; icon?: ReactNode; count?: number }[]; selected: string }) {
