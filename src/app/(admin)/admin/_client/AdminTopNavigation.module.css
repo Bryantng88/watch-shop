@@ -1,12 +1,12 @@
-.nav { flex: 1; min-width: 0; }
-.links { display: flex; gap: 6px; align-items: center; }
-.links .link.link { height: 40px; padding: 0 6px; gap: 6px; border-radius: 6px; font-size: 13px; color: var(--nav-text, #e2e8f0); white-space: nowrap; }
+.nav { flex: 1; min-width: 0; display: flex; align-self: stretch; align-items: stretch; }
+.links { display: flex; gap: 6px; align-items: stretch; }
+.links .link.link { min-height: 40px; height: auto; padding: 0 6px; gap: 6px; border-radius: 6px; font-size: 13px; color: var(--nav-text, #e2e8f0); white-space: nowrap; }
 .links .link.link:hover { color: var(--nav-active, #93c5fd); background: var(--nav-hover, #1e3044); }
-.links .link.link::after { content: ""; position: absolute; inset-inline: 6px; bottom: 0; height: 2px; border-radius: 2px; background: transparent; pointer-events: none; }
-.links .active.active::after { background: var(--nav-active, #1d4ed8); }
+.links .link.link::after { content: ""; position: absolute; inset-inline: 6px; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; pointer-events: none; }
+.links .active.active::after { background: var(--nav-indicator, #7c3aed); }
 .links .active.active { color: var(--nav-active, #93c5fd); background: transparent; font-weight: 600; }
 .links .link:focus-visible { outline: 2px solid var(--nav-active, #93c5fd); outline-offset: 2px; }
-.select { display: none; min-width: 0; max-width: 100%; min-height: 40px; padding: 6px 24px 6px 0; background: transparent; color: var(--nav-text, #e2e8f0); font-size: 14px; border: 0; border-bottom: 2px solid var(--nav-active, #1d4ed8); color-scheme: var(--nav-scheme, light); }
+.select { display: none; min-width: 0; max-width: 100%; min-min-height: 40px; height: auto; padding: 6px 24px 6px 0; background: transparent; color: var(--nav-text, #e2e8f0); font-size: 14px; border: 0; border-bottom: 2px solid var(--nav-indicator, #7c3aed); margin-bottom: -1px; color-scheme: var(--nav-scheme, light); }
 .select:has(option[value=""]:checked) { border-bottom-color: transparent; }
 .select:focus-visible { outline: 2px solid var(--nav-active, #1d4ed8); outline-offset: 2px; }
 .select option { background: var(--nav-bg, #11191f); color: var(--nav-text, #e2e8f0); }
