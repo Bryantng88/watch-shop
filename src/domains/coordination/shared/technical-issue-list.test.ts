@@ -148,7 +148,7 @@ test("open scope excludes history; attention filters do not turn completed laten
   assert.equal(new URL(url).searchParams.get("flowQuery"), "seiko");
   assert.equal(new URL(url).hash, "#issue");
   const board = new URL(technicalIssueLayoutUrl(url, "board"));
-  assert.equal(board.searchParams.has("tiLayout"), false);
+  assert.equal(board.searchParams.get("tiLayout"), "board");
   assert.equal(board.searchParams.get("date"), "2026-11-10");
 });
 
