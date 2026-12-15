@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminWorkspaceNavigationStyle } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
 import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useId, type ReactNode } from "react";
@@ -42,10 +43,11 @@ export function OperationWorkspaceLayout({
   const layoutRef = useAdminSplitWorkspace<HTMLDivElement>(enabled);
   const pane = useAdminSplitResize(layoutRef, "admin:operations:menu-width:v1", enabled);
   const navigationId = useId();
+  const navigationStyle = useAdminWorkspaceNavigationStyle();
   if (!enabled) return <>{children}</>;
   const selected = groups.find((group) => group.key === activeGroup);
   return <div ref={layoutRef} className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
-      <aside id={navigationId} data-admin-pane="sidebar" className={styles.desktop} aria-label="Điều hướng vận hành">
+      <aside id={navigationId} data-admin-pane="sidebar" className={styles.desktop} style={navigationStyle} aria-label="Điều hướng vận hành">
         <AdminWorkspaceHeading navigation>Khu vực vận hành</AdminWorkspaceHeading>
         <nav aria-label="Khu vực vận hành">
           {groups.map((group) => {
@@ -70,7 +72,7 @@ export function OperationWorkspaceLayout({
           })}
         </nav>
       </aside>
-      <div className={styles.mobile}>
+      <div className={styles.mobile} style={navigationStyle}>
         <label>Khu vực vận hành
           <select value={activeGroup} onChange={(event) => onGroupChange(event.target.value)}>
             {groups.map((group) => <option key={group.key} value={group.key}>{group.label}</option>)}
