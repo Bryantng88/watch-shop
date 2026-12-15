@@ -1,0 +1,50 @@
+name: Website image copy
+on:
+  pull_request:
+    paths:
+      - 'src/domains/storefront/media/copy-*'
+      - 'src/domains/storefront/ui/CopyWatchImageToWebsite.tsx'
+      - 'src/domains/storefront/content/contract.ts'
+      - 'src/components/media/MediaPickerMulti.tsx'
+      - 'src/domains/watch/ui/edit/WatchImageSection.tsx'
+      - 'src/app/api/admin/watches/**/website-image/route.ts'
+      - 'scripts/check-website-image-copy-ui.cjs'
+      - '.github/workflows/website-image-copy.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/copy_ci_test
+      NEXTAUTH_SECRET: website-copy-ci-fixture
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
+      - run: >-
+          npx eslint src/domains/storefront/media/copy-website-image.ts
+          src/domains/storefront/media/copy-watch-image.service.ts
+          src/domains/storefront/media/copy-website-image.test.ts
+          src/domains/storefront/media/copy-watch-image.service.test.ts
+          src/domains/storefront/media/copy-website-image.route.test.ts
+          src/domains/storefront/ui/CopyWatchImageToWebsite.tsx
+          src/components/media/MediaPickerMulti.tsx
+          src/domains/watch/ui/edit/WatchImageSection.tsx
+          src/domains/storefront/content/contract.ts
+          'src/app/api/admin/watches/[id]/website-image/route.ts'
+          scripts/check-website-image-copy-ui.cjs
+      - run: node --import tsx --test src/domains/storefront/media/copy-website-image.test.ts src/domains/storefront/media/copy-watch-image.service.test.ts src/domains/storefront/media/copy-website-image.route.test.ts
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm install --prefix /tmp/website-copy-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/website-copy-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-website-image-copy-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/website-copy-browser/node_modules/playwright

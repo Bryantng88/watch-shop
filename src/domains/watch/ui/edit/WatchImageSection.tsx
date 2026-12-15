@@ -1,4 +1,5 @@
 "use client";
+import { CopyWatchImageToWebsite } from "@/domains/storefront/ui/CopyWatchImageToWebsite";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { notifyParentOfWorkspaceRefresh } from "@/domains/shared/ui/transitions/workspace-transition-outcome";
 
@@ -904,6 +905,7 @@ export default function WatchImageSection({
                             onChosenCollapsedChange={setChosenCollapsed}
                             chosenValue={poolImages}
                             selectedValue={galleryImages}
+                            renderSelectedImageAction={(item) => <CopyWatchImageToWebsite key={getMediaKey(item)} productId={productId} storageKey={getMediaKey(item)} />}
                             onChosenChange={handlePoolImagesChange}
                             onSelectedChange={handleGalleryImagesChange}
                             onReturnChosen={(keys) => disposePoolImages(keys, "RETURN_TO_NAS")}
@@ -1077,5 +1079,3 @@ export default function WatchImageSection({
         </>
     );
 }
-
-
