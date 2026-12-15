@@ -32,6 +32,7 @@ export async function listTechnicalCases(params:URLSearchParams,viewerId:string,
  COUNT(*)::int AS total,COUNT(*) FILTER(WHERE "status"='DONE')::int AS done,
  CASE WHEN BOOL_AND("status"='DONE') THEN 'DONE' WHEN BOOL_OR("status" IN ('PROCESSING','DONE')) THEN 'PROCESSING' ELSE 'INSPECT' END AS stage,
  ARRAY_AGG(DISTINCT COALESCE(NULLIF(d->>'vendorName',''),CASE WHEN d->>'actionMode'='VENDOR' THEN 'Chưa gán NCC' ELSE 'Nội bộ' END)) AS owners,
+ JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT('label',COALESCE(NULLIF(d->>'vendorName',''),CASE WHEN d->>'actionMode'='VENDOR' THEN 'Chưa gán NCC' ELSE 'Nội bộ' END),'kind',CASE WHEN d->>'actionMode'='VENDOR' THEN CASE WHEN NULLIF(d->>'vendorName','') IS NOT NULL THEN 'VENDOR' ELSE 'UNASSIGNED' END ELSE 'INTERNAL' END)) AS "ownerDetails",
  MIN(NULLIF(d->>'expectedCompletionAt','')::timestamptz) FILTER(WHERE "status"<>'DONE') AS "dueAt",MAX(NULLIF(d->>'updatedAt','')::timestamptz) AS "updatedAt",
  SUM(COALESCE(NULLIF(d->>'actualCost','')::numeric,NULLIF(d->>'estimatedCost','')::numeric)) AS cost,
  COUNT(*) FILTER(WHERE COALESCE(d->>'actualCost',d->>'estimatedCost') IS NULL)::int AS "unknownCosts",
@@ -49,7 +50,7 @@ export async function listTechnicalCases(params:URLSearchParams,viewerId:string,
  AND (${comments||"ALL"}<>'COMMENTED' OR commented)
  AND (${!(attention==="MENTIONED" || comments==="MENTIONED_ME" || comments==="UNREAD_MENTION")} OR ids && ${mentionIds}::text[])
  ), filtered AS (SELECT * FROM eligible WHERE ${scope}='ALL' OR stage=${scope}),
- paged AS (SELECT id,"refNo",title,sku,"imageUrl","productId","issueId",total,done,stage,owners,"dueAt","updatedAt",cost,"unknownCosts",urgent,overdue FROM filtered ORDER BY ${order} LIMIT ${size}
+ paged AS (SELECT id,"refNo",title,sku,"imageUrl","productId","issueId",total,done,stage,owners,"ownerDetails","dueAt","updatedAt",cost,"unknownCosts",urgent,overdue FROM filtered ORDER BY ${order} LIMIT ${size}
  OFFSET LEAST(${page-1}::bigint,GREATEST((SELECT (COUNT(*)+${size-1})/${size} FROM filtered)-1,0))*${size})
  SELECT COALESCE((SELECT JSONB_AGG(paged) FROM paged),'[]'::jsonb) AS items,(SELECT COUNT(*) FROM filtered) AS total,
  (SELECT JSONB_BUILD_OBJECT('ALL',COUNT(*),'INSPECT',COUNT(*) FILTER(WHERE stage='INSPECT'),'PROCESSING',COUNT(*) FILTER(WHERE stage='PROCESSING'),'DONE',COUNT(*) FILTER(WHERE stage='DONE')) FROM eligible) AS counts`);
