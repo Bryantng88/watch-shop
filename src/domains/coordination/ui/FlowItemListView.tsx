@@ -158,8 +158,8 @@ function formatTime(value: string) {
 
 function activityLabel(title?: string | null) {
   const value = title?.trim();
-  if (!value || /^[a-z0-9_-]+(?:\\.[a-z0-9_-]+){2,}$/i.test(value)) return "đã cập nhật";
-  const saved = /^Media work saved(?:\\s+(.*))?$/i.exec(value);
+  if (!value || /^[a-z0-9_-]+(?:\.[a-z0-9_-]+){2,}$/i.test(value)) return "đã cập nhật";
+  const saved = /^Media work saved(?:\s+(.*))?$/i.exec(value);
   if (saved) return `đã lưu xử lý media${saved[1] ? ` (${saved[1]})` : ""}`;
   return value.charAt(0).toLocaleLowerCase("vi") + value.slice(1);
 }
