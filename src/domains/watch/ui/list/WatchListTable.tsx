@@ -97,7 +97,7 @@ export default function WatchListTable({
                             <th className="px-4 py-3 text-right">Giá bán</th>
                             <th className="px-3 py-3">Cập nhật</th>
                             <th className="px-3 py-3">Hoạt động gần nhất</th>
-                            <th className="sticky right-0 z-10 bg-white px-1 py-3 text-right"><span className="sr-only">Thao tác</span></th>
+                            <th className="sticky right-0 z-10 px-1 py-3 text-right"><span className="sr-only">Thao tác</span></th>
                         </tr>
                     </thead>
 
