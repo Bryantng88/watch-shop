@@ -43,6 +43,7 @@ export function WatchTechnicalHistory({
             <div className={s.heading}>
               {onIssuePreview ? (
                 <AdminButton
+                  type="button"
                   variant="contextual"
                   density="compact"
                   className={s.issueTitle}
@@ -103,6 +104,7 @@ export function WatchTechnicalHistory({
               <div className={s.request}>
                 {onRequestPreview ? (
                   <AdminButton
+                    type="button"
                     variant="quiet"
                     density="compact"
                     onClick={() => onRequestPreview(request)}
@@ -141,6 +143,7 @@ export function WatchTechnicalHistory({
             {projection.requests.map((request) =>
               onRequestPreview ? (
                 <AdminButton
+                  type="button"
                   key={request.id}
                   variant="quiet"
                   density="compact"

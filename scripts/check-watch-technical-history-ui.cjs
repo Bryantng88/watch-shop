@@ -9,7 +9,7 @@ const issue=(id,summary,status,createdAt,completedAt)=>({id,summary,status,creat
 const request=(id,issues)=>({id,refNo:"SR-"+id,status:"COMPLETED",note:"Ghi chú phiếu",vendorName:null,issueCount:issues.length,activeIssueCount:0,workspaceTaskItemId:null,workspaceHref:null,updatedAt:"2026-12-15T00:00:00Z",issues});
 const projection={requestCount:2,activeRequestCount:0,issueCount:3,activeIssueCount:1,requests:[request("OLD",[issue("done","Kiểm tra máy","DONE","2026-11-01T00:00:00Z","2026-11-05T00:00:00Z"),issue("legacy","Kiểm tra hồ sơ cũ","DONE",undefined,null)]),request("NEW",[issue("new","Thay kính và kiểm tra khả năng vận hành sau khi sửa chữa","IN_PROGRESS","2026-12-01T00:00:00Z",null)])]};
 if(location.search.includes("empty"))projection.requests=[request("EMPTY",[])];
-createRoot(document.getElementById("root")).render(<div style={{maxWidth:420,margin:"auto",padding:16}}><WatchTechnicalHistory projection={projection} onIssuePreview={issue=>window.__issue=issue.id} onRequestPreview={request=>window.__request=request.id}/></div>);`;
+createRoot(document.getElementById("root")).render(<div style={{maxWidth:420,margin:"auto",padding:16}}><form onSubmit={event=>{event.preventDefault();window.__submitted=true}}><WatchTechnicalHistory projection={projection} onIssuePreview={issue=>window.__issue=issue.id} onRequestPreview={request=>window.__request=request.id}/></form></div>);`;
 const bundle=await esbuild.build({stdin:{contents:entry,loader:"tsx",resolveDir:root},bundle:true,write:false,jsx:"automatic"});
 const js=bundle.outputFiles.find(file=>file.path.endsWith(".js")).text;
 const server=http.createServer((req,res)=>{res.setHeader("content-type","text/html");res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:Arial}</style><div id="root"></div><script>'+js+'</script>')});
@@ -24,7 +24,7 @@ assert.equal(await page.getByText("IN_PROGRESS",{exact:true}).count(),0);assert.
 assert.equal(await page.getByText("05/11/2026",{exact:true}).count(),1);assert.equal(await page.getByText("15/12/2026",{exact:true}).count(),0);assert.ok(await page.getByText("Chưa ghi nhận",{exact:true}).count()>=1);
 assert.equal(await page.getByRole("list",{name:"Lịch sử các hạng mục kỹ thuật"}).locator("li").count(),3);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-await page.getByRole("button",{name:"Kiểm tra máy",exact:true}).click();assert.equal(await page.evaluate(()=>window.__issue),"done");
+await page.getByRole("button",{name:"Kiểm tra máy",exact:true}).click();assert.equal(await page.evaluate(()=>window.__issue),"done");assert.equal(await page.evaluate(()=>Boolean(window.__submitted)),false);
 const details=page.locator("details").filter({has:page.getByText("SR-OLD",{exact:true})}).first();await details.locator("summary").click();
 await page.getByText("SR-OLD",{exact:true}).first().click();assert.equal(await page.evaluate(()=>window.__request),"OLD");
 }
