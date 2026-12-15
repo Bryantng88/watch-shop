@@ -42,4 +42,5 @@ jobs:
       - run: node scripts/smoke-media-editor-tools.cjs
 
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/admin-buttons-global.css --minify
+      - run: node --import tsx --test src/domains/shared/ui/admin-design-contract/admin-appearance.test.ts
       - run: node scripts/check-profile-workspace.cjs

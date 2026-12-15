@@ -13,8 +13,8 @@
  .summary > div { margin-top:0; }
  .selection { margin-top:0; font-size:12px; }
  .details { display:block; order:3; margin-left:auto; font-size:12px; }
- .details summary { min-height:28px; display:flex; align-items:center; cursor:pointer; color:#475569; }
- .details[open] > div { position:absolute; z-index:2; top:100%; right:8px; left:8px; max-height:35dvh; overflow:auto; overflow-wrap:anywhere; padding:10px; border:1px solid #e2e8f0; border-radius:8px; background:white; box-shadow:0 4px 12px #0f172a18; }
+ .details summary { min-height:28px; display:flex; align-items:center; cursor:pointer; color:var(--admin-color-body, #475569); }
+ .details[open] > div { position:absolute; z-index:2; top:100%; right:8px; left:8px; max-height:35dvh; overflow:auto; overflow-wrap:anywhere; padding:10px; border:1px solid var(--admin-color-controlBorder, #e2e8f0); border-radius:8px; background:var(--admin-color-canvas, white); box-shadow:0 4px 12px #0f172a18; }
  .navigation { padding:2px 10px; }
  .navigation > div { flex-wrap:nowrap; overflow-x:auto; gap:4px; }
  .navigation button { flex-shrink:0; }

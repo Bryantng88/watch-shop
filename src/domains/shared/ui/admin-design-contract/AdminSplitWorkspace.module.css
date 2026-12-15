@@ -42,8 +42,5 @@ button.navigationLink:disabled { opacity: .5; cursor: default; }
 
 .hiddenLabel { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-/* Navigation profiles affect navigation panes, never business content or status colors. */
-.layout[data-navigation-profile="dark"] > [data-admin-pane="sidebar"] { background: var(--admin-navigation-bg); color: var(--admin-navigation-text); border-color: var(--admin-navigation-border); padding: 16px; border-radius: var(--am-radius); }
-.layout[data-navigation-profile="dark"] > [data-admin-pane="sidebar"] h2 { color: var(--admin-navigation-text); }
-.layout[data-navigation-profile="dark"] .navigationSelect select { color-scheme: dark; }
+/* Sidebar surfaces stay light; only selection accents follow the navigation profile. */
 .navigationSelect option { color: var(--am-text); background: var(--am-canvas); }

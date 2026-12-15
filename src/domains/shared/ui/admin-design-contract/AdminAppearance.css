@@ -1,0 +1,66 @@
+/* Admin-only theme boundary. No inversion/filtering of product media or canvases. */
+html[data-admin-appearance="simple"] { color-scheme: light; }
+html[data-admin-appearance="simple"] body { background: var(--admin-color-pageBackground, #ffffff); color: var(--admin-color-body, #334155); }
+html[data-admin-appearance="dark"] {
+  color-scheme: dark;
+  background: var(--admin-color-pageBackground);
+  --admin-theme-neutral: linear-gradient(180deg, var(--admin-color-divider), var(--admin-color-softSurface));
+  --admin-theme-neutralHover: linear-gradient(180deg, var(--admin-color-controlBorder), var(--admin-color-divider));
+  --admin-theme-neutralPressed: linear-gradient(180deg, var(--admin-color-canvas), var(--admin-color-divider));
+  --admin-theme-neutralBorder: var(--admin-color-controlBorder);
+  --admin-theme-neutralHoverBorder: var(--admin-color-tertiary);
+  --admin-theme-neutralShadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 1px 2px rgb(0 0 0 / 20%);
+  --admin-theme-neutralInset: inset 0 1px 3px rgb(0 0 0 / 30%);
+}
+html[data-admin-appearance="dark"] body { background: var(--admin-color-pageBackground); color: var(--admin-color-body); }
+html[data-admin-appearance="dark"] :is(h1,h2,h3,h4,legend) { color: var(--admin-color-text); }
+/* Compatibility adapter for existing Tailwind surfaces; semantic components use foundation tokens. */
+html[data-admin-appearance="dark"] :is(.bg-white,.bg-white\/95,.bg-white\/90) { background-color: var(--admin-color-canvas) !important; }
+html[data-admin-appearance="dark"] :is(.admin-surface,.bg-slate-50,.bg-gray-50,.bg-zinc-50,.bg-neutral-50,.bg-slate-100,.bg-gray-100) { background-color: var(--admin-color-softSurface) !important; }
+html[data-admin-appearance="dark"] :is(.text-black,.text-slate-950,.text-slate-900,.text-slate-800,.text-gray-950,.text-gray-900,.text-gray-800) { color: var(--admin-color-text) !important; }
+html[data-admin-appearance="dark"] :is(.text-slate-700,.text-gray-700,.text-slate-600,.text-gray-600) { color: var(--admin-color-body) !important; }
+html[data-admin-appearance="dark"] :is(.text-slate-500,.text-gray-500,.text-slate-400,.text-gray-400) { color: var(--admin-color-muted) !important; }
+html[data-admin-appearance="dark"] :is(.border-slate-100,.border-slate-200,.border-gray-100,.border-gray-200,.divide-slate-100,.divide-slate-200)>* { border-color: var(--admin-color-divider); }
+html[data-admin-appearance="dark"] :is(.border-slate-100,.border-slate-200,.border-gray-100,.border-gray-200) { border-color: var(--admin-color-divider) !important; }
+html[data-admin-appearance="dark"] :is(.text-blue-600,.text-blue-700,.text-indigo-600,.text-indigo-700) { color: var(--admin-color-link) !important; }
+html[data-admin-appearance="dark"] :is(.text-violet-600,.text-violet-700,.text-purple-600,.text-purple-700) { color: var(--admin-color-actionAccent) !important; }
+html[data-admin-appearance="dark"] :is(.bg-blue-50,.bg-blue-100,.bg-indigo-50,.bg-indigo-100,.bg-violet-50,.bg-purple-50) { background-color: var(--admin-color-focusSurface) !important; }
+html[data-admin-appearance="dark"] :is(.text-emerald-600,.text-emerald-700,.text-green-600,.text-green-700) { color: var(--admin-color-success) !important; }
+html[data-admin-appearance="dark"] :is(.bg-emerald-50,.bg-green-50,.bg-emerald-100,.bg-green-100) { background-color: var(--admin-color-successSurface) !important; }
+html[data-admin-appearance="dark"] :is(.text-rose-600,.text-rose-700,.text-red-600,.text-red-700) { color: var(--admin-color-danger) !important; }
+html[data-admin-appearance="dark"] :is(.bg-rose-50,.bg-red-50,.bg-rose-100,.bg-red-100) { background-color: var(--admin-color-dangerSurface) !important; }
+html[data-admin-appearance="dark"] :is(.text-amber-500,.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-orange-500,.text-orange-600,.text-orange-700,.text-orange-800,.text-orange-900,.text-yellow-600,.text-yellow-700,.text-yellow-800,.text-yellow-900) { color: var(--admin-color-attention) !important; }
+html[data-admin-appearance="dark"] :is(.bg-amber-50,.bg-orange-50,.bg-yellow-50,.bg-amber-100) { background-color: var(--admin-color-attentionSurface) !important; }
+html[data-admin-appearance="dark"] :is(.border-amber-100,.border-amber-200,.border-amber-300,.border-orange-100,.border-orange-200,.border-yellow-200) { border-color: var(--admin-color-attentionBorder) !important; }
+html[data-admin-appearance="dark"] :is(.ring-amber-100,.ring-amber-200,.ring-orange-100,.ring-orange-200) { --tw-ring-color: var(--admin-color-attentionBorder) !important; }
+html[data-admin-appearance="dark"] :is(.hover\:bg-slate-50,.hover\:bg-gray-50,.hover\:bg-slate-100,.hover\:bg-blue-50):hover { background-color: var(--admin-color-rowHover) !important; }
+html[data-admin-appearance="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
+  background-color: var(--admin-color-softSurface) !important;
+  color: var(--admin-color-text) !important;
+  border-color: var(--admin-color-controlBorder) !important;
+  caret-color: var(--admin-color-text);
+}
+html[data-admin-appearance="dark"] :is(input,textarea)::placeholder { color: var(--admin-color-muted) !important; opacity: 1; }
+html[data-admin-appearance="dark"] :is(input,select,textarea):focus-visible { outline-color: var(--admin-color-focusRing); }
+html[data-admin-appearance="dark"] .admin-ui form {
+  --af-border: var(--admin-color-controlBorder);
+  --af-border-strong: var(--admin-color-controlBorder);
+  --af-bg: var(--admin-color-canvas);
+  --af-bg-soft: var(--admin-color-softSurface);
+  --af-text: var(--admin-color-text);
+  --af-muted: var(--admin-color-muted);
+}
+html[data-admin-appearance="dark"] dialog { background: var(--admin-color-canvas); color: var(--admin-color-body); }
+html[data-admin-appearance="dark"] dialog::backdrop { background: rgb(0 0 0 / 60%); }
+/* Older inline neutral surfaces, excluding real media elements. */
+html[data-admin-appearance="dark"] :is([style*="background: white"],[style*="background: rgb(255, 255, 255)"],[style*="background-color: rgb(255, 255, 255)"]):not(img):not(canvas):not(video):not(svg) { background-color: var(--admin-color-canvas) !important; }
+html[data-admin-appearance="dark"] :is([style*="color: rgb(15, 23, 42)"],[style*="color: rgb(2, 6, 23)"],[style*="color: rgb(51, 65, 85)"]):not(svg) { color: var(--admin-color-body) !important; }
+/* Explicit escape hatch for rendered image backgrounds/charts that encode real colors. */
+html[data-admin-appearance="dark"] [data-admin-preserve-colors] {
+  color-scheme: light;
+  --admin-color-canvas: #ffffff;
+  --admin-color-softSurface: #f8fafc;
+  --admin-color-body: #334155;
+  --admin-color-text: #020617;
+  --admin-color-muted: #64748b;
+}

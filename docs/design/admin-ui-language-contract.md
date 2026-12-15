@@ -2318,3 +2318,15 @@ Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Kh�
 Accepted on 2026-12-14 after the Technical/Media preview: keep the white, flat surface. An area title above the left navigation uses `typography.areaTitle` (20px/28px, 700). The current screen title in the content pane uses `typography.workspaceTitle` (16px/24px, 600, body tone). Both remain one line at every viewport; ellipsis is a last resort for unusually long/localized labels, preserving full text in the DOM and a native title tooltip. Actions may wrap independently. No decorative icon, gradient, card or extra eyebrow is required for identification.
 
 Use `AdminWorkspaceHeading navigation` for an area and the default heading for a workspace. `level="section"` retains 14px section headings; compact/filter groups retain 12px. On narrow layouts, the area title remains visible above native navigation instead of being hidden with desktop links. Record names, dialog titles and report headings retain their own semantic scales; do not style all h1/h2 selectors globally. This applies through shared admin navigation and workspace components across domain screens.
+
+
+### Appearance: Simple và Dark toàn bộ admin
+
+Simple giữ mặt làm việc sáng. Dark áp dụng cùng phân cấp cho toàn bộ admin:
+nền trang than xanh, canvas tối, vùng phụ/ô nhập sáng hơn một mức, chữ và
+metadata đủ tương phản. Dùng token semantic `ADMIN_UI_FOUNDATION.colors`;
+`ADMIN_DARK_COLORS` giữ cùng vai trò, không tự định nghĩa màu tối ở từng trang.
+Dialog/portal cũng theo lựa chọn tài khoản. Primary action vẫn xanh/chữ trắng;
+trạng thái giữ ý nghĩa và dùng cặp nền/chữ riêng cho Dark. Ảnh/video/canvas
+không đảo màu. Rời admin phải gỡ boundary để storefront giữ giao diện riêng.
+Adapter CSS cho utility cũ là lớp tương thích, không thay thế token trong UI mới.
