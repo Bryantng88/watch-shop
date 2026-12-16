@@ -5,7 +5,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { TriangleAlert, Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -43,7 +43,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={late?"Quá hạn":"Đang mở"} title={late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={late?"Quá hạn":"Đang mở"} title={late?"Quá hạn":"Đang mở"} className={late?styles.statusLate:`${styles.statusDot} ${styles.statusOpen}`}>{late&&<TriangleAlert aria-hidden="true" size={10} strokeWidth={2} fill="currentColor"/>}</span>}</AdminButton>
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
@@ -81,4 +81,5 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     </PersonalWorkFloatingPanel>}
   </div>;
 }
+
 

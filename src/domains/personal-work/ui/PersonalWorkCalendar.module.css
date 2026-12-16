@@ -1,0 +1,29 @@
+.calendar { min-width: 0; color: var(--admin-color-body, #334155); }
+.frame { overflow-x: auto; border: 1px solid var(--admin-color-divider, #e2e8f0); border-radius: 12px; }
+.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--admin-color-divider, #f1f5f9); background: var(--admin-color-softSurface, #f8fafc); color: var(--admin-color-muted, #64748b); }
+.day { --calendar-day-padding: 8px; min-height: 104px; min-width: 0; padding: 8px; cursor: pointer; border-right: 1px solid var(--admin-color-divider, #f1f5f9); border-bottom: 1px solid var(--admin-color-divider, #f1f5f9); background: var(--admin-color-canvas, white); transition: background-color 150ms; }
+.day:nth-child(7n) { border-right: 0; }
+.day:nth-last-child(-n+7) { border-bottom: 0; }
+.day[data-outside="true"] { background: var(--admin-color-softSurface, #f8fafc); }
+.day:hover { background: var(--admin-color-rowHover, #eff6ff); }
+.day:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--admin-color-focusRing, #60a5fa); outline-offset: -2px; }
+.day[data-today="true"] { background: var(--admin-color-focusSurface, #eff6ff); box-shadow: inset 0 0 0 1px var(--admin-color-focusRing, #60a5fa); }
+.date { display: flex; height: 24px; min-width: 24px; padding: 0 4px; align-items: center; justify-content: center; border-radius: 50%; color: var(--admin-color-body, #475569); font-size: 12px; font-weight: 600; }
+.day[data-outside="true"] .date { color: var(--admin-color-tertiary, #94a3b8); }
+.day[data-today="true"] .date { background: #2563eb; color: #fff; }
+.event { min-width: 0; }
+:global(html[data-admin-appearance="dark"]) .weekdays { background: #172230; }
+:global(html[data-admin-appearance="dark"]) .day[data-outside="true"] { background: #111a25; }
+:global(html[data-admin-appearance="dark"]) .day[data-today="true"] { background: #182b40; }
+:global(html[data-admin-appearance="dark"]) .event {
+  background-color: var(--admin-color-softSurface, #1c2735) !important;
+  background-color: color-mix(in srgb, var(--calendar-event-color, #60a5fa) 12%, var(--admin-color-canvas, #141c26)) !important;
+  color: var(--admin-color-body, #d5dee9) !important;
+}
+:global(html[data-admin-appearance="dark"]) .event:hover { filter: brightness(1.15); }
+:global(html[data-admin-appearance="dark"]) .event[data-done="true"] { opacity: .6; }
+@media (max-width: 639px) { .day { --calendar-day-padding: 3px; min-height: 88px; padding: 6px 3px; } }
+
+.connectBoth { margin-inline: calc(-1 * var(--calendar-day-padding)); width: calc(100% + var(--calendar-day-padding) + var(--calendar-day-padding)); border-radius: 0; }
+.connectLeft { margin-left: calc(-1 * var(--calendar-day-padding)); width: calc(100% + var(--calendar-day-padding)); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.connectRight { margin-right: calc(-1 * var(--calendar-day-padding)); width: calc(100% + var(--calendar-day-padding)); border-top-right-radius: 0; border-bottom-right-radius: 0; }

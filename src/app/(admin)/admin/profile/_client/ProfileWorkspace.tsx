@@ -30,7 +30,7 @@ export default function ProfileWorkspace({ user, permissions }: { user: ProfileU
           {(["simple", "dark"] as const).map(value => <label key={value} className={styles.profile}>
             <input type="radio" name="navigation-profile" value={value} checked={profile === value} onChange={() => setProfile(value)} />
             <span aria-hidden="true" className={styles.swatch} style={{ "--profile-swatch": f.navigationProfiles[value].background } as CSSProperties} />
-            <span>{value === "simple" ? "Simple" : "Dark"}<span className={`block ${styles.metadata}`}>{value === "simple" ? "Nền sáng" : "Nền tối toàn bộ"}</span></span>
+            <span>{value === "simple" ? "Simple" : "Midnight Blue"}<span className={`block ${styles.metadata}`}>{value === "simple" ? "Nền sáng" : "Nền xanh đêm"}</span></span>
           </label>)}
         </div></fieldset>
         <p className={styles.metadata}>Áp dụng ngay, ghi nhớ cho tài khoản này trên trình duyệt hiện tại.</p>
@@ -49,4 +49,5 @@ export default function ProfileWorkspace({ user, permissions }: { user: ProfileU
     </div>
   </div></AdminManagementPage>;
 }
+
 

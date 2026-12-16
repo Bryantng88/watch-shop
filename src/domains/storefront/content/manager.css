@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border: 1px solid #dce1e7;
+  border: 1px solid var(--admin-color-controlBorder, #dce1e7);
   border-radius: 7px;
   background: var(--admin-color-canvas, #fff);
   padding: 9px 12px;
@@ -84,7 +84,7 @@
   top: 12px;
   z-index: 20;
   background: var(--admin-color-canvas, #fff);
-  border: 1px solid #dce1e7;
+  border: 1px solid var(--admin-color-controlBorder, #dce1e7);
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -235,7 +235,7 @@
   gap: 12px;
   align-items: center;
   padding: 12px 0;
-  border-top: 1px solid #eef1f5;
+  border-top: 1px solid var(--admin-color-divider, #eef1f5);
   font-size: 12px;
 }
 .sfc-section-row > label {
@@ -294,8 +294,8 @@
   padding: 16px;
 }
 .sfc-article-list > button.selected {
-  border-color: #702d32;
-  background: #faf7f7;
+  border-color: var(--admin-color-focusDivider, #702d32);
+  background: var(--admin-color-focusSurface, #faf7f7);
 }
 .sfc-article-list strong {
   display: block;
@@ -308,9 +308,9 @@
   margin-top: 10px;
 }
 .sfc-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--admin-color-dangerSurface, #fef2f2);
+  border: 1px solid var(--admin-color-danger, #fecaca);
+  color: var(--admin-color-danger, #991b1b);
   padding: 15px;
   border-radius: 8px;
   margin-bottom: 15px;
@@ -322,7 +322,7 @@
 .sfc-success {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
-  color: #166534;
+  color: var(--admin-color-success, #166534);
   padding: 15px;
   border-radius: 8px;
   margin-bottom: 15px;
@@ -332,7 +332,7 @@
   position: fixed;
   inset: 15px;
   z-index: 1000;
-  background: #e5e7eb;
+  background: var(--admin-color-softSurface, #e5e7eb);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--admin-color-controlBorder, #cbd5e1);
@@ -406,7 +406,7 @@
 .sfc-preview::backdrop {
   background: #0008;
 }
-.sfc-readiness { border-color: #e8cf9d; background: #fffbf2; }
+.sfc-readiness { border-color: var(--admin-color-attentionBorder, #e8cf9d); background: var(--admin-color-attentionSurface, #fffbf2); color: var(--admin-color-body, #334155); }
 .sfc-readiness ul { padding-left: 20px; list-style: disc; font-size: 13px; line-height: 1.8; }
 
 /* Admin workspace: shared canvas/tokens; domains keep only editor geometry. */
@@ -581,7 +581,7 @@
 .sfc-home .sfc-section-editor { width: 100%; }
 .sfc-heading-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; margin-left: auto; }
 .sfc-home .sfc-section-row .sfc-section-select { font-size: var(--admin-nav-size, 13px); line-height: 20px; }
-.sfc-home .sfc-section-row:hover { background: var(--am-selected, #eff6ff); }
+.sfc-home .sfc-section-row:hover { background: var(--admin-color-rowHover, #eff6ff); }
 .sfc-home .sfc-field > span { font-size: 12px; line-height: 16px; font-weight: 500; }
 .sfc-home input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
 .sfc-home textarea, .sfc-home select { min-height: 40px; font-size: 14px; line-height: 20px; }
@@ -602,3 +602,7 @@
 .sfc-featured-image-choices img { width:72px; height:90px; object-fit:contain; }
 .sfc-featured-image-choices button[aria-pressed="true"] { border-color:#2563eb; }
 .sfc-featured-image-check { position:absolute; top:4px; right:4px; background:var(--admin-color-canvas, white); color:#2563eb; border-radius:50%; }
+
+
+/* Explicit editor text prevents inherited white button labels on light surfaces. */
+.sfc-section-nav .sfc-section-select { color: var(--admin-color-text, #0f172a); }

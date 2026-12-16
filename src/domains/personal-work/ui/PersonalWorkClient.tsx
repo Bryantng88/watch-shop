@@ -25,6 +25,7 @@ import { personalWorkSavedMessage, personalWorkActionFailure, type CalendarSaveR
 import {PersonalWorkListRow} from "./PersonalWorkListRow";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 import {PersonalWorkListToolbar} from "./PersonalWorkListToolbar";
+import calendarStyles from "./PersonalWorkCalendar.module.css";
 import listStyles from "./PersonalWorkList.module.css";
 import { personalWorkCode } from "../shared/personal-work-code";
 import {PersonalChecklistShare} from "./PersonalChecklistShare";
@@ -44,7 +45,7 @@ import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
 import { buildPersonalCalendarEvents, groupCalendarEvents, calendarShareLabel, calendarDayKey } from "../shared/personal-calendar";
 import { PersonalWorkCategoryManager } from "./PersonalWorkCategoryManager";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CalendarDays,
@@ -822,7 +823,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
         className={`grid items-start gap-5 ${calendarOpen && !listOnly ? "xl:grid-cols-[minmax(340px,0.9fr)_minmax(420px,1.1fr)]" : "grid-cols-1"}`}
       >
         {calendarOpen && !listOnly && (
-          <section aria-label="Lịch công việc" id="personal-google-calendar-agenda" className="order-2 min-w-0 bg-white xl:border-l xl:border-slate-100 xl:pl-5">
+          <section aria-label="Lịch công việc" id="personal-google-calendar-agenda" className={`${calendarStyles.calendar} order-2 min-w-0 bg-white xl:border-l xl:border-slate-100 xl:pl-5`}>
             <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-2">
               <div>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -866,9 +867,9 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 {calendar.error}
               </div>
             ) : null}
-              <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+              <div className={calendarStyles.frame}>
                 <div className="min-w-0">
-                  <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/70">
+                  <div className={calendarStyles.weekdays}>
                     {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
                       <div
                         key={day}
@@ -895,11 +896,13 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                             if (event.target !== event.currentTarget) return;
                             if (event.key === "Enter" || event.key === " ") openCalendarCreate(date);
                           }}
-                          className={`min-h-20 cursor-pointer border-b border-r border-slate-100 p-2 transition-colors hover:bg-blue-50/30 ${outsideMonth ? "bg-slate-50/50" : "bg-white"} ${isToday ? "relative z-10 !bg-blue-50/40 ring-2 ring-inset ring-blue-500/70" : ""}`}
+                          className={calendarStyles.day}
+                          data-outside={outsideMonth || undefined}
+                          data-today={isToday || undefined}
                         >
                           <div className="mb-1.5 flex items-center justify-between">
                             <span
-                              className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${isToday ? "bg-blue-600 text-white" : outsideMonth ? "text-slate-300" : "text-slate-600"}`}
+                              className={calendarStyles.date}
                             >
                               {date.getDate()}
                             </span>
@@ -927,11 +930,11 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                               const connectsRight = continuesToNextDay && date.getDay() !== 0;
                               const startsVisibleWeekSegment = !connectsLeft;
                               const connectionClass = connectsLeft && connectsRight
-                                ? "-mx-2 w-[calc(100%+1rem)] rounded-none"
+                                ? calendarStyles.connectBoth
                                 : connectsLeft
-                                  ? "-ml-2 w-[calc(100%+0.5rem)] rounded-l-none"
+                                  ? calendarStyles.connectLeft
                                   : connectsRight
-                                    ? "-mr-2 w-[calc(100%+0.5rem)] rounded-r-none"
+                                    ? calendarStyles.connectRight
                                     : "w-full rounded";
                               const content = (
                                 <>
@@ -955,8 +958,9 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                                     clickEvent.stopPropagation();
                                     openCalendarEvent(event);
                                   }}
-                                  style={category ? personalCategoryStyle(category.color) : undefined}
-                                  className={`flex min-h-[22px] items-center overflow-hidden whitespace-nowrap px-1.5 py-1 text-left text-[11px] font-medium leading-none ${connectionClass} ${category ? "hover:brightness-95" : externalCalendarStyle.event} ${isDone ? "opacity-65 saturate-50" : ""} ${startsVisibleWeekSegment && isOverdue ? "border-l-2 border-l-orange-400" : "border-l-0"}`}
+                                  style={category ? { ...personalCategoryStyle(category.color), "--calendar-event-color": category.color } as CSSProperties : undefined}
+                                  data-done={isDone || undefined}
+                                  className={`${calendarStyles.event} flex min-h-[22px] items-center overflow-hidden whitespace-nowrap px-1.5 py-1 text-left text-[11px] font-medium leading-none ${connectionClass} ${category ? "hover:brightness-95" : externalCalendarStyle.event} ${isDone ? "opacity-65 saturate-50" : ""} ${startsVisibleWeekSegment && isOverdue ? "border-l-2 border-l-orange-400" : "border-l-0"}`}
                                 >
                                   {content}
                                   {startsVisibleWeekSegment && linkedTask && calendarShareLabel(linkedTask) && <Share2 aria-label={calendarShareLabel(linkedTask)!} className="ml-1 h-3 w-3 shrink-0 text-violet-600" />}
@@ -1750,3 +1754,4 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     </PersonalWorkWorkspace>
   );
 }
+
