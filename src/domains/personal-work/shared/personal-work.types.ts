@@ -87,6 +87,8 @@ export type PersonalCodexRun = {
 };
 
 export type PersonalWorkItem = {
+  canComment?:boolean;
+  detachedFrom?:{parentId:string;entryId:string;title:string;number:number|null}|null;
   attachmentCount?: number;
   detailsLoaded?: boolean;
   mergeSources?:{id:string;title:string}[];
@@ -139,6 +141,7 @@ export type PersonalWorkActivity = {
 };
 
 export type PersonalWorkChecklistItem = {
+  detachedWork?:{id:string;number:number|null;status:"TODO"|"IN_PROGRESS"|"DONE"|"CANCELLED";canOpen:boolean}|null;
   latestUpdate?: {body:string;occurredAt:string} | null;
   updatedAt?: string;
   startAt?: string | null;
@@ -203,4 +206,5 @@ export type PersonalWorkPageData = {
     loadError: string | null;
   };
 };
+
 

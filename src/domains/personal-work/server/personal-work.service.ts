@@ -1,3 +1,5 @@
+import { updateChecklistProgress } from "./checklist-progress.service";
+import { syncDetachedChecklistWork } from "./detached-checklist-sync.service";
 import { enqueueLinkedCalendarSync } from "./calendar-sync-outbox.repo";
 import { watchShopWorkKind } from "../shared/watchshop-work-kinds";
 import { visibleWorkAttachmentCounts } from "@/domains/work-media/server/work-attachment-summary";
@@ -261,6 +263,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
         ...(options.ids ? {id: {in: options.ids.slice(0, 30)}} : {}),
       },
       include: {
+        detachedFromChecklist:{where:options.summary||options.row?{id:{in:[]}}:undefined,select:{id:true,title:true,taskItemId:true,taskItem:{select:{personalWorkNumber:true}}}},
         mergedSources:{take: options.summary || options.row ? 0 : undefined,select:{id:true,title:true}},
         assignedToUser: { select: { id: true, name: true } },
         personalCategory: true,
@@ -291,7 +294,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
           orderBy: { occurredAt: "desc" },
           take: options.summary ? 0 : options.row ? 1 : 20,
         },
-        checklists: { where: options.summary ? {personalShares:{some:{userId}}} : undefined, orderBy: { sortOrder: "asc" },include:{personalShares:{include:{user:{select:{id:true,name:true,email:true,avatarUrl:true}}}}} },
+        checklists: { where: options.summary ? {personalShares:{some:{userId}}} : undefined, orderBy: { sortOrder: "asc" },include:{detachedWorkItem:{where:options.summary||options.row?{id:{in:[]}}:undefined,select:{id:true,status:true,personalWorkNumber:true,personalOwnerUserId:true,task:{select:{kind:true,createdByUserId:true,assignedToUserId:true}},personalShares:{where:{userId},select:{id:true}}}},personalShares:{include:{user:{select:{id:true,name:true,email:true,avatarUrl:true}}}}} },
       },
       orderBy: [{ isDone: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
     }),
@@ -379,6 +382,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
         progressPercent: item.progressPercent,
         progressMode: item.progressMode,
         checklistLockedAt: item.checklistLockedAt?.toISOString() || null,
+        detachedFrom:item.detachedFromChecklist?{parentId:item.detachedFromChecklist.taskItemId,entryId:item.detachedFromChecklist.id,title:item.detachedFromChecklist.title,number:item.detachedFromChecklist.taskItem.personalWorkNumber}:null,
         activities: item.activities.map((activity) => ({
           id: activity.id,
           title: activity.title,
@@ -386,7 +390,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
           occurredAt: activity.occurredAt.toISOString(),
           actor: activity.actorUser,
         })),
-        checklist: item.checklists.map((entry) => ({ id: entry.id, title: entry.title, isDone: entry.isDone, updatedAt:entry.updatedAt.toISOString(), latestUpdate:entryUpdateMap.get(entry.id)??null, startAt:entry.startAt?.toISOString()??null, deadlineAt:entry.deadlineAt?.toISOString()??null, mediaContext: options.row ? undefined : mediaChecklistContext(entry.note),
+        checklist: item.checklists.map((entry) => ({ id: entry.id, title: entry.title, isDone: entry.isDone, detachedWork:entry.detachedWorkItem?{id:entry.detachedWorkItem.id,status:entry.detachedWorkItem.status,number:entry.detachedWorkItem.personalWorkNumber,canOpen:adminObserver||isPersonalWorkOwner(entry.detachedWorkItem,userId)||entry.detachedWorkItem.personalShares.length>0}:null, updatedAt:entry.updatedAt.toISOString(), latestUpdate:entryUpdateMap.get(entry.id)??null, startAt:entry.startAt?.toISOString()??null, deadlineAt:entry.deadlineAt?.toISOString()??null, mediaContext: options.row ? undefined : mediaChecklistContext(entry.note),
           access:owned?"OWNER":share?.accessLevel === "EDITOR"?"EDITOR":entry.personalShares.find(s=>s.userId===userId)?.accessLevel??"VIEWER",
           sharedWith:owned?entry.personalShares.map(s=>({user:s.user,accessLevel:s.accessLevel,firstViewedAt:s.firstViewedAt?.toISOString()??null})):[],
         })),
@@ -396,6 +400,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
           htmlLink: calendar?.eventHtmlLink ?? null,
           lastSyncedAt: calendar?.lastSyncedAt.toISOString() ?? null,
         },
+        canComment:item.status!=="CANCELLED"&&(owned||Boolean(share)),
         access: owned
           ? ("OWNER" as const)
           : share?.accessLevel === PersonalTaskShareAccess.EDITOR
@@ -407,7 +412,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
       if (!adminObserver && !owned && !share) {
         const visibleIds=new Set(item.checklists.filter(e=>e.personalShares.some(s=>s.userId===userId)).map(e=>e.id));
         const updated=item.checklists.filter(e=>visibleIds.has(e.id)).reduce((latest,e)=>e.updatedAt>latest?e.updatedAt:latest,item.createdAt);
-        return {...checklistOnlyWork(result,result.checklist.filter(e=>visibleIds.has(e.id)),updated.toISOString()),activities:partialHistory.filter(row=>row.taskItemId===item.id).map(row=>({id:row.id,title:row.title,body:row.body,occurredAt:row.occurredAt.toISOString(),actor:row.actorUser}))};
+        return {...checklistOnlyWork(result,result.checklist.filter(e=>visibleIds.has(e.id)),updated.toISOString()),detachedFrom:null,activities:partialHistory.filter(row=>row.taskItemId===item.id).map(row=>({id:row.id,title:row.title,body:row.body,occurredAt:row.occurredAt.toISOString(),actor:row.actorUser}))};
       }
       return result;
     }),
@@ -710,12 +715,14 @@ export async function updatePersonalWorkItem(
             status,
             isDone: status === TaskStatus.DONE,
             completedAt: status === TaskStatus.DONE ? new Date() : null,
+            ...(locked.status===TaskStatus.DONE&&status!==TaskStatus.DONE?{checklistLockedAt:null}:{}),
             cancelledAt: status === TaskStatus.CANCELLED ? new Date() : null,
             startedAt: status === TaskStatus.IN_PROGRESS ? current.startedAt || new Date() : undefined,
           }
         : {}),
       },
     });
+    if(input.status&&input.status!==locked.status)await syncDetachedChecklistWork(tx,input.id,current.userId);
     let updateNotified = false;
     if (input.updateBody?.trim() || status || progressPercent !== undefined) {
       const activity = await tx.taskItemActivity.create({
@@ -798,30 +805,6 @@ export async function updatePersonalWorkItem(
     throw error;
   }}
   return {calendarQueued};
-}
-
-function checklistProgress(total: number, done: number) {
-  return total > 0 ? Math.round((done / total) * 100) : 0;
-}
-
-async function updateChecklistProgress(tx: Prisma.TransactionClient, taskItemId: string) {
-  const [total, done, item] = await Promise.all([
-    tx.taskItemChecklist.count({ where: { taskItemId } }),
-    tx.taskItemChecklist.count({ where: { taskItemId, isDone: true } }),
-    tx.taskItem.findUniqueOrThrow({ where: { id: taskItemId }, select: { status: true, startedAt: true } }),
-  ]);
-  const progressPercent = checklistProgress(total, done);
-  await tx.taskItem.update({
-    where: { id: taskItemId },
-    data: {
-      progressMode: TaskProgressMode.CHECKLIST,
-      progressPercent,
-      ...(progressPercent > 0 && item.status === TaskStatus.TODO
-        ? { status: TaskStatus.IN_PROGRESS, startedAt: item.startedAt || new Date() }
-        : {}),
-    },
-  });
-  return { total, done, progressPercent };
 }
 
 function assertChecklistOpen(item: { status: TaskStatus; checklistLockedAt: Date | null; workTypeId?:string|null }) {
@@ -919,6 +902,7 @@ export async function setPersonalWorkChecklistItemDone(
     await tx.$queryRaw`SELECT "id" FROM "TaskItem" WHERE "id"=${taskItemId} FOR UPDATE`;
     const current = await assertPersonalChecklistEdit(taskItemId,checklistItemId,auth,tx);
     assertChecklistOpen(current);
+    if(current.checklists[0].detachedWorkItemId)throw new Error("Đầu việc này theo tiến độ công việc đã tách. Hãy cập nhật tại công việc liên kết.");
     if(current.checklists[0].isDone===isDone)return updateChecklistProgress(tx,taskItemId);
     const result = await tx.taskItemChecklist.updateMany({
       where: { id: checklistItemId, taskItemId },
@@ -940,6 +924,7 @@ export async function deletePersonalWorkChecklistItem(taskItemId: string, checkl
     assertChecklistOpen(await assertPersonalWorkAccess(taskItemId, auth, "EDIT", tx));
     const entry = await tx.taskItemChecklist.findFirst({where:{id:checklistItemId,taskItemId}});
     if (!entry) throw new Error("Không tìm thấy đầu việc");
+    if(entry.detachedWorkItemId)throw new Error("Đầu việc đã tách không thể xóa khi còn liên kết công việc.");
     const result = await tx.taskItemChecklist.deleteMany({ where: { id: checklistItemId, taskItemId } });
     await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:"Xóa đầu việc",body:entry.title}});
     if (!result.count) throw new Error("Không tìm thấy đầu việc");
@@ -974,6 +959,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
         checklistLockedAt: completedAt,
       },
     });
+    await syncDetachedChecklistWork(tx,taskItemId,current.userId);
     const completionActivity=await tx.taskItemActivity.create({
       data: {
         taskItemId,
@@ -1056,3 +1042,4 @@ export async function personalChecklistHistory(taskItemId:string,checklistItemId
   const rows=await prisma.taskItemActivity.findMany({where:{taskItemId,metadataJson:{path:["checklistItemId"],equals:checklistItemId},...(updatesOnly?{title:{startsWith:"Cập nhật đầu việc"},body:{not:null}}:{})},orderBy:[{occurredAt:"desc"},{id:"desc"}],take:30,include:{actorUser:{select:{id:true,name:true,email:true,avatarUrl:true}}}});
   return rows.map(row=>({id:row.id,title:row.title,body:row.body,occurredAt:row.occurredAt.toISOString(),actor:row.actorUser}));
 }
+

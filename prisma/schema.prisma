@@ -2834,6 +2834,7 @@ model Task {
 }
 
 model TaskItem {
+  detachedFromChecklist TaskItemChecklist? @relation("PersonalChecklistDetachedWork")
   mergedIntoTaskItemId String?
   mergedInto TaskItem? @relation("PersonalWorkMerge", fields:[mergedIntoTaskItemId],references:[id],onDelete:Restrict)
   mergedSources TaskItem[] @relation("PersonalWorkMerge")
@@ -3052,6 +3053,8 @@ model TaskItemActivityReply {
 }
 
 model TaskItemChecklist {
+  detachedWorkItemId String? @unique
+  detachedWorkItem TaskItem? @relation("PersonalChecklistDetachedWork", fields:[detachedWorkItemId], references:[id], onDelete:Restrict)
   startAt DateTime?
   deadlineAt DateTime?
   mergedFromTaskItemId String?
@@ -4282,3 +4285,4 @@ model VendorTechnicalReportItem {
   @@index([reportId, isActive, position])
   @@index([technicalIssueId])
 }
+

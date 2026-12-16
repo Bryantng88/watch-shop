@@ -16,6 +16,8 @@ import { isContinuousWork } from "../shared/continuous-work";
 import { PersonalMediaMerge } from "./PersonalMediaMerge";
 import {AdminEmbeddedWorkspaceDialog} from "@/domains/shared/ui/media/AdminEmbeddedWorkspaceDialog";
 import { WorkAttachments } from "@/domains/work-media/ui/WorkAttachments";
+import { DetachChecklistForm } from "./DetachChecklistForm";
+import { WorkComments } from "./WorkComments";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { PersonalWorkWorkspace } from "./PersonalWorkWorkspace";
@@ -185,6 +187,7 @@ function monthCells(cursor: Date) {
 export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const router = useRouter();
   const searchParams=useSearchParams();
+  const [detachingEntryId,setDetachingEntryId]=useState<string|null>(null);
   const requestedItem=searchParams.get("item");
   const listOnly=searchParams.get("view")==="list";
   const [compactCreateOpen,setCompactCreateOpen]=useState(false);
@@ -400,7 +403,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       },
       onSuccess: result => {
         const updated: PersonalWorkItem = {...item, status:done ? "DONE" : "TODO", progressPercent:done ? 100 : item.progressPercent,
-          completedAt:done ? new Date().toISOString() : null, ...(finalize ? {checklistLockedAt:new Date().toISOString()} : {})};
+          completedAt:done ? new Date().toISOString() : null, ...(!done?{checklistLockedAt:null}:{}), ...(finalize ? {checklistLockedAt:new Date().toISOString()} : {})};
         setCompletedOverrides(current => ({...current, [item.id]:updated}));
         setEditingItem(current => current?.id === item.id ? {...current, ...updated} : current);
         if (done) {
@@ -1064,7 +1067,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             }}
             className="h-[100dvh] w-full max-w-2xl overflow-y-auto overscroll-contain bg-white px-4 pb-5 sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:px-5 sm:shadow-2xl"
           >
-            <div className="sticky top-0 z-10 border-b border-slate-100 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div className="sticky top-0 z-10 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <AdminButton variant="contextual" type="button" disabled={pending || completionMutation.hasPending || checklistMutation.hasPending} onClick={() => setEditingItem(null)} className="min-h-11 text-sm font-semibold text-violet-700">← Danh sách công việc</AdminButton>
               <div>
                 <p className="font-mono text-xs text-slate-600">{personalWorkCode(editingItem.id, editingItem.personalWorkNumber, editingItem.workType)}</p>
@@ -1075,6 +1078,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 <p className="mt-1 text-xs text-slate-500">{editingItem.status === "CANCELLED"?"Đã hủy":isContinuousWork(editingItem.workType)?"Đang duy trì":editingItem.status === "DONE" ? "Đã hoàn thành" : "Đang mở"}{!editingItem.checklistOnly && ` · ${editingItem.assignee?.name || editingItem.owner.name || editingItem.owner.email}`}</p>
                 {editingItem.checklistOnly ? <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0"/>{editingItem.owner.name||editingItem.owner.email} chia sẻ đầu việc · {editingItem.status!=="CANCELLED"&&editingItem.checklist.some(e=>e.access === "EDITOR")?"Có thể cập nhật":"Chỉ xem"}</p> : calendarShareLabel(editingItem) && <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0" />{calendarShareLabel(editingItem)}</p>}
                 {editingItem.access==="OWNER"&&<PersonalWorkShareViews shares={editingItem.sharedWith}/>}
+                {editingItem.detachedFrom&&!editingItem.checklistOnly&&<p className="mt-2 text-xs text-slate-500">Tách từ đầu việc “{editingItem.detachedFrom.title}” · <a className="text-blue-700 hover:underline" href={`/admin/personal-work?item=${encodeURIComponent(editingItem.detachedFrom.parentId)}&entry=${encodeURIComponent(editingItem.detachedFrom.entryId)}`}>{editingItem.detachedFrom.number?`CV-${editingItem.detachedFrom.number}`:"Công việc gốc"} ↗</a></p>}
               </div>
             </div>
             {editingItem.detailsLoaded!==false&&editingItem.access!=="OWNER"&&<PersonalWorkViewedReceipt key={editingItem.id} workId={editingItem.id}/>}
@@ -1086,7 +1090,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {isContinuousWork(editingItem.workType)&&<p className="text-xs text-slate-500">Không có hạn chót hoặc xác nhận hoàn thành hằng ngày. Giữ một việc duy nhất và ghi nhận các cập nhật tại đây.</p>}
               {message && messageIsError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{message}</p>}
               {!editingItem.checklistOnly && editingItem.targets.filter(target=>target.type==="PURCHASE_REQUEST").map(target=><PurchaseRequestWorkPanel key={target.id} requestId={target.id} readonly={editingItem.access==="VIEWER"||editingItem.status==="CANCELLED"} onChanged={async()=>{const id=editingItem.id;const detail=await loadPersonalWorkDetailAction(id);if(detail&&activeEditingId.current===id)setEditingItem(detail);router.refresh();}}/>)}
-              {isPersonalEvent(editingItem.workType)?<p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Sự kiện · {personalEventLabel(editingItem.dueAt,editingItem.scheduledEndAt,new Date(),editingItem.estimatedDays)}. Không cần đánh dấu hoàn thành.</p>:<section className="space-y-2 border-b border-slate-100 pb-3">
+              {isPersonalEvent(editingItem.workType)?<p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Sự kiện · {personalEventLabel(editingItem.dueAt,editingItem.scheduledEndAt,new Date(),editingItem.estimatedDays)}. Không cần đánh dấu hoàn thành.</p>:<section className="space-y-3 pb-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-1">
                     <h3 className="min-w-0 text-sm font-semibold text-slate-900">Các đầu việc</h3>
@@ -1106,7 +1110,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                       <div key={entry.id} data-work-checklist-row={entry.id} className={listStyles.checklistRow}>
                         <AdminButton iconOnly variant="contextual" density="compact"
                           type="button"
-                          disabled={completionMutation.hasPending || (entry.access ? entry.access === "VIEWER" : editingItem.access === "VIEWER") || Boolean(editingItem.checklistLockedAt) || checklistMutation.isPending(`toggle:${entry.id}`) || checklistMutation.isPending(`delete:${entry.id}`)}
+                          disabled={Boolean(entry.detachedWork) || completionMutation.hasPending || (entry.access ? entry.access === "VIEWER" : editingItem.access === "VIEWER") || Boolean(editingItem.checklistLockedAt) || checklistMutation.isPending(`toggle:${entry.id}`) || checklistMutation.isPending(`delete:${entry.id}`)}
                           aria-busy={checklistMutation.isPending(`toggle:${entry.id}`)}
                           aria-pressed={entry.isDone}
                           aria-label={entry.isDone ? `Mở lại ${entry.title}` : `Hoàn thành ${entry.title}`}
@@ -1150,6 +1154,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                         <div className="min-w-0 flex-1">
                           <AdminButton type="button" variant="contextual" onClick={()=>setEditingChecklistTitleId(editingChecklistTitleId===entry.id?null:entry.id)} className={`block w-full text-left text-sm ${entry.isDone?"text-slate-400 line-through":"text-slate-700"}`}>{entry.title}</AdminButton>
                           <p className="text-xs text-slate-500">{entry.deadlineAt?`Hạn ${scheduleDate(entry.deadlineAt).split("-").reverse().join("/")} · ${scheduleTime(entry.deadlineAt)}`:"Chưa có lịch"}</p>
+                          {entry.detachedWork&&<p className="mt-1 text-xs text-slate-500">{entry.detachedWork.canOpen?<a className="text-blue-700 hover:underline" href={`/admin/personal-work?item=${encodeURIComponent(entry.detachedWork.id)}`}>Theo dõi tại {entry.detachedWork.number?`CV-${entry.detachedWork.number}`:"công việc đã tách"} ↗</a>:"Đã tách thành công việc"}{entry.detachedWork.status==="CANCELLED"&&<span className="ml-1 text-amber-700">· Công việc đã hủy</span>}</p>}
                           <PersonalChecklistUpdates key={entry.id} taskItemId={editingItem.id} entry={entry} initiallyOpen={searchParams.get("entry")===entry.id}/>
                         </div>
                         </div>
@@ -1171,7 +1176,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                           disabled={completionMutation.hasPending || checklistMutation.isPending(`delete:${entry.id}`) || checklistMutation.isPending(`toggle:${entry.id}`)}
                           actions={[
                             ...(entry.mediaContext ? [{key:"media",label:"Mở media",onSelect:()=>setChecklistMedia({href:entry.mediaContext!.href,title:`Xử lý media · ${entry.title}`})}] : entry.object ? [{key:"record",label:"Xem liên kết",onSelect:()=>router.push(entry.object!.href)}] : []),
-                            ...(editingItem.access !== "VIEWER" && !editingItem.checklistLockedAt && editingItem.status!=="DONE"&&editingItem.status!=="CANCELLED" ? [
+                            ...(!entry.detachedWork&&!entry.isDone&&!entry.mediaContext&&!editingItem.mediaWork&&!editingItem.checklistOnly&&editingItem.access!=="VIEWER"&&!editingItem.checklistLockedAt&&editingItem.status!=="DONE"&&editingItem.status!=="CANCELLED"?[{key:"detach",label:"Tách thành công việc",onSelect:()=>setDetachingEntryId(entry.id)}]:[]),
+                            ...(!entry.detachedWork&&editingItem.access !== "VIEWER" && !editingItem.checklistLockedAt && editingItem.status!=="DONE"&&editingItem.status!=="CANCELLED" ? [
                             {key:"delete",label:`Xóa ${entry.title}`,onSelect:async()=>{
                               if(checklistConfirming.current)return;checklistConfirming.current=true;
                               let accepted=false;try{accepted=await appDialog.confirm({title:"Xóa đầu việc?",message:`Xóa “${entry.title}”? Đầu việc sẽ bị bỏ khỏi danh sách và không thể hoàn tác. Lịch sử đã ghi vẫn được giữ.`,confirmText:"Xóa đầu việc",cancelText:"Giữ lại",tone:"danger"});}finally{checklistConfirming.current=false;}
@@ -1189,6 +1195,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
 
                           </div>
                         </div>
+                        {detachingEntryId===entry.id&&<DetachChecklistForm work={editingItem} entry={entry} categories={data.categories} onClose={()=>setDetachingEntryId(null)} onCreated={async()=>{setDetachingEntryId(null);const detail=await loadPersonalWorkDetailAction(editingItem.id);if(detail)setEditingItem(detail);router.refresh();}}/>}
                         {editingChecklistTitleId===entry.id&&<PersonalChecklistEditor key={entry.id} taskItemId={editingItem.id} entry={entry}
                           readOnly={(entry.access??editingItem.access)==="VIEWER"||Boolean(editingItem.checklistLockedAt)||editingItem.status==="DONE"||editingItem.status==="CANCELLED"}
                           onClose={()=>setEditingChecklistTitleId(null)} onSaved={async()=>{const detail=await loadPersonalWorkDetailAction(editingItem.id);if(detail)setEditingItem(detail);router.refresh();}}/>}
@@ -1281,7 +1288,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                 <span className="block text-[11px] text-slate-400">Mỗi lần lưu sẽ tạo một mốc mới trong lịch sử cập nhật, không tự đánh dấu hoàn thành.</span>
               </div>}
               {editingItem.checklist.length>0&&!isContinuousWork(editWorkType)&&<p className="text-xs text-slate-500">Lịch tổng hợp · {editingItem.dueAt?`${checklistMomentLabel(editingItem.dueAt)} → ${checklistMomentLabel(editingItem.scheduledEndAt||editingItem.dueAt)}`:"Chưa có lịch"} · Theo lịch của các đầu việc ({editingItem.checklist.filter(e=>!e.deadlineAt).length} chưa có lịch)</p>}
-              {editingItem.checklist.length===0&&!isContinuousWork(editWorkType)&&<details open={scheduleExpanded} onToggle={event => setScheduleExpanded(event.currentTarget.open)} data-work-disclosure="schedule" className="border-t border-slate-100 pt-3">
+              {editingItem.checklist.length===0&&!isContinuousWork(editWorkType)&&<details open={scheduleExpanded} onToggle={event => setScheduleExpanded(event.currentTarget.open)} data-work-disclosure="schedule" className="pt-2">
                 <AdminDisclosureSummary className="cursor-pointer text-xs font-medium text-slate-600">Lịch · {editDueAt ? `${editDueAt.split("-").reverse().join("/")}${editStartTime ? ` · ${editStartTime}` : " · Cả ngày"}` : "Chưa có lịch"}</AdminDisclosureSummary>
                 <div className="mt-3 space-y-3">
                 <label className="block space-y-1.5">
@@ -1333,7 +1340,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {data.calendar.connected && !editingItem.calendar.synced && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={calendarSyncMutation.isPending(`calendar-sync:${editingItem.id}`)} pendingLabel="Đang đồng bộ…" onClick={() => syncCreatedCalendarTask(editingItem)} className="rounded-lg px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Đồng bộ Google Calendar</AsyncActionButton>}
                 </div>
               </details>}
-              <details key={editingItem.id} data-work-disclosure="settings" className="border-t border-slate-100 pt-3">
+              <details key={editingItem.id} data-work-disclosure="settings" className="pt-2">
                 <AdminDisclosureSummary className="cursor-pointer text-xs font-medium text-slate-600">Thông tin khác · {editCategories.find(category => category.key === editCategoryKey)?.label}</AdminDisclosureSummary>
                 <div className="mt-3 space-y-3">
                 <label className="block space-y-1.5">
@@ -1370,7 +1377,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   </select>
                 </label>
               )}
-              <details className="border-b border-slate-100 pb-2">
+              <details className="pb-1">
                 <AdminDisclosureSummary className="w-fit cursor-pointer text-xs text-slate-500">Thẻ công việc</AdminDisclosureSummary>
                 <div className="pt-2"><PersonalWorkTagsField value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} /></div>
               </details>
@@ -1466,9 +1473,10 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </>}
             </div>
             </fieldset>
-            <WorkAttachments key={editingItem.id} workId={editingItem.id} />
+            <WorkAttachments key={editingItem.id} workId={editingItem.id} separated={false} />
+            {!editingItem.checklistOnly&&<WorkComments key={editingItem.id} taskItemId={editingItem.id} readOnly={!editingItem.canComment}/>}
             {editingItem.activities.length > 0 && (
-              <section aria-label="Lịch sử cập nhật" className="mt-4 border-t border-slate-100 pt-4">
+              <section aria-label="Lịch sử cập nhật" className="mt-6 pt-0">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Lịch sử cập nhật
@@ -1511,7 +1519,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white py-3">
               <PersonalWorkLifecycleActions key={editingItem.id} item={editingItem} disabled={pending||completionMutation.hasPending||checklistMutation.hasPending} onSaved={text=>{setMessageIsError(false);setMessage(text);setEditingItem(null);setView(editingItem.status==="CANCELLED"?"ALL":"CANCELLED");}}/>
               <div className="ml-auto flex flex-wrap justify-end gap-2">
-                {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && editingItem.progressMode !== "CHECKLIST" && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
+                {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && (editingItem.progressMode !== "CHECKLIST" || editingItem.status === "DONE") && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
                 <AdminButton variant="quiet" density="compact"
                   type="button"
                   disabled={pending || completionMutation.hasPending || checklistMutation.hasPending}
@@ -1754,4 +1762,5 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     </PersonalWorkWorkspace>
   );
 }
+
 

@@ -1,0 +1,71 @@
+name: Work discussion, detached checklist and website
+on:
+  pull_request:
+    paths:
+      - 'src/domains/personal-work/**'
+      - 'src/domains/storefront/**'
+      - 'src/domains/work-media/ui/WorkAttachments.tsx'
+      - 'src/app/(public)/storefront.css'
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/20261216100000_personal_checklist_detached_work/**'
+      - 'scripts/check-work-discussion*'
+      - '.github/workflows/work-discussion-detach-website.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: work_detach_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/work_detach_test
+      DIRECT_URL: postgresql://fixture:fixture@127.0.0.1:5432/work_detach_test
+      NEXTAUTH_SECRET: fixture-work-discussion
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma validate
+      - run: npx tsc --noEmit
+      - run: |
+          mkdir -p .generated
+          node -e 'const fs=require("fs");let s=fs.readFileSync("prisma/schema.prisma","utf8");s=s.replace(/^  detachedFromChecklist .*$/gm,"").replace(/^  detachedWorkItemId .*$/gm,"").replace(/^  detachedWorkItem TaskItem.*$/gm,"");fs.writeFileSync(".generated/work-base.prisma",s)'
+          npx prisma db push --schema .generated/work-base.prisma --skip-generate
+          npx prisma db execute --file prisma/migrations/20261216100000_personal_checklist_detached_work/migration.sql --schema prisma/schema.prisma
+      - run: node --import tsx scripts/check-work-discussion-detach-db.ts
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run check:interaction-latency
+      - run: >-
+          npx eslint src/domains/personal-work/server/checklist-progress.service.ts
+          src/domains/personal-work/server/detach-checklist.service.ts
+          src/domains/personal-work/server/detached-checklist-sync.service.ts
+          src/domains/personal-work/server/work-comments.service.ts
+          src/domains/personal-work/ui/WorkComments.tsx
+          src/domains/personal-work/ui/DetachChecklistForm.tsx
+          src/domains/personal-work/ui/PersonalWorkClient.tsx
+          src/domains/personal-work/actions/personal-work.actions.ts
+          src/domains/storefront/ui/PublicFooter.tsx
+          src/domains/storefront/ui/StorefrontPolicyStrip.tsx
+          src/domains/storefront/shared/footer-links.ts
+          scripts/check-work-discussion-detach-db.ts
+      - run: node --import tsx --test src/domains/storefront/shared/footer-links.test.ts
+      - run: npm install --prefix /tmp/work-expansion-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/work-expansion-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-work-discussion-website-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/work-expansion-browser/node_modules/playwright
