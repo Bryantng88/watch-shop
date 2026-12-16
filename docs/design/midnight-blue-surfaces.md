@@ -29,3 +29,5 @@ website hover/dividers, image preservation, today keyboard focus and horizontal 
 The scoped workflow also runs full TypeScript, targeted ESLint and domain layering on the current PR tree.
 
 The product row menu omits the redundant View action and labels the existing edit/detail destination **Chi tiết**, with a document icon. Quick preview on the product identity and existing permission/sold-item guards are preserved. Legacy toolbar alpha surfaces (`slate-50/60`) follow the same Midnight Blue soft-surface role; the browser fixture includes the checklist editor card.
+
+Use `AdminOverdueIcon` for the same compact overdue signal in personal work and technical case rows. Place it next to the deadline, retain the accessible “Quá hạn” label/tooltip, and keep its Simple/Midnight palette in the shared component instead of domain CSS.
