@@ -15,8 +15,9 @@ const esbuild=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(proc
  for(const width of [320,390,768,1440,1920,2560]){await page.setViewportSize({width,height:1000});for(const theme of ['light','charcoal']){await page.evaluate(value=>window.__theme(value),theme);await page.waitForTimeout(80);
  const size=await page.locator('.vg-hero').evaluate(el=>{const r=el.getBoundingClientRect(),img=el.querySelector('.vg-hero-image').getBoundingClientRect(),copy=el.querySelector('.vg-hero-copy').getBoundingClientRect(),header=document.querySelector('.vg-header').getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,height:r.height,imgX:img.x,imgY:img.y,imgRight:img.right,imgHeight:img.height,copyY:copy.y,headerBottom:header.bottom,headerHeight:header.height};});
  assert.ok(Math.abs(size.x)<1&&Math.abs(size.right-width)<1,`edge-to-edge ${width}/${theme}`);assert.ok(Math.abs(size.y-size.headerBottom)<1);assert.ok(size.height>=1000-size.headerHeight-1);assert.ok(Math.abs(size.imgX-size.x)<1&&Math.abs(size.imgRight-size.right)<1&&Math.abs(size.imgHeight-size.height)<1&&Math.abs(size.imgY-size.y)<1);assert.ok(size.copyY<size.y+size.height,'copy overlays image');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- const next=await page.locator('.vg-about').boundingBox();assert.ok(next.width<=1680,'following content stays bounded');
+ const next=await page.locator('.vg-about').boundingBox();assert.ok(Math.abs(next.x)<1 && Math.abs(next.width-width)<2,'About spans the viewport');
  if(process.env.HERO_SCREENSHOTS){await fs.mkdir(process.env.HERO_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.HERO_SCREENSHOTS,`fullscreen-${width}-${theme}.png`)});}
- }}assert.deepEqual(errors,[]);console.log('PASS fullscreen Hero: edge-to-edge at 320–2560, image and copy share viewport, actual header height, both themes, bounded following sections and no horizontal overflow.');
+ }}assert.deepEqual(errors,[]);console.log('PASS fullscreen Hero: edge-to-edge at 320–2560, image and copy share viewport, actual header height, both themes, full-width About and no horizontal overflow.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
