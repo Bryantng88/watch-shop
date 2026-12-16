@@ -1378,3 +1378,13 @@
   .vg-hero--immersive:has(.vg-caption) .vg-hero-copy { padding-bottom: 110px; }
   .vg-hero--immersive .vg-caption { max-width: 100%; padding: 16px 24px; }
 }
+
+/* Keep editorial copy inset when the home wrapper centers full-width sections. */
+@media (max-width: 640px) {
+  .vg-home .vg-about-copy,
+  .vg-home .vg-about--text .vg-about-copy {
+    padding-inline: 6%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
