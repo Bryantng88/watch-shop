@@ -1,3 +1,4 @@
+import { findWatchHoldingOrder } from "./watch-holding-order.repo";
 import { readConsignment } from "@/domains/consignment/shared/contract";
 import type { Prisma } from "@prisma/client";
 import type { DB } from "@/server/db/client";
@@ -11,7 +12,7 @@ import type { WatchOperationalOverview, WatchRelatedWork } from "../../shared/wa
 type Viewer = { id: string; permissions: string[]; roles: string[] };
 /** Read-only watch overview. Existing task/personal-work policies decide visibility. */
 export async function getWatchOperationalOverview(db: DB, productId: string, viewer: Viewer, service: WatchServiceProjection): Promise<WatchOperationalOverview | null> {
-  const watch = await db.watch.findUnique({ where: { productId }, select: { id: true, acquisitionId:true, saleStage: true, stockStage: true, product: { select: { status: true } } } });
+  const watch = await db.watch.findUnique({ where: { productId }, select: { id: true, acquisitionId:true, currentInventoryCycleId:true, saleStage: true, stockStage: true, product: { select: { status: true } } } });
   if (!watch) return null;
   const productStatus = String(watch.product.status);
   const sale = String(watch.saleStage);
@@ -26,6 +27,10 @@ export async function getWatchOperationalOverview(db: DB, productId: string, vie
     workVisible: Boolean(viewer.id) && (viewer.permissions.includes("TASK_VIEW") || viewer.permissions.includes("ADMIN") || viewer.roles.includes("ADMIN")),
     active: [], completed: [],
   };
+  const canViewOrders = viewer.permissions.includes("ORDER_VIEW") || viewer.permissions.includes("ADMIN") || viewer.roles.includes("ADMIN");
+  if (result.sale === "HOLD" && canViewOrders) {
+    result.holdingOrder = await findWatchHoldingOrder(db, productId, watch.currentInventoryCycleId);
+  }
   if (!result.workVisible) return result;
   const work = await getWatchRelatedWork(db, watch.id, productId, viewer, service.requests.map(request => request.id), service.requests.flatMap(request => request.issues.map(issue => issue.id)));
   return {...result, ...work};

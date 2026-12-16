@@ -506,7 +506,7 @@ export default function WatchDetailUiProposal({
             <section aria-label="Tình trạng đồng hồ" className={`${detailUi.section} ${detailUi.statusStrip}`}>
               <h2 className={detailUi.illustratedHeading}><CheckCircle2 aria-hidden="true"/>Tình trạng đồng hồ</h2>
               {operationalOverview ? <dl className={detailUi.facts}>
-                <div><dt>Bán hàng</dt><dd><WatchSaleStatusBadge status={operationalOverview.sale} /></dd></div>
+                <div><dt>Bán hàng</dt><dd>{operationalOverview.sale === "HOLD" && operationalOverview.holdingOrder ? <Link href={`/admin/orders/${encodeURIComponent(operationalOverview.holdingOrder.id)}`} aria-label={`Mở đơn hàng đang giữ ${operationalOverview.holdingOrder.refNo}`} className="inline-flex items-center gap-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 hover:opacity-80"><WatchSaleStatusBadge status={operationalOverview.sale} /><ChevronRight aria-hidden="true" className="h-3 w-3" /></Link> : <WatchSaleStatusBadge status={operationalOverview.sale} />}</dd></div>
                 <div><dt>Service</dt><dd>{operationalOverview.serviceCompleted} yêu cầu đã hoàn tất<p className={detailUi.metadata}>{operationalOverview.serviceOpen} yêu cầu đang mở</p></dd></div>
                 <div><dt>Ký gửi</dt><dd>{({CONSIGNED_TO:"Đang gửi đối tác",CONSIGNED_FROM:"Đang nhận ký gửi",NONE:"Không ký gửi"} as Record<string,string>)[operationalOverview.consignment] ?? "Chưa xác định"}</dd></div>
                 <div><dt>Tồn kho</dt><dd>{statusLabel(operationalOverview.stock)}</dd></div>
