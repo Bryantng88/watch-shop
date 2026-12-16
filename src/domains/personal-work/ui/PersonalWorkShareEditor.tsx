@@ -2,6 +2,7 @@
 
 import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import styles from "./PersonalWorkShareEditor.module.css";
 import { Share2, X } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import type { PersonalWorkShare, PersonalWorkUser } from "../shared/personal-work.types";
@@ -17,8 +18,8 @@ export function PersonalWorkShareEditor({ users, shares, onChange, disabled }: P
   const available = users.filter((user) => !shares.some((share) => share.user.id === user.id));
 
   return (
-    <section className="space-y-3 rounded-xl bg-slate-50/80 p-4">
-      <div className="flex items-start justify-between gap-3">
+    <section className={`${styles.panel} space-y-3 rounded-xl p-4`}>
+      <div className={styles.heading}>
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Share2 className="h-4 w-4 text-violet-600" /> Chia sẻ công việc
@@ -94,3 +95,4 @@ export function PersonalWorkShareEditor({ users, shares, onChange, disabled }: P
     </section>
   );
 }
+

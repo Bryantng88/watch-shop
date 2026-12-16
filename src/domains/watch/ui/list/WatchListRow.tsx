@@ -10,12 +10,11 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { ReactNode, useState } from "react";
 import Link from "next/link";
 import {
-    Eye,
     Hammer,
     HandCoins,
     ImageIcon,
     CopyX,
-    Pencil,
+    FileText,
     RotateCcw,
     ShoppingCart,
     Trash2,
@@ -397,17 +396,11 @@ export default function WatchListRow({
 
     const actions = [
         onRepairInline && {key: "repair-image", label: "Chọn lại ảnh", icon: <ImageIcon className="h-4 w-4"/>, onClick: onRepairInline},
-        onView && {
-            key: "view",
-            label: "Xem",
-            icon: <Eye className="h-4 w-4" />,
-            onClick: onView,
-        },
         onEdit &&
         !isLockedForEdit && {
             key: "edit",
-            label: "Sửa",
-            icon: <Pencil className="h-4 w-4" />,
+            label: "Chi tiết",
+            icon: <FileText className="h-4 w-4" />,
             onClick: onEdit,
         },
         onQuickOrder &&

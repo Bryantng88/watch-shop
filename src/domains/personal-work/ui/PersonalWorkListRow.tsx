@@ -1,4 +1,5 @@
 "use client";
+import { AdminOverdueIcon } from "@/domains/shared/ui/admin-design-contract/AdminOverdueIcon";
 import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -43,7 +44,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&<span role="img" aria-label={late?"Quá hạn":"Đang mở"} title={late?"Quá hạn":"Đang mở"} className={`${styles.statusDot} ${late?styles.statusLate:styles.statusOpen}`}/>}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
@@ -81,4 +82,5 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     </PersonalWorkFloatingPanel>}
   </div>;
 }
+
 
