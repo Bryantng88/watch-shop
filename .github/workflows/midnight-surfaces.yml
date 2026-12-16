@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/domains/shared/ui/admin-design-contract/AdminAppearance.css'
+      - 'src/domains/shared/ui/admin-design-contract/admin-ui.tokens.ts'
+      - 'src/domains/watch/ui/list/WatchListRow.tsx'
       - 'src/domains/personal-work/ui/PersonalWorkCalendar.module.css'
       - 'src/domains/personal-work/ui/PersonalWorkClient.tsx'
       - 'src/domains/personal-work/ui/PersonalWorkShareEditor*'
@@ -31,7 +33,8 @@ jobs:
       - run: npx prisma generate --generator client
       - run: npx tsc --noEmit
       - run: >-
-          npx eslint src/domains/personal-work/ui/PersonalWorkClient.tsx
+          npx eslint src/domains/watch/ui/list/WatchListRow.tsx
+          src/domains/personal-work/ui/PersonalWorkClient.tsx
           src/domains/personal-work/ui/PersonalWorkShareEditor.tsx
           src/domains/personal-work/ui/PersonalWorkListRow.tsx
           'src/app/(admin)/admin/profile/_client/ProfileWorkspace.tsx'

@@ -15,7 +15,7 @@ html[data-admin-appearance="dark"] {
 html[data-admin-appearance="dark"] body { background: var(--admin-color-pageBackground); color: var(--admin-color-body); }
 html[data-admin-appearance="dark"] :is(h1,h2,h3,h4,legend) { color: var(--admin-color-text); }
 /* Compatibility adapter for existing Tailwind surfaces; semantic components use foundation tokens. */
-html[data-admin-appearance="dark"] :is(.admin-surface,.bg-slate-50,.bg-gray-50,.bg-zinc-50,.bg-neutral-50,.bg-slate-100,.bg-gray-100,.bg-slate-50\/50,.bg-slate-50\/70,.bg-slate-50\/80,.bg-slate-100\/50,.bg-gray-50\/50,.bg-gray-50\/80) { background-color: var(--admin-color-softSurface) !important; }
+html[data-admin-appearance="dark"] :is(.admin-surface,.bg-slate-50,.bg-gray-50,.bg-zinc-50,.bg-neutral-50,.bg-slate-100,.bg-gray-100,.bg-slate-50\/50,.bg-slate-50\/60,.bg-slate-50\/70,.bg-slate-50\/80,.bg-slate-100\/50,.bg-gray-50\/50,.bg-gray-50\/80) { background-color: var(--admin-color-softSurface) !important; }
 /* Match Tailwind precedence when legacy shells contain both bg-slate-50 and bg-white. */
 html[data-admin-appearance="dark"] :is(.bg-white,.bg-white\/95,.bg-white\/90) { background-color: var(--admin-color-canvas) !important; }
 html[data-admin-appearance="dark"] :is(.text-black,.text-slate-950,.text-slate-900,.text-slate-800,.text-gray-950,.text-gray-900,.text-gray-800) { color: var(--admin-color-text) !important; }

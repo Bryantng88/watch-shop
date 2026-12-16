@@ -27,3 +27,5 @@ into a synthetic browser fixture. It checks Simple/Midnight switching, neutral s
 website hover/dividers, image preservation, today keyboard focus and horizontal overflow at
 320/390/768/1440px. This fixture does not exercise authenticated server mutations.
 The scoped workflow also runs full TypeScript, targeted ESLint and domain layering on the current PR tree.
+
+The product row menu omits the redundant View action and labels the existing edit/detail destination **Chi tiết**, with a document icon. Quick preview on the product identity and existing permission/sold-item guards are preserved. Legacy toolbar alpha surfaces (`slate-50/60`) follow the same Midnight Blue soft-surface role; the browser fixture includes the checklist editor card.
