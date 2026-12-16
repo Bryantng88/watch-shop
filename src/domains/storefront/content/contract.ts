@@ -128,7 +128,7 @@ export const emptyImage = (): EditorialImage => ({
 });
 export function defaultHome(): HomeContent {
   return {
-    sections: sectionIds.map((id) => ({ id, enabled: true })),
+    sections: sectionIds.map((id) => ({ id, enabled: id !== "closing" })),
     hero: {
       theme: "light",
       title: "Thiết kế vượt\nqua thời gian.",
@@ -225,3 +225,4 @@ export function contentImages(kind: string, content: unknown): Record<string, Ed
     ...Object.fromEntries(c.images.map((v, i) => [`image-${i}`, v])),
   };
 }
+

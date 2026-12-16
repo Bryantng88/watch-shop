@@ -105,15 +105,7 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
         </Link>
       </section>
     ) : null,
-    closing: (
-      <section className="vg-closing">
-        <h2>{c.closing.title}</h2>
-        <Link className="vg-button" href={c.closing.href}>
-          {c.closing.button}
-          <span aria-hidden>↗</span>
-        </Link>
-      </section>
-    ),
+    closing: null,
   };
   return (
     <div className="vintic-gallery vg-home">
@@ -125,3 +117,4 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
     </div>
   );
 }
+

@@ -67,3 +67,10 @@ test("charcoal is explicit and configured collection photos render while legacy 
     ).includes("vg-hero--charcoal"),
   );
 });
+
+
+test("legacy closing CTA is removed in favor of footer contact", () => {
+ const content=defaultHome();content.sections=content.sections.map(s=>({...s,enabled:true}));
+ const html=renderToStaticMarkup(React.createElement(HomeView,{content,images:{},watches:[],journal:null}));
+ assert.ok(!html.includes("vg-closing"));assert.ok(!html.includes(content.closing.title));
+});

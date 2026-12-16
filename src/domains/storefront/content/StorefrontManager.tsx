@@ -581,11 +581,11 @@ export default function StorefrontManager({
                     Chọn khối để sửa · kéo để sắp xếp.
                   </p>
                   {homeOnly&&<div className="sfc-section-mobile">
-                    <label className="sfc-field"><span>Khối đang sửa</span><select value={activeSection} onChange={event=>setActiveSection(event.target.value as HomeSectionId)}>{home.sections.map(section=><option key={section.id} value={section.id}>{names[section.id]}</option>)}</select></label>
+                    <label className="sfc-field"><span>Khối đang sửa</span><select value={activeSection} onChange={event=>setActiveSection(event.target.value as HomeSectionId)}>{home.sections.filter(section=>section.id!=="closing").map(section=><option key={section.id} value={section.id}>{names[section.id]}</option>)}</select></label>
                     <div className="sfc-row"><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={home.sections.find(section=>section.id===activeSection)?.enabled||false} onChange={event=>edit({...home,sections:home.sections.map(section=>section.id===activeSection?{...section,enabled:event.target.checked}:section)})}/>Hiển thị khối</label><div className="flex gap-1"><AdminButton variant="quiet" iconOnly type="button" aria-label="Đưa khối đang sửa lên" disabled={home.sections[0].id===activeSection} onClick={()=>{const i=home.sections.findIndex(section=>section.id===activeSection);moveSection(i,i-1);}}><ArrowUp size={15}/></AdminButton><AdminButton variant="quiet" iconOnly type="button" aria-label="Đưa khối đang sửa xuống" disabled={home.sections.at(-1)?.id===activeSection} onClick={()=>{const i=home.sections.findIndex(section=>section.id===activeSection);moveSection(i,i+1);}}><ArrowDown size={15}/></AdminButton></div></div>
                   </div>}
                   <div className={homeOnly?"sfc-section-desktop":""}>
-                  {home.sections.map((section, i) => (
+                  {home.sections.map((section, i) => section.id==="closing"?null:(
                     <div
                       className={`sfc-section-row ${homeOnly&&activeSection===section.id?"is-selected":""}`}
                       key={section.id}
@@ -877,27 +877,7 @@ export default function StorefrontManager({
                     dung công khai.
                   </p>
                 </HomeSection>
-                <HomeSection id="closing" title="Lời mời khám phá" homeOnly={homeOnly} active={activeSection} actions={homeOnly ? documentActions : undefined}>
-                  {(
-                    [
-                      ["title", "Tiêu đề"],
-                      ["button", "Chữ trên nút"],
-                      ["href", "Đường dẫn"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <Field
-                      key={key}
-                      label={label}
-                      value={home.closing[key]}
-                      onChange={(v) =>
-                        edit({
-                          ...home,
-                          closing: { ...home.closing, [key]: v },
-                        })
-                      }
-                    />
-                  ))}
-                </HomeSection>
+                
                 {!homeOnly && (
                   <details className="sfc-card">
                     <AdminDisclosureSummary>Thông tin chung & footer</AdminDisclosureSummary>
@@ -1109,3 +1089,4 @@ export default function StorefrontManager({
     </AdminPageCanvas>
   );
 }
+

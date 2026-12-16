@@ -1,5 +1,7 @@
 "use server";
 
+import { listWorkComments,postWorkComment } from "../server/work-comments.service";
+import { detachPersonalChecklist } from "../server/detach-checklist.service";
 import { calendarScheduleInput } from "../shared/personal-work-schedule";
 import { isContinuousWork } from "../shared/continuous-work";
 import { prisma } from "@/server/db/client";
@@ -292,4 +294,15 @@ export async function recordPersonalWorkViewedAction(id: string) {
 export async function personalWorkUpdateReceiptsAction(input:{taskItemId:string;activityIds:string[];markViewed?:boolean}){
  const {workUpdateReceipts}=await import("../server/work-update-views.service");
  return workUpdateReceipts(input,await auth());
+}
+
+
+export async function listWorkCommentsAction(taskItemId:string,before?:string) {
+ return listWorkComments(taskItemId,await auth(),before);
+}
+export async function postWorkCommentAction(input:{taskItemId:string;body:string;requestId:string}) {
+ return postWorkComment(input,await auth());
+}
+export async function detachPersonalChecklistAction(input:{taskItemId:string;checklistItemId:string;title:string;categoryKey:string;expectedUpdatedAt?:string}) {
+ const result=await detachPersonalChecklist(input,await auth(),work=>after(work));refresh();return result;
 }
