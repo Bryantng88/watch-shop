@@ -105,19 +105,19 @@ const TECHNICAL_AREAS = [
     ["HANDS_MARKERS", "Kim cọc"],
 ] as const;
 
-export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,onBusyChange,onDirtyChange }: { preview: BusinessEntityPreview;onSaved?:()=>void;embedded?:boolean;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void }) {
+export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,autoEdit=false,onBusyChange,onDirtyChange }: { preview: BusinessEntityPreview;onSaved?:()=>void;embedded?:boolean;autoEdit?:boolean;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void }) {
     const router = useRouter();
     const edit = preview.edit;
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState(autoEdit);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [values, setValues] = useState(edit?.values);
 
     useEffect(() => {
         setValues(edit?.values);
-        setEditing(false);
+        setEditing(autoEdit);
         setError(null);
-    }, [edit, preview.id]);
+    }, [edit, preview.id, autoEdit]);
 
     useEffect(()=>{onBusyChange?.(saving);},[saving,onBusyChange]);
     useEffect(()=>{onDirtyChange?.(editing && JSON.stringify(values)!==JSON.stringify(preview.edit?.values));},[editing,values,preview.edit?.values,onDirtyChange]);
@@ -1011,3 +1011,4 @@ export function useBusinessEntityPreview() {
     function refreshPreview() { if (preview) load(preview); }
     return { open, preview, loading, error, openPreview, refreshPreview, closePreview };
 }
+
