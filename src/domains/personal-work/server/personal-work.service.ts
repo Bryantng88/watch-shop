@@ -263,7 +263,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
         ...(options.ids ? {id: {in: options.ids.slice(0, 30)}} : {}),
       },
       include: {
-        detachedFromChecklist:options.summary||options.row?undefined:{select:{id:true,title:true,taskItemId:true,taskItem:{select:{personalWorkNumber:true}}}},
+        detachedFromChecklist:{where:options.summary||options.row?{id:{in:[]}}:undefined,select:{id:true,title:true,taskItemId:true,taskItem:{select:{personalWorkNumber:true}}}},
         mergedSources:{take: options.summary || options.row ? 0 : undefined,select:{id:true,title:true}},
         assignedToUser: { select: { id: true, name: true } },
         personalCategory: true,
@@ -294,7 +294,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
           orderBy: { occurredAt: "desc" },
           take: options.summary ? 0 : options.row ? 1 : 20,
         },
-        checklists: { where: options.summary ? {personalShares:{some:{userId}}} : undefined, orderBy: { sortOrder: "asc" },include:{detachedWorkItem:options.summary||options.row?undefined:{select:{id:true,status:true,personalWorkNumber:true,personalOwnerUserId:true,task:{select:{kind:true,createdByUserId:true,assignedToUserId:true}},personalShares:{where:{userId},select:{id:true}}}},personalShares:{include:{user:{select:{id:true,name:true,email:true,avatarUrl:true}}}}} },
+        checklists: { where: options.summary ? {personalShares:{some:{userId}}} : undefined, orderBy: { sortOrder: "asc" },include:{detachedWorkItem:{where:options.summary||options.row?{id:{in:[]}}:undefined,select:{id:true,status:true,personalWorkNumber:true,personalOwnerUserId:true,task:{select:{kind:true,createdByUserId:true,assignedToUserId:true}},personalShares:{where:{userId},select:{id:true}}}},personalShares:{include:{user:{select:{id:true,name:true,email:true,avatarUrl:true}}}}} },
       },
       orderBy: [{ isDone: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
     }),
