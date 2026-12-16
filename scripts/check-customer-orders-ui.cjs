@@ -111,6 +111,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     await page.getByRole('menuitem',{name:'Xem chi tiết',exact:true}).click();
     await page.getByRole('heading',{name:'Thông tin khách hàng',exact:true}).waitFor();
     assert.match(await page.locator('main').innerText(),/Bến Nghé/);
+    await page.getByText(/102.000.000/).first().waitFor();
     assert.match(await page.locator('main').innerText(),/102.000.000/);
     await page.getByRole('button',{name:'Sửa khách hàng',exact:true}).click();
     await page.getByRole('form',{name:'Sửa liên hệ'}).getByLabel('Tên liên hệ').fill('Khách hàng đã cập nhật');
