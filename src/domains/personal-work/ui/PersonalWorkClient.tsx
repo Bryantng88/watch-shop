@@ -1473,8 +1473,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </>}
             </div>
             </fieldset>
-            <WorkAttachments key={editingItem.id} workId={editingItem.id} separated={false} />
-            {!editingItem.checklistOnly&&<WorkComments key={editingItem.id} taskItemId={editingItem.id} readOnly={!editingItem.canComment}/>}
+            <WorkAttachments key={"attachments:"+editingItem.id} workId={editingItem.id} separated={false} />
+            {!editingItem.checklistOnly&&<WorkComments key={"comments:"+editingItem.id} taskItemId={editingItem.id} readOnly={!editingItem.canComment}/>}
             {editingItem.activities.length > 0 && (
               <section aria-label="Lịch sử cập nhật" className="mt-6 pt-0">
                 <div className="mb-2 flex items-center justify-between gap-3">
