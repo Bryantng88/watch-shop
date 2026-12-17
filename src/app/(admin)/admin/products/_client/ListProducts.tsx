@@ -86,7 +86,7 @@ function Pagination({
     onPage: (page: number) => void;
 }) {
     return (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+        <div data-admin-form-panel className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
             <div>
                 Tổng: <span className="font-semibold text-slate-950">{total}</span> •
                 Trang <span className="font-semibold text-slate-950">{page}</span>/
@@ -136,7 +136,7 @@ function BulkSaleModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4">
-            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div data-admin-keep-border className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <div className="border-b border-slate-100 px-5 py-4">
                     <h3 className="text-lg font-semibold text-slate-950">Bulk sale</h3>
                     <p className="mt-1 text-sm text-slate-500">

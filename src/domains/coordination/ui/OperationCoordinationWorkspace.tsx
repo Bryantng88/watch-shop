@@ -708,7 +708,7 @@ function SpaceSharingEditor({
             </div>
           ) : null}
 
-          <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3">
+          <div data-admin-content-divider className="mt-3 grid gap-2 border-t border-slate-100 pt-3">
             <select
               value={activeScope}
               onChange={(event) => setSharingScope(event.target.value as SpaceShareScope)}
@@ -2005,7 +2005,7 @@ export default function OperationCoordinationWorkspace({
           }}
         >
         <section className="min-w-0 max-w-full bg-white">
-          <div className="border-b border-slate-100 pb-4">
+          <div data-operation-toolbar className={technicalStagesInMenu ? "pb-4" : "border-b border-slate-100 pb-4"}>
             {activeViewMode ? (
               <div className="text-xs text-slate-700">
                 <AdminWorkspaceHeadingRow>
@@ -2353,7 +2353,7 @@ export default function OperationCoordinationWorkspace({
               ) : null}
             </div>
             {!isUnifiedOperation && isCreateFormOpen && selectedBlueprint ? (
-              <div className="mt-3 grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 md:grid-cols-3 xl:grid-cols-6">
+              <div data-admin-form-panel className="mt-3 grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 md:grid-cols-3 xl:grid-cols-6">
                 <div>
                   <div className="font-medium text-slate-500">Nguồn Blueprint</div>
                   <div className="mt-1 text-slate-900">
@@ -2429,7 +2429,7 @@ export default function OperationCoordinationWorkspace({
                       ) : null}
                     </div>
                     <div className="mt-2 grid gap-2 md:grid-cols-5">
-                      <div className="rounded-md border border-slate-200 bg-white p-2">
+                      <div data-admin-form-panel className="rounded-md border border-slate-200 bg-white p-2">
                         <div className="font-medium text-slate-500">Vai trò Workspace</div>
                         <div className="mt-1 text-slate-900">
                           {selectedBlueprint.operation.workspaceRoles
@@ -2437,25 +2437,25 @@ export default function OperationCoordinationWorkspace({
                             .join(", ")}
                         </div>
                       </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-2">
+                      <div data-admin-form-panel className="rounded-md border border-slate-200 bg-white p-2">
                         <div className="font-medium text-slate-500">Hành động</div>
                         <div className="mt-1 text-slate-900">
                           {selectedBlueprint.operation.actions.length}
                         </div>
                       </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-2">
+                      <div data-admin-form-panel className="rounded-md border border-slate-200 bg-white p-2">
                         <div className="font-medium text-slate-500">Luồng chính</div>
                         <div className="mt-1 text-slate-900">
                           {selectedBlueprint.operation.coreFlows.length}
                         </div>
                       </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-2">
+                      <div data-admin-form-panel className="rounded-md border border-slate-200 bg-white p-2">
                         <div className="font-medium text-slate-500">Tuyến sự kiện</div>
                         <div className="mt-1 text-slate-900">
                           {selectedBlueprint.operation.eventRoutes.length}
                         </div>
                       </div>
-                      <div className="rounded-md border border-slate-200 bg-white p-2">
+                      <div data-admin-form-panel className="rounded-md border border-slate-200 bg-white p-2">
                         <div className="font-medium text-slate-500">Projection</div>
                         <div className="mt-1 text-slate-900">
                           {selectedBlueprint.operation.projectionSubscriptions
@@ -2466,7 +2466,7 @@ export default function OperationCoordinationWorkspace({
                     </div>
                     <div className="mt-2 grid gap-2">
                       {selectedBlueprint.operation.coreFlows.map((flow) => (
-                        <div
+                        <div data-admin-form-panel
                           key={flow.key}
                           className="rounded-md border border-slate-200 bg-white p-2"
                         >
@@ -2490,7 +2490,7 @@ export default function OperationCoordinationWorkspace({
                     {selectedBlueprint.operation.projectionSubscriptions.length ? (
                       <div className="mt-2 grid gap-2">
                         {selectedBlueprint.operation.projectionSubscriptions.map((subscription) => (
-                          <div
+                          <div data-admin-form-panel
                             key={subscription.projectionKey}
                             className="rounded-md border border-slate-200 bg-white p-2"
                           >
@@ -2660,7 +2660,7 @@ export default function OperationCoordinationWorkspace({
             </>}
           </div>
 
-          <div className="divide-y divide-slate-200 bg-white">
+          <div data-admin-rows className="divide-y divide-slate-200 bg-white">
             {!isViewPending ? pagedWorkTickets.map((ticket) => (
               <div
                 key={ticket.id}
@@ -3063,14 +3063,14 @@ export function PaymentCollectionBoard({ items }: { items: PaymentBoardItem[] })
     <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-bold text-slate-900">Payment Collection</h3><p className="text-xs text-slate-500">{boardItems.length} payment trong flow</p></div>
-        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+        <div data-admin-form-panel className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
           Chưa thu: {new Intl.NumberFormat("vi-VN").format(boardItems.filter((item) => item.stage !== "SETTLED").reduce((sum, item) => sum + item.amount, 0))}đ
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         {columns.map((column) => {
           const columnItems = boardItems.filter((item) => item.stage === column.key);
-          return <section key={column.key} className="min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          return <section data-admin-keep-border key={column.key} className="min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <header className="border-b border-slate-200 px-4 py-3"><div className="flex items-center justify-between"><h4 className="font-bold text-slate-900">{column.label}</h4><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{columnItems.length}</span></div><p className="mt-1 text-xs text-slate-500">{column.hint}</p></header>
             <div className="space-y-3 p-3">
               {columnItems.slice(0, 30).map((item) => <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -3333,7 +3333,7 @@ function MediaBoardColumn({
   const appearance = mediaStageAppearance(column.key);
   const StageIcon = appearance.icon;
   return (
-    <section ref={setNodeRef} className={cn("min-h-[480px] overflow-hidden rounded-2xl border bg-white/90 shadow-[0_8px_28px_-20px_rgba(15,23,42,0.45)] transition", appearance.columnBorder, isOver && "scale-[1.005] ring-2 ring-violet-200")}>
+    <section data-admin-keep-border ref={setNodeRef} className={cn("min-h-[480px] overflow-hidden rounded-2xl border bg-white/90 shadow-[0_8px_28px_-20px_rgba(15,23,42,0.45)] transition", appearance.columnBorder, isOver && "scale-[1.005] ring-2 ring-violet-200")}>
       <header className={cn("border-b px-4 py-3.5", appearance.header)}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 gap-2.5">
@@ -4615,7 +4615,7 @@ function TechnicalIssueBoardMoveModal({
             if (!pending && !uncertain) onSubmit();
           }}
         >
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+          <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
             {request.unavailableReason ?? action?.description}
           </div>
           {visibleFields.map((field) => (
@@ -4850,7 +4850,7 @@ function TechnicalBoardFieldControl({
   if (field.kind === "multiselect") {
     const selectedValues = Array.isArray(value) ? value : [];
     return (
-      <div className="space-y-1 rounded-lg border border-slate-200 bg-white p-2">
+      <div data-admin-form-panel className="space-y-1 rounded-lg border border-slate-200 bg-white p-2">
         {(field.options ?? []).map((option) => {
           const checked = selectedValues.includes(option.value);
           return <label key={option.value} className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm transition", checked ? "bg-amber-50 text-amber-900" : "text-slate-700 hover:bg-slate-50")}><input type="checkbox" disabled={disabled} checked={checked} onChange={(event) => onChange(event.target.checked ? [...selectedValues, option.value] : selectedValues.filter((item) => item !== option.value))} className="h-4 w-4 rounded border-slate-300 text-amber-600" /><span className="font-medium">{option.label}</span></label>;

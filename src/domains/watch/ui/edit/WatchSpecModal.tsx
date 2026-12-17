@@ -221,7 +221,7 @@ export default function WatchSpecModal({
         description="Giữ phần này riêng để màn hình edit chính gọn hơn, dễ thao tác hơn."
         maxWidthClass="max-w-6xl"
       >
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div data-admin-form-panel className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-800">

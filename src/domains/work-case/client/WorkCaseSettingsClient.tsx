@@ -68,7 +68,7 @@ export default function WorkCaseSettingsClient({ categories }: { categories: Wor
 
   return (
     <div className="mx-auto w-full max-w-[1180px] space-y-5 px-4 py-6 lg:px-5 xl:px-6">
-      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+      <div data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Cấu hình phiếu xử lý</h1>
         <p className="mt-1 text-sm text-slate-500">Quản lý nhóm phiếu xử lý theo scope lớn: Business, Service, Payment, Logistic.</p>
       </div>
@@ -100,7 +100,7 @@ export default function WorkCaseSettingsClient({ categories }: { categories: Wor
           </table>
         </div>
 
-        <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-slate-950">{editing ? "Sửa nhóm" : "Thêm nhóm"}</h2>
             {editing ? <AdminButton variant="secondary" type="button" onClick={reset} className="text-sm font-semibold text-slate-500 hover:text-slate-900">Tạo mới</AdminButton> : null}

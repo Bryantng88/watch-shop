@@ -123,7 +123,7 @@ export function SpaceViewPage({
 
 export function SpaceViewPanel({ children }: { children: ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(30,43,79,0.06)]">
+    <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(30,43,79,0.06)]">
       {children}
     </section>
   );
@@ -138,7 +138,7 @@ export function SpaceViewSummary({
   children,
 }: SpaceViewSummaryProps) {
   return (
-    <div
+    <div data-admin-form-panel
       className={`grid overflow-hidden rounded-2xl border border-slate-200 bg-white text-xs text-slate-600 shadow-[0_8px_24px_rgba(30,43,79,0.06)] ${columns}`}
     >
       {children}
@@ -197,7 +197,7 @@ export function SpaceViewSectionHeader({
   actions,
 }: SpaceViewSectionHeaderProps) {
   return (
-    <div className="m-5 mb-4 grid gap-4 rounded-xl border border-[#e5e9f2] bg-white p-4 lg:grid-cols-[minmax(360px,1fr)_auto] lg:items-center">
+    <div data-admin-keep-border className="m-5 mb-4 grid gap-4 rounded-xl border border-[#e5e9f2] bg-white p-4 lg:grid-cols-[minmax(360px,1fr)_auto] lg:items-center">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="m-0 text-lg font-extrabold text-[#07113d]">{title}</h2>

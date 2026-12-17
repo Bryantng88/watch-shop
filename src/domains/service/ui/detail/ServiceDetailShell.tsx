@@ -67,7 +67,7 @@ export function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="text-base font-semibold text-slate-950">{title}</div>
@@ -137,7 +137,7 @@ export function ServiceDetailHero({
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
+      <section data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="flex min-w-0 gap-4">
             <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
@@ -197,7 +197,7 @@ function OverviewStatCard({ label, value, helper, icon, accent = "slate" }: { la
           <div className="mt-2 text-2xl font-semibold text-slate-900">{value}</div>
           {helper ? <div className="mt-1 text-sm text-slate-500">{helper}</div> : null}
         </div>
-        {icon ? <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500">{icon}</div> : null}
+        {icon ? <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500">{icon}</div> : null}
       </div>
     </div>
   );
@@ -249,7 +249,7 @@ export function ServiceCompletedSummaryCard({ detail }: { detail: ServiceRequest
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-600">Điểm thẩm mỹ</div>
             <div className="mt-2 text-2xl font-semibold text-emerald-700">{score}/100</div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+          <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Tổng phí service</div>
             <div className="mt-2 text-2xl font-semibold text-slate-900">{formatCurrency(totalCost)}</div>
           </div>
@@ -264,21 +264,21 @@ export function ServiceReadonlyInfoCard({ detail }: { detail: ServiceRequestDeta
   return (
     <SectionCard title="Thông tin ghi chú" subtitle="Các thông tin tham chiếu của phiếu service.">
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
           <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Dịch vụ</div>
           <div className="mt-2 text-sm font-medium text-slate-900">{sr.serviceName || "-"}</div>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
           <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Vendor</div>
           <div className="mt-2 text-sm font-medium text-slate-900">{sr.vendorNameSnap || "-"}</div>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
           <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Ngày tạo</div>
           <div className="mt-2 text-sm font-medium text-slate-900">{formatDateTime(sr.createdAt)}</div>
         </div>
       </div>
       {sr.customerItemNote ? (
-        <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-6 text-slate-700">
+        <div data-admin-form-panel className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-6 text-slate-700">
           {sr.customerItemNote}
         </div>
       ) : null}

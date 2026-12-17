@@ -334,7 +334,7 @@ export default function TechnicalIssuesPanel({
                     const disabled = busyId === issue.id;
 
                     return (
-                        <div
+                        <div data-admin-form-panel
                             key={issue.id}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                         >

@@ -1,4 +1,5 @@
 "use client";
+import { AdminTableFrame } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 
@@ -32,7 +33,7 @@ export default function ShipmentListTable({
   onReceiveReturn?: (row: ShipmentListItem) => void;
 }) {
   return (
-    <div className="relative overflow-visible rounded-[28px] border border-slate-200 bg-white shadow-sm">
+    <div data-admin-form-panel className="relative overflow-visible rounded-[28px] border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold text-slate-950">Danh sách giao hàng</h2>
@@ -43,22 +44,29 @@ export default function ShipmentListTable({
       </div>
 
       <div className="relative overflow-visible">
-        <table className="w-full table-fixed text-sm">
-          <thead className="bg-slate-50/80 text-left text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-            <tr>
-              <th className="w-[15%] px-5 py-4">Shipment</th>
-              <th className="w-[11%] px-5 py-4">Order</th>
-              <th className="w-[13%] px-5 py-4">Khách hàng</th>
-              <th className="w-[23%] px-5 py-4">Địa chỉ</th>
-              <th className="w-[13%] px-5 py-4">Vận chuyển</th>
-              <th className="w-[10%] px-5 py-4">Trạng thái</th>
-              <th className="w-[9%] px-5 py-4 text-right">Phí ship</th>
-              <th className="w-[9%] px-5 py-4">Cập nhật</th>
-              <th className="sticky right-0 z-10 w-[8%] bg-slate-50 px-3 py-4 text-right">Action</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-slate-100">
+          <AdminTableFrame
+            label="Danh sách giao hàng"
+            columns={[
+              { key: "shipment", label: "Shipment", width: 180 },
+              { key: "order", label: "Order", width: 135 },
+              { key: "customer", label: "Khách hàng", width: 160 },
+              { key: "address", label: "Địa chỉ", width: 260 },
+              { key: "carrier", label: "Vận chuyển", width: 150 },
+              { key: "status", label: "Trạng thái", width: 130 },
+              { key: "fee", label: "Phí ship", width: 120, align: "end" },
+              { key: "updated", label: "Cập nhật", width: 145 },
+              {
+                key: "actions",
+                label: "Thao tác",
+                width: 100,
+                align: "end",
+                sticky: true,
+              },
+            ]}
+            minWidth={1380}
+            rowCount={items.length}
+            empty="Không có shipment phù hợp."
+          >
             {items.map((item) => (
               <ShipmentListRow
                 key={item.id}
@@ -70,16 +78,7 @@ export default function ShipmentListTable({
                 onReceiveReturn={onReceiveReturn}
               />
             ))}
-
-            {!items.length ? (
-              <tr>
-                <td colSpan={9} className="px-5 py-14 text-center text-sm text-slate-500">
-                  Không có shipment phù hợp.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+          </AdminTableFrame>
       </div>
 
       <AdminListFooter total={total} unit="vận đơn" page={page} totalPages={totalPages}

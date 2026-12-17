@@ -51,7 +51,7 @@ export default function BenMediaWorkspace({data}: {data: MediaListData}) {
     <div aria-live="polite" className="flex items-center justify-between text-xs text-slate-500"><span>{data.total.toLocaleString("vi-VN")} mục · {mediaStageLabels[data.stage]}</span>{pending && <span role="status">Đang tải…</span>}</div>
     <div aria-busy={pending} className={pending ? "opacity-60" : undefined}>
       {!data.items.length && <p className="py-10 text-sm text-slate-500">{data.q ? "Không có media phù hợp. Thử tên hoặc SKU khác." : "Chưa có mục nào ở giai đoạn này."}</p>}
-      <ul className="divide-y divide-slate-100">
+      <ul data-admin-rows className="divide-y divide-slate-100">
         {data.items.map(item => {
           const destination = mediaRowHref(item, href, data.canEdit);
           const src = resolveMediaPreviewSrc(item.imageUrl);

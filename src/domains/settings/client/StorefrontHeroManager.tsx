@@ -120,7 +120,7 @@ export default function StorefrontHeroManager() {
       </header>
 
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div data-admin-form-panel className="space-y-4 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-950">Mô phỏng storefront</h2>{selected?.record?.isActive ? <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Đang sử dụng</span> : null}</div>
           <div className="relative min-h-[330px] overflow-hidden rounded-2xl bg-cover bg-center text-white" style={previewStyle}>
             <div className="absolute inset-0 bg-black" style={{ opacity: adjustment.overlayOpacity / 100 }} />
@@ -149,7 +149,7 @@ export default function StorefrontHeroManager() {
         </aside>
       </section>
 
-      <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+      <section data-admin-form-panel className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-950">Kho Hero trên NAS</h2><span className="text-xs text-slate-400">{items.length} ảnh</span></div>
         {loading ? <p className="mt-5 text-sm text-slate-400">Đang quét NAS...</p> : items.length ? <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => <AdminButton variant="contextual" key={item.storageKey} type="button" onClick={() => select(item)} className={`overflow-hidden rounded-2xl border text-left transition ${selectedKey === item.storageKey ? "border-violet-500 ring-2 ring-violet-100" : item.record?.isActive ? "border-emerald-400" : "border-slate-200 hover:border-slate-300"}`}>

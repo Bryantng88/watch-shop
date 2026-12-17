@@ -111,7 +111,7 @@ export default function NewProductForm2({ vendors, brands, statusOptions, compli
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* LEFT: PRODUCT FORM */}
                 <div className="lg:col-span-8 space-y-4">
-                    <div className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
+                    <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
                         <h3 className="font-semibold">Thông tin sản phẩm</h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 ">
 
@@ -166,7 +166,7 @@ export default function NewProductForm2({ vendors, brands, statusOptions, compli
 
                     {/* WATCH ONLY */}
                     {selectedType === "WATCH" && (
-                        <div className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
+                        <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
                             <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
                                 {/* LEFT SIDE (2/3) */}
                                 <div className="lg:col-span-2 space-y-5">
@@ -226,7 +226,7 @@ export default function NewProductForm2({ vendors, brands, statusOptions, compli
                                 </div>
 
                                 {/* RIGHT SIDE (1/3) - COMPLICATIONS */}
-                                <div className="rounded-md border border-gray-200 bg-white shadow-sm p-5 space-y-3">
+                                <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white shadow-sm p-5 space-y-3">
                                     <h3 className="font-semibold mb-2">Complications</h3>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[330px] overflow-auto">
@@ -267,7 +267,7 @@ export default function NewProductForm2({ vendors, brands, statusOptions, compli
                     )}
                     {/* WATCH_STRAP */}
                     {selectedType === "WATCH_STRAP" && (
-                        <div className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
+                        <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
                             <h3 className="font-semibold">Thông tin dây</h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -331,7 +331,7 @@ export default function NewProductForm2({ vendors, brands, statusOptions, compli
                     {/* COMPLICATIONS */}
 
                     {/* PURCHASE / ACQUISITION */}
-                    <div className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
+                    <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] overflow-hidden p-5 space-y-4">
                         <h3 className="font-semibold ">Phiếu nhập hàng</h3>
 
                         <div>

@@ -157,7 +157,7 @@ export default function MediaPostCreateForm({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-[2px] sm:p-6">
-      <div className="flex max-h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl">
+      <div data-admin-keep-border className="flex max-h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
         <div>
           <h2 className="text-lg font-bold text-slate-950">Tạo Media Post</h2>
@@ -275,7 +275,7 @@ export default function MediaPostCreateForm({
                         </div>
                       </div>
                       {expanded ? (
-                        <div className="mt-3 border-t border-slate-100 pt-3">
+                        <div data-admin-content-divider className="mt-3 border-t border-slate-100 pt-3">
                           <div className="mb-2 text-[11px] font-medium text-slate-500">Bấm ảnh hoặc kéo ảnh vào ô đại diện phía trên. Lựa chọn này chưa được lưu.</div>
                           <div className="flex gap-2 overflow-x-auto">
                           {watch.gallery.map((image, index) => (

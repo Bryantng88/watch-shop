@@ -75,7 +75,7 @@ export default function OrderItemsSection({
                 </select>}
 
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div data-admin-rows className="divide-y divide-slate-100">
                     {!items.length ? (
                         <InlineNotice
                             tone="warning"

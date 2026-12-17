@@ -131,7 +131,7 @@ export default function WatchContentReviewBar({
     }
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">

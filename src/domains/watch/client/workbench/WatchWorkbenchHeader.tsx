@@ -74,7 +74,7 @@ type ProgressItem = {
 
 function ReadinessProgress({ items }: { items: ProgressItem[] }) {
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.035)]">
+        <section data-admin-keep-border className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.035)]">
             <div>
                 <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-600">Chuẩn bị đăng bán</h2>
                 <p className="mt-1 text-xs text-slate-400">Tiến độ hoàn thiện hồ sơ Watch.</p>

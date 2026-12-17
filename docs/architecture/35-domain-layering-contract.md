@@ -81,3 +81,15 @@ repository-wide renames and do not add folders that merely forward calls.
 Database-primary transitions and disaster recovery follow
 [37-nas-primary-disaster-recovery.md](37-nas-primary-disaster-recovery.md). Keep
 backup keys and runtime orchestration outside browser/application data services.
+
+## Shared admin presentation composition
+
+Admin tabular surfaces follow section 25 of
+[the UI contract](../design/admin-ui-language-contract.md). Shared components own
+presentation structure, accessibility, responsive behavior and controlled
+selection mechanics. Domain adapters own typed cells, authorization-derived
+eligibility, URL state, action callbacks and draft/dirty guards. Table/form
+components must not introduce data fetching, background workers or command/service
+layers. Hook-owning rows use the shared compound table primitives instead of
+copying another table implementation. The adoption registry and source/browser
+checks enforce the migrated cohort without expanding domain-layer exceptions.

@@ -1,4 +1,5 @@
 "use client";
+import { AdminTableRow, AdminTableCell, AdminSelectionCheckbox } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import WatchSaleStatusBadge from "../signals/WatchSaleStatusBadge";
 
@@ -467,97 +468,145 @@ export default function WatchListRow({
 
     return (
         <>
-        <tr className="border-t border-slate-100 align-middle hover:bg-slate-50/40">
-            <td className="px-4 py-3">
-                <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) => onCheckedChange(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300"
-                    aria-label={`Chọn ${product.title}`}
+          <AdminTableRow selected={checked}>
+            <AdminTableCell>
+              <AdminSelectionCheckbox
+                checked={checked}
+                onChange={(value) => onCheckedChange?.(value)}
+                label={`Chọn ${product.title}`}
+              />
+            </AdminTableCell>
+
+            <AdminTableCell>
+              <div className="flex min-w-0 items-center gap-3">
+                <Thumb
+                  key={product.imageUrl || "missing"}
+                  src={product.imageUrl}
+                  alt={product.title}
+                  onClick={onView ? () => onView(product) : undefined}
                 />
-            </td>
 
-            <td className="px-3 py-3 sm:px-4">
-                <div className="flex min-w-0 items-center gap-3">
-                    <Thumb key={product.imageUrl || "missing"} src={product.imageUrl} alt={product.title} onClick={onView ? () => onView(product) : undefined} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/watches/${product.productId}`}
+                    onClick={(event) => {
+                      if (
+                        onView &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey
+                      ) {
+                        event.preventDefault();
+                        onView(product);
+                      }
+                    }}
+                    className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {product.title}
+                  </Link>
 
-                    <div className="min-w-0 flex-1">
-                        <Link
-                            href={`/admin/watches/${product.productId}`}
-                            onClick={event => { if (onView && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {event.preventDefault(); onView(product);} }}
-                            className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-blue-700"
-                        >
-                            {product.title}
-                        </Link>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                            <span>SKU: {product.sku || "-"}</span>
-                            {product.brandName ? <span>{product.brandName}</span> : null}
-                        </div>
-                        <span className="mt-0.5 block text-xs text-slate-500">{storefrontLabel}</span>
-                    </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                    <span>SKU: {product.sku || "-"}</span>
+                    {product.brandName ? <span>{product.brandName}</span> : null}
+                  </div>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {storefrontLabel}
+                  </span>
                 </div>
-            </td>
+              </div>
+            </AdminTableCell>
 
-            <td className="px-3 py-3 align-middle">
-                <WatchSaleStatusBadge label={sale.label} status={product.v2Row?.saleStatus ?? product.saleState} />
-            </td>
+            <AdminTableCell>
+              <WatchSaleStatusBadge
+                label={sale.label}
+                status={product.v2Row?.saleStatus ?? product.saleState}
+              />
+            </AdminTableCell>
 
-            <td className="px-3 py-3 align-middle">
-                <div className="flex min-w-0 flex-col gap-1" aria-label="Xử lý đồng hồ">
-                    <WatchStatusSignal kind="media" label={media.label} status={media.status} tone={media.tone} detail={storefrontLabel} onClick={onPreview ? () => onPreview(mediaPreview) : null} />
-                    <WatchStatusSignal kind="service" label={service.label} status={service.status} tone={service.tone} detail={service.expectedCompletionAt ? `Dự kiến ${formatDateTime(service.expectedCompletionAt)}` : null} onClick={onPreview ? () => onPreview(servicePreview) : null} />
-                </div>
-            </td>
+            <AdminTableCell>
+              <div className="flex min-w-0 flex-col gap-1" aria-label="Xử lý đồng hồ">
+                <WatchStatusSignal
+                  kind="media"
+                  label={media.label}
+                  status={media.status}
+                  tone={media.tone}
+                  detail={storefrontLabel}
+                  onClick={onPreview ? () => onPreview(mediaPreview) : null}
+                />
+                <WatchStatusSignal
+                  kind="service"
+                  label={service.label}
+                  status={service.status}
+                  tone={service.tone}
+                  detail={
+                    service.expectedCompletionAt
+                      ? `Dự kiến ${formatDateTime(service.expectedCompletionAt)}`
+                      : null
+                  }
+                  onClick={onPreview ? () => onPreview(servicePreview) : null}
+                />
+              </div>
+            </AdminTableCell>
 
-            <td className="px-4 py-3 text-right">
-                <div className="whitespace-nowrap text-sm font-semibold text-slate-950 tabular-nums">
-                    {product.salePrice == null ? <span className="text-xs font-normal text-slate-500">Chưa có giá</span> : <>{formatMoney(product.salePrice)} <span className="text-xs font-normal text-slate-500">₫</span></>}
-                </div>
-            </td>
-
-            <td className="px-3 py-3 align-middle text-xs leading-5 text-slate-500 tabular-nums">
-                <div title={`Tạo ${formatDateTime(product.createdAt)}`}><span className="sr-only">Cập nhật </span>{formatDateTime(product.updatedAt)}</div>
-            </td>
-
-            <td className="px-3 py-3 align-middle">
-                {product.v2Row?.lastAction ? (
-                    <div
-                        className="min-w-0"
-                        title={[
-                            product.v2Row.lastAction.label,
-                            product.v2Row.lastAction.note,
-                            product.v2Row.lastAction.actorLabel,
-                            formatDateTime(product.v2Row.lastAction.at),
-                        ].filter(Boolean).join(" · ")}
-                    >
-                        <div className="truncate text-sm font-medium text-slate-800">
-                            {product.v2Row.lastAction.label}
-                        </div>
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                            <LastActionAvatar
-                                label={product.v2Row.lastAction.actorLabel || "Hệ thống"}
-                                avatarUrl={product.v2Row.lastAction.actorAvatarUrl}
-                                isSystem={!product.v2Row.lastAction.actorUserId}
-                            />
-                            <div className="truncate">
-                                {product.v2Row.lastAction.actorLabel || "Hệ thống"}
-                            </div>
-                        </div>
-                    </div>
+            <AdminTableCell align="end">
+              <div className="whitespace-nowrap text-sm font-semibold text-slate-950 tabular-nums">
+                {product.salePrice == null ? (
+                  <span className="text-xs font-normal text-slate-500">
+                    Chưa có giá
+                  </span>
                 ) : (
-                    <span className="text-sm text-slate-400">Chưa có thao tác</span>
+                  <>
+                    {formatMoney(product.salePrice)}{" "}
+                    <span className="text-xs font-normal text-slate-500">₫</span>
+                  </>
                 )}
-            </td>
+              </div>
+            </AdminTableCell>
 
-            <td className="sticky right-0 z-[1] bg-white px-1 py-3 text-right">
-                <RowActions<WatchRow>
-                    row={product}
-                    actions={actions}
-                />
-            </td>
-        </tr>
+            <AdminTableCell>
+              <div title={`Tạo ${formatDateTime(product.createdAt)}`}>
+                <span className="sr-only">Cập nhật </span>
+                {formatDateTime(product.updatedAt)}
+              </div>
+            </AdminTableCell>
+
+            <AdminTableCell>
+              {product.v2Row?.lastAction ? (
+                <div
+                  className="min-w-0"
+                  title={[
+                    product.v2Row.lastAction.label,
+                    product.v2Row.lastAction.note,
+                    product.v2Row.lastAction.actorLabel,
+                    formatDateTime(product.v2Row.lastAction.at),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                >
+                  <div className="truncate text-sm font-medium text-slate-800">
+                    {product.v2Row.lastAction.label}
+                  </div>
+                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                    <LastActionAvatar
+                      label={product.v2Row.lastAction.actorLabel || "Hệ thống"}
+                      avatarUrl={product.v2Row.lastAction.actorAvatarUrl}
+                      isSystem={!product.v2Row.lastAction.actorUserId}
+                    />
+                    <div className="truncate">
+                      {product.v2Row.lastAction.actorLabel || "Hệ thống"}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <span className="text-sm text-slate-400">Chưa có thao tác</span>
+              )}
+            </AdminTableCell>
+
+            <AdminTableCell align="end">
+              <RowActions<WatchRow> row={product} actions={actions} />
+            </AdminTableCell>
+          </AdminTableRow>
         {adHocWork.modal}
         </>
     );

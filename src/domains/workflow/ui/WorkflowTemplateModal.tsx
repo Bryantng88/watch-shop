@@ -181,7 +181,7 @@ export default function WorkflowTemplateModal({
                         </label>
                     </div>
 
-                    <section className="rounded-3xl border border-slate-200 bg-slate-50/60 p-4">
+                    <section data-admin-form-panel className="rounded-3xl border border-slate-200 bg-slate-50/60 p-4">
                         <div className="mb-3 flex items-center justify-between">
                             <div>
                                 <div className="text-sm font-semibold text-slate-800">
@@ -237,7 +237,7 @@ export default function WorkflowTemplateModal({
                         </div>
                     </section>
 
-                    <section className="rounded-3xl border border-slate-200 bg-slate-50/60 p-4">
+                    <section data-admin-form-panel className="rounded-3xl border border-slate-200 bg-slate-50/60 p-4">
                         <div className="text-sm font-semibold text-slate-800">Actions</div>
 
                         <div className="mt-3 space-y-2">

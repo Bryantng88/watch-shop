@@ -24,7 +24,7 @@ export default function PersonalWorkDraftReview({
     total = items.length + updates,
     hasCodex = items.some((d) => d.plan.codex);
   return (
-    <section
+    <section data-admin-keep-border
       data-ben-review
       aria-label={
         updates
@@ -50,7 +50,7 @@ export default function PersonalWorkDraftReview({
       {draft.updates && (
         <PersonalWorkUpdateReview draft={draft.updates} busy={busy} embedded />
       )}
-      <div className="divide-y divide-slate-100">
+      <div data-admin-rows className="divide-y divide-slate-100">
         {items.map((item, index) => {
           const p = item.plan;
           return (

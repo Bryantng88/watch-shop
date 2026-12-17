@@ -1,7 +1,8 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { cx } from "../form/fields";
 
 export function SectionCard({
@@ -21,53 +22,16 @@ export function SectionCard({
 }) {
     const [open, setOpen] = useState(defaultOpen);
 
-    return (
-        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 text-left"
-            >
-                <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-                        {icon}
-                    </div>
-
-                    <div className="min-w-0">
-                        <div className="text-base font-semibold text-slate-950">
-                            {title}
-                        </div>
-
-                        {subtitle ? (
-                            <div className="mt-0.5 text-sm text-slate-500">
-                                {subtitle}
-                            </div>
-                        ) : null}
-                    </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                    {actions ? (
-                        <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex items-center gap-2"
-                        >
-                            {actions}
-                        </div>
-                    ) : null}
-
-                    <ChevronDown
-                        className={cx(
-                            "h-4 w-4 text-slate-400 transition-transform",
-                            open && "rotate-180"
-                        )}
-                    />
-                </div>
-            </button>
-
-            {open ? <div className="p-5">{children}</div> : null}
-        </section>
-    );
+    return   <AdminFormSection
+      title={title}
+      description={subtitle}
+      leading={icon}
+      actions={actions}
+      open={open}
+      onToggle={() => setOpen((v) => !v)}
+    >
+      {children}
+    </AdminFormSection>;
 
 }
 

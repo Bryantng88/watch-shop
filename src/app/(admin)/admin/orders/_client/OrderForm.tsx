@@ -132,7 +132,7 @@ function SectionCard({
     const [open, setOpen] = useState(defaultOpen);
 
     return (
-        <section className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
+        <section data-admin-form-panel className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
                 <div className="flex items-center gap-3">
                     <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-700">
@@ -678,7 +678,7 @@ export default function OrderFormClient({
                                                 <div className="px-4 py-3 text-sm text-neutral-500">Không có kết quả</div>
                                             ) : (
                                                 productResults.map((row) => (
-                                                    <AdminButton variant="contextual"
+                                                    <AdminButton data-admin-row variant="contextual"
                                                         key={row.id}
                                                         type="button"
                                                         onClick={() => addProduct(row)}

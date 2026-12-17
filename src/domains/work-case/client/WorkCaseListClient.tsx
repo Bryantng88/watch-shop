@@ -133,7 +133,7 @@ export default function WorkCaseListClient(props: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[1360px] min-w-0 space-y-5 px-4 py-6 lg:px-5 xl:px-6">
-      <div className="flex flex-col justify-between gap-4 rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center">
+      <div data-admin-keep-border className="flex flex-col justify-between gap-4 rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Phiếu xử lý</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -154,7 +154,7 @@ export default function WorkCaseListClient(props: Props) {
         </div>
       </div>
 
-      <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm">
+      <div data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap gap-2">
           {VIEWS.filter((v) => props.canManage || v.key !== "all").map((item) => {
             const active = view === item.key || (!sp.get("view") && item.key === "mine");

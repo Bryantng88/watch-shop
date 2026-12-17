@@ -2339,3 +2339,70 @@ Thông báo nhanh: nền trung tính ở cả Light/Dark; chưa đọc dùng ch�
 ### Midnight Blue — surface and calendar follow-up
 
 The existing `dark` appearance is displayed as **Midnight Blue**; preserve its stored ID and per-user browser preference. Follow [Midnight Blue surface rules](midnight-blue-surfaces.md) for neutral alpha surfaces, sharing panels, website-editor interactions, the 10px overdue marker and the calendar. Use semantic colors for canvas, text and dividers; do not recolor product media or public storefront previews. Calendar adjacent-month cells stay dark, today has one fine outline, category fills are restrained and completed/overdue signals retain their meaning.
+
+## 24. Nhịp phân cách trong Midnight Blue
+
+- Giữ một line semantic ở ranh giới header, thanh điều khiển, header phụ và thanh lưu cố định. Không chồng line của wrapper lên cùng một ranh giới.
+- List Midnight dùng khoảng cách, hover và trạng thái chọn để phân biệt item; bỏ line ngang giữa các hàng. Simple giữ line hiện tại. Bảng số liệu cần lưới có thể khai báo `data-admin-keep-grid` và ghi lý do trong PR.
+- Form giữ viền input, nút, focus, trạng thái chọn và cảnh báo. Panel nội dung trung tính dùng nền/spacing thay viền bao; header bên trong vẫn có line. Dùng `data-admin-form-panel` cho panel legacy; `data-admin-keep-border` giữ ranh giới có ý nghĩa.
+- Thông tin phụ chỉ có một tầng disclosure; nhóm và dạng việc cùng hàng khi đủ rộng, nhãn hiện trong cùng vùng, mobile xếp dọc. Chia sẻ rút gọn khi chưa có người nhận, không đổi quyền hoặc cách lưu.
+- Không áp quy tắc này vào storefront, canvas ảnh, lịch hoặc bảng tính nhúng. Không xóa border bằng selector toàn cục theo mọi phần tử.
+
+Đợt áp dụng tổng thể 2026-12-17: xem [audit theo từng file](admin-form-list-audit-20261217.md) và [kết quả kiểm tra](admin-surface-validation-20261217.md). List tự dựng dùng `data-admin-rows`/`data-admin-row`; line nội dung dư dùng `data-admin-content-divider`. Không bỏ line header/toolbar/footer bằng quy tắc theo mọi phần tử. CI `Admin surface boundary audit` yêu cầu phân loại các panel/list mới.
+
+## 25. Shared table and form composition
+
+Use `AdminDataTable<T>` for new tabular lists. A screen supplies typed items,
+`rowKey`, column definitions (`key`, label, width, alignment, cell renderer),
+selection eligibility and business callbacks. Shared UI owns native table
+semantics, column geometry, header/cell padding, row hover/focus/selection,
+sticky action background, empty/loading/error/retry states, expanded-row colspan
+and responsive scroll/stack behavior. Use stable record IDs; never an array index
+or a changing component function as row identity. Do not define a cell component
+inside render when it needs to retain local draft state.
+
+Use `AdminTableFrame`, `AdminTableRow`, `AdminTableCell` and
+`AdminSelectionCheckbox` when a business row already owns hooks or when Operations
+has conditional workflow/payment cells. This is the compound form of the same
+shared table, not permission to recreate headers, colgroups or private grid
+geometry. The column list and conditional cells must describe the same order.
+Only the final action column may be sticky. Portaled action menus remain outside
+the scrolling table; do not put an inline menu where it can be clipped.
+
+Choose `mobile="stack"` for readable record/financial lists and `mobile="scroll"`
+for dense operational rows. Stacked rows expose header labels beside their values;
+identity spans the row. Keep amounts right aligned. Preserve control borders and
+focus. Midnight omits row rules, Simple retains them. Optional footer content uses
+the existing `AdminListFooter`; the table does not own URL pagination or filters.
+
+Selection is controlled by the domain. Select-page affects eligible visible rows
+only and preserves keys outside the page; domain filters may explicitly clear
+selection. Locked rows are disabled, partial selection is native indeterminate,
+and loading blocks selection. The component never infers permission from a status.
+Rows, actions and expanded editors retain stable keys across refresh and reorder.
+
+Use `AdminFormSection` for section heading/description/actions/body,
+`AdminFormFields` for responsive field grids and `AdminFormActions` for footer
+alignment. Disclosure is controlled by the caller (`open`, `onToggle`), so async
+open guards and dirty-state checks stay in their owning domain. Actions are
+siblings of the disclosure button, never nested inside it. These primitives do
+not create another `<form>`, change submit targets, validation, permissions or
+modal dismissal behavior. Existing public `SectionCard` / `AdminCard` adapters
+forward to the shared section to preserve callers without duplicating layout.
+
+No shared surface fetches data, opens a service/worker dependency, changes server
+sorting/filtering, or stores business state. Keep server pagination and existing
+bounded reads; do not add virtualization or blanket memoization without measured
+need. Add a shared variant before introducing page-local geometry. Specialized
+business content (e.g. vendor line item/detail/cost/remove controls, image canvas,
+calendar, financial numeric grid) may keep its own internal layout while using
+shared section/table boundaries.
+
+The migrated cohort is recorded in
+[admin-shared-surface-adoption.json](admin-shared-surface-adoption.json).
+`scripts/check-admin-table-adoption.cjs` prevents those consumers from falling back
+to native private table markup. This does not claim all legacy native tables have
+been converted. The boundary audit remains the compatibility guard for the rest.
+The shared-table CI additionally exercises selection/draft identity, payment
+completion, shipment portals, Operations column variants, NCC reporting and the
+technical classify/start/complete flow against actual UI with synthetic ports.

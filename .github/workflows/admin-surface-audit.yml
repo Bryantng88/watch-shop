@@ -1,0 +1,24 @@
+name: Admin surface boundary audit
+on:
+  pull_request:
+    paths:
+      - 'src/domains/**/*.tsx'
+      - 'src/app/(admin)/admin/**/*.tsx'
+      - 'docs/design/admin-surface-boundary-exceptions.json'
+      - 'scripts/check-admin-surface-audit.cjs'
+      - '.github/workflows/admin-surface-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-admin-surface-audit.cjs

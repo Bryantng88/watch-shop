@@ -90,7 +90,7 @@ export default function WatchLineCard({
 
     return (
         <>
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
+            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
                 <div className="mb-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <div className="rounded-full border border-slate-200 px-3 py-1 text-sm font-medium text-slate-700">

@@ -1468,7 +1468,7 @@ export default function FlowItemListView({
                   const actual = Number(bulkReconcileAmounts[item.id]);
                   const split = Number.isFinite(actual) && actual < expected;
                   return (
-                    <div
+                    <div data-admin-row
                       key={item.id}
                       className="grid grid-cols-[minmax(220px,1fr)_150px_170px_150px] items-center gap-3 border-t border-slate-100 px-4 py-3"
                     >

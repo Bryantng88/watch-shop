@@ -1,0 +1,163 @@
+.surface {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--dt-body);
+  background: var(--dt-canvas);
+  font: 400 14px/20px var(--dt-font);
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: inherit;
+}
+.table > thead {
+  color: var(--dt-muted);
+  background: var(--dt-softSurface);
+  font-size: 12px;
+  line-height: 16px;
+}
+.table > thead > tr > th {
+  font-weight: 500;
+  text-align: left;
+}
+.table > :is(thead, tbody) > tr > :is(th, td) {
+  padding: 12px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.table[data-density="compact"] > :is(thead, tbody) > tr > :is(th, td) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.table > thead > tr > th {
+  border-bottom: 1px solid var(--dt-divider);
+}
+.table > tbody > tr {
+  --dt-row-background: var(--dt-canvas);
+  background: var(--dt-row-background);
+  border-bottom: 1px solid var(--dt-divider);
+}
+.table > tbody > tr[data-selected] {
+  --dt-row-background: var(--dt-focusSurface);
+}
+.table > tbody > tr:is(:hover, :focus-within) {
+  --dt-row-background: var(--dt-rowHover);
+}
+.table > :is(thead, tbody) > tr > [data-align="end"] {
+  text-align: right;
+}
+.table > :is(thead, tbody) > tr > [data-align="center"] {
+  text-align: center;
+}
+.table[data-sticky-last] > thead > tr > th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--dt-softSurface);
+}
+.table[data-sticky-last]
+  > tbody
+  > tr:not([data-expanded])
+  > td:last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--dt-row-background);
+}
+.table > tbody > tr[data-expanded] > td {
+  background: var(--dt-softSurface);
+  padding: 16px;
+}
+.table > :is(thead, tbody) > tr > .selection {
+  width: 40px;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+}
+.checkbox {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  accent-color: var(--dt-focusLabel);
+  cursor: pointer;
+}
+.checkbox:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.checkbox:focus-visible {
+  outline: 2px solid var(--dt-focusRing);
+  outline-offset: 2px;
+}
+.state {
+  display: flex;
+  min-height: 88px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--dt-muted);
+  text-align: center;
+}
+@media (max-width: 767px) {
+  .table[data-mobile="stack"] {
+    min-width: 0 !important;
+  }
+  .table[data-mobile="stack"] > colgroup,
+  .table[data-mobile="stack"] > thead {
+    display: none;
+  }
+  .table[data-mobile="stack"] > tbody {
+    display: block;
+  }
+  .table[data-mobile="stack"] > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    padding: 16px 0;
+  }
+  .table[data-mobile="stack"] > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    padding: 0 8px;
+    width: auto;
+    position: static !important;
+  }
+  .table[data-mobile="stack"] > tbody > tr > td[data-primary],
+  .table[data-mobile="stack"] > tbody > tr[data-expanded] > td {
+    grid-column: 1 / -1;
+  }
+  .table[data-mobile="stack"]
+    > tbody
+    > tr
+    > td[data-label]:not([data-primary])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--dt-muted);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .table[data-mobile="stack"] > tbody > tr > td[colspan] {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table * {
+    scroll-behavior: auto;
+  }
+}
+
+.table[data-sticky-last]
+  > :is(thead, tbody)
+  > tr:not([data-expanded])
+  > :is(th, td):last-child {
+  padding-left: 4px;
+  padding-right: 4px;
+}

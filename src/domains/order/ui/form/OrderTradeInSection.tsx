@@ -146,7 +146,7 @@ export default function OrderTradeInSection({ value, customerId, customerName, c
             </div>
 
             <div className="space-y-5 px-6 py-5">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
                 <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Khách trade-in</div>
                 <div className="mt-1 text-sm font-semibold text-slate-900">{customerName?.trim() || "Chưa chọn khách hàng"}</div>
                 <div className="mt-0.5 text-xs text-slate-500">{customerPhone?.trim() || "Chưa có số điện thoại"}</div>

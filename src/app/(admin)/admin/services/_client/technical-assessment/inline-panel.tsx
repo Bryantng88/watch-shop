@@ -133,7 +133,7 @@ function QuickIssueDraftEditor({
     const isVendor = value.execution === "VENDOR";
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="grid gap-4 md:grid-cols-12">
                 <div className="md:col-span-5">
                     <Field label={`${title} - phương án xử lý`}>
@@ -237,7 +237,7 @@ function CrownIssueDraftEditor({
     const isVendor = value.execution === "VENDOR";
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="grid gap-4 md:grid-cols-12">
                 <div className="md:col-span-5">
                     <Field label="Núm - phương án xử lý">
@@ -778,7 +778,7 @@ export default function TechnicalAssessmentInlinePanelContainer({
     return (
         <div className="space-y-6">
             {isLocked ? (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
                     Service request đã hoàn tất. Phiếu kỹ thuật hiện ở chế độ chỉ xem.
                 </div>
             ) : null}
@@ -894,7 +894,7 @@ export default function TechnicalAssessmentInlinePanelContainer({
             </SectionCard>
 
             <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
-                <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
+                <section data-admin-form-panel className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
                     <div className="border-b border-slate-200 px-5 py-4">
                         <div className="flex items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100">
@@ -1006,7 +1006,7 @@ export default function TechnicalAssessmentInlinePanelContainer({
                     </div>
                 </section>
 
-                <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
+                <section data-admin-form-panel className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
                     <div className="border-b border-slate-200 px-5 py-4">
                         <div className="flex items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100">
@@ -1023,7 +1023,7 @@ export default function TechnicalAssessmentInlinePanelContainer({
                     </div>
 
                     <div className={`${QUICK_PANEL_HEIGHT} px-5 py-4`}>
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                             <TechnicalImagePicker
                                 value={form.technicalImageFileKey || null}
                                 onChange={(fileKey) =>
@@ -1180,7 +1180,7 @@ export default function TechnicalAssessmentInlinePanelContainer({
                     <CollapsibleDefects title="Kính" score={crystalScore} defects={crystalDefectLabels} />
                     <CollapsibleDefects title="Mặt số" score={dialScore} defects={dialDefectLabels} />
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
                         <div className="text-sm font-semibold text-slate-900">Điểm ngoại hình tổng</div>
                         <div className="mt-2 text-3xl font-semibold text-slate-900">{appearanceScore}/100</div>
                         <div className="mt-2 text-sm text-slate-500">
@@ -1189,10 +1189,10 @@ export default function TechnicalAssessmentInlinePanelContainer({
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="grid gap-4 md:grid-cols-[88px_minmax(0,1fr)] md:items-start">
                         <div className="flex justify-center md:justify-start">
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-sm">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-sm">
                                 <TechnicalImagePicker
                                     value={form.technicalImageFileKey || null}
                                     onChange={(fileKey) =>

@@ -81,3 +81,35 @@ html[data-admin-appearance="dark"] :is(.bg-white\/70,.bg-white\/80) { background
 html[data-admin-appearance="dark"] :is(.border-slate-200\/80,.border-slate-100\/80,.border-gray-200\/80) { border-color: var(--admin-color-divider) !important; }
 html[data-admin-appearance="dark"] :is(.ring-slate-100,.ring-slate-200) { --tw-ring-color: var(--admin-color-controlBorder) !important; }
 html[data-admin-appearance="dark"] :is(.hover\:bg-violet-50,.hover\:bg-indigo-50,.hover\:bg-blue-50\/30):hover { background-color: var(--admin-color-rowHover) !important; }
+
+/* Midnight rhythm: retain structural headers and control outlines; rows breathe. */
+html[data-admin-appearance="dark"] :is(table:not([role="grid"]):not([data-admin-keep-grid]),[data-watch-product-list]) > tbody > tr,
+html[data-admin-appearance="dark"] :is(table:not([role="grid"]):not([data-admin-keep-grid]),[data-watch-product-list]) > tbody > tr > td,
+html[data-admin-appearance="dark"] :is(table:not([role="grid"]):not([data-admin-keep-grid]),[data-watch-product-list]) > tbody.divide-y > tr:not([hidden]) ~ tr:not([hidden]) {
+  border-top-color: transparent !important;
+  border-bottom-color: transparent !important;
+}
+/* Explicit opt-out for dense numeric grids where cell rules convey alignment. */
+html[data-admin-appearance="dark"] table[data-admin-keep-grid] > tbody > tr,
+html[data-admin-appearance="dark"] table[data-admin-keep-grid] > tbody > tr > td {
+  border-color: var(--admin-color-divider) !important;
+}
+/* Neutral form panels rely on surface/spacing; their header and action rules remain. */
+html[data-admin-appearance="dark"] [data-admin-form-panel]:not([data-admin-keep-border]) {
+  border-color: transparent !important;
+  box-shadow: none;
+}
+
+/* Explicit recipes also cover div/ul lists, popup collections and legacy forms. */
+html[data-admin-appearance="dark"] :is([data-admin-row],.admin-list-row):not([data-admin-keep-divider]),
+html[data-admin-appearance="dark"] [data-admin-rows][data-admin-rows] > :not([hidden]):not([data-admin-keep-divider]),
+html[data-admin-appearance="dark"] [data-admin-rows][data-admin-rows] > :not([hidden]):not([data-admin-keep-divider]) ~ :not([hidden]):not([data-admin-keep-divider]) {
+  border-top-color: transparent !important;
+  border-bottom-color: transparent !important;
+}
+html[data-admin-appearance="dark"] [data-admin-form-panel] > :is(h2,h3) {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--admin-color-divider);
+}
+
+html[data-admin-appearance="dark"] [data-admin-content-divider] { border-top-color: transparent !important; border-bottom-color: transparent !important; }

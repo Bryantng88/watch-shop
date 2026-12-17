@@ -322,7 +322,7 @@ export default function AcquisitionEditModal({ open, acquisitionId, onClose, onU
                             </div>
 
                             {quickNames.error && <p role="alert" className="text-sm text-amber-800">{quickNames.error}</p>}
-                            <div className="divide-y divide-slate-100">
+                            <div data-admin-rows className="divide-y divide-slate-100">
                                 {items.map((item, index) => {
                                     const src = previewSrc(item);
                                     return (

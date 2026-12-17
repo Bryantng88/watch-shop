@@ -20,7 +20,7 @@ export function PersonalMediaMerge({items,onMerged}:{items:PersonalWorkItem[];on
       <h2 id="media-merge-title" className="text-lg font-semibold text-slate-950">Gộp công việc</h2>
       <p className="my-2 text-xs text-slate-500">Chỉ gộp việc media Watch chưa hoàn tất, cùng chủ sở hữu và quyền chia sẻ. Cùng nhãn WatchShop chưa đủ điều kiện.</p>
       {error&&<p role="alert" className="my-3 rounded-md bg-rose-50 p-3 text-rose-800">{error}</p>}
-      {!preview?<div className="my-3 max-h-[50dvh] overflow-y-auto divide-y divide-slate-100">
+      {!preview?<div data-admin-rows className="my-3 max-h-[50dvh] overflow-y-auto divide-y divide-slate-100">
         {candidates.map(item=><label key={item.id} className="flex cursor-pointer items-start gap-2 py-3"><input type="checkbox" disabled={pending} checked={ids.includes(item.id)} onChange={event=>{setError("");setIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id));}}/><span className="min-w-0"><span className="block break-words">{item.title}</span><span className="text-xs text-slate-500">{item.detailsLoaded===false ? "Xem đầu việc trong bản xem trước" : `${item.checklist.filter(e=>e.isDone).length}/${item.checklist.length} đầu việc hoàn thành`}</span></span></label>)}
         {!candidates.length&&<p className="py-4">Không có việc do bạn sở hữu đang mở.</p>}
       </div>:<div className="my-3 max-h-[55dvh] space-y-3 overflow-y-auto">

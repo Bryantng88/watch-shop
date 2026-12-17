@@ -273,7 +273,7 @@ export default function ServiceRequestDetailClient({ detail }: { detail: any }) 
                 />
 
                 {isCompleted ? (
-                    <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div data-admin-form-panel className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <div className="text-sm font-semibold text-slate-900">
                             Service Request đã đóng
                         </div>

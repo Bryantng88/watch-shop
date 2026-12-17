@@ -36,7 +36,7 @@ function formatState(value: string | null | undefined) {
 
 function StatePill({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                 {label}
             </div>

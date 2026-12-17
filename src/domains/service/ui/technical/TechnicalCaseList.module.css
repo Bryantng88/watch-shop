@@ -1,2 +1,1 @@
-.row:hover, .row:focus-within { background: var(--admin-color-rowHover, #eff6ff); }
 .note { background: var(--admin-color-softSurface, #f8fafc); color: var(--admin-color-body, #334155); border: 1px solid var(--admin-color-divider, #e2e8f0); border-radius: 12px; }

@@ -55,7 +55,7 @@ export default function AfterSaveDialog({
 
     return (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4">
-            <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div data-admin-keep-border className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
                 <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                         <CheckCircle2 className="h-6 w-6" />

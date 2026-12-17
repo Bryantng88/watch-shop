@@ -59,7 +59,7 @@ export function IssueRow({
     const status = String(boardText || "").toUpperCase();
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <div className="flex items-stretch">
                 <div className={`w-1 shrink-0 ${railTone(boardText)}`} />
 
@@ -170,7 +170,7 @@ function DraftIssueShell({
     children: React.ReactNode;
 }) {
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-stretch">
                 <div className="w-1 shrink-0 bg-slate-300" />
                 <div className="min-w-0 flex-1">

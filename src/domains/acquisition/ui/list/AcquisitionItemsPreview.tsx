@@ -132,7 +132,7 @@ export default function AcquisitionItemsPreview({ row }: { row: AcquisitionListI
 
                         <div className="space-y-2">
                             {row.detailItems.map((item) => (
-                                <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
+                                <div data-admin-form-panel key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
                                     <div className="flex gap-3">
                                         {item.linkedWatchProductId ? <WatchQuickPreviewTrigger watch={{productId:item.linkedWatchProductId,label:item.linkedWatchTitle||item.title,imageUrl:item.imageUrl}} className="shrink-0 rounded-lg"><ItemThumb src={item.imageUrl} title={item.title}/></WatchQuickPreviewTrigger> : <ItemThumb src={item.imageUrl} title={item.title} />}
 

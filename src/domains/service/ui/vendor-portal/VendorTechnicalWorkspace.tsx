@@ -1,4 +1,6 @@
 "use client";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
+import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import {ProgressMetric} from "@/domains/shared/ui/progress/ProgressMetric";
 import {TechnicalDetailOptions} from "../technical/TechnicalDetailOptions";
 import { useId, useRef, useState } from "react";
@@ -58,7 +60,7 @@ function ReportEditor({ item, details, onClose, onSaved }: { item: VendorTechnic
 
     <form id={formId} className="mt-4 space-y-5" onSubmit={event=>{event.preventDefault();void save("save");}}>
       <div className="flex items-center justify-between gap-3"><h3 className={ADMIN_UI.sectionTitle}>Hạng mục thực hiện</h3>{!ended && <AdminButton type="button" variant="quiet" density="compact" disabled={busy || lines.length>=20} onClick={()=>setLines(current=>[...current,{detailId:"",cost:"",completed:false,parts:[]}])}><Plus aria-hidden="true" />Thêm hạng mục</AdminButton>}</div>
-      <div className="divide-y divide-slate-100">{lines.map((line,index)=><div key={index} className="space-y-3 py-4 first:pt-3 last:pb-0">
+      <div data-admin-rows className="divide-y divide-slate-100">{lines.map((line,index)=><div key={index} className="space-y-3 py-4 first:pt-3 last:pb-0">
         <div className="flex items-center justify-between gap-3"><span className={ADMIN_UI.metadata}>{String(index+1).padStart(2,"0")} · {line.detailId===proposal?.technicalDetailCatalogId?"Đề xuất từ shop":"NCC bổ sung"}</span><label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-slate-600">{!ended && <input type="checkbox" aria-label={`Hoàn thành hạng mục ${index+1}`} checked={line.completed} disabled={ended || busy} onChange={event=>patch(index,{completed:event.target.checked})} className="h-4 w-4 accent-blue-600" />}{line.completed?"Đã hoàn thành":"Hoàn thành"}</label></div>
         <div className="grid grid-cols-[minmax(0,1fr)_44px] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_44px]">
           <label className="col-span-2 min-w-0 text-xs font-medium text-slate-600 sm:col-span-1">Hạng mục{ended?<span className="mt-1.5 block min-h-11 py-2 text-sm font-normal text-slate-950">{details.find(detail=>detail.id===line.detailId)?.name || item.report.items?.find(detail=>detail.technicalDetailCatalogId===line.detailId)?.name || item.detail || "Chưa chọn"}</span>:<select aria-label={`Hạng mục ${index+1}`} value={line.detailId} disabled={ended || busy} onChange={event=>patch(index,{detailId:event.target.value,parts:[]})} className={input+" mt-1.5"}><option value="">Chọn hạng mục</option><TechnicalDetailOptions details={details} disabledIds={lines.filter((_,i)=>i!==index).map(other=>other.detailId)}/></select>}</label>
@@ -69,10 +71,34 @@ function ReportEditor({ item, details, onClose, onSaved }: { item: VendorTechnic
       </div>)}</div>
 
       {item.stage==="READY" && <label className="block text-xs text-slate-600">Số ngày dự kiến<input type="number" min={1} max={365} value={days} onChange={event=>setDays(event.target.value)} disabled={busy} className={input+" mt-1"} /></label>}
-      {ended?<section className="space-y-4 border-t border-slate-100 pt-5" aria-label="Ghi chú xử lý">{[["Cập nhật xử lý",progressNote],["Kết quả / ghi chú thêm",resolutionNote]].filter(([,value])=>value).map(([label,value])=><div key={label}><h3 className="text-xs font-medium text-slate-600">{label}</h3><p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-700">{value}</p></div>)}</section>:<section className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2" aria-label="Ghi chú xử lý">
-        <label className="block text-xs font-medium text-slate-600">Cập nhật xử lý<textarea aria-label="Cập nhật xử lý" value={progressNote} onChange={event=>setProgressNote(event.target.value)} disabled={ended || busy} placeholder="Tiến độ, vấn đề cần trao đổi…" maxLength={4000} rows={3} className={input+" mt-1.5 resize-y"} /></label>
-        <label className="block text-xs font-medium text-slate-600">Kết quả / ghi chú thêm<textarea aria-label="Kết quả / ghi chú thêm" value={resolutionNote} onChange={event=>setResolutionNote(event.target.value)} disabled={ended || busy} placeholder="Kết quả kiểm tra, lưu ý sau xử lý…" maxLength={4000} rows={3} className={input+" mt-1.5 resize-y"} /></label>
-      </section>}
+      {ended?<section data-admin-content-divider className="space-y-4 border-t border-slate-100 pt-5" aria-label="Ghi chú xử lý">{[["Cập nhật xử lý",progressNote],["Kết quả / ghi chú thêm",resolutionNote]].filter(([,value])=>value).map(([label,value])=><div key={label}><h3 className="text-xs font-medium text-slate-600">{label}</h3><p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-700">{value}</p></div>)}</section>:<section data-admin-content-divider className="pt-5" aria-label="Ghi chú xử lý"><AdminFormFields>
+        <label className="block text-xs font-medium text-slate-600">
+          Cập nhật xử lý
+          <textarea
+            aria-label="Cập nhật xử lý"
+            value={progressNote}
+            onChange={(event) => setProgressNote(event.target.value)}
+            disabled={ended || busy}
+            placeholder="Tiến độ, vấn đề cần trao đổi…"
+            maxLength={4000}
+            rows={3}
+            className={input + " mt-1.5 resize-y"}
+          />
+        </label>
+        <label className="block text-xs font-medium text-slate-600">
+          Kết quả / ghi chú thêm
+          <textarea
+            aria-label="Kết quả / ghi chú thêm"
+            value={resolutionNote}
+            onChange={(event) => setResolutionNote(event.target.value)}
+            disabled={ended || busy}
+            placeholder="Kết quả kiểm tra, lưu ý sau xử lý…"
+            maxLength={4000}
+            rows={3}
+            className={input + " mt-1.5 resize-y"}
+          />
+        </label>
+      </AdminFormFields></section>}
     </form>
   </AdminFormDialog>;
 }
@@ -94,17 +120,119 @@ export default function VendorTechnicalWorkspace({ data }: { data: VendorTechnic
       <select aria-label="Trạng thái" value={data.view} onChange={event => navigate(event.target.value as VendorTechnicalPage["view"])} className={ADMIN_UI.input + " min-h-11 px-3 text-sm"}><option value="ACTIVE">Đang mở ({data.counts.active})</option><option value="WAITING_REVIEW">Đã báo hoàn tất ({data.counts.waiting})</option><option value="DONE">Đã hoàn tất ({data.counts.done})</option><option value="ALL">Tất cả</option></select>
       <AdminButton type="submit" variant="secondary">Tìm</AdminButton>
     </form>
-    <div className="hidden grid-cols-[minmax(0,1fr)_112px_140px_160px_150px] gap-4 bg-slate-50 px-3 py-2 text-xs text-slate-500 lg:grid"><span>Phiếu / Đồng hồ</span><span>Hạn dự kiến</span><span>Tiến độ</span><span>Trạng thái</span><span className="text-right">Tiền công của bạn</span></div>
-    {!data.items.length && <p className="py-8 text-sm text-slate-500">Chưa có phiếu được giao trong mục này.</p>}
-    <ul className="m-0 list-none divide-y divide-slate-100 p-0">{data.items.map(item => {const total=item.report.items?.length || 1;const done=item.report.items?.length?item.report.items.filter(line=>line.completed).length:["WAITING_REVIEW","DONE"].includes(item.stage)?1:0;return <li key={item.id}>
-      <AdminButton variant="contextual" onClick={() => setSelected(item)} className="grid w-full grid-cols-2 gap-3 px-3 py-3 text-left hover:bg-blue-50 focus-visible:outline-blue-400 lg:grid-cols-[minmax(0,1fr)_112px_140px_160px_150px] lg:items-center lg:gap-4">
-        <span className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1"><VendorWatchImage item={item} /><span className="min-w-0"><span className="block text-sm font-semibold text-slate-950">{item.title}</span><span className="mt-1 block text-xs text-slate-500">{item.watchTitle} · {item.reference}</span>{item.detail && <span className="block text-xs text-slate-500">{item.detail}</span>}</span></span>
-        <span className="text-xs text-slate-500">{date(item.dueAt)}</span>
-        <span className="w-28 max-w-full"><ProgressMetric appearance="quiet" value={done/total*100} numerator={done} denominator={total} label={`Tiến độ ${item.title}: ${done}/${total} hạng mục hoàn thành`} tone={["DONE","CANCELED"].includes(item.stage)?"neutral":"default"}/></span>
-        <VisualStatusSignal variant="dot" label={labels[item.stage]} detail={labels[item.stage]} tone={item.stage === "PROCESSING" ? "blue" : "slate"} indicator={item.stage === "PROCESSING"} />
-        <span className="col-span-2 text-right text-sm tabular-nums text-slate-950 lg:col-span-1">{money(item.stage === "DONE" ? item.finalCost : item.report.proposedCost)}</span>
-      </AdminButton>
-    </li>;})}</ul>
+    <AdminDataTable
+      label="Phiếu kỹ thuật được giao"
+      items={data.items}
+      rowKey={(item) => item.id}
+      mobile="stack"
+      empty="Chưa có phiếu được giao trong mục này."
+      columns={[
+        {
+          key: "identity",
+          label: "Phiếu / Đồng hồ",
+          primary: true,
+          cell: (item) => {
+            return (
+              <AdminButton
+                variant="contextual"
+                className="w-full text-left"
+                onClick={() => setSelected(item)}
+              >
+                <span className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
+                  <VendorWatchImage item={item} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-950">
+                      {item.title}
+                    </span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {item.watchTitle} · {item.reference}
+                    </span>
+                    {item.detail && (
+                      <span className="block text-xs text-slate-500">
+                        {item.detail}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </AdminButton>
+            );
+          },
+        },
+        {
+          key: "due",
+          label: "Hạn dự kiến",
+          width: 112,
+          cell: (item) => {
+            return (
+              <span className="text-xs text-slate-500">{date(item.dueAt)}</span>
+            );
+          },
+        },
+        {
+          key: "progress",
+          label: "Tiến độ",
+          width: 140,
+          cell: (item) => {
+            const total = item.report.items?.length || 1;
+            const done = item.report.items?.length
+              ? item.report.items.filter((line) => line.completed).length
+              : ["WAITING_REVIEW", "DONE"].includes(item.stage)
+                ? 1
+                : 0;
+            return (
+              <span className="w-28 max-w-full">
+                <ProgressMetric
+                  appearance="quiet"
+                  value={(done / total) * 100}
+                  numerator={done}
+                  denominator={total}
+                  label={`Tiến độ ${item.title}: ${done}/${total} hạng mục hoàn thành`}
+                  tone={
+                    ["DONE", "CANCELED"].includes(item.stage)
+                      ? "neutral"
+                      : "default"
+                  }
+                />
+              </span>
+            );
+          },
+        },
+        {
+          key: "status",
+          label: "Trạng thái",
+          width: 160,
+          cell: (item) => {
+            return (
+              <VisualStatusSignal
+                variant="dot"
+                label={labels[item.stage]}
+                detail={labels[item.stage]}
+                tone={item.stage === "PROCESSING" ? "blue" : "slate"}
+                indicator={item.stage === "PROCESSING"}
+              />
+            );
+          },
+        },
+        {
+          key: "cost",
+          label: "Tiền công của bạn",
+          width: 150,
+          align: "end",
+          cell: (item) => {
+            return (
+              <span className="col-span-2 text-right text-sm tabular-nums text-slate-950 lg:col-span-1">
+                {money(
+                  item.stage === "DONE"
+                    ? item.finalCost
+                    : item.report.proposedCost,
+                )}
+              </span>
+            );
+          },
+        },
+      ]}
+      rowProps={(item) => ({ onClick: () => setSelected(item) })}
+    />
     <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"><span>{data.total} phiếu · Trang {data.page}/{Math.max(1, Math.ceil(data.total / data.pageSize))}</span><div className="flex gap-2"><AdminButton variant="quiet" density="compact" disabled={data.page <= 1} onClick={() => navigate(data.view, data.page - 1)}>Trang trước</AdminButton><AdminButton variant="quiet" density="compact" disabled={data.page * data.pageSize >= data.total} onClick={() => navigate(data.view, data.page + 1)}>Trang sau</AdminButton></div></div>
     {selected && <ReportEditor key={selected.id} item={selected} details={data.details || []} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); router.refresh(); }} />}
   </AdminPageCanvas>;

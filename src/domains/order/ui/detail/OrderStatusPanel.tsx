@@ -20,7 +20,7 @@ export default function OrderStatusPanel({ data }: { data: OrderDetailData }) {
           <DetailText label="Cập nhật" value={fmtDate(data.updatedAt)} />
         </div>
 
-        <div className="border-t border-slate-100 pt-4 text-sm leading-5 text-slate-600">
+        <div data-admin-content-divider className="border-t border-slate-100 pt-4 text-sm leading-5 text-slate-600">
           {effect === "HOLD"
             ? "Order này đang giữ watch và sẽ chặn quick order khác cho cùng sản phẩm."
             : effect === "SOLD"

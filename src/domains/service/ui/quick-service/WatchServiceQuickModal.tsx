@@ -277,22 +277,22 @@ export default function WatchServiceQuickModal({
 
             {sr ? (
               <div className="grid gap-3 md:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                   <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Phiếu</div>
                   <div className="mt-2 font-bold text-slate-950">{sr.refNo || sr.id}</div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                   <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Trạng thái</div>
                   <div className="mt-2 font-semibold text-slate-800">{statusLabel(sr.status)}</div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                   <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Cập nhật</div>
                   <div className="mt-2 font-semibold text-slate-800">{formatDateTime(sr.updatedAt)}</div>
                 </div>
               </div>
             ) : null}
 
-            <section className="rounded-3xl border border-slate-200 bg-white">
+            <section data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
@@ -312,7 +312,7 @@ export default function WatchServiceQuickModal({
                 </a>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div data-admin-rows className="divide-y divide-slate-100">
                 {!issues.length ? (
                   <div className="px-5 py-8 text-center text-sm text-slate-400">
                     Chưa có active SR/issue. SR chỉ được tạo khi bạn lưu issue đầu tiên.
@@ -352,7 +352,7 @@ export default function WatchServiceQuickModal({
           </div>
 
           <aside className="border-t border-slate-100 bg-slate-50/60 px-6 py-6 lg:border-l lg:border-t-0">
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
                   <Plus className="h-4 w-4" />

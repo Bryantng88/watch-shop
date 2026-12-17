@@ -570,7 +570,7 @@ export function FinanceReportClient({ initialProjection, embedded = false }: { i
                     </div>
                   </div>
 
-                  <div className="mt-2 divide-y divide-slate-100 border-y border-slate-100">
+                  <div data-admin-rows className="mt-2 divide-y divide-slate-100 border-y border-slate-100">
                     {item.breakdown.map((part) => (
                       <div key={part.label} className="group grid w-full grid-cols-[minmax(0,1fr)_34px_auto_14px] items-center gap-2 py-2.5 text-left">
                         <span className="min-w-0">

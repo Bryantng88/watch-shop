@@ -80,3 +80,5 @@
   .pager { width: 100%; }
 }
 @media(pointer: coarse) { .list button, .filters select { min-height: var(--admin-list-touch); } .priority { opacity: 1; min-width: var(--admin-list-touch); } .title { padding-top: calc((var(--admin-list-touch) - var(--admin-list-title-line)) / 2); } .filters select { font-size: 16px; } }
+
+:global(html[data-admin-appearance="dark"]) .row { border-bottom-color: transparent; }

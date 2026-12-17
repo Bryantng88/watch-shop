@@ -23,7 +23,7 @@ export function OperationShell({
     className?: string;
 }) {
     return (
-        <section
+        <section data-admin-form-panel
             id={id}
             className={cx(
                 "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]",

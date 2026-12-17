@@ -32,7 +32,7 @@ const SETTINGS_CARDS: SettingsCard[] = [
 export default function SettingsHomeGrid() {
   return (
     <div className="mx-auto w-full max-w-[1360px] min-w-0 space-y-6 px-4 py-6 lg:px-5 xl:px-6">
-      <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-sm">
+      <div data-admin-keep-border className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-sm">
         <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
           <Settings className="h-3.5 w-3.5" /> Settings
         </div>

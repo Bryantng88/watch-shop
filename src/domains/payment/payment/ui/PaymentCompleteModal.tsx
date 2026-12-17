@@ -81,7 +81,7 @@ export default function PaymentCompleteModal({ open, order, submitting, onClose,
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4">
-      <div className="w-full max-w-[640px] overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
+      <div data-admin-keep-border className="w-full max-w-[640px] overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div className="flex items-start gap-3">
             <div className="rounded-2xl bg-emerald-600 p-2 text-white">

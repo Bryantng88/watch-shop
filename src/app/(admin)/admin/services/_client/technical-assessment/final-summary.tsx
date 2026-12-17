@@ -20,7 +20,7 @@ export function CollapsibleDefects({
     const moreCount = Math.max(0, defects.length - preview.length);
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white">
             <AdminButton variant="contextual"
                 type="button"
                 onClick={() => setOpen((v) => !v)}
@@ -62,7 +62,7 @@ export function CollapsibleDefects({
             </AdminButton>
 
             {open && defects.length > preview.length ? (
-                <div className="border-t border-slate-200 px-4 py-4">
+                <div data-admin-content-divider className="border-t border-slate-200 px-4 py-4">
                     <div className="flex flex-wrap gap-2">
                         {defects.map((item, index) => (
                             <span
@@ -105,7 +105,7 @@ export function TechnicalFinalSummary({
 
     return (
         <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="text-sm font-semibold text-slate-900">Kết quả kỹ thuật gửi sale</div>
                 <div className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-700">
                     {summaryText}

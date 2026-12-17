@@ -184,7 +184,7 @@ export default function ProductListFilters({
       </div>
 
       {advancedOpen ? (
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 md:grid-cols-2 xl:grid-cols-4">
+        <div data-admin-form-panel className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 md:grid-cols-2 xl:grid-cols-4">
           <Select
             value={filters.hasContent}
             options={yesNoOptions("Content: tất cả")}

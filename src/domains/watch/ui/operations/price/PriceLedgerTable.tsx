@@ -25,7 +25,7 @@ export default function PriceLedgerTable({
                 <div>Trạng thái</div>
             </div>
             {items.map((item) => (
-                <div key={item.label} className="grid min-h-[58px] grid-cols-[minmax(0,1fr)_140px_110px] items-center gap-3 border-t border-slate-100 px-4 py-2.5 text-sm transition hover:bg-slate-50/70">
+                <div data-admin-row key={item.label} className="grid min-h-[58px] grid-cols-[minmax(0,1fr)_140px_110px] items-center gap-3 border-t border-slate-100 px-4 py-2.5 text-sm transition hover:bg-slate-50/70">
                     <div className="min-w-0">
                         <div className="font-semibold text-slate-900">{item.label}</div>
                         <div className="mt-1 truncate text-xs leading-5 text-slate-500">{item.description}</div>
@@ -63,7 +63,7 @@ export function PriceSnapshot({
     tone?: "slate" | "red";
 }) {
     return (
-        <div className="rounded-md border border-slate-200/80 bg-white p-3">
+        <div data-admin-form-panel className="rounded-md border border-slate-200/80 bg-white p-3">
             <div className="text-[10px] font-semibold uppercase text-slate-400">{label}</div>
             <div className={tone === "red" ? "mt-2 text-sm font-semibold text-rose-600" : "mt-2 text-sm font-semibold text-slate-950"}>
                 {moneyText(value)}

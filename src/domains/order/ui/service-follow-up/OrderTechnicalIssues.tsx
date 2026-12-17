@@ -25,7 +25,7 @@ export function TechnicalIssueLinks({
         TI liên quan · {total}
       </p>
       {!total && <p className="text-xs text-slate-500">Chưa có TI liên kết.</p>}
-      <ul className="divide-y divide-slate-100">
+      <ul data-admin-rows className="divide-y divide-slate-100">
         {issues.map((i) => (
           <li key={i.id} className="min-w-0 py-2">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">

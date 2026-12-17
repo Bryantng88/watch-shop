@@ -85,7 +85,7 @@ export default function ProductListTable({
     items.length > 0 && items.every((item) => selectedIds.includes(item.id));
 
   return (
-    <div className="rounded-[24px] border border-slate-200 bg-white">
+    <div data-admin-form-panel className="rounded-[24px] border border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-sm font-semibold text-slate-950">

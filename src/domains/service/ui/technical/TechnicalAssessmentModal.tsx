@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { AdminContentSkeleton } from "@/domains/shared/ui/admin-design-contract/AdminContentSkeleton";
 
 
@@ -432,23 +433,14 @@ function SectionCard({
     badge?: React.ReactNode;
     children: React.ReactNode;
 }) {
-    return (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                        {icon}
-                    </div>
-                    <div>
-                        <div className="text-base font-semibold text-slate-900">{title}</div>
-                        {subtitle ? <div className="text-sm text-slate-500">{subtitle}</div> : null}
-                    </div>
-                </div>
-                {badge}
-            </div>
-            <div className="space-y-5 p-5">{children}</div>
-        </section>
-    );
+    return   <AdminFormSection
+      title={title}
+      description={subtitle}
+      leading={icon}
+      actions={badge}
+    >
+      <div className="space-y-5">{children}</div>
+    </AdminFormSection>;
 }
 
 function StatusToggle({
@@ -521,7 +513,7 @@ function IssueQuickCard({
     children: React.ReactNode;
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/70">
             <div className="flex items-center justify-between gap-3 px-4 py-4">
                 <div>
                     <div className="text-sm font-semibold text-slate-900">{title}</div>
@@ -543,7 +535,7 @@ function IssueQuickCard({
                 )}
             </div>
 
-            {open ? <div className="border-t border-slate-200 bg-white p-4">{children}</div> : null}
+            {open ? <div data-admin-content-divider className="border-t border-slate-200 bg-white p-4">{children}</div> : null}
         </div>
     );
 }
@@ -609,7 +601,7 @@ function CollapsibleScoreCard({
     }, [defaultOpen]);
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <AdminButton variant="contextual"
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
@@ -632,7 +624,7 @@ function CollapsibleScoreCard({
                 </div>
             </AdminButton>
 
-            {open ? <div className="border-t border-slate-200 bg-slate-50/50 p-4">{children}</div> : null}
+            {open ? <div data-admin-content-divider className="border-t border-slate-200 bg-slate-50/50 p-4">{children}</div> : null}
         </div>
     );
 }
@@ -1060,7 +1052,7 @@ export default function TechnicalAssessmentModal({
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4">
             <div className="absolute inset-0" onClick={onClose} />
 
-            <div className="relative z-[1001] flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+            <div data-admin-keep-border className="relative z-[1001] flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
@@ -1215,7 +1207,7 @@ export default function TechnicalAssessmentModal({
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div>
                                             <div className="text-sm font-semibold text-slate-900">Các dòng xử lý máy</div>
@@ -1236,7 +1228,7 @@ export default function TechnicalAssessmentModal({
                                             const isReplacePart = line.action === "REPLACE_PART";
 
                                             return (
-                                                <div
+                                                <div data-admin-form-panel
                                                     key={line.id}
                                                     className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                                                 >
@@ -1367,7 +1359,7 @@ export default function TechnicalAssessmentModal({
                                 </div>
 
                                 {form.machineType === "MECHANICAL" ? (
-                                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                                    <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
                                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                                             <div>
                                                 <div className="text-sm font-semibold text-slate-900">
@@ -1394,7 +1386,7 @@ export default function TechnicalAssessmentModal({
                                         </div>
 
                                         {form.showBeforeSpecs ? (
-                                            <div className="mb-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                                            <div data-admin-form-panel className="mb-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                                                 <div className="mb-3 text-sm font-semibold text-slate-900">
                                                     Trước xử lý
                                                 </div>
@@ -1824,7 +1816,7 @@ export default function TechnicalAssessmentModal({
                             </div>
                         </IssueQuickCard>
 
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
                                     <div className="text-sm font-semibold text-slate-900">Núm</div>
@@ -2117,21 +2109,21 @@ export default function TechnicalAssessmentModal({
                         }
                     >
                         <div className="grid gap-4 md:grid-cols-3">
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="text-xs uppercase tracking-wide text-slate-500">Điểm ngoại hình</div>
                                 <div className="mt-2 text-2xl font-semibold text-slate-900">
                                     {appearanceScore}/100
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="text-xs uppercase tracking-wide text-slate-500">Chi phí kỹ thuật</div>
                                 <div className="mt-2 text-2xl font-semibold text-slate-900">
                                     {formatCurrency(totalCost)}
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="text-xs uppercase tracking-wide text-slate-500">Trạng thái đóng SR</div>
                                 <div className="mt-2 text-base font-semibold text-slate-900">
                                     Sẵn sàng sau khi mọi issue hoàn tất

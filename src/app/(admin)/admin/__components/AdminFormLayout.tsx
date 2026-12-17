@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 
 
@@ -22,18 +23,9 @@ export function AdminCard({
     right?: React.ReactNode;
     children: React.ReactNode;
 }) {
-    return (
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                    {desc ? <p className="mt-1 text-sm text-slate-500">{desc}</p> : null}
-                </div>
-                {right}
-            </div>
-            <div className="p-5">{children}</div>
-        </section>
-    );
+    return   <AdminFormSection title={title} description={desc} actions={right}>
+      {children}
+    </AdminFormSection>;
 }
 
 export function AdminField({
@@ -114,7 +106,7 @@ export function StatPill({
     value: React.ReactNode;
 }) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
             <div className="mt-1 text-base font-semibold text-slate-900">{value}</div>
         </div>

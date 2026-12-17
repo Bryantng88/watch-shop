@@ -1,4 +1,5 @@
 "use client";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -144,7 +145,7 @@ function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start gap-3">
         <div className="rounded-2xl bg-slate-100 p-3 text-slate-600">
           {icon}
@@ -476,7 +477,7 @@ export default function MediaAssetAdminClient() {
   return (
     <div className={`${ADMIN_OPERATION_PAGE_CLASS} px-3 py-5 sm:px-4 lg:px-5 xl:px-6 2xl:px-8`}>
       <div className="mx-auto w-full max-w-none min-w-0 space-y-6">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <div className="text-sm font-semibold text-slate-500">
@@ -599,7 +600,7 @@ export default function MediaAssetAdminClient() {
           />
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="grid gap-3 md:grid-cols-[1fr_150px_150px_220px_auto]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -669,7 +670,7 @@ export default function MediaAssetAdminClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div data-admin-form-panel className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4">
             <div className="text-sm font-bold text-slate-950">Media assets</div>
             <div className="text-xs text-slate-500">
@@ -677,18 +678,19 @@ export default function MediaAssetAdminClient() {
             </div>
           </div>
 
-          {items.length === 0 ? (
-            <div className="px-6 py-16 text-center text-sm text-slate-500">
-              <ImageIcon className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-              Chưa có asset phù hợp bộ lọc.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="grid gap-4 px-5 py-4 text-sm md:grid-cols-[1fr_120px_140px_120px_120px]"
-                >
+          {  <AdminDataTable
+            label="Media assets"
+            items={items}
+            rowKey={(item) => item.id}
+            loading={loading}
+            mobile="stack"
+            empty="Chưa có asset phù hợp bộ lọc."
+            columns={[
+              {
+                key: "0",
+                label: "Tệp",
+                primary: true,
+                cell: (item) => (
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-slate-950">
                       {item.fileName || item.key}
@@ -700,29 +702,53 @@ export default function MediaAssetAdminClient() {
                       {item.parentPrefix || "-"}
                     </div>
                   </div>
-
+                ),
+              },
+              {
+                key: "1",
+                label: "Trạng thái",
+                width: 120,
+                cell: (item) => (
                   <div>
                     <StatusBadge status={item.status} />
                   </div>
-
+                ),
+              },
+              {
+                key: "2",
+                label: "Vai trò / profile",
+                width: 140,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div>Role: {item.role || "-"}</div>
                     <div>Profile: {item.profile || "-"}</div>
                   </div>
-
+                ),
+              },
+              {
+                key: "3",
+                label: "Dung lượng",
+                width: 120,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div>{formatBytes(item.sizeBytes)}</div>
                     <div>{item.isMissing ? "Missing" : "OK"}</div>
                   </div>
-
+                ),
+              },
+              {
+                key: "4",
+                label: "Liên kết",
+                width: 160,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div className="truncate">Product: {item.productId || "-"}</div>
                     <div className="truncate">Acq: {item.acquisitionId || "-"}</div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ),
+              },
+            ]}
+          />}
 
           <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4">
             <AdminButton variant="secondary"

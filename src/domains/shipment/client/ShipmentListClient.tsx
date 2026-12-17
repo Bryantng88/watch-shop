@@ -184,7 +184,7 @@ export default function ShipmentListClient({ items, total, page, pageSize, total
     <div className="mx-auto w-full max-w-[1360px] min-w-0 space-y-5 px-4 py-6 lg:px-5 xl:px-6">
       <ShipmentListToolbar total={total} />
 
-      <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm">
+      <div data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <ShipmentListViewTabs value={currentView} counts={counts} onChange={setView} />

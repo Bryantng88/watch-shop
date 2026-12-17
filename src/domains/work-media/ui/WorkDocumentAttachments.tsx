@@ -349,7 +349,7 @@ export function WorkDocumentAttachments({
             <p className="text-xs text-slate-500">Chưa có tài liệu đính kèm.</p>
           )}
           {data && (
-            <ul className="divide-y divide-slate-100">
+            <ul data-admin-rows className="divide-y divide-slate-100">
               {data.items.map((item) => (
                 <li
                   key={item.id}

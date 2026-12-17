@@ -45,7 +45,7 @@ export function NotificationBell({userId,unreadCount,summaryError=false,onUnread
     {loading&&<p role="status" className="p-4 text-sm text-slate-500">Đang tải thông báo…</p>}
     {error&&<div role="alert" className="p-4 text-sm text-slate-600">{error}<AdminButton variant="quiet" density="compact" onClick={()=>setVersion(v=>v+1)}><RefreshCw size={14}/>Thử lại</AdminButton></div>}
     {!loading&&!error&&page?.items.length===0&&<p className="p-4 text-sm text-slate-500">Chưa có thông báo.</p>}
-    {!loading&&!error&&page&&page.items.length>0&&<ul className="divide-y divide-slate-100">{page.items.map(item=><li key={item.id}>
+    {!loading&&!error&&page&&page.items.length>0&&<ul data-admin-rows className="divide-y divide-slate-100">{page.items.map(item=><li key={item.id}>
      <NotificationPreviewItem item={item} onOpen={()=>close()}/>
     </li>)}</ul>}
    </div>

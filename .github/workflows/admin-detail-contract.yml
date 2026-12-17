@@ -24,6 +24,18 @@ on:
       - 'src/domains/watch/ui/edit/WatchMediaDailyWorkButton.tsx'
       - 'src/domains/shared/ui/icons/MediaIcons.ts'
       - 'scripts/check-admin-detail-ui.cjs'
+      - 'scripts/check-admin-surface-rhythm.cjs'
+      - 'scripts/check-admin-surface-audit.cjs'
+      - 'docs/design/admin-surface-boundary-exceptions.json'
+      - 'scripts/check-work-settings-ui.cjs'
+      - 'src/domains/personal-work/ui/PersonalWorkShareEditor*'
+      - 'src/domains/personal-work/ui/PersonalWorkClient.tsx'
+      - 'scripts/check-storefront-visibility-ui.cjs'
+      - 'src/domains/shared/ui/admin-design-contract/AdminAppearance.css'
+      - 'src/domains/shared/ui/admin-design-contract/AdminGroupedPanel.tsx'
+      - 'src/domains/shared/ui/admin-design-contract/AdminTechnicalList.module.css'
+      - 'src/domains/shared/ui/admin-design-contract/AdminManagement.module.css'
+      - 'src/domains/watch/ui/edit/StorefrontVisibilityPanel*'
       - '.github/workflows/admin-detail-contract.yml'
   workflow_dispatch:
 permissions:
@@ -71,6 +83,7 @@ jobs:
           src/domains/acquisition/client/AcquisitionDetailClient.tsx
           src/domains/acquisition/client/AcquisitionListClient.tsx
           src/domains/acquisition/ui/edit/AcquisitionEditModal.tsx
+      - run: node scripts/check-admin-surface-audit.cjs
       - run: npx tsc --noEmit
       - run: npx tsx --test src/domains/watch/server/detail/watch-operational-overview.service.test.ts src/domains/shared/business/watch-preview-labels.test.ts
       - run: node --import tsx --test src/domains/personal-work/shared/media-work-policy.test.ts src/domains/personal-work/shared/media-daily.test.ts src/domains/personal-work/shared/work-list-query.test.ts
@@ -85,6 +98,15 @@ jobs:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
           DETAIL_SCREENSHOT_DIR: ${{ runner.temp }}/admin-detail
       - run: node scripts/check-watch-quick-preview-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
+      - run: node scripts/check-admin-surface-rhythm.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
+      - run: node scripts/check-storefront-visibility-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
+      - run: node scripts/check-work-settings-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
       - uses: actions/upload-artifact@v4

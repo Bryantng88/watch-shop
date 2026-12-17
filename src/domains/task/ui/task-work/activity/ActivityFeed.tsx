@@ -381,7 +381,7 @@ function ActivityReplyComposer({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+    <div data-admin-form-panel className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex items-start gap-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">
           <MessageSquare className="h-4 w-4" />
@@ -1005,7 +1005,7 @@ function ActivityGroupedByQueue({
         </AdminButton>
       </div>
 
-      <div className="divide-y divide-slate-100">
+      <div data-admin-rows className="divide-y divide-slate-100">
         {visibleGroups.length ? visibleGroups.map((group) => {
         const expanded = expandedGroupIds.includes(group.id);
         const visibleActivities = expanded ? group.activities : group.activities.slice(0, 3);

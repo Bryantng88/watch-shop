@@ -66,7 +66,7 @@ export default function JobProcessorCard({
     onRetryFailed,
 }: Props) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 space-y-3">
                     <div className="flex items-center gap-2">

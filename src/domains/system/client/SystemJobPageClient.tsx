@@ -138,7 +138,7 @@ function SystemRunDetailPanel({ log }: { log: JobRunLog | null }) {
     }
 
     return (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div data-admin-keep-border className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <h2 className="text-lg font-semibold text-slate-950">Run Detail</h2>
@@ -171,7 +171,7 @@ function SystemRunDetailPanel({ log }: { log: JobRunLog | null }) {
             </div>
 
             {log.note ? (
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <div data-admin-form-panel className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
                     {log.note}
                 </div>
             ) : null}
@@ -195,7 +195,7 @@ function RecentRunsMonitorTable({
     onSelect: (id: string) => void;
 }) {
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="max-h-[520px] overflow-auto">
                 <table className="min-w-[1080px] border-separate border-spacing-0 text-sm">
                     <thead className="sticky top-0 z-10 bg-slate-50">
@@ -453,7 +453,7 @@ export default function SystemJobPageClient({
 
     return (
         <div className="space-y-6">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                         <AdminPageHeading className="text-3xl font-semibold tracking-tight text-slate-950">
@@ -518,7 +518,7 @@ export default function SystemJobPageClient({
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                 <div className="xl:col-span-12">
                     {acquisitionControl ? (
-                        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                        <div data-admin-keep-border className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                 <div>
                                     <h2 className="text-lg font-semibold text-slate-950">
@@ -566,7 +566,7 @@ export default function SystemJobPageClient({
                 </div>
 
                 <div className="xl:col-span-12">
-                    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div data-admin-keep-border className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                         <div className="mb-4">
                             <h2 className="text-lg font-semibold text-slate-950">Recent Runs</h2>
                             <p className="mt-1 text-sm text-slate-500">

@@ -134,3 +134,5 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+:global(html[data-admin-appearance="dark"]) .item + .item { border-top-color: transparent; }

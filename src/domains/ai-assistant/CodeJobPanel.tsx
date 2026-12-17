@@ -41,7 +41,7 @@ export default function CodeJobPanel({
   return (
     <>
       {draft && (
-        <section className="mt-4 rounded-xl border border-blue-200 bg-white p-4">
+        <section data-admin-keep-border className="mt-4 rounded-xl border border-blue-200 bg-white p-4">
           <h3 className="font-semibold">Sửa code · {draft.title}</h3>
           <p className="my-3 whitespace-pre-wrap text-sm">{draft.request}</p>
           <p className="text-xs text-slate-500">
@@ -62,7 +62,7 @@ export default function CodeJobPanel({
         </section>
       )}
       {job && (
-        <section
+        <section data-admin-keep-border
           aria-label="Tiến độ sửa code"
           className="mt-4 rounded-xl border border-blue-100 bg-white p-4"
         >

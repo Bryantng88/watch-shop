@@ -36,7 +36,7 @@ export default function ProductStrapSection({ children }: Props) {
                 </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
                 {children}
             </div>
         </div>

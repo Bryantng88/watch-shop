@@ -27,7 +27,7 @@ export function OperationsAttentionList({ items }: { items: OperationsDashboardA
     <div className={styles.attentionHeading}><div><h2 id="intervention-title" className={ADMIN_UI.sectionTitle}>Việc cần can thiệp</h2><p className="mt-1 text-xs text-slate-500">Cần kiểm tra, quá hạn hoặc chưa có người nhận</p></div><span className="text-xs tabular-nums text-slate-500">{items.length} mục</span></div>
     {!items.length ? <p className="py-6 text-xs text-slate-500">Chưa có mục cần can thiệp theo tiêu chí hiện tại.</p> : <>
       <div aria-hidden="true" className={styles.attentionColumns}><span>Mục cần xử lý</span><span>Lý do cần chú ý</span><span className="text-right">Không cập nhật</span><span /></div>
-      <div className="divide-y divide-slate-100">{items.map(item => <details key={item.id} className={styles.attentionItem} data-attention-item={item.id}>
+      <div data-admin-rows className="divide-y divide-slate-100">{items.map(item => <details key={item.id} className={styles.attentionItem} data-attention-item={item.id}>
         <AdminDisclosureSummary className={styles.attentionSummary}>
           <span className={styles.attentionObject}><ItemImage key={item.imageUrl ?? item.id} item={item} /><span className="min-w-0"><span className="block text-sm font-semibold leading-5 text-slate-900">{item.title}</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{[item.reference, operationalDomainPresentation(item.domain.toLowerCase().replaceAll("_", "-")).label].filter(Boolean).join(" · ")}</span></span></span>
           <span className={styles.attentionReason}>{item.reason}</span>

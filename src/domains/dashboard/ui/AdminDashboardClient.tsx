@@ -70,12 +70,12 @@ export default function AdminDashboardClient({ data, embedded = false }: { data:
             </div>
 
             <div className="space-y-3">
-              <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+              <div data-admin-form-panel className="rounded-lg border border-slate-100 bg-slate-50 p-4">
                 <div className="text-sm font-semibold text-slate-900">COD chờ đối soát</div>
                 <div className="mt-2 text-xl font-bold text-amber-700">{money(data.finance.collectedCodAmount)}</div>
               </div>
 
-              <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+              <div data-admin-form-panel className="rounded-lg border border-slate-100 bg-slate-50 p-4">
                 <div className="text-sm font-semibold text-slate-900">Thanh toán chờ xử lý</div>
                 <div className="mt-2 text-xl font-bold text-slate-700">{money(data.finance.pendingPaymentAmount)}</div>
               </div>

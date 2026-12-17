@@ -53,7 +53,7 @@ export default function OperationsDashboard({ data }: { data: OperationsDashboar
       <div className={styles.workColumn}>
       <section className={styles.queueSection} aria-labelledby="operation-queues-title">
         <div className={styles.queueColumns}><h2 id="operation-queues-title" className={ADMIN_UI.sectionTitle}>Khu vực xử lý</h2><span className={styles.warningColumnTitle}>Cần chú ý</span><span className="text-right text-xs text-slate-500">Đang mở</span></div>
-        {data.queues.length ? <ul className="divide-y divide-slate-100">{data.queues.map(queue => <QueueRow key={queue.key} queue={queue} />)}</ul> : <p className="py-8 text-sm text-slate-500">Chưa có khu vực xử lý trong phạm vi truy cập của bạn.</p>}
+        {data.queues.length ? <ul data-admin-rows className="divide-y divide-slate-100">{data.queues.map(queue => <QueueRow key={queue.key} queue={queue} />)}</ul> : <p className="py-8 text-sm text-slate-500">Chưa có khu vực xử lý trong phạm vi truy cập của bạn.</p>}
       </section>
       <OperationsAttentionList items={data.attention} />
       </div>
@@ -70,6 +70,6 @@ export default function OperationsDashboard({ data }: { data: OperationsDashboar
         </section>
       </OperationsInsightPanel>
     </div>
-    <p className="border-t border-slate-100 pt-4 text-right text-xs text-slate-500">Cập nhật lúc {new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(data.generatedAt))}</p>
+    <p data-admin-content-divider className="border-t border-slate-100 pt-4 text-right text-xs text-slate-500">Cập nhật lúc {new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(data.generatedAt))}</p>
   </AdminPageCanvas>;
 }
