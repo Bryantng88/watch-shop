@@ -161,6 +161,7 @@ export function SectionCard({
 
     return (
         <section
+            data-admin-form-panel
             className={
                 surface === "flat"
                     ? "overflow-hidden bg-white"

@@ -12,19 +12,20 @@ type Props = {
   shares: PersonalWorkShare[];
   onChange: (shares: PersonalWorkShare[]) => void;
   disabled?: boolean;
+  compact?: boolean;
 };
 
-export function PersonalWorkShareEditor({ users, shares, onChange, disabled }: Props) {
+export function PersonalWorkShareEditor({ users, shares, onChange, disabled, compact = false }: Props) {
   const available = users.filter((user) => !shares.some((share) => share.user.id === user.id));
 
   return (
-    <section className={`${styles.panel} space-y-3 rounded-xl p-4`}>
+    <section className={`${styles.panel} space-y-3 rounded-xl ${compact ? "p-3" : "p-4"}`}>
       <div className={styles.heading}>
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Share2 className="h-4 w-4 text-violet-600" /> Chia sẻ công việc
           </h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
+          <p className={compact ? "sr-only" : "mt-1 text-xs leading-5 text-slate-500"}>
             Người nhận chỉ thấy công việc được chia sẻ. Lịch Google của họ không tự động thay đổi.
           </p>
         </div>
@@ -85,13 +86,13 @@ export function PersonalWorkShareEditor({ users, shares, onChange, disabled }: P
             </div>
           ))}
         </div>
-      ) : (
+      ) : !compact ? (
         <p className="py-1 text-xs text-slate-400">
           {users.length > 0
             ? "Công việc này chưa được chia sẻ."
             : "Chưa có người dùng đang hoạt động khác để chia sẻ công việc."}
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

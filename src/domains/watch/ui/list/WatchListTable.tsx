@@ -74,7 +74,7 @@ export default function WatchListTable({
     return (
         <div className="relative min-w-0 max-w-full bg-white border-t border-slate-100">
             <div className="relative overflow-x-auto overscroll-x-contain">
-                <table className={`w-full min-w-[1200px] table-fixed text-sm ${surface.tableSurface}`} style={ADMIN_OPERATION_LIST_STYLE}>
+                <table className={`w-full min-w-[1200px] table-fixed text-sm ${surface.tableSurface}`} data-watch-product-list style={ADMIN_OPERATION_LIST_STYLE}>
                     <colgroup>
                         <col className="w-10" /><col /><col className="w-[125px]" /><col className="w-[200px]" /><col className="w-[130px]" /><col className="w-[145px]" /><col className="w-[190px]" /><col className="w-11" />
                     </colgroup>

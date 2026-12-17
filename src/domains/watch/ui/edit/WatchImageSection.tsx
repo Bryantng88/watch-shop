@@ -32,6 +32,7 @@ import {
     sharpAdjustmentAfterBackgroundRemoval,
     type CoverImageAdjustment,
 } from "@/domains/watch/shared/cover-image-adjustment";
+import {StorefrontVisibilityPanel} from "./StorefrontVisibilityPanel";
 import CoverImageEditorDialog from "./CoverImageEditorDialog";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
@@ -245,7 +246,6 @@ export default function WatchImageSection({
         { label: "Trạng thái sản phẩm", ok: ["AVAILABLE", "IN_SERVICE", "HOLD", "SOLD"].includes(String(productStatus ?? "").toUpperCase()) },
         { label: effectiveShowPrice ? "Giá bán hợp lệ" : "Giá hiển thị Liên hệ", ok: !effectiveShowPrice || Number(salePrice ?? 0) > 0 },
     ];
-    const storefrontReady = storefrontChecks.every((item) => item.ok);
     const [taskPending, startTaskTransition] = useTransition();
 
     const currentReviewStatus = normalizeStatus(imageReviewStatus);
@@ -767,7 +767,7 @@ export default function WatchImageSection({
                         />
                     ) : null}
 
-                    {showCover ? <div className={[
+                    {showCover ? <div data-admin-form-panel className={[
                         "rounded-3xl border border-slate-200 bg-white p-4 shadow-sm",
                         "",
                     ].join(" ")}>
@@ -840,56 +840,7 @@ export default function WatchImageSection({
                         </div>
                     </div> : null}
 
-                    {showCover ? <div className={`mt-3 rounded-2xl border px-4 py-3 ${storefrontReady ? "border-emerald-200 bg-white" : "border-amber-200 bg-amber-50/60"}`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-sm font-semibold text-slate-900">Điều kiện hiển thị storefront</div>
-                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${storefrontReady ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                                {storefrontReady ? "Đã sẵn sàng" : `Còn thiếu ${storefrontChecks.filter((item) => !item.ok).length}`}
-                            </span>
-                        </div>
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                            {storefrontChecks.map((item) => (
-                                <div key={item.label} className={`flex items-center gap-2 text-xs ${item.ok ? "text-emerald-700" : "font-medium text-amber-800"}`}>
-                                    <span className={`grid h-4 w-4 place-items-center rounded-full border ${item.ok ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-white"}`}>
-                                        {item.ok ? <Check className="h-3 w-3" /> : "!"}
-                                    </span>
-                                    {item.label}
-                                </div>
-                            ))}
-                        </div>
-                        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-amber-200/70 pt-3">
-                            <AdminButton variant="contextual" density="compact"
-                                type="button"
-                                role="switch"
-                                aria-checked={effectiveShowPrice}
-                                onClick={() => void handlePriceVisibilityChange(!effectiveShowPrice)}
-                                disabled={publishPending || !priceMayBeShown}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
-                                title={priceMayBeShown ? "Chọn hiện giá hoặc hiển thị Liên hệ trên storefront" : "Watch HOLD/SOLD luôn ẩn giá"}
-                            >
-                                <span className={`relative h-5 w-9 rounded-full transition ${effectiveShowPrice ? "bg-emerald-500" : "bg-slate-400"}`}>
-                                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${effectiveShowPrice ? "left-[18px]" : "left-0.5"}`} />
-                                </span>
-                                {priceMayBeShown ? (effectiveShowPrice ? "Hiển thị giá bán" : "Không hiển thị giá") : "HOLD/SOLD: Liên hệ"}
-                            </AdminButton>
-                            <AdminButton variant="contextual" density="compact"
-                                type="button"
-                                role="switch"
-                                aria-checked={quickPublished}
-                                onClick={() => void handleQuickPublish(!quickPublished)}
-                                disabled={publishPending}
-                                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-50 ${quickPublished ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}
-                            >
-                                <span className={`relative h-5 w-9 rounded-full transition ${quickPublished ? "bg-white/30" : "bg-slate-400"}`}>
-                                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${quickPublished ? "left-[18px]" : "left-0.5"}`} />
-                                </span>
-                                {publishPending ? "Đang cập nhật..." : quickPublished ? "Đang hiển thị storefront" : "Đang ẩn storefront"}
-                            </AdminButton>
-                            <span className="text-xs text-slate-600">
-                                {isFormDirty ? "Có thay đổi chưa lưu; khi bấm switch bạn vẫn có thể tiếp tục bằng dữ liệu đã lưu gần nhất." : "Không yêu cầu content hoặc đủ gallery; cần title, spec và Cover."}
-                            </span>
-                        </div>
-                    </div> : null}
+                    {showCover && <StorefrontVisibilityPanel checks={storefrontChecks} showPrice={effectiveShowPrice} priceMayBeShown={priceMayBeShown} published={quickPublished} pending={publishPending} dirty={isFormDirty} onPriceChange={value=>void handlePriceVisibilityChange(value)} onPublishedChange={value=>void handleQuickPublish(value)}/> }
 
                     {showGallery ? <div
                         className={[

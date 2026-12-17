@@ -2005,7 +2005,7 @@ export default function OperationCoordinationWorkspace({
           }}
         >
         <section className="min-w-0 max-w-full bg-white">
-          <div className="border-b border-slate-100 pb-4">
+          <div data-operation-toolbar className={technicalStagesInMenu ? "pb-4" : "border-b border-slate-100 pb-4"}>
             {activeViewMode ? (
               <div className="text-xs text-slate-700">
                 <AdminWorkspaceHeadingRow>

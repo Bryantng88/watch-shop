@@ -1343,6 +1343,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               <details key={editingItem.id} data-work-disclosure="settings" className="pt-2">
                 <AdminDisclosureSummary className="cursor-pointer text-xs font-medium text-slate-600">Thông tin khác · {editCategories.find(category => category.key === editCategoryKey)?.label}</AdminDisclosureSummary>
                 <div className="mt-3 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
                   <select
@@ -1377,10 +1378,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   </select>
                 </label>
               )}
-              <details className="pb-1">
-                <AdminDisclosureSummary className="w-fit cursor-pointer text-xs text-slate-500">Thẻ công việc</AdminDisclosureSummary>
-                <div className="pt-2"><PersonalWorkTagsField value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} /></div>
-              </details>
+                </div>
+              <PersonalWorkTagsField value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} />
               {domainTargets[editDomain].length > 0 && (
                 <div className="space-y-2 rounded-xl bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
@@ -1464,7 +1463,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   )}
                 </div>
               )}
-                {editingItem.access === "OWNER" && <PersonalWorkShareEditor users={data.availableUsers} shares={editShares} onChange={setEditShares} />}
+                {editingItem.access === "OWNER" && <PersonalWorkShareEditor compact users={data.availableUsers} shares={editShares} onChange={setEditShares} />}
 
 
 

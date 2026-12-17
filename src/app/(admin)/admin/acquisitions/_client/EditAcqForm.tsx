@@ -171,7 +171,7 @@ function CardSection({
     right?: React.ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
                 <div className="flex items-start gap-3">
                     {icon ? (
@@ -449,7 +449,7 @@ export default function EditAcqForm({
 
     return (
         <form onSubmit={onSubmit} className="space-y-6 pb-28">
-            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-start lg:justify-between">
                     <div className="space-y-3">
                         <div className="flex items-center gap-2 text-sm text-slate-500">

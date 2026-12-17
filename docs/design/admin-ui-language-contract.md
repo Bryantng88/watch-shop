@@ -2339,3 +2339,11 @@ Thông báo nhanh: nền trung tính ở cả Light/Dark; chưa đọc dùng ch�
 ### Midnight Blue — surface and calendar follow-up
 
 The existing `dark` appearance is displayed as **Midnight Blue**; preserve its stored ID and per-user browser preference. Follow [Midnight Blue surface rules](midnight-blue-surfaces.md) for neutral alpha surfaces, sharing panels, website-editor interactions, the 10px overdue marker and the calendar. Use semantic colors for canvas, text and dividers; do not recolor product media or public storefront previews. Calendar adjacent-month cells stay dark, today has one fine outline, category fills are restrained and completed/overdue signals retain their meaning.
+
+## 24. Nhịp phân cách trong Midnight Blue
+
+- Giữ một line semantic ở ranh giới header, thanh điều khiển, header phụ và thanh lưu cố định. Không chồng line của wrapper lên cùng một ranh giới.
+- List Midnight dùng khoảng cách, hover và trạng thái chọn để phân biệt item; bỏ line ngang giữa các hàng. Simple giữ line hiện tại. Bảng số liệu cần lưới có thể khai báo `data-admin-keep-grid` và ghi lý do trong PR.
+- Form giữ viền input, nút, focus, trạng thái chọn và cảnh báo. Panel nội dung trung tính dùng nền/spacing thay viền bao; header bên trong vẫn có line. Dùng `data-admin-form-panel` cho panel legacy; `data-admin-keep-border` giữ ranh giới có ý nghĩa.
+- Thông tin phụ chỉ có một tầng disclosure; nhóm và dạng việc cùng hàng khi đủ rộng, nhãn hiện trong cùng vùng, mobile xếp dọc. Chia sẻ rút gọn khi chưa có người nhận, không đổi quyền hoặc cách lưu.
+- Không áp quy tắc này vào storefront, canvas ảnh, lịch hoặc bảng tính nhúng. Không xóa border bằng selector toàn cục theo mọi phần tử.

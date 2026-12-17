@@ -198,3 +198,11 @@
 @media(max-width:639px) {
  .page[data-detail-grouped="true"] .headerActions { width: 100%; justify-content: flex-start; }
 }
+
+/* Midnight detail hierarchy: header rules stay, redundant panel outlines recede. */
+:global(html[data-admin-appearance="dark"]) .section { border-color: transparent; }
+:global(html[data-admin-appearance="dark"]) .page[data-detail-grouped="true"] .section { border-color: transparent; }
+:global(html[data-admin-appearance="dark"]) :is(.financialPanel,.supportPanel,.mediaPanel,.historyPanel,.servicePanel,.sectionNavigation) { border-color: transparent; box-shadow: none; }
+:global(html[data-admin-appearance="dark"]) .itemRow + .itemRow { border-top-color: transparent; }
+
+:global(html[data-admin-appearance="dark"]) .section > .sectionHeader { border-bottom: 1px solid var(--detail-line); padding-bottom: 16px; }

@@ -97,3 +97,5 @@
 
 /* Contact cells share a vertical baseline even with multi-line phone/email. */
 .row.customerColumns { align-items: center; }
+
+:global(html[data-admin-appearance="dark"]) :is(.row,.checkRow) { border-bottom-color: transparent; }
