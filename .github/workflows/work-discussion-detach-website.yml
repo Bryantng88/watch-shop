@@ -9,6 +9,7 @@ on:
       - 'prisma/schema.prisma'
       - 'prisma/migrations/20261216100000_personal_checklist_detached_work/**'
       - 'scripts/check-work-discussion*'
+      - 'scripts/check-work-attachment-reconciliation.cjs'
       - '.github/workflows/work-discussion-detach-website.yml'
 permissions:
   contents: read
@@ -67,5 +68,9 @@ jobs:
       - run: npm install --prefix /tmp/work-expansion-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/work-expansion-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-work-discussion-website-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/work-expansion-browser/node_modules/playwright
+
+      - run: node scripts/check-work-attachment-reconciliation.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/work-expansion-browser/node_modules/playwright
