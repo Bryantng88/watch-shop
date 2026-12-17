@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 
 
@@ -178,25 +179,14 @@ function CardSection({
     children: React.ReactNode;
     right?: React.ReactNode;
 }) {
-    return (
-        <section data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
-                <div className="flex items-start gap-3">
-                    {icon ? (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                            {icon}
-                        </div>
-                    ) : null}
-                    <div>
-                        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                        {desc ? <p className="mt-1 text-sm text-slate-500">{desc}</p> : null}
-                    </div>
-                </div>
-                {right}
-            </div>
-            <div className="p-5">{children}</div>
-        </section>
-    );
+    return   <AdminFormSection
+      title={title}
+      description={desc}
+      leading={icon}
+      actions={right}
+    >
+      {children}
+    </AdminFormSection>;
 }
 
 function TinyStat({

@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormFields, AdminFormActions } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { AdminContentSkeleton } from "@/domains/shared/ui/admin-design-contract/AdminContentSkeleton";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -539,54 +540,99 @@ export default function ShipmentManageModal({
                                     ? "Thông tin nhận hàng đã được lấy từ hồ sơ khách hàng. Vui lòng kiểm tra lại trước khi tạo shipment."
                                     : "Thông tin nhận hàng đã được lấy từ đơn hàng. Vui lòng kiểm tra lại trước khi tạo shipment."}
                         </div>
-                        <div className="grid gap-5 md:grid-cols-2">
-                            <div>
-                                <FieldLabel>Số điện thoại nhận hàng</FieldLabel>
-                                <Input disabled={submitting} value={form.shipPhone} onChange={(event) => patch({ shipPhone: event.target.value })} />
-                            </div>
-                            <div>
-                                <FieldLabel>Đơn vị vận chuyển</FieldLabel>
-                                <Select
-                                    disabled={submitting}
-                                    value={form.carrier}
-                                    onChange={(event) => patch({ carrier: event.target.value })}
-                                    options={[{ value: "", label: "Chọn đơn vị vận chuyển" }, ...SHIPMENT_CARRIER_OPTIONS]}
-                                />
-                            </div>
-                            <div>
-                                <FieldLabel>Tỉnh / thành</FieldLabel>
-                                <Input disabled={submitting} value={form.shipCity} onChange={(event) => patch({ shipCity: event.target.value })} />
-                            </div>
-                            <div>
-                                <FieldLabel>Quận / huyện</FieldLabel>
-                                <Input disabled={submitting} value={form.shipDistrict} onChange={(event) => patch({ shipDistrict: event.target.value })} />
-                            </div>
-                            <div>
-                                <FieldLabel>Phường / xã</FieldLabel>
-                                <Input disabled={submitting} value={form.shipWard} onChange={(event) => patch({ shipWard: event.target.value })} />
-                            </div>
-                            <div>
-                                <FieldLabel>Mã vận đơn</FieldLabel>
-                                <Input disabled={submitting} value={form.trackingCode} onChange={(event) => patch({ trackingCode: event.target.value })} />
-                            </div>
-                            <div className="md:col-span-2">
-                                <FieldLabel>Địa chỉ</FieldLabel>
-                                <Input disabled={submitting} value={form.shipAddress} onChange={(event) => patch({ shipAddress: event.target.value })} />
-                            </div>
-                            <div className="md:col-span-2">
-                                <FieldLabel>Ghi chú shipment</FieldLabel>
-                                <Textarea disabled={submitting} value={form.note} onChange={(event) => patch({ note: event.target.value })} placeholder="Ghi chú nội bộ hoặc trường hợp ngoại lệ" />
-                            </div>
-                        </div>
-                        <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
-                            <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
-                                Đóng
-                            </Button>
-                            <Button type="button" disabled={submitting || missingRecipientFields.length > 0} onClick={createNewShipment}>
-                                {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Truck className="mr-2 h-4 w-4" />}
-                                Tạo shipment
-                            </Button>
-                        </div>
+                        <AdminFormFields>
+                          <div>
+                            <FieldLabel>Số điện thoại nhận hàng</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.shipPhone}
+                              onChange={(event) => patch({ shipPhone: event.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Đơn vị vận chuyển</FieldLabel>
+                            <Select
+                              disabled={submitting}
+                              value={form.carrier}
+                              onChange={(event) => patch({ carrier: event.target.value })}
+                              options={[
+                                { value: "", label: "Chọn đơn vị vận chuyển" },
+                                ...SHIPMENT_CARRIER_OPTIONS,
+                              ]}
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Tỉnh / thành</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.shipCity}
+                              onChange={(event) => patch({ shipCity: event.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Quận / huyện</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.shipDistrict}
+                              onChange={(event) => patch({ shipDistrict: event.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Phường / xã</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.shipWard}
+                              onChange={(event) => patch({ shipWard: event.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Mã vận đơn</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.trackingCode}
+                              onChange={(event) => patch({ trackingCode: event.target.value })}
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <FieldLabel>Địa chỉ</FieldLabel>
+                            <Input
+                              disabled={submitting}
+                              value={form.shipAddress}
+                              onChange={(event) => patch({ shipAddress: event.target.value })}
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <FieldLabel>Ghi chú shipment</FieldLabel>
+                            <Textarea
+                              disabled={submitting}
+                              value={form.note}
+                              onChange={(event) => patch({ note: event.target.value })}
+                              placeholder="Ghi chú nội bộ hoặc trường hợp ngoại lệ"
+                            />
+                          </div>
+                        </AdminFormFields>
+                        <AdminFormActions>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={submitting}
+                            onClick={onClose}
+                          >
+                            Đóng
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={submitting || missingRecipientFields.length > 0}
+                            onClick={createNewShipment}
+                          >
+                            {submitting ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <Truck className="mr-2 h-4 w-4" />
+                            )}
+                            Tạo shipment
+                          </Button>
+                        </AdminFormActions>
                     </div>
                 ) : (
                     <>
@@ -618,42 +664,72 @@ export default function ShipmentManageModal({
                                         <h3 className="text-sm font-semibold text-slate-950">Thông tin vận chuyển</h3>
                                     </div>
 
-                                    <div className="grid gap-5 md:grid-cols-2">
-                                        <div>
-                                            <FieldLabel>Số điện thoại nhận hàng</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.shipPhone} onChange={(event) => patch({ shipPhone: event.target.value })} />
+                                    <AdminFormFields>
+                                      <div>
+                                        <FieldLabel>Số điện thoại nhận hàng</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.shipPhone}
+                                          onChange={(event) => patch({ shipPhone: event.target.value })}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Tỉnh / thành</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.shipCity}
+                                          onChange={(event) => patch({ shipCity: event.target.value })}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Quận / huyện</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.shipDistrict}
+                                          onChange={(event) => patch({ shipDistrict: event.target.value })}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Phường / xã</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.shipWard}
+                                          onChange={(event) => patch({ shipWard: event.target.value })}
+                                        />
+                                      </div>
+                                      <div className="md:col-span-2">
+                                        <FieldLabel>Địa chỉ</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.shipAddress}
+                                          onChange={(event) => patch({ shipAddress: event.target.value })}
+                                        />
+                                        <div className="mt-2 text-xs text-slate-400">
+                                          {fullAddress(shipment) || "Chưa có địa chỉ đầy đủ"}
                                         </div>
-                                        <div>
-                                            <FieldLabel>Tỉnh / thành</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.shipCity} onChange={(event) => patch({ shipCity: event.target.value })} />
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Quận / huyện</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.shipDistrict} onChange={(event) => patch({ shipDistrict: event.target.value })} />
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Phường / xã</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.shipWard} onChange={(event) => patch({ shipWard: event.target.value })} />
-                                        </div>
-                                        <div className="md:col-span-2">
-                                            <FieldLabel>Địa chỉ</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.shipAddress} onChange={(event) => patch({ shipAddress: event.target.value })} />
-                                            <div className="mt-2 text-xs text-slate-400">{fullAddress(shipment) || "Chưa có địa chỉ đầy đủ"}</div>
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Đơn vị vận chuyển</FieldLabel>
-                                            <Select
-                                                disabled={!editable || submitting}
-                                                value={form.carrier}
-                                                onChange={(event) => patch({ carrier: event.target.value })}
-                                                options={[{ value: "", label: "Chọn đơn vị vận chuyển" }, ...SHIPMENT_CARRIER_OPTIONS]}
-                                            />
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Mã vận đơn</FieldLabel>
-                                            <Input disabled={!editable || submitting} value={form.trackingCode} onChange={(event) => patch({ trackingCode: event.target.value })} placeholder="Tracking code" />
-                                        </div>
-                                    </div>
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Đơn vị vận chuyển</FieldLabel>
+                                        <Select
+                                          disabled={!editable || submitting}
+                                          value={form.carrier}
+                                          onChange={(event) => patch({ carrier: event.target.value })}
+                                          options={[
+                                            { value: "", label: "Chọn đơn vị vận chuyển" },
+                                            ...SHIPMENT_CARRIER_OPTIONS,
+                                          ]}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Mã vận đơn</FieldLabel>
+                                        <Input
+                                          disabled={!editable || submitting}
+                                          value={form.trackingCode}
+                                          onChange={(event) => patch({ trackingCode: event.target.value })}
+                                          placeholder="Tracking code"
+                                        />
+                                      </div>
+                                    </AdminFormFields>
                                 </section>
 
                                 <section>
@@ -662,39 +738,61 @@ export default function ShipmentManageModal({
                                         <h3 className="text-sm font-semibold text-slate-950">Phí ship & payment vận chuyển</h3>
                                     </div>
 
-                                    <div className="grid gap-5 md:grid-cols-2">
-                                        <div>
-                                            <FieldLabel>Phí ship</FieldLabel>
-                                            <Input disabled={!canFee || submitting} value={form.shippingAmount} onChange={(event) => patch({ shippingAmount: event.target.value })} placeholder={isSelfDelivery ? "Có thể nhập 0" : "Ví dụ: 50000"} />
-                                            <div className="mt-2 text-xs font-semibold text-slate-500">
-                                                {amount > 0 ? moneyPreview(form.shippingAmount) : "0 VND"}
-                                            </div>
+                                    <AdminFormFields>
+                                      <div>
+                                        <FieldLabel>Phí ship</FieldLabel>
+                                        <Input
+                                          disabled={!canFee || submitting}
+                                          value={form.shippingAmount}
+                                          onChange={(event) => patch({ shippingAmount: event.target.value })}
+                                          placeholder={isSelfDelivery ? "Có thể nhập 0" : "Ví dụ: 50000"}
+                                        />
+                                        <div className="mt-2 text-xs font-semibold text-slate-500">
+                                          {amount > 0 ? moneyPreview(form.shippingAmount) : "0 VND"}
                                         </div>
-                                        <div>
-                                            <FieldLabel>Người chịu phí ship</FieldLabel>
-                                            <Select
-                                                disabled={!canFee || submitting}
-                                                value={form.payer}
-                                                onChange={(event) => patch({ payer: event.target.value as "BUSINESS" | "CUSTOMER" })}
-                                                options={[
-                                                    { value: "CUSTOMER", label: "Khách hàng trả - không tạo payment" },
-                                                    { value: "BUSINESS", label: "Doanh nghiệp trả - tạo payment OUT" },
-                                                ]}
-                                            />
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Phương thức trả phí</FieldLabel>
-                                            <Select disabled={!canFee || submitting || form.payer === "CUSTOMER"} value={form.method} onChange={(event) => patch({ method: event.target.value })} options={PAYMENT_METHOD_OPTIONS} />
-                                        </div>
-                                        <div>
-                                            <FieldLabel>Mã tham chiếu payment</FieldLabel>
-                                            <Input disabled={!canFee || submitting || form.payer === "CUSTOMER"} value={form.reference} onChange={(event) => patch({ reference: event.target.value })} placeholder="Mã giao dịch / biên nhận" />
-                                        </div>
-                                        <div className="md:col-span-2">
-                                            <FieldLabel>Ghi chú shipment</FieldLabel>
-                                            <Textarea disabled={submitting} value={form.note} onChange={(event) => patch({ note: event.target.value })} placeholder="Ghi chú nội bộ" />
-                                        </div>
-                                    </div>
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Người chịu phí ship</FieldLabel>
+                                        <Select
+                                          disabled={!canFee || submitting}
+                                          value={form.payer}
+                                          onChange={(event) =>
+                                            patch({ payer: event.target.value as "BUSINESS" | "CUSTOMER" })
+                                          }
+                                          options={[
+                                            { value: "CUSTOMER", label: "Khách hàng trả - không tạo payment" },
+                                            { value: "BUSINESS", label: "Doanh nghiệp trả - tạo payment OUT" },
+                                          ]}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Phương thức trả phí</FieldLabel>
+                                        <Select
+                                          disabled={!canFee || submitting || form.payer === "CUSTOMER"}
+                                          value={form.method}
+                                          onChange={(event) => patch({ method: event.target.value })}
+                                          options={PAYMENT_METHOD_OPTIONS}
+                                        />
+                                      </div>
+                                      <div>
+                                        <FieldLabel>Mã tham chiếu payment</FieldLabel>
+                                        <Input
+                                          disabled={!canFee || submitting || form.payer === "CUSTOMER"}
+                                          value={form.reference}
+                                          onChange={(event) => patch({ reference: event.target.value })}
+                                          placeholder="Mã giao dịch / biên nhận"
+                                        />
+                                      </div>
+                                      <div className="md:col-span-2">
+                                        <FieldLabel>Ghi chú shipment</FieldLabel>
+                                        <Textarea
+                                          disabled={submitting}
+                                          value={form.note}
+                                          onChange={(event) => patch({ note: event.target.value })}
+                                          placeholder="Ghi chú nội bộ"
+                                        />
+                                      </div>
+                                    </AdminFormFields>
                                 </section>
                             </div>
 

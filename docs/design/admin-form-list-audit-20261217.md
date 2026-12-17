@@ -2,7 +2,7 @@
 
 Scope: all TSX under `src/domains` and `src/app/(admin)/admin`, excluding public storefront UI, generated code, demonstration components and UI-test routes. This is a source audit; runtime checks exercise representative real components, not every authenticated data state.
 
-Scanned **604 source files**. Classified surfaces: {"forms":59,"tables":37,"rows":16,"collections":40,"panels":228,"retained":231,"content":17}.
+Scanned **606 source files**. Classified surfaces: {"forms":59,"tables":35,"rows":11,"collections":38,"panels":219,"retained":229,"content":16}.
 
 ## Rules
 
@@ -46,7 +46,7 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/contacts/client/ContactEditor.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/contacts/client/CustomerOrders.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/contacts/ui/ContactDirectoryTable.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/domains/contacts/ui/VendorReconciliationWorkspace.tsx` | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/domains/contacts/ui/VendorReconciliationWorkspace.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/contacts/ui/VendorTechnicalInsights.tsx` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/contacts/ui/VendorTransactions.tsx` | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/coordination/ui/FlowItemListView.tsx` | 0 | 1 | 1 | 0 | 0 | 2 | 0 |
@@ -54,7 +54,7 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/dashboard/ui/AdminDashboardClient.tsx` | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | `src/domains/dashboard/ui/DashboardMetricCard.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/dashboard/ui/DashboardPanel.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
-| `src/domains/media/client/MediaAssetAdminClient.tsx` | 0 | 0 | 0 | 1 | 4 | 0 | 0 |
+| `src/domains/media/client/MediaAssetAdminClient.tsx` | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
 | `src/domains/media-post/ui/MediaPostCreateForm.tsx` | 0 | 0 | 0 | 0 | 0 | 3 | 1 |
 | `src/domains/media-post/ui/MediaPostEditor.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/notification/ui/NotificationBell.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -72,10 +72,8 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/payment/payment/ui/PaymentCompleteModal.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/payment/payment/ui/PaymentCreateModal.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/payment/payment/ui/PaymentCreatePanel.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
-| `src/domains/payment/payment/ui/PaymentTable.tsx` | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/domains/payment/ui/PaymentCreateModal.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/payment/ui/PaymentCreatePanel.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
-| `src/domains/payment/ui/PaymentTable.tsx` | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/domains/personal-work/ui/GoogleCalendarEventDialog.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/personal-work/ui/PersonalChecklistUpdates.tsx` | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/domains/personal-work/ui/PersonalMediaMerge.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -97,21 +95,22 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/service/ui/technical/technical-assessment/inline-panel.tsx` | 0 | 0 | 0 | 0 | 9 | 1 | 0 |
 | `src/domains/service/ui/technical/technical-assessment/issue-rows.tsx` | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | `src/domains/service/ui/technical/technical-assessment/measurement-compact.tsx` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| `src/domains/service/ui/technical/technical-assessment/primitives.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/service/ui/technical/technical-assessment/quick-issue-card.tsx` | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| `src/domains/service/ui/technical/TechnicalAssessmentModal.tsx` | 0 | 0 | 0 | 0 | 11 | 6 | 2 |
+| `src/domains/service/ui/technical/TechnicalAssessmentModal.tsx` | 0 | 0 | 0 | 0 | 10 | 6 | 2 |
 | `src/domains/service/ui/technical/TechnicalBulkVendor.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/service/ui/technical/TechnicalCaseAddItem.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/domains/service/ui/technical/TechnicalCaseList.tsx` | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
+| `src/domains/service/ui/technical/TechnicalCaseList.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/service/ui/vendor-portal/VendorLoginForm.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/service/ui/vendor-portal/VendorProfileWorkspace.tsx` | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/service/ui/vendor-portal/VendorReportReview.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/service/ui/vendor-portal/VendorTechnicalAccountPanel.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace.tsx` | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
+| `src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace.tsx` | 2 | 0 | 0 | 1 | 0 | 0 | 2 |
 | `src/domains/settings/client/StorefrontHeroManager.tsx` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
 | `src/domains/settings/ui/SettingsHomeGrid.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/shared/feedback/AppProgressProvider.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/shared/ui/admin-design-contract/AdminAnchoredPopover.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `src/domains/shared/ui/admin-design-contract/AdminDataTable.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/domains/shared/ui/admin-design-contract/AdminFormSection.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/shared/ui/admin-design-contract/AdminGroupedPanel.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/shared/ui/business/BusinessEntityPreview.tsx` | 0 | 0 | 1 | 0 | 3 | 6 | 0 |
 | `src/domains/shared/ui/business/WatchPreviewWork.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -122,9 +121,9 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/shared/ui/pickers/EntityLinkPicker.tsx` | 0 | 0 | 1 | 0 | 0 | 2 | 0 |
 | `src/domains/shared/ui/space/SpaceFilterBar.tsx` | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | `src/domains/shared/ui/space/SpaceViewShell.tsx` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
-| `src/domains/shared/ui/surface/card.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `src/domains/shared/ui/surface/card.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/shipment/client/ShipmentListClient.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/domains/shipment/ui/list/ShipmentListTable.tsx` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `src/domains/shipment/ui/list/ShipmentListTable.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/shipment/ui/modals/ShipmentEditModal.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/shipment/ui/modals/ShipmentFeeModal.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/domains/shipment/ui/modals/ShipmentManageModal.tsx` | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
@@ -141,7 +140,7 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/task/ui/ad-hoc-work/AdHocWorkRowAction.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/task/ui/execution/ExecutionMiniInline.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/task/ui/task-work/activity/ActivityFeed.tsx` | 0 | 0 | 0 | 1 | 1 | 3 | 0 |
-| `src/domains/task/ui/task-work/QueueWorkQueue.tsx` | 1 | 0 | 1 | 0 | 7 | 3 | 0 |
+| `src/domains/task/ui/task-work/QueueWorkQueue.tsx` | 1 | 0 | 0 | 0 | 6 | 3 | 0 |
 | `src/domains/watch/client/media-workspace/BenMediaWorkspace.tsx` | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/watch/client/WatchFormClient.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
 | `src/domains/watch/client/WatchListClient.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -153,14 +152,13 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/watch/ui/detail/WatchHeader.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/detail/WatchServicePanel.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/watch/ui/detail/WatchStrapPanel.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/domains/watch/ui/edit/shared.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `src/domains/watch/ui/edit/shared.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/edit/WatchBrandField.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/edit/WatchContentSection.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/edit/WatchEditHeader.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/edit/WatchImageSection.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
 | `src/domains/watch/ui/edit/WatchSpecModal.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/watch/ui/edit/WatchStateSection.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/domains/watch/ui/list/WatchListTable.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | `src/domains/watch/ui/list/WatchListToolBar.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | `src/domains/watch/ui/list/WatchSelectionPanel.tsx` | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/domains/watch/ui/lookup/BenWatchLookup.tsx` | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -182,7 +180,6 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/domains/work-case/ui/WorkCaseListTable.tsx` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
 | `src/domains/work-media/ui/WorkDocumentAttachments.tsx` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | `src/domains/work-media/ui/WorkSpreadsheetPreview.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/domains/workflow/client/WorkflowListClient.tsx` | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
 | `src/domains/workflow/ui/WorkflowTemplateModal.tsx` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
 | `src/domains/workflow-definition/client/OperationAdapterBindings.tsx` | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | `src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx` | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
@@ -193,9 +190,9 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/app/(admin)/admin/acquisitions/components/Drawer.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/app/(admin)/admin/acquisitions/components/ItemsHover.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/app/(admin)/admin/acquisitions/components/ItemsPopover.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/app/(admin)/admin/acquisitions/_client/EditAcqForm.tsx` | 1 | 0 | 0 | 0 | 10 | 1 | 0 |
+| `src/app/(admin)/admin/acquisitions/_client/EditAcqForm.tsx` | 1 | 0 | 0 | 0 | 9 | 0 | 0 |
 | `src/app/(admin)/admin/acquisitions/_client/ListAcq.tsx` | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/app/(admin)/admin/acquisitions/_client/NewAcqForm.tsx` | 1 | 0 | 0 | 0 | 12 | 2 | 0 |
+| `src/app/(admin)/admin/acquisitions/_client/NewAcqForm.tsx` | 1 | 0 | 0 | 0 | 11 | 1 | 0 |
 | `src/app/(admin)/admin/acquisitions/_client/WatchLineCard.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/app/(admin)/admin/catalogs/technical/_client/TechincalCatalogManagerClient.tsx` | 0 | 0 | 0 | 0 | 6 | 3 | 0 |
 | `src/app/(admin)/admin/media-posts/[id]/page.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
@@ -224,7 +221,6 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/app/(admin)/admin/services/_client/technical-assessment/inline-panel.tsx` | 0 | 0 | 0 | 0 | 9 | 1 | 0 |
 | `src/app/(admin)/admin/services/_client/technical-assessment/issue-rows.tsx` | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | `src/app/(admin)/admin/services/_client/technical-assessment/measurement-compact.tsx` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| `src/app/(admin)/admin/services/_client/technical-assessment/primitives.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/app/(admin)/admin/services/_client/technical-assessment/quick-issue-card.tsx` | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | `src/app/(admin)/admin/services/_client/TechnicalIssuesPanel.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
 | `src/app/(admin)/admin/shipments/_client/ListShipment.tsx` | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -236,6 +232,6 @@ Shared form/list regression checks Midnight/Simple, header and control retention
 | `src/app/(admin)/admin/system/jobs/_components/JobSummaryCard.tsx` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `src/app/(admin)/admin/users/_client/ListUser.tsx` | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/app/(admin)/admin/users/_client/RolePermissionManager.tsx` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/app/(admin)/admin/__components/AdminFormLayout.tsx` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
+| `src/app/(admin)/admin/__components/AdminFormLayout.tsx` | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
 | `src/app/(admin)/admin/__components/GenericPopover.tsx` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/app/(admin)/admin/__components/RowActionMenu.tsx` | 0 | 0 | 0 | 0 | 0 | 1 | 0 |

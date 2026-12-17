@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 
 import * as React from "react";
 import { cx } from "./utils"
@@ -101,23 +102,14 @@ export function SectionCard({
     badge?: React.ReactNode;
     children: React.ReactNode;
 }) {
-    return (
-        <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                        {icon}
-                    </div>
-                    <div>
-                        <div className="text-base font-semibold text-slate-900">{title}</div>
-                        {subtitle ? <div className="text-sm text-slate-500">{subtitle}</div> : null}
-                    </div>
-                </div>
-                {badge}
-            </div>
-            <div className="space-y-5 p-5">{children}</div>
-        </section>
-    );
+    return   <AdminFormSection
+      title={title}
+      description={subtitle}
+      leading={icon}
+      actions={badge}
+    >
+      <div className="space-y-5">{children}</div>
+    </AdminFormSection>;
 }
 
 export function ScorePill({ score }: { score: number }) {

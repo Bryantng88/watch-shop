@@ -19,3 +19,6 @@ export * from "./AdminMoney";
 export * from "./AdminListFooter";
 
 export * from "./AdminTextAction";
+
+export * from "./AdminDataTable";
+export * from "./AdminFormSection";

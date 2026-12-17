@@ -1,8 +1,9 @@
 "use client";
+import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { ReactNode, useState } from "react";
 export function cx(...parts: Array<string | false | null | undefined>) {
     return parts.filter(Boolean).join(" ");
@@ -159,57 +160,17 @@ export function SectionCard({
         setOpen((prev) => !prev);
     };
 
-    return (
-        <section
-            data-admin-form-panel
-            className={
-                surface === "flat"
-                    ? "overflow-hidden bg-white"
-                    : "overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
-            }
-        >
-            <div className={surface === "flat" ? "flex flex-col gap-3 border-b border-slate-100 py-3 sm:flex-row sm:items-center sm:justify-between" : "flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4"}>
-                <div className="flex min-w-0 items-start gap-3">
-                    <div className={surface === "flat" ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-slate-500" : "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700"}>
-                        {icon}
-                    </div>
-
-                    <div className="min-w-0">
-                        <h2 className={surface === "flat" ? "text-sm font-bold text-slate-950" : "font-semibold text-slate-950"}>
-                            {title}
-                        </h2>
-
-                        {subtitle ? (
-                            <p className={surface === "flat" ? "mt-0.5 text-xs text-slate-500" : "mt-0.5 text-sm text-slate-500"}>
-                                {subtitle}
-                            </p>
-                        ) : null}
-                    </div>
-                </div>
-
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    {actions}
-
-                    {collapsible ? (
-                        <AdminButton iconOnly variant="secondary" density="compact"
-                            type="button"
-                            onClick={handleToggle}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-700"
-                        >
-                            <ChevronDown
-                                className={[
-                                    "h-4 w-4 transition-transform",
-                                    open ? "rotate-180" : "",
-                                ].join(" ")}
-                            />
-                        </AdminButton>
-                    ) : null}
-                </div>
-            </div>
-
-            {contentOpen ? <div className={surface === "flat" ? "py-4" : "p-5"}>{children}</div> : null}
-        </section>
-    );
+    return   <AdminFormSection
+      title={title}
+      description={subtitle}
+      leading={icon}
+      actions={actions}
+      open={contentOpen}
+      onToggle={collapsible ? handleToggle : undefined}
+      surface={surface === "flat" ? "flat" : "panel"}
+    >
+      {children}
+    </AdminFormSection>;
 }
 
 export function Dialog({

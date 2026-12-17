@@ -1,4 +1,6 @@
 "use client";
+import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState } from "react";
@@ -216,134 +218,162 @@ export default function PaymentTable({
                 ) : null}
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200">
-                <div className="grid grid-cols-[1.45fr_1fr_1fr_1fr_150px] bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                    <div>Payment</div>
-                    <div>Mục đích</div>
-                    <div>Phương thức</div>
-                    <div className="text-right">Số tiền</div>
-                    <div className="text-right">Action</div>
-                </div>
+              <AdminDataTable
+                label="Danh sách payment"
+                items={payments}
+                rowKey={(payment) => payment.id}
+                loading={loading}
+                mobile="stack"
+                empty="Chưa có payment."
+                columns={[
+                  {
+                    key: "0",
+                    label: "Payment",
+                    primary: true,
+                    cell: (payment) => (
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold text-slate-950">
+                          {payment.refNo || payment.id}
+                        </div>
 
-                {payments.length === 0 ? (
-                    <div className="px-4 py-10 text-center text-sm text-slate-400">
-                        Chưa có payment.
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                            {ownerTypeLabel(payment, owner)}
+                          </span>
+
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${statusClass(
+                              payment,
+                            )}`}
+                          >
+                            {statusLabel(payment)}
+                          </span>
+                        </div>
+
+                        {payment.note ? (
+                          <div className="mt-1 truncate text-xs text-slate-400">
+                            {payment.note}
+                          </div>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "1",
+                    label: "Mục đích",
+                    width: 140,
+                    cell: (payment) => (
+                      <div className="text-sm font-medium text-slate-600">
+                        {purposeLabel(payment.purpose)}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "2",
+                    label: "Phương thức",
+                    width: 140,
+                    cell: (payment) => (
+                      <div className="text-sm text-slate-500">
+                        {methodLabel(payment.method)}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "3",
+                    label: "Số tiền",
+                    width: 160,
+                    align: "end",
+                    cell: (payment) => (
+                      <div className="text-right text-sm font-bold text-slate-950">
+                        {String(
+                          payment.direction ?? owner.direction ?? "IN",
+                        ).toUpperCase() === "OUT"
+                          ? "-"
+                          : "+"}
+                        {formatMoney(payment.amount, payment.currency || "VND")}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "4",
+                    label: "Thao tác",
+                    width: 180,
+                    align: "end",
+                    sticky: true,
+                    cell: (payment) => (
+                      <div className="flex justify-end gap-2">
+                        {allowComplete && canComplete(payment) ? (
+                          <AdminButton
+                            variant="secondary"
+                            density="compact"
+                            type="button"
+                            disabled={submitting}
+                            onClick={() =>
+                              setActiveCompleteId(
+                                activeCompleteId === payment.id ? null : payment.id,
+                              )
+                            }
+                            className="rounded-full px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                          >
+                            Hoàn tất
+                          </AdminButton>
+                        ) : null}
+
+                        {onCancelPayment && canCancel(payment) ? (
+                          <AdminButton
+                            variant="secondary"
+                            density="compact"
+                            type="button"
+                            disabled={submitting || cancelingPaymentId === payment.id}
+                            onClick={() => submitCancelPayment(payment)}
+                            className="rounded-full px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                          >
+                            {cancelingPaymentId === payment.id ? "Đang hủy" : "Hủy"}
+                          </AdminButton>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+                renderExpandedRow={(payment) =>
+                  allowComplete &&
+                  activeCompleteId === payment.id &&
+                  canComplete(payment) ? (
+                    <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+                      <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-950">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        Hoàn tất {payment.refNo || payment.id}
+                      </div>
+
+                      <AdminFormFields columns={3}>
+                        <input
+                          value={completeReference}
+                          onChange={(event) => setCompleteReference(event.target.value)}
+                          placeholder="Mã tham chiếu / đối soát"
+                          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-400"
+                        />
+
+                        <input
+                          value={completeNote}
+                          onChange={(event) => setCompleteNote(event.target.value)}
+                          placeholder="Ghi chú hoàn tất"
+                          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-400"
+                        />
+
+                        <AdminButton
+                          variant="primary"
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => submitCompletePayment(payment)}
+                          className="h-10 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white disabled:opacity-50"
+                        >
+                          Xác nhận
+                        </AdminButton>
+                      </AdminFormFields>
                     </div>
-                ) : (
-                    payments.map((payment) => {
-                        const direction = String(payment.direction ?? owner.direction ?? "IN").toUpperCase();
-                        const amountPrefix = direction === "OUT" ? "-" : "+";
-                        const isRowCompleting = activeCompleteId === payment.id;
-
-                        return (
-                            <div data-admin-row key={payment.id} className="border-t border-slate-100 px-4 py-4">
-                                <div className="grid grid-cols-[1.45fr_1fr_1fr_1fr_150px] items-center gap-3">
-                                    <div className="min-w-0">
-                                        <div className="truncate text-sm font-bold text-slate-950">
-                                            {payment.refNo || payment.id}
-                                        </div>
-
-                                        <div className="mt-1 flex flex-wrap gap-1.5">
-                                            <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">
-                                                {ownerTypeLabel(payment, owner)}
-                                            </span>
-
-                                            <span
-                                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${statusClass(
-                                                    payment,
-                                                )}`}
-                                            >
-                                                {statusLabel(payment)}
-                                            </span>
-                                        </div>
-
-                                        {payment.note ? (
-                                            <div className="mt-1 truncate text-xs text-slate-400">
-                                                {payment.note}
-                                            </div>
-                                        ) : null}
-                                    </div>
-
-                                    <div className="text-sm font-medium text-slate-600">
-                                        {purposeLabel(payment.purpose)}
-                                    </div>
-
-                                    <div className="text-sm text-slate-500">
-                                        {methodLabel(payment.method)}
-                                    </div>
-
-                                    <div className="text-right text-sm font-bold text-slate-950">
-                                        {amountPrefix}
-                                        {formatMoney(payment.amount, payment.currency || "VND")}
-                                    </div>
-
-                                    <div className="flex justify-end gap-2">
-                                        {allowComplete && canComplete(payment) ? (
-                                            <AdminButton variant="secondary" density="compact"
-                                                type="button"
-                                                disabled={submitting}
-                                                onClick={() =>
-                                                    setActiveCompleteId(
-                                                        activeCompleteId === payment.id ? null : payment.id,
-                                                    )
-                                                }
-                                                className="rounded-full px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-                                            >
-                                                Hoàn tất
-                                            </AdminButton>
-                                        ) : null}
-
-                                        {onCancelPayment && canCancel(payment) ? (
-                                            <AdminButton variant="secondary" density="compact"
-                                                type="button"
-                                                disabled={submitting || cancelingPaymentId === payment.id}
-                                                onClick={() => submitCancelPayment(payment)}
-                                                className="rounded-full px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
-                                            >
-                                                {cancelingPaymentId === payment.id ? "Đang hủy" : "Hủy"}
-                                            </AdminButton>
-                                        ) : null}
-                                    </div>
-                                </div>
-
-                                {allowComplete && isRowCompleting && canComplete(payment) ? (
-                                    <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-                                        <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-950">
-                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                            Hoàn tất {payment.refNo || payment.id}
-                                        </div>
-
-                                        <div className="grid grid-cols-[1fr_1fr_auto] gap-3">
-                                            <input
-                                                value={completeReference}
-                                                onChange={(event) => setCompleteReference(event.target.value)}
-                                                placeholder="Mã tham chiếu / đối soát"
-                                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-400"
-                                            />
-
-                                            <input
-                                                value={completeNote}
-                                                onChange={(event) => setCompleteNote(event.target.value)}
-                                                placeholder="Ghi chú hoàn tất"
-                                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-400"
-                                            />
-
-                                            <AdminButton variant="primary"
-                                                type="button"
-                                                disabled={submitting}
-                                                onClick={() => submitCompletePayment(payment)}
-                                                className="h-10 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white disabled:opacity-50"
-                                            >
-                                                Xác nhận
-                                            </AdminButton>
-                                        </div>
-                                    </div>
-                                ) : null}
-                            </div>
-                        );
-                    })
-                )}
-            </div>
+                  ) : null
+                }
+              />
 
             <div className="mt-4 rounded-2xl border border-slate-200 p-5">
                 <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-950">

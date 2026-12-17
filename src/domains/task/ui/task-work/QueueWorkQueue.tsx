@@ -1,13 +1,15 @@
 "use client";
+import { AdminTableFrame, AdminTableRow, AdminTableCell, AdminSelectionCheckbox } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import NextImage from "next/image";
+import { AdminAnchoredPopover } from "@/domains/shared/ui/admin-design-contract/AdminAnchoredPopover";
 import { WatchQuickPreviewTrigger } from "@/domains/shared/ui/work-object/WatchQuickPreviewTrigger";
 import { ADMIN_UI_FOUNDATION as F } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
 import { submitOperationalBlueprintActionAction } from "@/domains/task/client/operational-action.client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -1235,6 +1237,11 @@ export function QueueWorkQueue({
   const [completedItemIds, setCompletedItemIds] = useState<string[]>([]);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+  const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
+  const closeActionMenu = useCallback((restoreFocus?: boolean) => {
+    setOpenActionMenuId(null);
+    if (restoreFocus) actionMenuAnchor?.focus();
+  }, [actionMenuAnchor]);
   const [createIssueOpen, setCreateIssueOpen] = useState(false);
   const [reshootNoteDialog, setReshootNoteDialog] = useState<{
     itemId: string;
@@ -1666,13 +1673,6 @@ export function QueueWorkQueue({
     : "Áp dụng";
   const allSelectableSelected =
     selectableItems.length > 0 && selectableItems.every((item) => selectedIdSet.has(item.id));
-  const gridClass = isPaymentWorkspace
-    ? capabilities.workflow
-      ? "grid-cols-[42px_minmax(300px,1.5fr)_76px_160px_130px_104px_210px_160px_80px_108px]"
-      : "grid-cols-[42px_minmax(300px,1.5fr)_76px_160px_130px_104px_210px_80px_108px]"
-    : capabilities.workflow
-      ? "grid-cols-[42px_minmax(270px,1.45fr)_120px_180px_160px_96px_108px]"
-      : "grid-cols-[42px_minmax(270px,1.45fr)_120px_180px_96px_108px]";
   const detailColumnLabel = isPaymentWorkspace ? "Đối tác / thời điểm" : isServiceOperationWorkspace ? "Issue detail" : "Progress";
   const openBlueprintQueueItem = openBlueprintAction
     ? authoritativeItems.find((item) => item.id === openBlueprintAction.itemId) ?? null
@@ -2365,28 +2365,40 @@ export function QueueWorkQueue({
             </div>
 
             {visibleItems.length ? (
-              <div data-admin-form-panel className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
-                <div className="min-w-[980px]">
-                  <div className={cn("grid gap-3 border-b border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs font-semibold uppercase text-slate-500", gridClass)}>
-                    <div>
-                      <input
-                        type="checkbox"
-                        checked={allSelectableSelected}
-                        disabled={!selectableItems.length || isPending}
-                        onChange={toggleSelectAllVisible}
-                        aria-label="Select visible items"
-                        className="h-4 w-4 rounded border-slate-300"
-                      />
-                    </div>
-                    <div>{itemLabel}</div>
-                    {isPaymentWorkspace ? <><div>Thu / Chi</div><div>Loại khoản</div><div>Số tiền</div></> : null}
-                    <div>Status</div>
-                    <div>{detailColumnLabel}</div>
-                    {capabilities.workflow ? <div>Next step</div> : null}
-                    <div>Activity</div>
-                    <div>Updated</div>
-                  </div>
-
+                <AdminTableFrame
+                  label={itemLabel}
+                  columns={[
+                    { key: "item", label: itemLabel, primary: true },
+                    ...(isPaymentWorkspace
+                      ? [
+                          { key: "direction", label: "Thu / Chi", width: 100 },
+                          { key: "type", label: "Loại khoản", width: 160 },
+                          { key: "amount", label: "Số tiền", width: 140 },
+                        ]
+                      : []),
+                    { key: "status", label: "Status", width: 120 },
+                    { key: "detail", label: detailColumnLabel, width: 210 },
+                    ...(capabilities.workflow
+                      ? [{ key: "next", label: "Next step", width: 180 }]
+                      : []),
+                    { key: "activity", label: "Activity", width: 96 },
+                    { key: "updated", label: "Updated", width: 130 },
+                  ]}
+                  minWidth={isPaymentWorkspace ? 1600 : 1160}
+                  rowCount={visibleItems.length}
+                  selectionHeader={
+                    <AdminSelectionCheckbox
+                      checked={allSelectableSelected}
+                      mixed={
+                        !allSelectableSelected &&
+                        selectableItems.some((item) => selectedIdSet.has(item.id))
+                      }
+                      disabled={!selectableItems.length || isPending}
+                      label="Select visible items"
+                      onChange={toggleSelectAllVisible}
+                    />
+                  }
+                >
                   {visibleItems.map((queueItem) => {
                     const rowPresentation = resolveQueueRowPresentation({
                       queueItem,
@@ -2397,7 +2409,8 @@ export function QueueWorkQueue({
                       isOpenTargetAction: isOpenTargetTransition,
                     });
                     const nextStepAction = rowPresentation.nextStep.primaryAction;
-                    const secondaryNextStepActions = rowPresentation.nextStep.secondaryActions;
+                    const secondaryNextStepActions =
+                      rowPresentation.nextStep.secondaryActions;
                     const displayStatus = normalizeQueueStatusForWorkspace(
                       rowPresentation.status.value as QueueItemStatus,
                       workspaceWorkTypeKey,
@@ -2410,392 +2423,500 @@ export function QueueWorkQueue({
                     const postTargets = queuePostTargets(queueItem);
 
                     return (
-                      <div data-admin-row
+                      <AdminTableRow
                         key={queueItem.id}
-                        className={cn("grid gap-3 border-b border-slate-100 px-4 py-4 transition hover:bg-blue-50/30 last:border-b-0", gridClass)}
+                        selected={selectedIdSet.has(queueItem.id)}
                       >
-                        <div className="flex items-center self-center">
-                          <input
-                            type="checkbox"
-                            checked={selectedIdSet.has(queueItem.id)}
-                            disabled={!(isPaymentWorkspace
-                              ? paymentBulkActionForItem(queueItem)
-                              : isServiceOperationWorkspace
-                                ? technicalBulkActionForItem(queueItem)
-                                : transitionForItem(queueItem)) || isPending}
-                            onChange={() => toggleSelected(queueItem.id)}
-                            aria-label={`Select ${queueItemTitle(queueItem)}`}
-                            className="h-4 w-4 rounded border-slate-300"
-                          />
-                        </div>
-                        <div className="flex min-w-0 items-start gap-3">
-                          <QueueItemThumbnail item={queueItem} />
-                          <div className="min-w-0">
-                            <AdminButton variant="contextual"
-                              type="button"
-                              onClick={() => {
-                                if (businessPreview) previewState.openPreview(businessPreview);
-                              }}
-                              disabled={!businessPreview}
-                              className={cn(
-                                "block max-w-full truncate text-left text-sm font-semibold text-slate-950",
-                                businessPreview ? "hover:text-blue-700" : "cursor-default",
-                              )}
-                            >
-                              {queueItemTitle(queueItem)}
-                            </AdminButton>
-                            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                              {srCaseHref ? (
-                                <Link
-                                  href={srCaseHref}
-                                  className="font-medium text-blue-700 hover:text-blue-800 hover:underline"
-                                >
-                                  {queueItemRef(queueItem)}
-                                </Link>
-                              ) : (
-                                <span>{queueItemRef(queueItem)}</span>
-                              )}
-                              {queueItem.payment ? (
-                                <div className="mt-1.5 flex w-full flex-wrap items-center gap-1.5">
-                                  <span className={cn(
-                                    "rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset",
-                                    String(queueItem.payment.direction).toUpperCase() === "OUT"
-                                      ? "bg-rose-50 text-rose-700 ring-rose-200"
-                                      : "bg-emerald-50 text-emerald-700 ring-emerald-200",
-                                  )}>
-                                    {paymentDirectionLabel(queueItem.payment.direction)}
-                                  </span>
-                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                                    {paymentPurposeLabel(queueItem.payment.purpose)}
-                                  </span>
-                                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                                    {paymentTypeLabel(queueItem.payment.type)}
-                                  </span>
-                                  <span className="font-bold text-slate-900">
-                                    {formatMoneyValue(queueItem.payment.amount)}{queueItem.payment.currency === "VND" ? "đ" : ` ${queueItem.payment.currency}`}
-                                  </span>
-                                  <span className="text-slate-400">· {queueItem.payment.method ?? "Chưa có phương thức"}</span>
-                                </div>
-                              ) : null}
-                              {workspaceWorkTypeKey === "photography" ? (
-                                <AdminButton variant="secondary" density="compact"
-                                  type="button"
-                                  aria-label={queueItem.reshootNote ? `Note chụp lại: ${queueItem.reshootNote}` : "Thêm note chụp lại"}
-                                  onClick={() => {
-                                    const note = queueItem.reshootNote?.trim() ?? "";
-                                    setReshootNoteDialog({
-                                      itemId: queueItem.id,
-                                      title: queueItemTitle(queueItem),
-                                      note,
-                                    });
-                                    setReshootNoteDraft(note);
-                                    setReshootNoteError(null);
-                                  }}
-                                  className={cn(
-                                    "group relative inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[10px] font-semibold ring-1 ring-inset transition focus:outline-none focus:ring-2",
-                                    queueItem.reshootNote
-                                      ? "bg-amber-50 text-amber-700 ring-amber-200 hover:bg-amber-100 focus:ring-amber-400"
-                                      : "bg-slate-50 text-slate-500 ring-slate-200 hover:bg-slate-100 focus:ring-slate-300",
-                                  )}
-                                >
-                                  <MessageSquareText className="h-3 w-3" />
-                                  Note
-                                  {queueItem.reshootNote ? (
+                        <AdminTableCell>
+                          <div className="flex items-center self-center">
+                            <AdminSelectionCheckbox
+                              checked={selectedIdSet.has(queueItem.id)}
+                              disabled={
+                                !(isPaymentWorkspace
+                                  ? paymentBulkActionForItem(queueItem)
+                                  : isServiceOperationWorkspace
+                                    ? technicalBulkActionForItem(queueItem)
+                                    : transitionForItem(queueItem)) || isPending
+                              }
+                              onChange={() => toggleSelected(queueItem.id)}
+                              label={`Select ${queueItemTitle(queueItem)}`}
+                            />
+                          </div>
+                        </AdminTableCell>
+                        <AdminTableCell>
+                          <div className="flex min-w-0 items-start gap-3">
+                            <QueueItemThumbnail item={queueItem} />
+                            <div className="min-w-0">
+                              <AdminButton
+                                variant="contextual"
+                                type="button"
+                                onClick={() => {
+                                  if (businessPreview)
+                                    previewState.openPreview(businessPreview);
+                                }}
+                                disabled={!businessPreview}
+                                className={cn(
+                                  "block max-w-full truncate text-left text-sm font-semibold text-slate-950",
+                                  businessPreview ? "hover:text-blue-700" : "cursor-default",
+                                )}
+                              >
+                                {queueItemTitle(queueItem)}
+                              </AdminButton>
+                              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                {srCaseHref ? (
+                                  <Link
+                                    href={srCaseHref}
+                                    className="font-medium text-blue-700 hover:text-blue-800 hover:underline"
+                                  >
+                                    {queueItemRef(queueItem)}
+                                  </Link>
+                                ) : (
+                                  <span>{queueItemRef(queueItem)}</span>
+                                )}
+                                {queueItem.payment ? (
+                                  <div className="mt-1.5 flex w-full flex-wrap items-center gap-1.5">
                                     <span
-                                      role="tooltip"
-                                      className="pointer-events-none absolute left-0 top-full z-30 mt-2 hidden w-max max-w-[320px] whitespace-normal rounded-lg bg-slate-950 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-xl group-hover:block group-focus:block"
+                                      className={cn(
+                                        "rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset",
+                                        String(queueItem.payment.direction).toUpperCase() ===
+                                          "OUT"
+                                          ? "bg-rose-50 text-rose-700 ring-rose-200"
+                                          : "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                                      )}
                                     >
-                                      {queueItem.reshootNote}
+                                      {paymentDirectionLabel(queueItem.payment.direction)}
                                     </span>
-                                  ) : null}
-                                </AdminButton>
-                              ) : null}
-                              {workspaceWorkTypeKey === "publish" && postTargets.length ? (
-                                <>
-                                  <span>-</span>
-                                  <span className="flex min-w-0 flex-wrap items-center gap-1">
-                                    {postTargets.slice(0, 3).map((target) => (
+                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                                      {paymentPurposeLabel(queueItem.payment.purpose)}
+                                    </span>
+                                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                                      {paymentTypeLabel(queueItem.payment.type)}
+                                    </span>
+                                    <span className="font-bold text-slate-900">
+                                      {formatMoneyValue(queueItem.payment.amount)}
+                                      {queueItem.payment.currency === "VND"
+                                        ? "đ"
+                                        : ` ${queueItem.payment.currency}`}
+                                    </span>
+                                    <span className="text-slate-400">
+                                      · {queueItem.payment.method ?? "Chưa có phương thức"}
+                                    </span>
+                                  </div>
+                                ) : null}
+                                {workspaceWorkTypeKey === "photography" ? (
+                                  <AdminButton
+                                    variant="secondary"
+                                    density="compact"
+                                    type="button"
+                                    aria-label={
+                                      queueItem.reshootNote
+                                        ? `Note chụp lại: ${queueItem.reshootNote}`
+                                        : "Thêm note chụp lại"
+                                    }
+                                    onClick={() => {
+                                      const note = queueItem.reshootNote?.trim() ?? "";
+                                      setReshootNoteDialog({
+                                        itemId: queueItem.id,
+                                        title: queueItemTitle(queueItem),
+                                        note,
+                                      });
+                                      setReshootNoteDraft(note);
+                                      setReshootNoteError(null);
+                                    }}
+                                    className={cn(
+                                      "group relative inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[10px] font-semibold ring-1 ring-inset transition focus:outline-none focus:ring-2",
+                                      queueItem.reshootNote
+                                        ? "bg-amber-50 text-amber-700 ring-amber-200 hover:bg-amber-100 focus:ring-amber-400"
+                                        : "bg-slate-50 text-slate-500 ring-slate-200 hover:bg-slate-100 focus:ring-slate-300",
+                                    )}
+                                  >
+                                    <MessageSquareText className="h-3 w-3" />
+                                    Note
+                                    {queueItem.reshootNote ? (
                                       <span
-                                        key={target.id}
-                                        className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100"
+                                        role="tooltip"
+                                        className="pointer-events-none absolute left-0 top-full z-30 mt-2 hidden w-max max-w-[320px] whitespace-normal rounded-lg bg-slate-950 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-xl group-hover:block group-focus:block"
                                       >
-                                        {target.name}
-                                      </span>
-                                    ))}
-                                    {postTargets.length > 3 ? (
-                                      <span className="text-[11px] font-semibold text-slate-400">
-                                        +{postTargets.length - 3}
+                                        {queueItem.reshootNote}
                                       </span>
                                     ) : null}
-                                  </span>
-                                </>
+                                  </AdminButton>
+                                ) : null}
+                                {workspaceWorkTypeKey === "publish" && postTargets.length ? (
+                                  <>
+                                    <span>-</span>
+                                    <span className="flex min-w-0 flex-wrap items-center gap-1">
+                                      {postTargets.slice(0, 3).map((target) => (
+                                        <span
+                                          key={target.id}
+                                          className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100"
+                                        >
+                                          {target.name}
+                                        </span>
+                                      ))}
+                                      {postTargets.length > 3 ? (
+                                        <span className="text-[11px] font-semibold text-slate-400">
+                                          +{postTargets.length - 3}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </>
+                                ) : null}
+                              </div>
+                              {queueItem.intakeNote ? (
+                                <div className="mt-2 max-w-[360px]">
+                                  <div className="text-[11px] font-semibold uppercase text-slate-400">
+                                    Intake note
+                                  </div>
+                                  <div className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-600">
+                                    {queueItem.intakeNote}
+                                  </div>
+                                </div>
                               ) : null}
                             </div>
-                            {queueItem.intakeNote ? (
-                              <div className="mt-2 max-w-[360px]">
-                                <div className="text-[11px] font-semibold uppercase text-slate-400">
-                                  Intake note
-                                </div>
-                                <div className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-600">
-                                  {queueItem.intakeNote}
-                                </div>
-                              </div>
-                            ) : null}
                           </div>
-                        </div>
-
+                        </AdminTableCell>
                         {isPaymentWorkspace ? (
                           <>
-                            <div className="self-center">
-                              <span className={cn(
-                                "rounded-full px-2 py-1 text-[11px] font-bold ring-1 ring-inset",
-                                String(queueItem.payment?.direction).toUpperCase() === "OUT"
-                                  ? "bg-rose-50 text-rose-700 ring-rose-200"
-                                  : "bg-emerald-50 text-emerald-700 ring-emerald-200",
-                              )}>{paymentDirectionLabel(queueItem.payment?.direction)}</span>
-                            </div>
-                            <div className="min-w-0 self-center">
-                              <div className="truncate text-xs font-semibold text-slate-800">{paymentTypeLabel(queueItem.payment?.type)}</div>
-                              <div className="mt-1 text-[11px] text-slate-500">{paymentPurposeLabel(queueItem.payment?.purpose)}</div>
-                            </div>
-                            <div className="self-center text-sm font-bold tabular-nums text-slate-950">
-                              {formatMoneyValue(queueItem.payment?.amount)}{queueItem.payment?.currency === "VND" ? "đ" : ` ${queueItem.payment?.currency ?? ""}`}
-                            </div>
+                            <AdminTableCell>
+                              <div className="self-center">
+                                <span
+                                  className={cn(
+                                    "rounded-full px-2 py-1 text-[11px] font-bold ring-1 ring-inset",
+                                    String(queueItem.payment?.direction).toUpperCase() ===
+                                      "OUT"
+                                      ? "bg-rose-50 text-rose-700 ring-rose-200"
+                                      : "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                                  )}
+                                >
+                                  {paymentDirectionLabel(queueItem.payment?.direction)}
+                                </span>
+                              </div>
+                            </AdminTableCell>
+                            <AdminTableCell>
+                              <div className="min-w-0 self-center">
+                                <div className="truncate text-xs font-semibold text-slate-800">
+                                  {paymentTypeLabel(queueItem.payment?.type)}
+                                </div>
+                                <div className="mt-1 text-[11px] text-slate-500">
+                                  {paymentPurposeLabel(queueItem.payment?.purpose)}
+                                </div>
+                              </div>
+                            </AdminTableCell>
+                            <AdminTableCell>
+                              <div className="self-center text-sm font-bold tabular-nums text-slate-950">
+                                {formatMoneyValue(queueItem.payment?.amount)}
+                                {queueItem.payment?.currency === "VND"
+                                  ? "đ"
+                                  : ` ${queueItem.payment?.currency ?? ""}`}
+                              </div>
+                            </AdminTableCell>
                           </>
                         ) : null}
-
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5 self-center">
-                          {queueItem.payment ? (
-                            <span className={cn(
-                              "rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset",
-                              ["PAID", "COLLECTED"].includes(queueItem.payment.status)
-                                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                                : ["CANCELED", "CANCELLED", "FAILED"].includes(queueItem.payment.status)
-                                  ? "bg-rose-50 text-rose-700 ring-rose-200"
-                                  : "bg-amber-50 text-amber-700 ring-amber-200",
-                            )}>{queueItem.payment.status}</span>
-                          ) : isServiceOperationWorkspace ? (
-                            <WorkflowStateBadge
-                              value={queueItem.currentWorkflowState}
-                              label={queueItem.currentWorkflowStateLabel}
-                            />
-                          ) : (
-                            <QueueStatusBadge status={displayStatus} />
-                          )}
-                        </div>
-
-                        <div className="min-w-0 self-center">
-                          {queueItem.payment ? (
-                            <div className="space-y-1 text-xs">
-                              <div className="font-semibold text-slate-700">{queueItem.payment.method ?? "Chưa có phương thức"}</div>
-                              <div className="truncate text-slate-500">{queueItem.payment.counterparty ?? "Chưa xác định đối tác"}{queueItem.payment.contact ? ` · ${queueItem.payment.contact}` : ""}</div>
-                              <div className="text-[11px] text-slate-400">{queueItem.payment.paidAt ? `Thực hiện ${formatDateTime(queueItem.payment.paidAt, "-")}` : `Tạo ${formatDateTime(queueItem.payment.createdAt, "-")}`}</div>
-                              {paymentAgeLabel(queueItem.payment.createdAt, queueItem.payment.status) ? <div className="text-[11px] font-semibold text-amber-600">{paymentAgeLabel(queueItem.payment.createdAt, queueItem.payment.status)}</div> : null}
-                            </div>
-                          ) : isServiceOperationWorkspace ? (
-                            <QueueIssueDetailCell item={queueItem} />
-                          ) : (
-                            <QueueProgressCell progress={rowPresentation.progress} />
-                          )}
-                        </div>
-
-                        {capabilities.workflow ? (
-                          <div className="min-w-0 self-center">
-                            {isServiceOperationWorkspace && blueprintItemActions.length ? (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                              <AdminButton variant="primary" density="compact"
-                                type="button"
-                                onClick={() =>
-                                  setOpenBlueprintAction({
-                                    itemId: queueItem.id,
-                                    actionKey: blueprintItemActions[0].key,
-                                  })
-                                }
-                                className="inline-flex h-8 items-center rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
-                              >
-                                Xử lý
-                              </AdminButton>
-                              {srCaseHref ? (
-                                <AdminLinkAction variant="secondary" density="compact"
-                                  href={srCaseHref}
-                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                                >
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                  Mở SR
-                                </AdminLinkAction>
-                              ) : null}
-                              </div>
-                            ) : nextStepAction ? (
-                              <div className="flex items-center gap-1.5">
-                                {(() => {
-                                  const transition = nextStepAction;
-                                  const pendingKey = `${queueItem.id}:${transition.actionKey}`;
-                                  const pending = isPending && pendingId === pendingKey;
-                                  const disabled = pending || transition.enabled === false;
-                                  const isOpenTarget = isOpenTargetTransition(transition);
-
-                                  if (isOpenTarget) {
-                                    return (
-                                      <OpenTargetAction
-                                        key={transition.actionKey}
-                                        queueItem={queueItem}
-                                        transition={transition}
-                                        onTransitionApplied={(outcome) =>
-                                          reconcileEmbeddedTransition(queueItem.id, outcome)
-                                        }
-                                        className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-                                        onActivate={() => setOpenActionMenuId(null)}
-                                      />
-                                    );
-                                  }
-
-                                  return (
-                                    <AdminButton variant="secondary" density="compact"
-                                      key={transition.actionKey}
-                                      type="button"
-                                      disabled={disabled}
-                                      onClick={() =>
-                                        applyManualAction(queueItem, transition.actionKey)
-                                      }
-                                      title={transition.reason ?? undefined}
-                                      className="inline-flex h-7 min-w-0 items-center rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                      {pending
-                                        ? "Applying"
-                                        : effectiveTransitionLabel(transition, workspaceWorkTypeKey)}
-                                    </AdminButton>
-                                  );
-                                })()}
-
-                                {workspaceWorkTypeKey === "photography" ? (
-                                  <OpenTargetAction
-                                    queueItem={queueItem}
-                                    transition={photoshootMediaPreviewTransition(queueItem)}
-                                    onTransitionApplied={(outcome) =>
-                                      reconcileEmbeddedTransition(queueItem.id, outcome)
-                                    }
-                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-600 transition hover:border-blue-200 hover:bg-blue-50"
-                                    iconClassName="h-3.5 w-3.5"
-                                    iconOnly
-                                  />
-                                ) : null}
-
-                                {secondaryNextStepActions.length ? (
-                                  <div className="relative">
-                                    <AdminButton iconOnly variant="secondary" density="compact"
-                                      type="button"
-                                      onClick={() =>
-                                        setOpenActionMenuId((current) =>
-                                          current === queueItem.id ? null : queueItem.id,
+                        <AdminTableCell>
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5 self-center">
+                            {queueItem.payment ? (
+                              <span
+                                className={cn(
+                                  "rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset",
+                                  ["PAID", "COLLECTED"].includes(queueItem.payment.status)
+                                    ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                                    : ["CANCELED", "CANCELLED", "FAILED"].includes(
+                                          queueItem.payment.status,
                                         )
-                                      }
-                                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
-                                      aria-label="More workflow actions"
-                                      aria-expanded={openActionMenuId === queueItem.id}
-                                    >
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </AdminButton>
-                                    {openActionMenuId === queueItem.id ? (
-                                      <div className="absolute right-0 z-20 mt-1 min-w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-                                        {secondaryNextStepActions.map((transition) => {
-                                          const pendingKey = `${queueItem.id}:${transition.actionKey}`;
-                                          const pending = isPending && pendingId === pendingKey;
-                                          const disabled = pending || transition.enabled === false;
-                                          const isOpenTarget = isOpenTargetTransition(transition);
-
-                                          if (isOpenTarget) {
-                                            return (
-                                              <OpenTargetAction
-                                                key={transition.actionKey}
-                                                queueItem={queueItem}
-                                                transition={transition}
-                                                onTransitionApplied={(outcome) =>
-                                                  reconcileEmbeddedTransition(queueItem.id, outcome)
-                                                }
-                                                className="flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-                                                onActivate={() => setOpenActionMenuId(null)}
-                                              />
-                                            );
-                                          }
-
-                                          return (
-                                            <AdminButton variant="contextual" density="compact"
-                                              key={transition.actionKey}
-                                              type="button"
-                                              disabled={disabled}
-                                              onClick={() =>
-                                                applyManualAction(queueItem, transition.actionKey)
-                                              }
-                                              title={transition.reason ?? undefined}
-                                              className="flex h-8 w-full items-center rounded-lg px-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                            >
-                                              {pending
-                                                ? "Applying"
-                                                : effectiveTransitionLabel(transition, workspaceWorkTypeKey)}
-                                            </AdminButton>
-                                          );
-                                        })}
-                                      </div>
-                                    ) : null}
+                                      ? "bg-rose-50 text-rose-700 ring-rose-200"
+                                      : "bg-amber-50 text-amber-700 ring-amber-200",
+                                )}
+                              >
+                                {queueItem.payment.status}
+                              </span>
+                            ) : isServiceOperationWorkspace ? (
+                              <WorkflowStateBadge
+                                value={queueItem.currentWorkflowState}
+                                label={queueItem.currentWorkflowStateLabel}
+                              />
+                            ) : (
+                              <QueueStatusBadge status={displayStatus} />
+                            )}
+                          </div>
+                        </AdminTableCell>
+                        <AdminTableCell>
+                          <div className="min-w-0 self-center">
+                            {queueItem.payment ? (
+                              <div className="space-y-1 text-xs">
+                                <div className="font-semibold text-slate-700">
+                                  {queueItem.payment.method ?? "Chưa có phương thức"}
+                                </div>
+                                <div className="truncate text-slate-500">
+                                  {queueItem.payment.counterparty ?? "Chưa xác định đối tác"}
+                                  {queueItem.payment.contact
+                                    ? ` · ${queueItem.payment.contact}`
+                                    : ""}
+                                </div>
+                                <div className="text-[11px] text-slate-400">
+                                  {queueItem.payment.paidAt
+                                    ? `Thực hiện ${formatDateTime(queueItem.payment.paidAt, "-")}`
+                                    : `Tạo ${formatDateTime(queueItem.payment.createdAt, "-")}`}
+                                </div>
+                                {paymentAgeLabel(
+                                  queueItem.payment.createdAt,
+                                  queueItem.payment.status,
+                                ) ? (
+                                  <div className="text-[11px] font-semibold text-amber-600">
+                                    {paymentAgeLabel(
+                                      queueItem.payment.createdAt,
+                                      queueItem.payment.status,
+                                    )}
                                   </div>
                                 ) : null}
                               </div>
-                            ) : null}
-                            {!isServiceOperationWorkspace && blueprintItemActions.length ? (
-                              <div className="mt-2 space-y-2">
-                                <div className="flex flex-wrap gap-1.5">
-                                  {blueprintItemActions.map((action) => {
-                                    const submitSupported = canSubmitBlueprintAction(action);
+                            ) : isServiceOperationWorkspace ? (
+                              <QueueIssueDetailCell item={queueItem} />
+                            ) : (
+                              <QueueProgressCell progress={rowPresentation.progress} />
+                            )}
+                          </div>
+                        </AdminTableCell>
+                        {capabilities.workflow ? (
+                          <AdminTableCell>
+                            <div className="min-w-0 self-center">
+                              {isServiceOperationWorkspace && blueprintItemActions.length ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <AdminButton
+                                    variant="primary"
+                                    density="compact"
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenBlueprintAction({
+                                        itemId: queueItem.id,
+                                        actionKey: blueprintItemActions[0].key,
+                                      })
+                                    }
+                                    className="inline-flex h-8 items-center rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+                                  >
+                                    Xử lý
+                                  </AdminButton>
+                                  {srCaseHref ? (
+                                    <AdminLinkAction
+                                      variant="secondary"
+                                      density="compact"
+                                      href={srCaseHref}
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                      Mở SR
+                                    </AdminLinkAction>
+                                  ) : null}
+                                </div>
+                              ) : nextStepAction ? (
+                                <div className="flex items-center gap-1.5">
+                                  {(() => {
+                                    const transition = nextStepAction;
+                                    const pendingKey = `${queueItem.id}:${transition.actionKey}`;
+                                    const pending = isPending && pendingId === pendingKey;
+                                    const disabled = pending || transition.enabled === false;
+                                    const isOpenTarget = isOpenTargetTransition(transition);
+
+                                    if (isOpenTarget) {
+                                      return (
+                                        <OpenTargetAction
+                                          key={transition.actionKey}
+                                          queueItem={queueItem}
+                                          transition={transition}
+                                          onTransitionApplied={(outcome) =>
+                                            reconcileEmbeddedTransition(queueItem.id, outcome)
+                                          }
+                                          className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                                          onActivate={() => setOpenActionMenuId(null)}
+                                        />
+                                      );
+                                    }
 
                                     return (
-                                      <AdminButton variant="secondary" density="compact"
-                                        key={action.key}
+                                      <AdminButton
+                                        variant="secondary"
+                                        density="compact"
+                                        key={transition.actionKey}
                                         type="button"
-                                        disabled={!submitSupported}
+                                        disabled={disabled}
                                         onClick={() =>
-                                          setOpenBlueprintAction({
-                                            itemId: queueItem.id,
-                                            actionKey: action.key,
-                                          })
+                                          applyManualAction(queueItem, transition.actionKey)
                                         }
-                                        className="inline-flex h-7 min-w-0 items-center rounded-lg border border-blue-100 bg-blue-50 px-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
-                                        title={submitSupported ? action.description : `Adapter pending: ${action.command}`}
+                                        title={transition.reason ?? undefined}
+                                        className="inline-flex h-7 min-w-0 items-center rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                                       >
-                                        {isPaymentWorkspace ? paymentActionLabel(queueItem, action) : action.label}
+                                        {pending
+                                          ? "Applying"
+                                          : effectiveTransitionLabel(
+                                              transition,
+                                              workspaceWorkTypeKey,
+                                            )}
                                       </AdminButton>
                                     );
-                                  })}
+                                  })()}
+
+                                  {workspaceWorkTypeKey === "photography" ? (
+                                    <OpenTargetAction
+                                      queueItem={queueItem}
+                                      transition={photoshootMediaPreviewTransition(queueItem)}
+                                      onTransitionApplied={(outcome) =>
+                                        reconcileEmbeddedTransition(queueItem.id, outcome)
+                                      }
+                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-600 transition hover:border-blue-200 hover:bg-blue-50"
+                                      iconClassName="h-3.5 w-3.5"
+                                      iconOnly
+                                    />
+                                  ) : null}
+
+                                  {secondaryNextStepActions.length ? (
+                                    <div className="relative">
+                                      <AdminButton
+                                        iconOnly
+                                        variant="secondary"
+                                        density="compact"
+                                        type="button"
+                                        onClick={(event) => {
+                                          setActionMenuAnchor(event.currentTarget);
+                                          setOpenActionMenuId((current) =>
+                                            current === queueItem.id ? null : queueItem.id,
+                                          );
+                                        }}
+                                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+                                        aria-label="More workflow actions"
+                                        aria-expanded={openActionMenuId === queueItem.id}
+                                        aria-haspopup="dialog"
+                                        aria-controls={
+                                          openActionMenuId === queueItem.id
+                                            ? `queue-actions-${queueItem.id}`
+                                            : undefined
+                                        }
+                                      >
+                                        <MoreHorizontal className="h-4 w-4" />
+                                      </AdminButton>
+                                      {openActionMenuId === queueItem.id && actionMenuAnchor ? (
+                                        <AdminAnchoredPopover
+                                          anchor={actionMenuAnchor}
+                                          id={`queue-actions-${queueItem.id}`}
+                                          label="More workflow actions"
+                                          width={220}
+                                          onClose={closeActionMenu}
+                                        >
+                                          <div className="p-1">
+                                            {secondaryNextStepActions.map((transition) => {
+                                              const pendingKey = `${queueItem.id}:${transition.actionKey}`;
+                                              const pending = isPending && pendingId === pendingKey;
+                                              const disabled = pending || transition.enabled === false;
+                                              const isOpenTarget = isOpenTargetTransition(transition);
+
+                                              if (isOpenTarget) {
+                                                return (
+                                                  <OpenTargetAction
+                                                    key={transition.actionKey}
+                                                    queueItem={queueItem}
+                                                    transition={transition}
+                                                    onTransitionApplied={(outcome) =>
+                                                      reconcileEmbeddedTransition(queueItem.id, outcome)
+                                                    }
+                                                    className="flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                                                    onActivate={() => setOpenActionMenuId(null)}
+                                                  />
+                                                );
+                                              }
+
+                                              return (
+                                                <AdminButton
+                                                  variant="contextual"
+                                                  density="compact"
+                                                  key={transition.actionKey}
+                                                  type="button"
+                                                  disabled={disabled}
+                                                  onClick={() => applyManualAction(queueItem, transition.actionKey)}
+                                                  title={transition.reason ?? undefined}
+                                                  className="flex h-8 w-full items-center rounded-lg px-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                                >
+                                                  {pending
+                                                    ? "Applying"
+                                                    : effectiveTransitionLabel(transition, workspaceWorkTypeKey)}
+                                                </AdminButton>
+                                              );
+                                            })}
+                                          </div>
+                                        </AdminAnchoredPopover>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
                                 </div>
-                              </div>
-                            ) : null}
-                          </div>
+                              ) : null}
+                              {!isServiceOperationWorkspace && blueprintItemActions.length ? (
+                                <div className="mt-2 space-y-2">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {blueprintItemActions.map((action) => {
+                                      const submitSupported =
+                                        canSubmitBlueprintAction(action);
+
+                                      return (
+                                        <AdminButton
+                                          variant="secondary"
+                                          density="compact"
+                                          key={action.key}
+                                          type="button"
+                                          disabled={!submitSupported}
+                                          onClick={() =>
+                                            setOpenBlueprintAction({
+                                              itemId: queueItem.id,
+                                              actionKey: action.key,
+                                            })
+                                          }
+                                          className="inline-flex h-7 min-w-0 items-center rounded-lg border border-blue-100 bg-blue-50 px-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                                          title={
+                                            submitSupported
+                                              ? action.description
+                                              : `Adapter pending: ${action.command}`
+                                          }
+                                        >
+                                          {isPaymentWorkspace
+                                            ? paymentActionLabel(queueItem, action)
+                                            : action.label}
+                                        </AdminButton>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ) : null}
+                            </div>
+                          </AdminTableCell>
                         ) : null}
-
-                        <div className="self-center">
-                          <AdminButton variant="secondary" density="compact"
-                            type="button"
-                            disabled={!queueItem.activityCount && !queueItem.discussionCount}
-                            onClick={() => onOpenQueueActivity?.(queueItem.id, "activity")}
-                            title="Open activity for this item"
-                            className={cn(
-                              "inline-flex h-8 min-w-[58px] items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums transition",
-                              queueItem.activityCount || queueItem.discussionCount
-                                ? "text-slate-700 hover:bg-slate-100"
-                                : "cursor-default text-slate-400",
-                            )}
-                          >
-                            {queueItem.discussionCount ?? 0}/{queueItem.activityCount ?? 0}
-                          </AdminButton>
-                        </div>
-
-                        <div className="self-center text-xs text-slate-500">
-                          {formatDateTime(queueItem.updatedAt, "-")}
-                        </div>
-                      </div>
+                        <AdminTableCell>
+                          <div className="self-center">
+                            <AdminButton
+                              variant="secondary"
+                              density="compact"
+                              type="button"
+                              disabled={
+                                !queueItem.activityCount && !queueItem.discussionCount
+                              }
+                              onClick={() => onOpenQueueActivity?.(queueItem.id, "activity")}
+                              title="Open activity for this item"
+                              className={cn(
+                                "inline-flex h-8 min-w-[58px] items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums transition",
+                                queueItem.activityCount || queueItem.discussionCount
+                                  ? "text-slate-700 hover:bg-slate-100"
+                                  : "cursor-default text-slate-400",
+                              )}
+                            >
+                              {queueItem.discussionCount ?? 0}/{queueItem.activityCount ?? 0}
+                            </AdminButton>
+                          </div>
+                        </AdminTableCell>
+                        <AdminTableCell>
+                          <div className="self-center text-xs text-slate-500">
+                            {formatDateTime(queueItem.updatedAt, "-")}
+                          </div>
+                        </AdminTableCell>
+                      </AdminTableRow>
                     );
                   })}
-                </div>
-              </div>
+                </AdminTableFrame>
             ) : (
               <EmptyState>No items match this filter.</EmptyState>
             )}

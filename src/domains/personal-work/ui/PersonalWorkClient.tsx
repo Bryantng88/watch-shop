@@ -1,4 +1,5 @@
 "use client";
+import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
 import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
 import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
@@ -1308,7 +1309,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               </label>
               <PersonalWorkTimeFields endOptional start={editStartTime} end={editEndTime} disabled={editingItem.access === "VIEWER"} onChange={(start, end) => { setEditStartTime(start); setEditEndTime(end); }} />
               {editScheduleError && <p role="alert" className="text-xs text-rose-600">{editScheduleError}</p>}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <AdminFormFields>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Thời lượng dự kiến</span>
                   <select
@@ -1335,7 +1336,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                     />
                   </label>
                 )}
-              </div>
+              </AdminFormFields>
               {editingItem.calendar.htmlLink && <a href={editingItem.calendar.htmlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline">Mở trong Google <ExternalLink className="h-3.5 w-3.5" /></a>}
               {data.calendar.connected && !editingItem.calendar.synced && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={calendarSyncMutation.isPending(`calendar-sync:${editingItem.id}`)} pendingLabel="Đang đồng bộ…" onClick={() => syncCreatedCalendarTask(editingItem)} className="rounded-lg px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Đồng bộ Google Calendar</AsyncActionButton>}
                 </div>
@@ -1343,7 +1344,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               <details key={editingItem.id} data-work-disclosure="settings" className="pt-2">
                 <AdminDisclosureSummary className="cursor-pointer text-xs font-medium text-slate-600">Thông tin khác · {editCategories.find(category => category.key === editCategoryKey)?.label}</AdminDisclosureSummary>
                 <div className="mt-3 space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <AdminFormFields>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
                   <select
@@ -1378,7 +1379,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   </select>
                 </label>
               )}
-                </div>
+                </AdminFormFields>
               <PersonalWorkTagsField value={editTags} onChange={setEditTags} disabled={editingItem.access === "VIEWER"} />
               {domainTargets[editDomain].length > 0 && (
                 <div className="space-y-2 rounded-xl bg-slate-50 p-3">
@@ -1654,7 +1655,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                   placeholder="Nhập nội dung công việc..."
                 />
               </label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <AdminFormFields>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
                   <select
@@ -1684,7 +1685,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
                     className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
                   />
                 </label>
-              </div>
+              </AdminFormFields>
               {!isPersonalEvent(calendarWorkType)&&<PersonalWorkKindSelect categories={data.categories} categoryKey={calendarCategoryKey} onChange={key=>setCalendarCategoryKey(key)}/>}
               {!isPersonalEvent(calendarWorkType) && data.categories.find(category => category.key === calendarCategoryKey)?.isDefault && PERSONAL_WORK_TYPES[calendarCreateDomain].length > 1 && (
                 <label className="block space-y-1.5">

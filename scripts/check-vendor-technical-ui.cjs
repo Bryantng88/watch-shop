@@ -158,7 +158,7 @@ const mode=new URLSearchParams(location.search).get('mode');if(mode==='progress'
     await page.getByRole('button', { name: 'Mở truy cập', exact: true }).waitFor();
     assert.equal(await page.evaluate(() => window.__requests.at(-1).body.isActive), false);
     await page.goto(url+'?mode=unstarted');
-    await page.getByRole('button',{name:/Thay pin.*Chưa xử lý/}).click();
+    const unstartedRow=page.getByRole('table',{name:'Phiếu kỹ thuật được giao',exact:true}).getByRole('row').filter({hasText:'Thay pin'});assert(await unstartedRow.getByText('Chưa xử lý',{exact:true}).isVisible());await unstartedRow.getByRole('button',{name:/Thay pin.*Seiko/}).click();
     await page.getByRole('dialog').waitFor();
     await page.getByLabel('Hạng mục 1',{exact:true}).selectOption('oil');
     assert.equal(await page.getByRole('option',{name:'Spa vỏ',exact:true}).count(),1);

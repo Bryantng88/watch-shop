@@ -1,0 +1,60 @@
+name: Shared admin table and form contract
+on:
+  pull_request:
+    paths:
+      - 'src/domains/shared/ui/admin-design-contract/**'
+      - 'src/domains/shared/ui/surface/card.tsx'
+      - 'src/domains/watch/ui/list/**'
+      - 'src/domains/watch/ui/edit/shared.tsx'
+      - 'src/domains/shipment/ui/**'
+      - 'src/domains/payment/**/PaymentTable.tsx'
+      - 'src/domains/workflow/client/WorkflowListClient.tsx'
+      - 'src/domains/contacts/ui/VendorReconciliationWorkspace.tsx'
+      - 'src/domains/media/client/MediaAssetAdminClient.tsx'
+      - 'src/domains/task/ui/task-work/QueueWorkQueue.tsx'
+      - 'src/domains/service/ui/technical/**'
+      - 'src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace.tsx'
+      - 'src/domains/personal-work/ui/PersonalWorkClient.tsx'
+      - 'src/app/(admin)/admin/__components/AdminFormLayout.tsx'
+      - 'src/app/(admin)/admin/acquisitions/_client/*AcqForm.tsx'
+      - 'src/app/(admin)/admin/services/_client/technical-assessment/primitives.tsx'
+      - 'scripts/check-admin-*'
+      - 'scripts/check-vendor-technical-ui.cjs'
+      - 'docs/design/admin-shared-surface-adoption.json'
+      - '.github/workflows/admin-data-table-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared-surfaces:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node scripts/check-domain-layering.mjs
+      - run: node scripts/check-admin-surface-audit.cjs
+      - run: node scripts/check-admin-table-adoption.cjs
+      - run: npx eslint src/domains/shared/ui/admin-design-contract/AdminDataTable.tsx src/domains/shared/ui/admin-design-contract/AdminFormSection.tsx scripts/check-admin-data-table-ui.cjs scripts/check-admin-queue-table-ui.cjs scripts/check-admin-table-adoption.cjs
+      - run: npm install --prefix /tmp/shared-table-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/shared-table-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-admin-data-table-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/shared-table-browser/node_modules/playwright
+      - run: node scripts/check-admin-queue-table-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/shared-table-browser/node_modules/playwright
+      - run: node scripts/check-vendor-reconciliation-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/shared-table-browser/node_modules/playwright
+      - run: node scripts/check-vendor-technical-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/shared-table-browser/node_modules/playwright
+      - run: node scripts/check-technical-cases-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/shared-table-browser/node_modules/playwright

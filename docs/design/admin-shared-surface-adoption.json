@@ -1,0 +1,29 @@
+{
+  "tables": [
+    "src/domains/workflow/client/WorkflowListClient.tsx",
+    "src/domains/contacts/ui/VendorReconciliationWorkspace.tsx",
+    "src/domains/media/client/MediaAssetAdminClient.tsx",
+    "src/domains/payment/ui/PaymentTable.tsx",
+    "src/domains/watch/ui/list/WatchListTable.tsx",
+    "src/domains/watch/ui/list/WatchListRow.tsx",
+    "src/domains/shipment/ui/list/ShipmentListTable.tsx",
+    "src/domains/shipment/ui/list/ShipmentListRow.tsx",
+    "src/domains/task/ui/task-work/QueueWorkQueue.tsx",
+    "src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace.tsx",
+    "src/domains/service/ui/technical/TechnicalCaseList.tsx"
+  ],
+  "forms": [
+    "src/app/(admin)/admin/__components/AdminFormLayout.tsx",
+    "src/app/(admin)/admin/acquisitions/_client/NewAcqForm.tsx",
+    "src/app/(admin)/admin/acquisitions/_client/EditAcqForm.tsx",
+    "src/app/(admin)/admin/services/_client/technical-assessment/primitives.tsx",
+    "src/domains/service/ui/technical/technical-assessment/primitives.tsx",
+    "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+    "src/domains/shared/ui/surface/card.tsx",
+    "src/domains/watch/ui/edit/shared.tsx",
+    "src/domains/shipment/ui/modals/ShipmentManageModal.tsx",
+    "src/domains/service/ui/vendor-portal/VendorTechnicalWorkspace.tsx",
+    "src/domains/personal-work/ui/PersonalWorkClient.tsx",
+    "src/domains/payment/ui/PaymentTable.tsx"
+  ]
+}

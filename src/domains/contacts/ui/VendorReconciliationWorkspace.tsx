@@ -1,4 +1,5 @@
 "use client";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 import { useEffect, useState } from "react";
 import {
   AdminButton,
@@ -265,117 +266,126 @@ export default function VendorReconciliationWorkspace() {
           </AdminButton>
         </div>
       )}
-      <section
-        aria-label="Danh sách đối chiếu"
-        aria-busy={busy}
-        className="min-w-0"
-      >
-        <div className="hidden grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-4 bg-slate-50 px-3 py-3 text-xs text-slate-500 lg:grid">
-          <span>Giao dịch / đồng hồ</span>
-          <span>Giá trị giao dịch</span>
-          <span>Đã thanh toán</span>
-          <span>Còn phải thanh toán</span>
-        </div>
-        {data?.items.map((row) => (
-          <article data-admin-row
-            key={row.kind + row.id}
-            className="grid min-w-0 gap-3 border-b border-slate-100 px-3 py-4 hover:bg-blue-50 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] lg:gap-4"
-          >
-            <div className="min-w-0">
-              <h2 className="break-words text-sm font-semibold text-slate-950">
-                {row.reference}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {reconciliationSourceLabel(row.kind)} · {date(row.date)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {row.direction === "OUT"
-                  ? "Shop trả vendor"
-                  : "Vendor trả shop"}
-              </p>
-              <ul
-                className="mt-3 space-y-3"
-                aria-label={`Watch trong ${row.reference}`}
-              >
-                {row.watches.map((watch) => (
-                  <li key={watch.id} className="flex min-w-0 items-start gap-3">
-                    <AdminListThumbnail
-                      src={watch.imageUrl}
-                      label={watch.title || "Đồng hồ"}
+        <AdminDataTable
+          label="Danh sách đối chiếu"
+          items={data?.items ?? []}
+          rowKey={(row) => row.kind + row.id}
+          mobile="stack"
+          loading={busy}
+          empty={error ? "" : "Không có giao dịch trong bộ lọc này."}
+          columns={[
+            {
+              key: "0",
+              label: "Giao dịch / đồng hồ",
+              primary: true,
+              cell: (row) => (
+                <div className="min-w-0">
+                  <h2 className="break-words text-sm font-semibold text-slate-950">
+                    {row.reference}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {reconciliationSourceLabel(row.kind)} · {date(row.date)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {row.direction === "OUT" ? "Shop trả vendor" : "Vendor trả shop"}
+                  </p>
+                  <ul
+                    className="mt-3 space-y-3"
+                    aria-label={`Watch trong ${row.reference}`}
+                  >
+                    {row.watches.map((watch) => (
+                      <li key={watch.id} className="flex min-w-0 items-start gap-3">
+                        <AdminListThumbnail
+                          src={watch.imageUrl}
+                          label={watch.title || "Đồng hồ"}
+                        />
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-semibold text-slate-950">
+                            {watch.title || "Đồng hồ"}
+                          </p>
+                          <p className="mt-1 break-words text-xs text-slate-500">
+                            {watch.sku || "Chưa có SKU"} · SL {watch.quantity}
+                          </p>
+                          <p
+                            className={`mt-1 text-xs font-medium ${row.action === "SELL_TO_VENDOR" ? "text-blue-700" : "text-slate-600"}`}
+                          >
+                            {reconciliationActionLabel(
+                              row.action,
+                              data?.vendorName ?? "Vendor",
+                            )}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  {!row.watches.length && (
+                    <p className="mt-2 text-xs text-slate-600">
+                      {reconciliationActionLabel(
+                        row.action,
+                        data?.vendorName ?? "Vendor",
+                      )}
+                    </p>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: "1",
+              label: "Giá trị giao dịch",
+              width: "20%",
+              cell: (row) => (
+                <div>
+                  <span className="text-sm tabular-nums text-slate-950">
+                    {money(row.total, row.currency)}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "2",
+              label: "Đã thanh toán",
+              width: "20%",
+              cell: (row) => (
+                <div>
+                  <span className="text-sm tabular-nums text-slate-700">
+                    {money(row.paid, row.currency)}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "3",
+              label: "Còn phải thanh toán",
+              width: "20%",
+              cell: (row) => (
+                <div>
+                  <span className="text-sm font-semibold tabular-nums text-slate-950">
+                    {money(row.remaining, row.currency)}
+                  </span>
+                  <div className="mt-2">
+                    <PaymentStatusSignal
+                      variant="badge"
+                      displayState={
+                        row.remaining === null
+                          ? "unpriced"
+                          : row.total === 0 && (row.paid ?? 0) === 0
+                            ? "none"
+                            : row.remaining === 0
+                              ? "paid"
+                              : (row.paid ?? 0) > 0
+                                ? "partial"
+                                : "unpaid"
+                      }
+                      totalAmount={row.total}
+                      remainingAmount={row.remaining}
+                      paidAmount={row.paid}
                     />
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold text-slate-950">
-                        {watch.title || "Đồng hồ"}
-                      </p>
-                      <p className="mt-1 break-words text-xs text-slate-500">
-                        {watch.sku || "Chưa có SKU"} · SL {watch.quantity}
-                      </p>
-                      <p
-                        className={`mt-1 text-xs font-medium ${row.action === "SELL_TO_VENDOR" ? "text-blue-700" : "text-slate-600"}`}
-                      >
-                        {reconciliationActionLabel(row.action, data.vendorName)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {!row.watches.length && (
-                <p className="mt-2 text-xs text-slate-600">
-                  {reconciliationActionLabel(row.action, data.vendorName)}
-                </p>
-              )}
-            </div>
-            <div>
-              <span className="text-xs text-slate-500 lg:hidden">
-                Giá trị giao dịch ·{" "}
-              </span>
-              <span className="text-sm tabular-nums text-slate-950">
-                {money(row.total, row.currency)}
-              </span>
-            </div>
-            <div>
-              <span className="text-xs text-slate-500 lg:hidden">
-                Đã thanh toán ·{" "}
-              </span>
-              <span className="text-sm tabular-nums text-slate-700">
-                {money(row.paid, row.currency)}
-              </span>
-            </div>
-            <div>
-              <span className="text-xs text-slate-500 lg:hidden">
-                Còn lại ·{" "}
-              </span>
-              <span className="text-sm font-semibold tabular-nums text-slate-950">
-                {money(row.remaining, row.currency)}
-              </span>
-              <div className="mt-2">
-                <PaymentStatusSignal
-                  variant="badge"
-                  displayState={
-                    row.remaining === null
-                      ? "unpriced"
-                      : row.total === 0 && (row.paid ?? 0) === 0
-                        ? "none"
-                        : row.remaining === 0
-                          ? "paid"
-                          : (row.paid ?? 0) > 0
-                            ? "partial"
-                            : "unpaid"
-                  }
-                  totalAmount={row.total}
-                  remainingAmount={row.remaining}
-                  paidAmount={row.paid}
-                />
-              </div>
-            </div>
-          </article>
-        ))}
-        {!busy && !error && data?.items.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-500">
-            Không có giao dịch trong bộ lọc này.
-          </p>
-        )}
-      </section>
+                  </div>
+                </div>
+              ),
+            },
+          ]}
+        />
       {data && (
         <AdminListFooter
           total={data.total}

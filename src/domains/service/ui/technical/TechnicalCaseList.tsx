@@ -1,4 +1,5 @@
 "use client";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 import { AdminOverdueIcon } from "@/domains/shared/ui/admin-design-contract/AdminOverdueIcon";
 import styles from "./TechnicalCaseList.module.css";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
@@ -137,8 +138,152 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
   {error&&<p role="alert" className="text-sm text-rose-700">{error} <AdminButton variant="quiet" onClick={()=>setRefresh(value=>value+1)}>Thử lại</AdminButton></p>}
   {loading&&<p role="status" className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin"/>Đang tải hồ sơ kỹ thuật…</p>}
   <div className="flex items-center gap-3">{checked.length>0&&<AdminButton variant="primary" disabled={loading} onClick={()=>setBulk([...checked])}>Giao NCC · {checked.length} watch</AdminButton>}</div>{bulk&&<TechnicalBulkVendor ids={bulk} onClose={()=>setBulk(null)} onSaved={()=>{setBulk(null);setChecked([]);updated();}}/>}
-  <div className="overflow-x-auto"><table className="w-full text-left text-sm" aria-label="Hồ sơ kỹ thuật theo đồng hồ"><thead className="hidden bg-slate-50 md:table-header-group text-xs font-normal text-slate-500"><tr><th scope="col" className="w-10 px-4 py-3"><input type="checkbox" aria-label="Chọn các watch trên trang" checked={!!data?.items.some(r=>r.stage!=="DONE") && data.items.filter(r=>r.stage!=="DONE").every(r=>checked.includes(r.id))} ref={element=>{if(element)element.indeterminate=!!data?.items.some(r=>r.stage!=="DONE"&&checked.includes(r.id))&&!data.items.filter(r=>r.stage!=="DONE").every(r=>checked.includes(r.id));}} disabled={loading||!data?.items.some(r=>r.stage!=="DONE")} onChange={e=>setChecked(e.target.checked?data?.items.filter(r=>r.stage!=="DONE").map(r=>r.id)||[]:[])}/></th>{["Đồng hồ / Phiếu dịch vụ","Tiến độ","Người xử lý / NCC","Hạn gần nhất","Chi phí","Thao tác"].map(label=><th key={label} scope="col" className="px-3 py-3 font-normal">{label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{data?.items.map(row=><tr key={row.id} className={`${styles.row} block py-3 md:table-row md:py-0`}><td className="block w-10 px-4 py-3 md:table-cell md:align-middle"><input type="checkbox" aria-label={`Chọn ${row.refNo||row.title}`} disabled={loading||row.stage==="DONE"} checked={checked.includes(row.id)} onChange={e=>setChecked(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></td><td className="block px-3 py-3 md:table-cell md:align-middle md:min-w-56"><AdminButton variant="contextual" aria-label={`Mở hồ sơ ${row.refNo||row.title}`} className="flex w-full items-center gap-3 text-left" onClick={()=>{setFocus(null);setSelected(row.id);}}><Photo src={row.imageUrl} title={row.title}/><span className="min-w-0"><span className="block font-semibold text-slate-950">{row.title||row.sku||"Đồng hồ"}</span><span className="mt-1 block text-xs text-slate-500">{row.refNo||"Chưa có mã phiếu"} · {row.total} TI</span></span></AdminButton></td><td className="inline-block w-1/2 px-3 py-3 align-top md:table-cell md:align-middle md:w-auto"><span className="mb-2 block tabular-nums text-slate-600">{row.done}/{row.total} hoàn thành</span><Stage stage={row.stage}/></td><td className="inline-block w-1/2 px-3 py-3 align-top text-slate-600 md:table-cell md:align-middle md:w-auto"><span className="mb-1 block text-xs text-slate-500 md:hidden">Người xử lý / NCC</span>{row.ownerDetails ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{row.ownerDetails.map(owner=><span key={`${owner.kind}:${owner.label}`} className="inline-flex items-center gap-1.5">{owner.kind==="VENDOR"&&<AdminUserAvatar size="xs" user={{name:owner.label}}/>}<span>{owner.label}</span></span>)}</div> : row.owners.join(", ")}</td><td className="inline-block w-1/2 px-3 py-3 align-top text-slate-600 md:table-cell md:align-middle md:w-auto"><span className="mb-1 block text-xs text-slate-500 md:hidden">Hạn gần nhất</span><span className="inline-flex items-center gap-1.5">{date(row.dueAt)}{row.overdue&&<AdminOverdueIcon/>}</span></td><td className="block w-full px-3 py-3 align-top text-right md:table-cell md:align-middle md:w-auto"><span className="mb-1 block text-xs text-slate-500 md:hidden">Chi phí</span>{row.cost===null?<span className="text-xs text-slate-500">Chưa xác định</span>:<AdminMoney amount={row.cost}/>} {!!row.unknownCosts&&row.cost!==null&&<span className="mt-1 block text-xs text-slate-500">{row.unknownCosts} TI chưa có giá</span>}</td><td className="block px-3 py-3 text-right md:table-cell md:align-middle"><AdminRowActionMenu iconOnly status={null} label={`Thao tác hồ sơ ${row.refNo}`} actions={[{key:"open",label:"Mở hồ sơ kỹ thuật",icon:<Wrench/>,onSelect:()=>{setFocus(null);setSelected(row.id);}}]}/></td></tr>)}</tbody></table></div>
-  {!loading&&!error&&!data?.items.length&&<p className="py-8 text-sm text-slate-500">Không có hồ sơ khớp bộ lọc.</p>}
+  <AdminDataTable
+    label="Hồ sơ kỹ thuật theo đồng hồ"
+    items={data?.items ?? []}
+    rowKey={(row) => row.id}
+    loading={loading}
+    mobile="stack"
+    minWidth={1200}
+    empty={error ? "" : "Không có hồ sơ khớp bộ lọc."}
+    selection={{
+      selectedKeys: new Set(checked),
+      onChange: (keys) => setChecked([...keys]),
+      isDisabled: (row) => row.stage === "DONE",
+      label: (row) => `Chọn ${row.refNo || row.title}`,
+      pageLabel: "Chọn các watch trên trang",
+    }}
+    columns={[
+      {
+        key: "identity",
+        label: "Đồng hồ / Phiếu dịch vụ",
+        primary: true,
+        cell: (row) => (
+          <>
+            <AdminButton
+              variant="contextual"
+              aria-label={`Mở hồ sơ ${row.refNo || row.title}`}
+              className="flex w-full items-center gap-3 text-left"
+              onClick={() => {
+                setFocus(null);
+                setSelected(row.id);
+              }}
+            >
+              <Photo src={row.imageUrl} title={row.title} />
+              <span className="min-w-0">
+                <span className="block font-semibold text-slate-950">
+                  {row.title || row.sku || "Đồng hồ"}
+                </span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {row.refNo || "Chưa có mã phiếu"} · {row.total} TI
+                </span>
+              </span>
+            </AdminButton>
+          </>
+        ),
+      },
+      {
+        key: "progress",
+        label: "Tiến độ",
+        width: 160,
+        cell: (row) => (
+          <>
+            <span className="mb-2 block tabular-nums text-slate-600">
+              {row.done}/{row.total} hoàn thành
+            </span>
+            <Stage stage={row.stage} />
+          </>
+        ),
+      },
+      {
+        key: "owner",
+        label: "Người xử lý / NCC",
+        width: 210,
+        cell: (row) => (
+          <>
+            {row.ownerDetails ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {row.ownerDetails.map((owner) => (
+                  <span
+                    key={`${owner.kind}:${owner.label}`}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    {owner.kind === "VENDOR" && (
+                      <AdminUserAvatar size="xs" user={{ name: owner.label }} />
+                    )}
+                    <span>{owner.label}</span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              row.owners.join(", ")
+            )}
+          </>
+        ),
+      },
+      {
+        key: "due",
+        label: "Hạn gần nhất",
+        width: 170,
+        cell: (row) => (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              {date(row.dueAt)}
+              {row.overdue && <AdminOverdueIcon />}
+            </span>
+          </>
+        ),
+      },
+      {
+        key: "cost",
+        label: "Chi phí",
+        width: 160,
+        align: "end",
+        cell: (row) => (
+          <>
+            {row.cost === null ? (
+              <span className="text-xs text-slate-500">Chưa xác định</span>
+            ) : (
+              <AdminMoney amount={row.cost} />
+            )}{" "}
+            {!!row.unknownCosts && row.cost !== null && (
+              <span className="mt-1 block text-xs text-slate-500">
+                {row.unknownCosts} TI chưa có giá
+              </span>
+            )}
+          </>
+        ),
+      },
+      {
+        key: "actions",
+        label: "Thao tác",
+        width: 80,
+        align: "end",
+        sticky: true,
+        cell: (row) => (
+          <>
+            <AdminRowActionMenu
+              iconOnly
+              status={null}
+              label={`Thao tác hồ sơ ${row.refNo}`}
+              actions={[
+                {
+                  key: "open",
+                  label: "Mở hồ sơ kỹ thuật",
+                  icon: <Wrench />,
+                  onSelect: () => {
+                    setFocus(null);
+                    setSelected(row.id);
+                  },
+                },
+              ]}
+            />
+          </>
+        ),
+      },
+    ]}
+  />
+
   {data&&<AdminListFooter total={data.total} unit="hồ sơ kỹ thuật" page={data.page} totalPages={Math.max(1,Math.ceil(data.total/data.pageSize))} onPrevious={()=>onStateChange({...state,page:data.page-1})} onNext={()=>onStateChange({...state,page:data.page+1})}/>}
   {(selected||focus)&&<CaseDialog key={selected||focus} id={selected||undefined} focusId={focus} onClose={()=>{setSelected(null);setFocus(null);}} onUpdated={updated}/>}
  </div>;

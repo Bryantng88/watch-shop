@@ -1,10 +1,10 @@
 # Admin form/list validation — 2026-12-17
 
-All 25 runners below passed locally using synthetic backend/action ports and the actual UI components. This validates the represented flows and responsive/theme states; it does not claim every authenticated data combination was visited.
+All 28 runners below passed locally using synthetic backend/action ports and the actual UI components. This validates the represented flows and responsive/theme states; it does not claim every authenticated data combination was visited.
 
-Also passed: TypeScript (noEmit), domain layering, source audit (604 TSX files; 219 with classified form/list boundaries), and presentation-only AST comparison of the domain/app edits. Retained header/control/overlay/calendar/image/grid boundaries are documented in the audit and exceptions file.
+Also passed: TypeScript (noEmit), domain layering, source audit (606 TSX files; 215 with classified form/list boundaries), shared adoption guard (11 table adapters / 12 form consumers), and the production build. Retained header/control/overlay/calendar/image/grid boundaries are documented in the audit and exceptions file.
 
-The initial missing CSS/Windows fixture-path failures were resolved by supplying generated global CSS, an ESM file URL, and a portable OS temporary output directory. The broad Personal Work responsive runner now passes with the same CSS setup as CI. Existing lint errors in legacy acquisition files are on untouched business lines; new audit/shared code passes scoped lint.
+The initial missing CSS/Windows fixture-path failures were resolved by supplying generated global CSS, an ESM file URL, and a portable OS temporary output directory. The broad Personal Work responsive runner now passes with the same CSS setup as CI. Scoped lint passes for the new shared components, adoption guard and browser runners. The 16 existing lint errors in acquisition, technical assessment and shipment editor files match the previous commit; they were checked against HEAD, not suppressed.
 
 | Runner | Result |
 | --- | --- |
@@ -33,3 +33,9 @@ The initial missing CSS/Windows fixture-path failures were resolved by supplying
 | `scripts/smoke-work-responsive-ui.cjs` | PASS |
 | `scripts/check-admin-surface-rhythm.cjs` | PASS |
 | `scripts/check-storefront-visibility-ui.cjs` | PASS |
+
+| `scripts/check-vendor-technical-ui.cjs` | PASS |
+| `scripts/check-admin-data-table-ui.cjs` | PASS |
+| `scripts/check-admin-queue-table-ui.cjs` | PASS |
+
+The shared component follow-up is documented in [the adoption matrix](admin-shared-surface-adoption-20261217.md). Regression covers mixed/locked/off-page selection, busy/error/retry/empty states, stable row and expanded drafts, actual payment completion callbacks, shipment action portals, workflow popover dismissal, Light/Midnight sticky cells and 320–1440px layouts. The source audit remains a compatibility scan for legacy surfaces outside the migrated cohort.

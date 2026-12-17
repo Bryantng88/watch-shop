@@ -1,4 +1,5 @@
 "use client";
+import { AdminDataTable } from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -677,18 +678,19 @@ export default function MediaAssetAdminClient() {
             </div>
           </div>
 
-          {items.length === 0 ? (
-            <div className="px-6 py-16 text-center text-sm text-slate-500">
-              <ImageIcon className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-              Chưa có asset phù hợp bộ lọc.
-            </div>
-          ) : (
-            <div data-admin-rows className="divide-y divide-slate-100">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="grid gap-4 px-5 py-4 text-sm md:grid-cols-[1fr_120px_140px_120px_120px]"
-                >
+          {  <AdminDataTable
+            label="Media assets"
+            items={items}
+            rowKey={(item) => item.id}
+            loading={loading}
+            mobile="stack"
+            empty="Chưa có asset phù hợp bộ lọc."
+            columns={[
+              {
+                key: "0",
+                label: "Tệp",
+                primary: true,
+                cell: (item) => (
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-slate-950">
                       {item.fileName || item.key}
@@ -700,29 +702,53 @@ export default function MediaAssetAdminClient() {
                       {item.parentPrefix || "-"}
                     </div>
                   </div>
-
+                ),
+              },
+              {
+                key: "1",
+                label: "Trạng thái",
+                width: 120,
+                cell: (item) => (
                   <div>
                     <StatusBadge status={item.status} />
                   </div>
-
+                ),
+              },
+              {
+                key: "2",
+                label: "Vai trò / profile",
+                width: 140,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div>Role: {item.role || "-"}</div>
                     <div>Profile: {item.profile || "-"}</div>
                   </div>
-
+                ),
+              },
+              {
+                key: "3",
+                label: "Dung lượng",
+                width: 120,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div>{formatBytes(item.sizeBytes)}</div>
                     <div>{item.isMissing ? "Missing" : "OK"}</div>
                   </div>
-
+                ),
+              },
+              {
+                key: "4",
+                label: "Liên kết",
+                width: 160,
+                cell: (item) => (
                   <div className="text-xs text-slate-600">
                     <div className="truncate">Product: {item.productId || "-"}</div>
                     <div className="truncate">Acq: {item.acquisitionId || "-"}</div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ),
+              },
+            ]}
+          />}
 
           <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4">
             <AdminButton variant="secondary"
