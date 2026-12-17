@@ -15,7 +15,7 @@ import { personalWorkCode } from "../shared/personal-work-code";
 import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
 import { personalWorkUpdateLabel } from "../shared/personal-work-update-label";
 import { PersonalWorkUpdateHint } from "./PersonalWorkUpdateHint";
-import { workRowPresentation } from "../shared/work-row-presentation";
+import { workRowObject, workRowPresentation } from "../shared/work-row-presentation";
 import styles from "./PersonalWorkList.module.css";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 
@@ -37,7 +37,8 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const hasContext = item.tags.length > 0 || item.targets.length > 0 || item.sharedWith.length > 0 || item.access !== "OWNER" || Boolean(item.assignee && item.assignee.id !== item.owner.id);
   const dayStamp = item.dueAt ? scheduleDate(item.dueAt) : "";
   const compactDate = dayStamp ? `${dayStamp.slice(8,10)}/${dayStamp.slice(5,7)}` : "";
-  const rowObject=item.targets.find(target=>target.imageUrl)||item.targets[0];
+  // A media batch is a work container, never represented by its first watch.
+  const rowObject=workRowObject(item);
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
@@ -65,7 +66,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         <span data-work-code title={code} className={styles.code}>{code}</span>
         {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
       </div>
-    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Ngày tạo</span><AdminListDateTime value={item.createdAt}/></div>
+    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Ngày tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
     </div>
 
     {popup === "schedule" && <PersonalWorkFloatingPanel anchor={scheduleTrigger.current} onClose={closePopup} label={`Lịch ${code}`} className={styles.popup}><p className="font-medium text-slate-800">{late ? "Quá hạn" : event ? "Lịch sự kiện" : "Lịch công việc"}</p><p>{scheduleLabel}</p>{item.scheduledEndAt && <p>Kết thúc: {new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(item.scheduledEndAt))}</p>}{item.estimatedDays > 1 && <p>Thời lượng: {item.estimatedDays} ngày</p>}</PersonalWorkFloatingPanel>}

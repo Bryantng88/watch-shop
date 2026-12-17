@@ -2414,3 +2414,6 @@ been converted. The boundary audit remains the compatibility guard for the rest.
 The shared-table CI additionally exercises selection/draft identity, payment
 completion, shipment portals, Operations column variants, NCC reporting and the
 technical classify/start/complete flow against actual UI with synthetic ports.
+
+### Work row identity and creation date contrast (2026-12-17)
+Creation dates use the shared AdminListDateTime primary tone (12px, normal weight), matching title contrast in both appearances. The default shared timestamp remains muted elsewhere. Media work containers never use a first-watch thumbnail, even with one watch; watch images belong to individual checklist entries. Other work rows may show an object thumbnail only when exactly one explicit target identifies the work. Multiple targets must not be reduced to an arbitrary representative image.

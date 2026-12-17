@@ -121,6 +121,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
         );
         const row = page.locator("[data-work-row]").first(),
           date = row.locator("[data-work-created-at]");
+        assert.equal(await date.locator("time").evaluate(el => getComputedStyle(el).color), await row.getByRole("button", { name: /^Mở CV/ }).evaluate(el => getComputedStyle(el).color), "creation date has title contrast");
         if (width < 520) {
           assert.equal(
             await page

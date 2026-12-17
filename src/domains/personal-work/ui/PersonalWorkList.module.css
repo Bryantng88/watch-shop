@@ -84,7 +84,7 @@
 
 /* Creation is a quiet, fixed-width column; narrow work panes keep it with metadata. */
 .columns { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) 92px; gap: 12px; padding: 8px 0; background: var(--admin-color-canvas, #fff); color: var(--admin-color-muted, #64748b); font-size: 12px; line-height: 16px; font-weight: 500; }
-.columns > :last-child { text-align: right; }
+.columns > :last-child { text-align: right; color: var(--admin-color-text, #020617); }
 .body { display: grid; grid-template-columns: minmax(0,1fr) 92px; column-gap: 12px; }
 .headline { grid-column: 1; grid-row: 1; }
 .meta { grid-column: 1; grid-row: 2; }
