@@ -2003,6 +2003,10 @@ Remove the leading complete/reopen control from task rows and open the existing 
 Place a 7px noninteractive status dot immediately after the task title, with an accessible text label. DONE uses static emerald; unfinished overdue work uses static rose; other open work uses a steady amber core with a soft outer ring that expands and fades over 2s. Reserve space for the ring inside the title so truncation does not clip it. Existing scheduledEndAt/dueAt overdue calculation stays authoritative. Cancelled work, events and continuous work keep their separate presentation. Keep the ring static with prefers-reduced-motion. The orange dot means Đang mở, not a newly invented in-progress business state.
 
 
+### Personal Work creation date column (2026-12-17)
+
+Show creation time in a quiet 92px trailing column using `AdminListDateTime` and the product timezone. Align the header and values; use metadata typography and semantic muted colors, without extra cards or decorative icons. Work panes narrower than 520px move the timestamp below row metadata with a visible Ngày tạo label and hide the column header. Display the actual `createdAt`; missing values use the shared placeholder rather than substituting due/update time. Preserve work identity, schedule/progress controls, opening detail and current newest-first ordering.
+
 ### Personal Work list order (2026-12-17)
 
 Always show newly created work first: sort by `createdAt` descending with a stable ID tie-break across all list views and scopes. Due dates, continuous-work type and edits to an older item do not promote that item. Use the same comparator before server cursor pagination and for client-side list reconciliation; never sort only the loaded page. Legacy rows without a valid creation timestamp may fall back to their update timestamp. Filtering, day buckets, counts, permissions and calendar schedule semantics stay unchanged.
