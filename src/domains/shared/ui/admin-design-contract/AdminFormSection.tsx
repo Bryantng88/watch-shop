@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { AdminButton } from "./AdminButton";
 import { ChevronDown } from "lucide-react";
 import { ADMIN_UI_FOUNDATION as F } from "./admin-ui.foundation";
 import styles from "./AdminFormSection.module.css";
@@ -50,7 +51,7 @@ export function AdminFormSection({
         <div className={styles.actions}>
           {actions}
           {onToggle && (
-            <button
+            <AdminButton variant="contextual" iconOnly density="compact"
               type="button"
               className={styles.toggle}
               aria-label={
@@ -65,7 +66,7 @@ export function AdminFormSection({
                 size={16}
                 style={{ transform: open ? "rotate(180deg)" : undefined }}
               />
-            </button>
+            </AdminButton>
           )}
         </div>
       </header>
