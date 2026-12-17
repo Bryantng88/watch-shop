@@ -820,7 +820,7 @@ function Panel({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
+    <section data-admin-form-panel className="rounded-xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
           {icon ? <span className="text-blue-600">{icon}</span> : null}
@@ -2365,7 +2365,7 @@ export function QueueWorkQueue({
             </div>
 
             {visibleItems.length ? (
-              <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
+              <div data-admin-form-panel className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
                 <div className="min-w-[980px]">
                   <div className={cn("grid gap-3 border-b border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs font-semibold uppercase text-slate-500", gridClass)}>
                     <div>
@@ -2410,7 +2410,7 @@ export function QueueWorkQueue({
                     const postTargets = queuePostTargets(queueItem);
 
                     return (
-                      <div
+                      <div data-admin-row
                         key={queueItem.id}
                         className={cn("grid gap-3 border-b border-slate-100 px-4 py-4 transition hover:bg-blue-50/30 last:border-b-0", gridClass)}
                       >
@@ -2844,7 +2844,7 @@ export function QueueWorkQueue({
               </AdminButton>
             </div>
             <div className="space-y-3 px-5 py-5">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <div className="text-xs font-medium text-slate-500">Thao tác</div>
@@ -2919,7 +2919,7 @@ export function QueueWorkQueue({
               }}
             >
               {openBlueprintModalActions.length > 1 ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-1">
                   <div className="grid gap-1 sm:grid-cols-2">
                     {openBlueprintModalActions.map((action) => {
                       const active = action.key === openBlueprintModalAction.key;
@@ -2952,7 +2952,7 @@ export function QueueWorkQueue({
                 </div>
               ) : null}
               {openBlueprintQueueItem.technicalIssue ? (
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-3">
+                <div data-admin-form-panel className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-3">
                   <div className="sm:col-span-3">
                     <div className="text-[11px] font-semibold uppercase text-slate-500">
                       Mô tả kỹ thuật / nghi vấn
@@ -3027,7 +3027,7 @@ export function QueueWorkQueue({
                 </div>
               ) : null}
               {openBlueprintQueueItem.payment ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2">
@@ -3057,7 +3057,7 @@ export function QueueWorkQueue({
                   })()}
                 </div>
               ) : null}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+              <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
                 {openBlueprintModalAction.description}
               </div>
               <div className={cn(openBlueprintQueueItem.payment ? "grid gap-4 sm:grid-cols-2" : "space-y-4")}>

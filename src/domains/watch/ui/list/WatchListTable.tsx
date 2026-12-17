@@ -72,7 +72,7 @@ export default function WatchListTable({
     }, [allChecked, someChecked]);
 
     return (
-        <div className="relative min-w-0 max-w-full bg-white border-t border-slate-100">
+        <div data-admin-content-divider className="relative min-w-0 max-w-full bg-white border-t border-slate-100">
             <div className="relative overflow-x-auto overscroll-x-contain">
                 <table className={`w-full min-w-[1200px] table-fixed text-sm ${surface.tableSurface}`} data-watch-product-list style={ADMIN_OPERATION_LIST_STYLE}>
                     <colgroup>

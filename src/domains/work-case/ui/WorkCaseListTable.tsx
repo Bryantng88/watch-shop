@@ -317,7 +317,7 @@ export default function WorkCaseListTable({
   const previewState = useBusinessEntityPreview();
 
   return (
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+    <div data-admin-form-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-100 text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">

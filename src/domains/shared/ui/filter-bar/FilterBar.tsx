@@ -188,7 +188,7 @@ export default function FilterBar({
             </div>
 
             {advancedOpen ? (
-                <div className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
+                <div data-admin-form-panel className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
                     {[...primaryFields, ...advancedFields].map((field) => (
                         <label key={field.key} className="flex min-w-0 flex-col gap-1">
                             <span className="text-xs font-semibold text-slate-500">

@@ -178,7 +178,7 @@ export default function MediaPostEditor({
         </AdminButton>
       </div>
       {message ? (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">{message}</div>
+        <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">{message}</div>
       ) : null}
 
       <SectionCard

@@ -71,7 +71,7 @@ export default function PaymentCreatePanel({
     }
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white">
             <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
@@ -87,7 +87,7 @@ export default function PaymentCreatePanel({
             </button>
 
             {expanded ? (
-                <div className="space-y-4 border-t border-slate-100 px-5 pb-5 pt-2">
+                <div data-admin-content-divider className="space-y-4 border-t border-slate-100 px-5 pb-5 pt-2">
                     <input
                         value={amount}
                         onChange={(event) => setAmount(event.target.value)}

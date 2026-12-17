@@ -22,7 +22,7 @@ export function SectionCard({
     const [open, setOpen] = useState(defaultOpen);
 
     return (
-        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+        <section data-admin-form-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}

@@ -119,7 +119,7 @@ export default function WorkCaseDetailClient({
 
     return (
         <div className={ADMIN_DETAIL_CONTENT_CLASS}>
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
                     <div className="min-w-0">
                         <AdminBreadcrumbs
@@ -278,7 +278,7 @@ export default function WorkCaseDetailClient({
                         </div>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+                    <section data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
@@ -355,7 +355,7 @@ export default function WorkCaseDetailClient({
                 </div>
 
                 <aside className="space-y-5">
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+                    <section data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
                             Thông tin
                         </p>
@@ -391,7 +391,7 @@ export default function WorkCaseDetailClient({
                         </div>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+                    <section data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
                             Feedback / Activity
                         </p>
@@ -433,7 +433,7 @@ export default function WorkCaseDetailClient({
                         </div>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
+                    <section data-admin-form-panel className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
                             Service Requests
                         </p>

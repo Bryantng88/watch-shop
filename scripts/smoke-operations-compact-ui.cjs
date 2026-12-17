@@ -9,7 +9,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
 
 async function main() {
   const root = path.resolve(__dirname, '..');
-  const output = '/tmp/operations-compact';
+  const output = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'operations-compact-'));
   await fs.mkdir(output, { recursive: true });
   const photo='data:image/jpeg;base64,'+(await fs.readFile(path.join(root,'public/temp_watch.jpg'))).toString('base64');
   const entry = `import React from 'react';import {createRoot} from 'react-dom/client';import Dashboard from './src/domains/admin-home/ui/OperationsDashboard';

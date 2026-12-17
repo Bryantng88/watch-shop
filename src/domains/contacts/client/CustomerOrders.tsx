@@ -107,7 +107,7 @@ function CustomerOrderHistory({ id, name, view = "all" }: Props) {
             </p>
           ) : (
             <>
-              <ul
+              <ul data-admin-rows
                 className="mt-3 max-h-[560px] divide-y divide-slate-100 overflow-y-auto"
                 aria-label="Đơn hàng của khách"
               >

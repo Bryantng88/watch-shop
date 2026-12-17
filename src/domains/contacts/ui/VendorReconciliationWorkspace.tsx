@@ -277,7 +277,7 @@ export default function VendorReconciliationWorkspace() {
           <span>Còn phải thanh toán</span>
         </div>
         {data?.items.map((row) => (
-          <article
+          <article data-admin-row
             key={row.kind + row.id}
             className="grid min-w-0 gap-3 border-b border-slate-100 px-3 py-4 hover:bg-blue-50 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] lg:gap-4"
           >

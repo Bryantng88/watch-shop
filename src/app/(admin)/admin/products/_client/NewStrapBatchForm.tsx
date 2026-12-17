@@ -212,7 +212,7 @@ export default function NewStrapBatchForm({ vendors }: Props) {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="space-y-4 lg:col-span-4">
-                    <div className="rounded-md border border-gray-200 bg-white p-5 shadow-sm space-y-4">
+                    <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white p-5 shadow-sm space-y-4">
                         <h3 className="font-semibold">Vendor</h3>
 
                         <div>
@@ -306,7 +306,7 @@ export default function NewStrapBatchForm({ vendors }: Props) {
                 </div>
 
                 <div className="space-y-4 lg:col-span-8">
-                    <div className="rounded-md border border-gray-200 bg-white p-5 shadow-sm space-y-4">
+                    <div data-admin-form-panel className="rounded-md border border-gray-200 bg-white p-5 shadow-sm space-y-4">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h3 className="font-semibold">Danh sách dây</h3>

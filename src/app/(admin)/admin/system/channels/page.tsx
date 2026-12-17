@@ -148,25 +148,25 @@ export default async function SystemChannelsPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                    <div data-admin-form-panel className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                             Zalo rules
                         </div>
                         <div className="mt-1 text-xl font-semibold text-slate-950">{data.rules.length}</div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                    <div data-admin-form-panel className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                             Groups
                         </div>
                         <div className="mt-1 text-xl font-semibold text-slate-950">{data.groups.length}</div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                    <div data-admin-form-panel className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                             Failed
                         </div>
                         <div className="mt-1 text-xl font-semibold text-rose-600">{failedCount}</div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                    <div data-admin-form-panel className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                             Token
                         </div>
@@ -209,7 +209,7 @@ export default async function SystemChannelsPage() {
 
             <section className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_420px]">
                 <div className="space-y-5">
-                    <div className="rounded-xl border border-slate-200 bg-white">
+                    <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                             <div className="flex items-center gap-3">
                                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
@@ -326,7 +326,7 @@ export default async function SystemChannelsPage() {
                         }))}
                     />
 
-                    <div className="rounded-xl border border-slate-200 bg-white">
+                    <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white">
                         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
                             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                                 <Radio className="h-4 w-4" />
@@ -337,7 +337,7 @@ export default async function SystemChannelsPage() {
                             </div>
                         </div>
 
-                        <div className="divide-y divide-slate-100">
+                        <div data-admin-rows className="divide-y divide-slate-100">
                             {data.rules.map((rule) => (
                                 <form
                                     key={rule.id}
@@ -403,7 +403,7 @@ export default async function SystemChannelsPage() {
                 </div>
 
                 <aside className="space-y-5">
-                    <div className="rounded-xl border border-slate-200 bg-white">
+                    <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white">
                         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
                             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                                 <Users2 className="h-4 w-4" />
@@ -444,7 +444,7 @@ export default async function SystemChannelsPage() {
                             <SubmitButton>Save group</SubmitButton>
                         </form>
 
-                        <div className="divide-y divide-slate-100 border-t border-slate-100">
+                        <div data-admin-rows className="divide-y divide-slate-100 border-t border-slate-100">
                             {data.groups.map((group) => (
                                 <form key={group.id} action={saveZaloRecipientGroupAction} className="space-y-3 p-5">
                                     <input type="hidden" name="id" value={group.id} />
@@ -482,12 +482,12 @@ export default async function SystemChannelsPage() {
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white">
+                    <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white">
                         <div className="border-b border-slate-100 px-5 py-4">
                             <h2 className="font-semibold text-slate-950">Recent Zalo dispatches</h2>
                             <p className="text-sm text-slate-500">Latest outbound attempts and errors.</p>
                         </div>
-                        <div className="divide-y divide-slate-100">
+                        <div data-admin-rows className="divide-y divide-slate-100">
                             {data.recentDispatches.map((dispatch) => (
                                 <div key={dispatch.id} className="px-5 py-4">
                                     <div className="flex items-center justify-between gap-3">

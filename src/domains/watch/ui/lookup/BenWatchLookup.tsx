@@ -48,7 +48,7 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     {pending && <p role="status" className="text-xs text-slate-500">Đang tải đồng hồ…</p>}
     <div aria-busy={pending} className={pending ? "opacity-60" : undefined}>
       {!data.items.length && <p className="py-8 text-sm text-slate-500">{data.q ? "Không tìm thấy đồng hồ phù hợp. Thử tên, SKU hoặc mã nhập khác." : "Chưa có đồng hồ ở bộ lọc này."}</p>}
-      <ul className="divide-y divide-slate-100">
+      <ul data-admin-rows className="divide-y divide-slate-100">
         {data.items.map(watch => {
           const detailHref = `/admin/watches/${encodeURIComponent(watch.productId)}?returnTo=${encodeURIComponent(href)}`;
           const label = <><AdminListThumbnail src={watch.imageUrl} label={watch.title} /><span className="min-w-0 flex-1"><span className="line-clamp-2 block text-sm font-semibold leading-5 text-slate-900">{watch.title}</span><span className="mt-1 block break-all text-xs text-slate-500">{watch.sku}</span><span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600"><span>{watch.status}</span><span className="font-medium tabular-nums">{watch.salePrice == null ? "Chưa có giá" : `${watch.salePrice.toLocaleString("vi-VN")} ₫`}</span></span></span><ChevronRight size={16} className="shrink-0 text-slate-400" aria-hidden="true" /></>;

@@ -15,7 +15,7 @@ export default function OrderServicesDraftReview({
   onApprove: () => void;
 }) {
   return (
-    <section data-ben-review
+    <section data-admin-keep-border data-ben-review
       aria-label="Duyệt dịch vụ bổ sung"
       className="mt-4 rounded-2xl border border-blue-200 bg-white p-4 text-sm"
     >
@@ -29,7 +29,7 @@ export default function OrderServicesDraftReview({
         </Link>
         {draft.customerName ? ` · ${draft.customerName}` : ""}
       </h3>
-      <ul className="mt-3 divide-y divide-slate-100">
+      <ul data-admin-rows className="mt-3 divide-y divide-slate-100">
         {draft.rows.map((r) => (
           <li
             key={r.parentOrderItemId + ":" + r.serviceCatalogId}

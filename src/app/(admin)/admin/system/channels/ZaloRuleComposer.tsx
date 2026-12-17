@@ -141,7 +141,7 @@ export function ZaloRuleComposer({
     }
 
     return (
-        <div className="rounded-xl border border-slate-200 bg-white">
+        <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                     <BellRing className="h-4 w-4" />

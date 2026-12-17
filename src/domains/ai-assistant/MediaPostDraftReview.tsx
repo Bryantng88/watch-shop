@@ -15,7 +15,7 @@ export default function MediaPostDraftReview({
 }) {
   const prices = draft.watches.map((w) => Number(w.price));
   return (
-    <section data-ben-review
+    <section data-admin-keep-border data-ben-review
       aria-label="Duyệt post Media"
       className="mt-4 rounded-2xl border border-blue-200 bg-white p-4 text-sm"
     >
@@ -43,7 +43,7 @@ export default function MediaPostDraftReview({
         <AdminDisclosureSummary className="cursor-pointer text-blue-700">
           Xem {draft.watches.length} đồng hồ đã chọn
         </AdminDisclosureSummary>
-        <ul className="mt-2 divide-y divide-slate-100">
+        <ul data-admin-rows className="mt-2 divide-y divide-slate-100">
           {draft.watches.map((w) => (
             <li key={w.watchId} className="flex justify-between gap-3 py-2">
               <span>

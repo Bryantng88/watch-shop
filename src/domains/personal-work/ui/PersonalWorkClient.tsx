@@ -1067,7 +1067,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             }}
             className="h-[100dvh] w-full max-w-2xl overflow-y-auto overscroll-contain bg-white px-4 pb-5 sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:px-5 sm:shadow-2xl"
           >
-            <div className="sticky top-0 z-10 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div className="sticky top-0 z-10 border-b border-slate-100 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <AdminButton variant="contextual" type="button" disabled={pending || completionMutation.hasPending || checklistMutation.hasPending} onClick={() => setEditingItem(null)} className="min-h-11 text-sm font-semibold text-violet-700">← Danh sách công việc</AdminButton>
               <div>
                 <p className="font-mono text-xs text-slate-600">{personalWorkCode(editingItem.id, editingItem.personalWorkNumber, editingItem.workType)}</p>
@@ -1548,7 +1548,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               <div className="flex items-baseline gap-2.5"><h2 id="calendar-day-title" className="text-sm font-semibold text-slate-950">{calendarEventDate(selectedDay, true)}</h2><span className="text-xs text-slate-400">{eventsByDay.get(selectedDay)?.length || 0} lịch</span></div>
               <AdminButton variant="secondary" autoFocus type="button" aria-label="Đóng danh sách lịch trong ngày" onClick={() => setSelectedDay(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-800"><X className="h-4 w-4" /></AdminButton>
             </div>
-            <div className="divide-y divide-slate-100 overflow-y-auto px-3 pb-3">
+            <div data-admin-rows className="divide-y divide-slate-100 overflow-y-auto px-3 pb-3">
               {(eventsByDay.get(selectedDay) || []).map(event => {
                 const item = event.linkedTaskItemId ? itemMap.get(event.linkedTaskItemId) : undefined;
                 const share = item ? calendarShareLabel(item) : null;

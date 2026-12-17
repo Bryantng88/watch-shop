@@ -591,20 +591,20 @@ export default function ShipmentManageModal({
                 ) : (
                     <>
                         <div className="grid gap-4 border-b border-slate-100 px-6 py-5 md:grid-cols-4">
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Shipment</div>
                                 <div className="mt-1 font-semibold text-slate-950">{shipment.refNo || shipment.id}</div>
                             </div>
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Trạng thái</div>
                                 <div className="mt-2"><ShipmentStatusSignalIcon status={shipment.status} /></div>
                             </div>
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Phí ship</div>
                                 <div className="mt-1 font-semibold text-slate-950">{formatMoney(shipment.shippingAmount, currency)}</div>
                                 <div className="mt-1 text-xs text-slate-500">{payerLabel}</div>
                             </div>
-                            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Tracking</div>
                                 <div className="mt-1 truncate font-semibold text-slate-950">{shipment.trackingCode || "Chưa có"}</div>
                             </div>
@@ -699,7 +699,7 @@ export default function ShipmentManageModal({
                             </div>
 
                             <aside className="space-y-4 border-t border-slate-100 bg-slate-50/50 px-6 py-5 md:border-l md:border-t-0">
-                                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                                <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
                                     <div className="text-sm font-semibold text-slate-950">Luồng xử lý</div>
                                     <div className="mt-3 space-y-2 text-xs text-slate-500">
                                         <div>1. Modal chỉ xử lý shipment active mới nhất của order.</div>

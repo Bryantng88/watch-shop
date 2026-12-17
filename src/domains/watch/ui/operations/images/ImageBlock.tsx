@@ -237,7 +237,7 @@ export default function ImageBlock({
                             <div>Duong dan media</div>
                         </div>
                         {rows.map(([label, key]) => (
-                            <div key={label} className="grid min-h-[44px] grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-t border-slate-100 px-3 py-2 text-sm">
+                            <div data-admin-row key={label} className="grid min-h-[44px] grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-t border-slate-100 px-3 py-2 text-sm">
                                 <div className="font-medium text-slate-700">{label}</div>
                                 <div className="truncate text-xs text-slate-500">{key}</div>
                             </div>

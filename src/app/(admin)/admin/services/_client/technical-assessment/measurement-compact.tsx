@@ -23,7 +23,7 @@ export function MeasurementCompact({
     className,
 }: MeasurementCompactProps) {
     return (
-        <section
+        <section data-admin-form-panel
             className={cx(
                 "rounded-[24px] border border-slate-200 bg-white shadow-sm",
                 className
@@ -49,7 +49,7 @@ export function MeasurementCompact({
             <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
                 <div className="min-w-0">
                     <div className="mb-2 text-sm font-medium text-slate-800">Trước xử lý</div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
                         <TechnicalImagePicker
                             value={value.beforeImageFileKey || null}
                             onChange={(fileKey) => onChange({ beforeImageFileKey: fileKey || undefined })}
@@ -61,7 +61,7 @@ export function MeasurementCompact({
 
                 <div className="min-w-0">
                     <div className="mb-2 text-sm font-medium text-slate-800">Sau xử lý</div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
                         <TechnicalImagePicker
                             value={value.afterImageFileKey || null}
                             onChange={(fileKey) => onChange({ afterImageFileKey: fileKey || undefined })}

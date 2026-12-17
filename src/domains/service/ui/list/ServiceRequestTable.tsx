@@ -73,7 +73,7 @@ export default function ServiceRequestTable({
     onOpenPayment,
 }: Props) {
     return (
-        <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+        <div data-admin-form-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
                     <div className="text-base font-semibold text-slate-950">Danh sách service</div>

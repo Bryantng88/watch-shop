@@ -46,7 +46,7 @@ export default function AcquisitionCreatedDialog({
 
   return (
     <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[1px]">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+      <section data-admin-keep-border className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
         <div className="flex items-start gap-4">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-6 w-6" />

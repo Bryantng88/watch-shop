@@ -369,7 +369,7 @@ export default function RaiseWorkCaseModal({
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-slate-50/70">
+          <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-slate-50/70">
             <AdminButton variant="contextual"
               type="button"
               onClick={() => setLinkOpen((value) => !value)}

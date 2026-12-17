@@ -20,7 +20,7 @@ export default function OrderCodexPanel({orderId}:{orderId:string}){
  }
  function change(i:number,field:string,value:unknown){setPlan(p=>p?{...p,steps:p.steps.map((s,j)=>j===i?{...s,[field]:value}:s)}:p)}
  const pending=['QUEUED','RUNNING'].includes(row?.status||'');const editable=row?.status==='DRAFT'&&!busy;const tasks=Array.isArray(row?.createdTaskIds)?row.createdTaskIds as string[]:[];
- return <section className="rounded-xl border border-indigo-200 bg-white p-5 space-y-4" aria-label="Yêu cầu Codex cho đơn hàng">
+ return <section data-admin-keep-border className="rounded-xl border border-indigo-200 bg-white p-5 space-y-4" aria-label="Yêu cầu Codex cho đơn hàng">
  <div><h2 className="text-lg font-semibold">Yêu cầu Codex</h2><p className="text-sm text-slate-500">Đề xuất việc liên phòng ban. Chỉ tạo việc sau khi bạn duyệt; không tự thu tiền, giao hàng hay nhắn khách.</p></div>
  <textarea aria-label="Yêu cầu nghiệp vụ" className="w-full rounded-lg border p-3 text-sm" rows={3} maxLength={6000} value={text} onChange={e=>{setText(e.target.value);key.current=null}} placeholder="Ví dụ: Kiểm tra máy, sau đó chụp tình trạng và nhờ sales xác nhận lịch giao. Chưa xác nhận khách đã thanh toán."/>
  <p className="text-xs text-slate-500">Codex nhận nội dung bạn nhập, mã/trạng thái đơn và tên hàng. Không tự gửi số điện thoại, địa chỉ hay hồ sơ khách.</p>

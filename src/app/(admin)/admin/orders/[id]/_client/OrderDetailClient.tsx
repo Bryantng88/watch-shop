@@ -102,7 +102,7 @@ function Panel({
     className?: string;
 }) {
     return (
-        <section className={cx("overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm", className)}>
+        <section data-admin-form-panel className={cx("overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm", className)}>
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-200 px-5 py-4 sm:px-6">
                 <div>
                     <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-neutral-900">
@@ -178,7 +178,7 @@ export default function OrderDetailClient({ data }: { data: OrderDetailData }) {
 
     return (
         <div className={ADMIN_DETAIL_CONTENT_CLASS}>
-            <div className="overflow-hidden rounded-[28px] border border-neutral-200 bg-white shadow-sm">
+            <div data-admin-form-panel className="overflow-hidden rounded-[28px] border border-neutral-200 bg-white shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
                     <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
@@ -229,13 +229,13 @@ export default function OrderDetailClient({ data }: { data: OrderDetailData }) {
                             {fmtMoney(totals.subtotal, currency)}
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                            <div className="rounded-2xl border border-neutral-200 bg-white px-3 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-neutral-200 bg-white px-3 py-3">
                                 <div className="text-xs text-neutral-500">Tiền cọc yêu cầu</div>
                                 <div className="mt-1 font-semibold text-neutral-900">
                                     {fmtMoney(totals.depositRequired, currency)}
                                 </div>
                             </div>
-                            <div className="rounded-2xl border border-neutral-200 bg-white px-3 py-3">
+                            <div data-admin-form-panel className="rounded-2xl border border-neutral-200 bg-white px-3 py-3">
                                 <div className="text-xs text-neutral-500">Đã nhận cọc</div>
                                 <div className="mt-1 font-semibold text-neutral-900">
                                     {fmtMoney(totals.depositPaid, currency)}

@@ -188,7 +188,7 @@ function CollapsibleSectionCard({
     const [open, setOpen] = React.useState(defaultOpen);
 
     return (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
@@ -242,7 +242,7 @@ function CollapsibleEditorCard({
     }, [editing]);
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+        <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
@@ -781,7 +781,7 @@ export default function TechnicalCatalogManagerClient({
 
                 <div className="space-y-3">
                     {initialData.actions.map((item) => (
-                        <div
+                        <div data-admin-form-panel
                             key={item.id}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                         >
@@ -968,7 +968,7 @@ export default function TechnicalCatalogManagerClient({
 
                 <div className="space-y-3">
                     {(initialData.technicalDetails ?? []).map((item) => (
-                        <div
+                        <div data-admin-form-panel
                             key={item.id}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                         >
@@ -1039,7 +1039,7 @@ export default function TechnicalCatalogManagerClient({
                     <div className="grid gap-4 md:grid-cols-4">
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-slate-700">Code</label>
-                            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-500">
+                            <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-500">
                                 Hệ thống tự sinh code
                             </div>
                         </div>
@@ -1148,7 +1148,7 @@ export default function TechnicalCatalogManagerClient({
 
                 <div className="space-y-3">
                     {initialData.parts.map((item) => (
-                        <div
+                        <div data-admin-form-panel
                             key={item.id}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                         >
@@ -1334,7 +1334,7 @@ export default function TechnicalCatalogManagerClient({
 
                 <div className="space-y-3">
                     {initialData.appearanceIssues.map((item) => (
-                        <div
+                        <div data-admin-form-panel
                             key={item.id}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                         >

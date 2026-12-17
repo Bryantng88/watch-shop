@@ -33,7 +33,7 @@ export default function WatchServicePanel({ serviceHistory = [] }: Props) {
             <div className="col-span-3">Updated</div>
           </div>
 
-          <div className="divide-y divide-slate-200">
+          <div data-admin-rows className="divide-y divide-slate-200">
             {items.map((item, index) => (
               <div
                 key={item.id ?? index}

@@ -32,7 +32,7 @@ export default function ShipmentListTable({
   onReceiveReturn?: (row: ShipmentListItem) => void;
 }) {
   return (
-    <div className="relative overflow-visible rounded-[28px] border border-slate-200 bg-white shadow-sm">
+    <div data-admin-form-panel className="relative overflow-visible rounded-[28px] border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold text-slate-950">Danh sách giao hàng</h2>

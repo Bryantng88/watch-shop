@@ -1,0 +1,1199 @@
+{
+  "description": "Reviewed neutral boundaries retained for controls, overlays, media, identity and workflow structure. New unmatched panels must be classified.",
+  "items": [
+    {
+      "file": "src/domains/acquisition/client/AcquisitionFormClient.tsx",
+      "tag": "div",
+      "fingerprint": "2e18d20831613e93",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/acquisition/client/AcquisitionFormClient.tsx",
+      "tag": "div",
+      "fingerprint": "9355797ca7453879",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/acquisition/client/AcquisitionFormClient.tsx",
+      "tag": "div",
+      "fingerprint": "b32fdd615bf7a81d",
+      "reason": "Quantity summary control"
+    },
+    {
+      "file": "src/domains/acquisition/client/StrapAcquisitionFormClient.tsx",
+      "tag": "div",
+      "fingerprint": "01b1f7e9c86d4340",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/acquisition/client/StrapAcquisitionFormClient.tsx",
+      "tag": "div",
+      "fingerprint": "97ffd54f5b36d57e",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/edit/AcquisitionEditModal.tsx",
+      "tag": "div",
+      "fingerprint": "94504450b48529ac",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/list/AcquisitionItemsPreview.tsx",
+      "tag": "div",
+      "fingerprint": "fe39cc435a5bef55",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/list/AcquisitionItemsPreview.tsx",
+      "tag": "div",
+      "fingerprint": "62f033febec0755e",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/list/AcquisitionItemsPreview.tsx",
+      "tag": "div",
+      "fingerprint": "35c1d25e497054be",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/new/AcquisitionBulkImagePicker.tsx",
+      "tag": "div",
+      "fingerprint": "763a4d8f37ff92e8",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/acquisition/ui/new/AcquisitionBulkImagePicker.tsx",
+      "tag": "div",
+      "fingerprint": "469389e13972938e",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/acquisition/ui/new/AcquisitionBulkImagePicker.tsx",
+      "tag": "div",
+      "fingerprint": "469389e13972938e",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/activity/ui/GlobalActivityPage.tsx",
+      "tag": "section",
+      "fingerprint": "3c0cfee33d46d025",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/ai-assistant/BenPushControls.tsx",
+      "tag": "div",
+      "fingerprint": "cbdc7f7b7fec10d0",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/ai-assistant/ProductPhotoCard.tsx",
+      "tag": "section",
+      "fingerprint": "d2746b4fff284104",
+      "reason": "Media identity preview"
+    },
+    {
+      "file": "src/domains/category/client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "30f0d3c569060dee",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/category/client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "64a0edbb37fb7b82",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/category/client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "64a0edbb37fb7b82",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/category/client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "64a0edbb37fb7b82",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/FlowItemListView.tsx",
+      "tag": "div",
+      "fingerprint": "df14864d351194d2",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/FlowItemListView.tsx",
+      "tag": "div",
+      "fingerprint": "fef00849702720e0",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "79f3bc19e02d0e56",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "ad32e530fc5a9bb7",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "article",
+      "fingerprint": "96acc8d1a6a1cc65",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "article",
+      "fingerprint": "03c30831b770222f",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "c86f2819b323f0eb",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "d9e40aeb5e70bc71",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "b39de0a77990a37e",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/coordination/ui/OperationCoordinationWorkspace.tsx",
+      "tag": "div",
+      "fingerprint": "7150275787f38deb",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/dashboard/ui/DashboardMetricCard.tsx",
+      "tag": "div",
+      "fingerprint": "e948a7b761878df9",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/dashboard/ui/DashboardPanel.tsx",
+      "tag": "div",
+      "fingerprint": "f0ca2c175db9dc78",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/media-post/ui/MediaPostCreateForm.tsx",
+      "tag": "div",
+      "fingerprint": "a6b8f53a82e1228e",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/media-post/ui/MediaPostCreateForm.tsx",
+      "tag": "div",
+      "fingerprint": "e8ba1ae858156ef1",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/order/ui/detail/shared.tsx",
+      "tag": "div",
+      "fingerprint": "12fcd3a420a2d27a",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/order/ui/form/OrderProductSearchPanel.tsx",
+      "tag": "div",
+      "fingerprint": "6c88e3f0436ea4b5",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/order/ui/form/OrderTradeInSection.tsx",
+      "tag": "div",
+      "fingerprint": "81e012bb87a0a506",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/personal-work/ui/PersonalWorkClient.tsx",
+      "tag": "div",
+      "fingerprint": "1a5c0f833fbd5066",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/personal-work/ui/PersonalWorkClient.tsx",
+      "tag": "div",
+      "fingerprint": "e9f6b8d9820613b5",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/report/finance/FinanceReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "9cd623df5e46bdf8",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/finance/FinanceReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "cad2f2b590a6298e",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/finance/FinanceReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "ba5c5b8652005e56",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/finance/FinanceReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "ba5c5b8652005e56",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/finance/FinanceReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "ba5c5b8652005e56",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/sales/SalesReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "a41cea00ff4c8272",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/sales/SalesReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "ba5c5b8652005e56",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/report/sales/SalesReportClient.tsx",
+      "tag": "article",
+      "fingerprint": "ba5c5b8652005e56",
+      "reason": "Already owned by shared semantic surface"
+    },
+    {
+      "file": "src/domains/service/client/ServiceRequestDetailClient.tsx",
+      "tag": "div",
+      "fingerprint": "080818db8e1e0fac",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/service/ui/detail/ServiceDetailShell.tsx",
+      "tag": "div",
+      "fingerprint": "bb01280eded80544",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/service/ui/detail/ServiceDetailShell.tsx",
+      "tag": "div",
+      "fingerprint": "d20c858bd503d031",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/service/ui/detail/ServiceDetailShell.tsx",
+      "tag": "div",
+      "fingerprint": "db622432505553e3",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/service/ui/issue-board/ServiceIssueManageModal.tsx",
+      "tag": "div",
+      "fingerprint": "3e8ceb5a3e89d149",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/service/ui/quick-service/WatchServiceIntakeModal.tsx",
+      "tag": "div",
+      "fingerprint": "02f86ea8a460df03",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/technical-assessment/inline-panel.tsx",
+      "tag": "div",
+      "fingerprint": "bb9fa605b0007e05",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/technical-assessment/quick-issue-card.tsx",
+      "tag": "div",
+      "fingerprint": "15144970f03516a3",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/technical-assessment/quick-issue-card.tsx",
+      "tag": "div",
+      "fingerprint": "6d61620325d7edb4",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+      "tag": "section",
+      "fingerprint": "3c0cfee33d46d025",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+      "tag": "div",
+      "fingerprint": "4da02ce227406841",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+      "tag": "div",
+      "fingerprint": "bb9fa605b0007e05",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+      "tag": "div",
+      "fingerprint": "ab86e575604d4207",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/service/ui/technical/TechnicalAssessmentModal.tsx",
+      "tag": "div",
+      "fingerprint": "ab86e575604d4207",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/settings/client/StorefrontHeroManager.tsx",
+      "tag": "div",
+      "fingerprint": "3595255ec317ae4c",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/shared/feedback/AppProgressProvider.tsx",
+      "tag": "div",
+      "fingerprint": "a0268dcd1fd57ba7",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/admin-design-contract/AdminAnchoredPopover.tsx",
+      "tag": "div",
+      "fingerprint": "1edc0e71933df3e8",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "section",
+      "fingerprint": "8b7d0ee475c2201e",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "div",
+      "fingerprint": "7edefec4a89bada8",
+      "reason": "Mention suggestion popup"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "div",
+      "fingerprint": "42cabbb2d49270ce",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "section",
+      "fingerprint": "b2235a03ee0b5517",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "section",
+      "fingerprint": "1b6b0fda7a2e5aeb",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/business/BusinessEntityPreview.tsx",
+      "tag": "div",
+      "fingerprint": "9cbbe17ae4bb4c1c",
+      "reason": "Interactive/selected state boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/filter-bar/FilterBar.tsx",
+      "tag": "div",
+      "fingerprint": "94ba9576d683d415",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/filter-bar/FilterBar.tsx",
+      "tag": "div",
+      "fingerprint": "b5a517173ab00ee5",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/list/RowActions.tsx",
+      "tag": "div",
+      "fingerprint": "6f22873eaeabea91",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/pickers/EntityLinkPicker.tsx",
+      "tag": "div",
+      "fingerprint": "29c79eb02825c523",
+      "reason": "Composite search control/results"
+    },
+    {
+      "file": "src/domains/shared/ui/pickers/EntityLinkPicker.tsx",
+      "tag": "div",
+      "fingerprint": "5b825e6ee2f03003",
+      "reason": "Composite search control/results"
+    },
+    {
+      "file": "src/domains/shared/ui/space/SpaceFilterBar.tsx",
+      "tag": "div",
+      "fingerprint": "969640fe4ace01b4",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/space/SpaceFilterBar.tsx",
+      "tag": "div",
+      "fingerprint": "61be3423fe63f87b",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/shared/ui/surface/card.tsx",
+      "tag": "div",
+      "fingerprint": "d1333f5256a7aff9",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/shipment/ui/progress/ShipmentProgress.tsx",
+      "tag": "div",
+      "fingerprint": "2aa0320a17fd9a4c",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/system/client/SystemJobPageClient.tsx",
+      "tag": "div",
+      "fingerprint": "f81b617454cd6588",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/system/client/SystemJobPageClient.tsx",
+      "tag": "div",
+      "fingerprint": "f81b617454cd6588",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/system/ui/jobs/AcquisitionSpecLogViewer.tsx",
+      "tag": "div",
+      "fingerprint": "eea27055dce675e3",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/system/ui/jobs/AcquisitionSpecLogViewer.tsx",
+      "tag": "div",
+      "fingerprint": "002c7cb32a9d8d31",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/task/ui/ad-hoc-work/AdHocWorkRowAction.tsx",
+      "tag": "div",
+      "fingerprint": "6aceff31da1a09e4",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/task/ui/execution/ExecutionMiniInline.tsx",
+      "tag": "div",
+      "fingerprint": "4673ff97a494be9f",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/activity/ActivityFeed.tsx",
+      "tag": "div",
+      "fingerprint": "50bff66eafae9f75",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/activity/ActivityFeed.tsx",
+      "tag": "div",
+      "fingerprint": "45f7ca66811aac0d",
+      "reason": "Mention suggestion popup"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/activity/ActivityFeed.tsx",
+      "tag": "article",
+      "fingerprint": "54e1c0c39a34c806",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/QueueWorkQueue.tsx",
+      "tag": "div",
+      "fingerprint": "65d916c733c50a08",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/QueueWorkQueue.tsx",
+      "tag": "div",
+      "fingerprint": "32300473dcda858d",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/task/ui/task-work/QueueWorkQueue.tsx",
+      "tag": "div",
+      "fingerprint": "ccf59e54ac0e4725",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/client/WatchListClient.tsx",
+      "tag": "div",
+      "fingerprint": "02163b8a3dbae908",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/client/workbench/WatchWorkbenchHeader.tsx",
+      "tag": "section",
+      "fingerprint": "d6464b7210bf0d71",
+      "reason": "Identity header structure"
+    },
+    {
+      "file": "src/domains/watch/client/workbench/WatchWorkbenchHeader.tsx",
+      "tag": "section",
+      "fingerprint": "f15756951f9170d5",
+      "reason": "Identity header structure"
+    },
+    {
+      "file": "src/domains/watch/client/workbench/WatchWorkbenchHeader.tsx",
+      "tag": "section",
+      "fingerprint": "9c030b739c76d13f",
+      "reason": "Identity header structure"
+    },
+    {
+      "file": "src/domains/watch/client/workbench/WatchWorkbenchIdentityHeader.tsx",
+      "tag": "section",
+      "fingerprint": "f540cfd72c14a502",
+      "reason": "Identity header structure"
+    },
+    {
+      "file": "src/domains/watch/ui/buy-back/BuyBackWatchModal.tsx",
+      "tag": "div",
+      "fingerprint": "3cd422710e7b8e9b",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/buy-back/BuyBackWatchModal.tsx",
+      "tag": "div",
+      "fingerprint": "207f15e759db30cb",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/detail/shared.tsx",
+      "tag": "div",
+      "fingerprint": "50bff66eafae9f75",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/watch/ui/edit/shared.tsx",
+      "tag": "div",
+      "fingerprint": "d1333f5256a7aff9",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/edit/WatchBrandField.tsx",
+      "tag": "div",
+      "fingerprint": "141191763ee6828a",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/edit/WatchContentSection.tsx",
+      "tag": "div",
+      "fingerprint": "50bff66eafae9f75",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/watch/ui/edit/WatchImageSection.tsx",
+      "tag": "div",
+      "fingerprint": "41620f4667d48f77",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/list/WatchListToolBar.tsx",
+      "tag": "div",
+      "fingerprint": "2fa1637d07e78704",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/operations/content/ContentBlock.tsx",
+      "tag": "div",
+      "fingerprint": "dd3f07b3898b35a9",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/watch/ui/operations/images/ImageBlock.tsx",
+      "tag": "div",
+      "fingerprint": "5ed5aa2baf342bf5",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/operations/side/ProjectionFeedCard.tsx",
+      "tag": "div",
+      "fingerprint": "e04c3a7a5db16fc7",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/operations/side/ServiceCard.tsx",
+      "tag": "div",
+      "fingerprint": "02f86ea8a460df03",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx",
+      "tag": "div",
+      "fingerprint": "3b5fc6de6f1ed4a0",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx",
+      "tag": "div",
+      "fingerprint": "ab731c07f5009e00",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/review/ReviewInlineBar.tsx",
+      "tag": "div",
+      "fingerprint": "14ea876102242107",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/watch/ui/review/SectionReviewActions.tsx",
+      "tag": "div",
+      "fingerprint": "f45aa9bacf5ea53c",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/work-case/client/WorkCaseDetailClient.tsx",
+      "tag": "div",
+      "fingerprint": "924631104e953ade",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/work-case/client/WorkCaseDetailClient.tsx",
+      "tag": "section",
+      "fingerprint": "8db3f17be95b86db",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/domains/work-case/client/WorkCaseDetailClient.tsx",
+      "tag": "div",
+      "fingerprint": "201cb0f3191303d1",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/work-case/client/WorkCaseSettingsClient.tsx",
+      "tag": "div",
+      "fingerprint": "0f124c8cfd6407fa",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/work-case/ui/RaiseWorkCaseModal.tsx",
+      "tag": "div",
+      "fingerprint": "e6dd232d05a5289a",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/work-case/ui/RaiseWorkCaseModal.tsx",
+      "tag": "div",
+      "fingerprint": "669e0035651034ea",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/domains/work-case/ui/RaiseWorkCaseModal.tsx",
+      "tag": "div",
+      "fingerprint": "b4bba58baa11ddda",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/domains/work-case/ui/RaiseWorkCaseModal.tsx",
+      "tag": "div",
+      "fingerprint": "ebb98ae236d9d697",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/domains/workflow/ui/WorkflowTemplateModal.tsx",
+      "tag": "div",
+      "fingerprint": "82a1e533679b037c",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationAdapterBindings.tsx",
+      "tag": "div",
+      "fingerprint": "0c4265742aea8995",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationAdapterBindings.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "33ec614f90ed676d",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "0f05893a89883309",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "0f05893a89883309",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "0f05893a89883309",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "0f05893a89883309",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "d8a30e24ee80cc34",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "d8a30e24ee80cc34",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "d8a30e24ee80cc34",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "d8a30e24ee80cc34",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "acf9121aae360e50",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "f768dc86f30ca7b4",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "3ab210a9e50b7edd",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationModelAuthoringPanel.tsx",
+      "tag": "div",
+      "fingerprint": "f768dc86f30ca7b4",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "4016f3ff17215ea3",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationPublishPlan.tsx",
+      "tag": "div",
+      "fingerprint": "9a6348a826a01b1a",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationSpaceCreationPlan.tsx",
+      "tag": "div",
+      "fingerprint": "0c4265742aea8995",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationSpaceCreationPlan.tsx",
+      "tag": "div",
+      "fingerprint": "214c7d5b929f5bc2",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationSpaceCreationPlan.tsx",
+      "tag": "div",
+      "fingerprint": "214c7d5b929f5bc2",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationSpaceCreationPlan.tsx",
+      "tag": "div",
+      "fingerprint": "214c7d5b929f5bc2",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationSpaceCreationPlan.tsx",
+      "tag": "div",
+      "fingerprint": "4c3c33f2da19a094",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationWorkspaceMap.tsx",
+      "tag": "div",
+      "fingerprint": "0c4265742aea8995",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/OperationWorkspaceMap.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "0c4265742aea8995",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "c4080176da84623b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "aa776d556a8c8417",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "79404fa326d4cdc1",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "250cdb8514cc874b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "15efea64b26e046b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "15efea64b26e046b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "15efea64b26e046b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "15efea64b26e046b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "15efea64b26e046b",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "254d3f35aa2d02cc",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "253f4109da58b3d8",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "253f4109da58b3d8",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "253f4109da58b3d8",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "253f4109da58b3d8",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "851b91dda899eb12",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "851b91dda899eb12",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "4c3c33f2da19a094",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "4c3c33f2da19a094",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/domains/workflow-definition/client/WorkflowAdminClient.tsx",
+      "tag": "div",
+      "fingerprint": "dbedc34d4d7fda05",
+      "reason": "Workflow configuration/code structure"
+    },
+    {
+      "file": "src/app/(admin)/admin/acquisitions/_client/EditAcqForm.tsx",
+      "tag": "div",
+      "fingerprint": "9fc167c3ea615662",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/acquisitions/_client/NewAcqForm.tsx",
+      "tag": "div",
+      "fingerprint": "9fc167c3ea615662",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/acquisitions/_client/NewAcqForm.tsx",
+      "tag": "div",
+      "fingerprint": "2df5e545f253333f",
+      "reason": "Dropzone/empty-media affordance"
+    },
+    {
+      "file": "src/app/(admin)/admin/catalogs/technical/_client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "30f0d3c569060dee",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/catalogs/technical/_client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "64a0edbb37fb7b82",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/catalogs/technical/_client/TechincalCatalogManagerClient.tsx",
+      "tag": "div",
+      "fingerprint": "64a0edbb37fb7b82",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/orders/[id]/_client/OrderDetailClient.tsx",
+      "tag": "div",
+      "fingerprint": "0c45a4124ca5f24e",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/orders/_client/OrderForm.tsx",
+      "tag": "div",
+      "fingerprint": "c5e52f4f256a5277",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/orders/_client/OrderForm.tsx",
+      "tag": "div",
+      "fingerprint": "0cc6765c916e2b2a",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/orders/_client/OrderForm.tsx",
+      "tag": "div",
+      "fingerprint": "9a9d72472f325af3",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/orders/_client/OrderForm.tsx",
+      "tag": "div",
+      "fingerprint": "c0412cf3d15a7ece",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/products/_client/edit/sections/ProductImageSection.tsx",
+      "tag": "div",
+      "fingerprint": "03237b4fccfaca7a",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/products/_client/edit/sections/ProductStrapSection.tsx",
+      "tag": "div",
+      "fingerprint": "03237b4fccfaca7a",
+      "reason": "Media preview boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/products/_client/list/ProductListBulkBar.tsx",
+      "tag": "div",
+      "fingerprint": "b0cd5ddfcf528cd2",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/ServiceRequestDetailUi.tsx",
+      "tag": "div",
+      "fingerprint": "bb01280eded80544",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/ServiceRequestDetailUi.tsx",
+      "tag": "div",
+      "fingerprint": "f507e35777ece100",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/technical-assessment/inline-panel.tsx",
+      "tag": "div",
+      "fingerprint": "bb9fa605b0007e05",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/technical-assessment/quick-issue-card.tsx",
+      "tag": "div",
+      "fingerprint": "15144970f03516a3",
+      "reason": "Dynamic state/code preview boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/technical-assessment/quick-issue-card.tsx",
+      "tag": "div",
+      "fingerprint": "6d61620325d7edb4",
+      "reason": "Control/media/identity boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/services/_client/TechnicalIssuesPanel.tsx",
+      "tag": "div",
+      "fingerprint": "08d8cb23a9cb4352",
+      "reason": "Overlay/dialog/popover boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/__components/AdminFormLayout.tsx",
+      "tag": "section",
+      "fingerprint": "35156425d4ae2bd3",
+      "reason": "Record header boundary"
+    },
+    {
+      "file": "src/app/(admin)/admin/__components/RowActionMenu.tsx",
+      "tag": "div",
+      "fingerprint": "61cee5ed4eb3f4b8",
+      "reason": "Overlay/dialog/popover boundary"
+    }
+  ]
+}

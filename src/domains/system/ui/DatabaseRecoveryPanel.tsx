@@ -335,7 +335,7 @@ export default function DatabaseRecoveryPanel({
             {!state.history.length ? (
               <p className="text-sm text-slate-500">Chưa có thao tác.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul data-admin-rows className="divide-y divide-slate-100">
                 {state.history.map((j) => (
                   <li
                     key={j.id}

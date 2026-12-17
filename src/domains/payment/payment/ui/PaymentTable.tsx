@@ -233,7 +233,7 @@ export default function PaymentTable({
                         const isRowCompleting = activeCompleteId === payment.id;
 
                         return (
-                            <div key={payment.id} className="border-t border-slate-100 px-4 py-4">
+                            <div data-admin-row key={payment.id} className="border-t border-slate-100 px-4 py-4">
                                 <div className="grid grid-cols-[1.45fr_1fr_1fr_1fr_150px] items-center gap-3">
                                     <div className="min-w-0">
                                         <div className="truncate text-sm font-bold text-slate-950">

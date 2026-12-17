@@ -606,3 +606,8 @@
 
 /* Explicit editor text prevents inherited white button labels on light surfaces. */
 .sfc-section-nav .sfc-section-select { color: var(--admin-color-text, #0f172a); }
+
+/* Admin content-manager lists, not public storefront pages. */
+html[data-admin-appearance="dark"] :is(.sfc-section-row,.sfc-product) { border-top-color: transparent; }
+
+html[data-admin-appearance="dark"] .sfc-home .sfc-product-results > button { border-bottom-color: transparent; }

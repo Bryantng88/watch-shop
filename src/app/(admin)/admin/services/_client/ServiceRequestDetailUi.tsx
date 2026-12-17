@@ -74,7 +74,7 @@ export function SectionCard({
     children: React.ReactNode;
 }) {
     return (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <div className="text-base font-semibold text-slate-950">{title}</div>
@@ -175,7 +175,7 @@ export function ServiceRequestHeroCompact({
     hideIssueBoardAction?: boolean;
 }) {
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
+        <section data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
                 <div className="flex min-w-0 gap-4">
                     <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
@@ -287,7 +287,7 @@ export function OverviewStatCard({
                     {helper ? <div className="mt-1 text-sm text-slate-500">{helper}</div> : null}
                 </div>
                 {icon ? (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500">
+                    <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500">
                         {icon}
                     </div>
                 ) : null}
@@ -420,7 +420,7 @@ export function CompletedSummaryCard({
                         <div className="mt-2 text-2xl font-semibold text-emerald-700">{score}/100</div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+                    <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                             Tổng phí service
                         </div>

@@ -440,7 +440,7 @@ export default function StrapAcquisitionFormClient({
           </AdminButton>}/>
         <div className="space-y-4">
           {lines.map((line) => (
-            <div
+            <div data-admin-row
               key={line.id}
               className="overflow-hidden border-b border-slate-100 bg-white"
             >
@@ -479,7 +479,7 @@ export default function StrapAcquisitionFormClient({
                   <Trash2 className="h-4 w-4" />
                 </AdminButton>
               </div>
-              <div className="grid divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+              <div data-admin-rows className="grid divide-y divide-slate-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
                 <div className="space-y-4 p-5">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">
@@ -670,7 +670,7 @@ export default function StrapAcquisitionFormClient({
                       <span className="pr-3 text-xs text-slate-400">mm</span>
                     </div>
                   </label>
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <div data-admin-form-panel className="rounded-md border border-slate-200 bg-slate-50 p-3">
                     <label className="flex cursor-pointer items-center justify-between gap-3">
                       <span>
                         <span className="block text-xs font-semibold text-slate-700">

@@ -31,7 +31,7 @@ export default function OrderItemsPanel({ data }: { data: OrderDetailData }) {
             <div className="text-right">Thành tiền</div>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div data-admin-rows className="divide-y divide-slate-100">
             {items.map((item) => {
               const imageSrc = buildMediaUrl(item.img);
               const unitPrice = Number(item.unitPriceAgreed ?? item.listPrice ?? 0);

@@ -207,7 +207,7 @@ export default function EntityLinkPicker({
                                 const selected = selectedIds.includes(item.id);
 
                                 return (
-                                    <AdminButton variant="contextual"
+                                    <AdminButton data-admin-row variant="contextual"
                                         key={item.id}
                                         type="button"
                                         disabled={selected}

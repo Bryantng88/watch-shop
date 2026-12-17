@@ -55,7 +55,7 @@ if (require.main === module) (async () => {
       await page.getByRole('button', { name: 'Quản lý website', exact: true }).click();
       await page.locator('.sfc-section-row').nth(1).hover();
       assert.equal(await page.locator('.sfc-section-row').nth(1).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(34, 53, 75)');
-      assert.equal(await page.locator('.sfc-product').first().evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(38, 52, 71)');
+      assert.equal(await page.locator('.sfc-product').first().evaluate(el => getComputedStyle(el).borderTopColor), 'rgba(0, 0, 0, 0)');
       assert.equal(await page.locator('.fixture-media').evaluate(el => getComputedStyle(el).filter), 'none');
       for (const theme of ['simple', 'dark']) {
         await page.locator(`[data-theme="${theme}"]`).click();

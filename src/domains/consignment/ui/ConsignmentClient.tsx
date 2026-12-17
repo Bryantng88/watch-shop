@@ -404,7 +404,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
               đầu.
             </p>
           ) : (
-            <ul className="divide-y divide-slate-100 border-t border-slate-100">
+            <ul data-admin-rows className="divide-y divide-slate-100 border-t border-slate-100">
               {data.items.map((row) => (
                 <li
                   key={row.id}

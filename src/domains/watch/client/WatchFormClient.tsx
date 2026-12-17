@@ -1673,7 +1673,7 @@ export default function WatchFormClient({
       ) : null}
       {reshootNoteOpen ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div data-admin-keep-border className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h3 className="text-base font-semibold text-slate-950">
@@ -2124,7 +2124,7 @@ export default function WatchFormClient({
             }}
           />
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div data-admin-form-panel className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-slate-900">

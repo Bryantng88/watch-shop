@@ -72,7 +72,7 @@ export default function WorkflowListClient({ items = [] }: { items: any[] }) {
                 </AdminButton>
             </div>
 
-            <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+            <div data-admin-form-panel className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
                 <div className="grid grid-cols-[minmax(0,1fr)_120px_120px_120px_100px] border-b border-slate-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
                     <div>Workflow</div>
                     <div>Strategy</div>
@@ -82,7 +82,7 @@ export default function WorkflowListClient({ items = [] }: { items: any[] }) {
                 </div>
 
                 {localItems.map((item) => (
-                    <div
+                    <div data-admin-row
                         key={item.id}
                         className="grid grid-cols-[minmax(0,1fr)_120px_120px_120px_100px] items-center border-b border-slate-100 px-4 py-4 last:border-b-0"
                     >

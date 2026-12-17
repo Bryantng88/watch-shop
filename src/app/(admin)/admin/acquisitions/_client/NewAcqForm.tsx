@@ -207,7 +207,7 @@ function TinyStat({
     value: React.ReactNode;
 }) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
             <div className="mt-1 text-base font-semibold text-slate-900">{value}</div>
         </div>
@@ -260,7 +260,7 @@ function GuideContent() {
     return (
         <div className="space-y-4">
             {QUICK_GUIDE_GROUPS.map((group) => (
-                <div
+                <div data-admin-form-panel
                     key={group.title}
                     className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
                 >
@@ -524,7 +524,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                                 </AdminButton>
                                             </div>
                                         ) : (
-                                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                            <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                                 <FieldLabel>Tên vendor mới</FieldLabel>
                                                 <input
                                                     name="quickVendorName"
@@ -618,7 +618,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                         Number(line.quantity || 0) * Number(line.unitCost || 0);
 
                                     return (
-                                        <div
+                                        <div data-admin-form-panel
                                             key={line.id}
                                             className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                                         >
@@ -695,7 +695,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                                 </div>
                                             </div>
 
-                                            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                                            <div data-admin-form-panel className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
                                                 <div className="mb-3 text-sm font-medium text-slate-700">
                                                     Trạng thái tiếp nhận
                                                 </div>
@@ -718,7 +718,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                                 </div>
                                             </div>
 
-                                            <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                                            <div data-admin-form-panel className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
                                                 <div className="text-sm text-slate-500">Thành tiền dòng này</div>
                                                 <div className="text-base font-semibold text-slate-900">
                                                     {formatMoney(rowTotal, formData.currency)}
@@ -756,7 +756,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                             Number(line.quantity || 0) * Number(line.unitCost || 0);
 
                                         return (
-                                            <div
+                                            <div data-admin-form-panel
                                                 key={line.id}
                                                 className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                                             >
@@ -922,7 +922,7 @@ export default function NewAcqForm({ vendors }: Props) {
                                                     </div>
                                                 </div>
 
-                                                <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                                                <div data-admin-form-panel className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
                                                     <div className="text-sm text-slate-500">Thành tiền dòng này</div>
                                                     <div className="text-base font-semibold text-slate-900">
                                                         {formatMoney(rowTotal, formData.currency)}
@@ -955,14 +955,14 @@ export default function NewAcqForm({ vendors }: Props) {
                             icon={<Wallet className="h-5 w-5" />}
                         >
                             <div className="space-y-3">
-                                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                <div data-admin-form-panel className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                                     <span className="text-sm text-slate-600">Tổng đồng hồ</span>
                                     <span className="font-semibold text-slate-900">
                                         {formatMoney(watchTotal, formData.currency)}
                                     </span>
                                 </div>
 
-                                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                <div data-admin-form-panel className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                                     <span className="text-sm text-slate-600">Tổng dây</span>
                                     <span className="font-semibold text-slate-900">
                                         {formatMoney(strapTotal, formData.currency)}

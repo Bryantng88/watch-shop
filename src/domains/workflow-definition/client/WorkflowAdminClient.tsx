@@ -1534,7 +1534,7 @@ export default function WorkflowAdminClient({
             />
           </aside>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_32px_rgba(24,36,76,0.07)]">
+          <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_32px_rgba(24,36,76,0.07)]">
             <article>
           <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-5 lg:flex-row lg:items-start lg:justify-between">
             <div>
@@ -2291,7 +2291,7 @@ export default function WorkflowAdminClient({
 
                   {operationInspectTab === "model" ? (
                     <div className="grid gap-4 xl:grid-cols-2">
-                      <div className="border border-slate-300 bg-white p-4">
+                      <div data-admin-keep-border className="border border-slate-300 bg-white p-4">
                         <div className="text-xs font-semibold uppercase text-slate-500">
                           Thao tác cấu hình
                         </div>

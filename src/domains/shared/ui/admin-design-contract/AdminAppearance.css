@@ -95,8 +95,21 @@ html[data-admin-appearance="dark"] table[data-admin-keep-grid] > tbody > tr > td
   border-color: var(--admin-color-divider) !important;
 }
 /* Neutral form panels rely on surface/spacing; their header and action rules remain. */
-html[data-admin-appearance="dark"] :is(form,[data-admin-form]) :is(section,fieldset):is(.border-slate-100,.border-slate-200):not([data-admin-keep-border]),
-html[data-admin-appearance="dark"] [data-admin-form-panel] {
+html[data-admin-appearance="dark"] [data-admin-form-panel]:not([data-admin-keep-border]) {
   border-color: transparent !important;
   box-shadow: none;
 }
+
+/* Explicit recipes also cover div/ul lists, popup collections and legacy forms. */
+html[data-admin-appearance="dark"] :is([data-admin-row],.admin-list-row):not([data-admin-keep-divider]),
+html[data-admin-appearance="dark"] [data-admin-rows][data-admin-rows] > :not([hidden]):not([data-admin-keep-divider]),
+html[data-admin-appearance="dark"] [data-admin-rows][data-admin-rows] > :not([hidden]):not([data-admin-keep-divider]) ~ :not([hidden]):not([data-admin-keep-divider]) {
+  border-top-color: transparent !important;
+  border-bottom-color: transparent !important;
+}
+html[data-admin-appearance="dark"] [data-admin-form-panel] > :is(h2,h3) {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--admin-color-divider);
+}
+
+html[data-admin-appearance="dark"] [data-admin-content-divider] { border-top-color: transparent !important; border-bottom-color: transparent !important; }

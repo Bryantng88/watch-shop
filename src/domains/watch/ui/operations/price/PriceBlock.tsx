@@ -191,7 +191,7 @@ export default function PriceBlock({
                     </div>
                     <div className="mt-2 text-xs text-slate-500">Giá đang áp dụng cho Watch</div>
                 </div>
-                <div className="grid overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70 sm:grid-cols-3 sm:divide-x sm:divide-slate-200">
+                <div data-admin-form-panel className="grid overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70 sm:grid-cols-3 sm:divide-x sm:divide-slate-200">
                     <FinancialMetric label="Tổng giá vốn" value={maskMoney(permissions.canViewSensitivePrice, landedCost)} note="Đọc từ cost ledger" tone="slate" />
                     <FinancialMetric label="Lợi nhuận" value={maskMoney(permissions.canViewSensitivePrice, profit)} note="Giá bán − giá vốn" tone={profit < 0 ? "rose" : "emerald"} />
                     <FinancialMetric label="Biên lợi nhuận" value={permissions.canViewSensitivePrice ? `${margin.toFixed(1)}%` : "••••••"} note="Theo giá bán" tone={margin < 0 ? "rose" : "emerald"} />
@@ -212,7 +212,7 @@ export default function PriceBlock({
                     Điều chỉnh giá và dữ liệu thủ công
                     <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
                 </summary>
-                <div className="grid gap-3 border-t border-slate-200 bg-white p-4 md:grid-cols-4">
+                <div data-admin-content-divider className="grid gap-3 border-t border-slate-200 bg-white p-4 md:grid-cols-4">
                     <Field label="Giá vốn thủ công">
                         <input className={inputClass} value={permissions.canViewSensitivePrice ? values.pricing.costPrice : "••••••"} disabled={!permissions.canEditPrice} onChange={(event) => setPricing({ costPrice: onlyMoney(event.target.value) })} />
                     </Field>

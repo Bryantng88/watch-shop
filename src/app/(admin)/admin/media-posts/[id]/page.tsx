@@ -31,7 +31,7 @@ export default async function MediaPostPage({ params, searchParams }: { params: 
     <div className={`min-h-full bg-slate-50/70 ${embedded === "1" ? "p-4" : "p-6"}`}>
       <div className="mx-auto max-w-7xl space-y-5">
       {embedded === "1" ? null : <AdminBreadcrumbs items={[{ label: "Media", href: "/admin/coordination/media" }, { label: post.refNo }]} />}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section data-admin-form-panel className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-l-4 border-violet-500 bg-gradient-to-r from-white via-white to-violet-50/70 px-5 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><div className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-600">{post.refNo}</div><h1 className="mt-1 text-xl font-bold text-slate-950">{post.title}</h1>{post.brief ? <p className="mt-1.5 line-clamp-2 max-w-3xl text-sm text-slate-500">{post.brief}</p> : null}</div>

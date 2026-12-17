@@ -199,7 +199,7 @@ function TinyStat({
     value: React.ReactNode;
 }) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div data-admin-form-panel className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
             <div className="mt-1 text-base font-semibold text-slate-900">{value}</div>
         </div>
@@ -632,7 +632,7 @@ export default function EditAcqForm({
                                 const isStrap = line.productType === ProductType.WATCH_STRAP;
 
                                 return (
-                                    <div
+                                    <div data-admin-form-panel
                                         key={line.id}
                                         className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                                     >
@@ -740,7 +740,7 @@ export default function EditAcqForm({
                                         </div>
 
                                         {isWatch ? (
-                                            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                                            <div data-admin-form-panel className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
                                                 <div className="mb-3 text-sm font-medium text-slate-700">
                                                     Trạng thái tiếp nhận đồng hồ
                                                 </div>
@@ -768,7 +768,7 @@ export default function EditAcqForm({
                                         ) : null}
 
                                         {isStrap ? (
-                                            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                                            <div data-admin-form-panel className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
                                                 <div className="mb-4 text-sm font-medium text-slate-700">
                                                     Thông tin dây
                                                 </div>
@@ -874,7 +874,7 @@ export default function EditAcqForm({
                                             </div>
                                         ) : null}
 
-                                        <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                                        <div data-admin-form-panel className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
                                             <div className="text-sm text-slate-500">Thành tiền dòng này</div>
                                             <div className="text-base font-semibold text-slate-900">
                                                 {formatMoney(money, formData.currency)}
@@ -906,19 +906,19 @@ export default function EditAcqForm({
                         icon={<Wallet className="h-5 w-5" />}
                     >
                         <div className="space-y-3">
-                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                            <div data-admin-form-panel className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                                 <span className="text-sm text-slate-600">Số dòng sản phẩm</span>
                                 <span className="font-semibold text-slate-900">{lines.length}</span>
                             </div>
 
-                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                            <div data-admin-form-panel className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                                 <span className="text-sm text-slate-600">Dòng đồng hồ</span>
                                 <span className="font-semibold text-slate-900">
                                     {lines.filter((x) => x.productType === ProductType.WATCH).length}
                                 </span>
                             </div>
 
-                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                            <div data-admin-form-panel className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                                 <span className="text-sm text-slate-600">Dòng dây</span>
                                 <span className="font-semibold text-slate-900">
                                     {lines.filter((x) => x.productType === ProductType.WATCH_STRAP).length}

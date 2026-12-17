@@ -25,3 +25,5 @@
 .permission code { display: block; font: inherit; color: var(--am-muted); font-size: 12px; }
 @media(max-width: 767px) { .layout { grid-template-columns: minmax(0,1fr); gap: 24px; } .identity { flex-direction: row; align-items: center; flex-wrap: wrap; } }
 @media(max-width: 479px) { .fields, .permissionList { grid-template-columns: minmax(0,1fr); } }
+
+:global(html[data-admin-appearance="dark"]) .permission { border-bottom-color: transparent; }

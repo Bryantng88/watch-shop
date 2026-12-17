@@ -532,7 +532,7 @@ export default function TechnicianWorkspace({
           {notice}
         </p>
       )}
-      <div
+      <div data-admin-rows
         role="list"
         aria-label="Danh sách phiếu kỹ thuật"
         aria-busy={pending}

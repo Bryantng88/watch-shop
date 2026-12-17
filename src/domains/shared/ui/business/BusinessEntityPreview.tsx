@@ -218,7 +218,7 @@ export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,autoE
                         <textarea rows={3} className={`${inputClass} h-auto py-2`} value={values.note} onChange={(event) => setValues({ ...values, note: event.target.value })} />
                     </label>
                     {values.machine.enabled ? (
-                        <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                        <div data-admin-form-panel className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <div className="text-sm font-semibold text-slate-900">Thông số máy</div>
@@ -251,7 +251,7 @@ export function TechnicalIssueEditPanel({ preview, onSaved, embedded=false,autoE
                                         ["before", "Trước xử lý"],
                                         ["after", "Sau xử lý"],
                                     ] as const).map(([phase, label]) => (
-                                        <div key={phase} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                        <div data-admin-form-panel key={phase} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                             <div className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-slate-500">
                                                 {label}
                                             </div>
@@ -755,7 +755,7 @@ export function BusinessEntityPreviewModal({
                               {preview.facts?.length ? (
                                 <div className="grid grid-cols-2 border-t border-slate-200 bg-slate-50/60 sm:grid-cols-3">
                                     {preview.facts.map((fact) => (
-                                        <div
+                                        <div data-admin-row
                                             key={fact.label}
                                             className="min-w-0 border-b border-r border-slate-200/70 px-4 py-3 last:border-b-0"
                                         >
@@ -823,7 +823,7 @@ export function BusinessEntityPreviewModal({
                             {preview.sections?.length ? (
                                 <div className="space-y-4">
                                     {preview.sections.map((section) => (
-                                        <section
+                                        <section data-admin-form-panel
                                             key={section.title}
                                             className="rounded-xl border border-slate-200 bg-white p-4"
                                         >

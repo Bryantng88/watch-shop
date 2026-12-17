@@ -176,7 +176,7 @@ export default function WatchEditHeader({
     ) : null;
 
     return (
-        <div className={compact ? "min-w-0 border-b border-slate-100 bg-white pb-4" : "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"}>
+        <div data-admin-keep-border className={compact ? "min-w-0 border-b border-slate-100 bg-white pb-4" : "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"}>
             <div className={compact ? "flex min-w-0 flex-col gap-4" : "flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"}>
                 <div className="min-w-0">
                     <div className={compact ? "hidden sm:block" : undefined}><AdminBreadcrumbs items={items} /></div>

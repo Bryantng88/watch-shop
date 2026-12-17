@@ -353,7 +353,7 @@ export default function ServiceRequestListClient(props: Props) {
                 </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white px-5 shadow-sm">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white px-5 shadow-sm">
                 <ServiceRequestListViewTabs
                     value={currentView}
                     counts={counts}
@@ -361,7 +361,7 @@ export default function ServiceRequestListClient(props: Props) {
                 />
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
                 <ServiceRequestListFilters
                     value={filters}
                     onChange={setFilters}

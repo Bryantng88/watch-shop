@@ -103,7 +103,7 @@ export default function ProductImageSection({
                 </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
+            <div data-admin-form-panel className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div className="min-w-0">
                         <div className="text-sm font-semibold text-slate-900">

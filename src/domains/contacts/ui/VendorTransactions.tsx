@@ -255,7 +255,7 @@ export function VendorTransactions({
               aria-label="Tổng hợp thanh toán"
             >
               {(["OUT", "IN"] as const).map((dir) => (
-                <section
+                <section data-admin-keep-divider
                   key={dir}
                   aria-label={
                     dir === "OUT"

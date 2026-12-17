@@ -48,7 +48,7 @@ export function PersonalWorkShareEditor({ users, shares, onChange, disabled, com
         </select>
       </div>
       {shares.length > 0 ? (
-        <div className="divide-y divide-slate-100">
+        <div data-admin-rows className="divide-y divide-slate-100">
           {shares.map((share) => (
             <div key={share.user.id} className="flex items-center gap-3 py-2.5">
               <AdminUserAvatar user={share.user} />

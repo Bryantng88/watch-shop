@@ -47,7 +47,7 @@ export function DashboardPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section data-report-part="panel" className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+    <section data-admin-form-panel data-report-part="panel" className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
       <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
         <div>
           <h2 className="text-base font-bold text-slate-950">{title}</h2>

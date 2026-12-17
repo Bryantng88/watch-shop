@@ -2347,3 +2347,5 @@ The existing `dark` appearance is displayed as **Midnight Blue**; preserve its s
 - Form giữ viền input, nút, focus, trạng thái chọn và cảnh báo. Panel nội dung trung tính dùng nền/spacing thay viền bao; header bên trong vẫn có line. Dùng `data-admin-form-panel` cho panel legacy; `data-admin-keep-border` giữ ranh giới có ý nghĩa.
 - Thông tin phụ chỉ có một tầng disclosure; nhóm và dạng việc cùng hàng khi đủ rộng, nhãn hiện trong cùng vùng, mobile xếp dọc. Chia sẻ rút gọn khi chưa có người nhận, không đổi quyền hoặc cách lưu.
 - Không áp quy tắc này vào storefront, canvas ảnh, lịch hoặc bảng tính nhúng. Không xóa border bằng selector toàn cục theo mọi phần tử.
+
+Đợt áp dụng tổng thể 2026-12-17: xem [audit theo từng file](admin-form-list-audit-20261217.md) và [kết quả kiểm tra](admin-surface-validation-20261217.md). List tự dựng dùng `data-admin-rows`/`data-admin-row`; line nội dung dư dùng `data-admin-content-divider`. Không bỏ line header/toolbar/footer bằng quy tắc theo mọi phần tử. CI `Admin surface boundary audit` yêu cầu phân loại các panel/list mới.

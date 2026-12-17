@@ -413,7 +413,7 @@ export default function WatchDetailUiProposal({
                     <p className="mt-1 text-xs text-slate-500">Giá đang áp dụng cho Watch</p>
                   </div>
 
-                  <dl className="mt-3 divide-y divide-slate-100 border-y border-slate-200">
+                  <dl data-admin-rows className="mt-3 divide-y divide-slate-100 border-y border-slate-200">
                     {[
                       ["Lợi nhuận dự kiến", money(profit, canViewFinancials)],
                       ["Biên lợi nhuận", canViewFinancials ? `${margin.toFixed(1)}%` : "••••"],
@@ -431,7 +431,7 @@ export default function WatchDetailUiProposal({
                     <h3 className="text-sm font-semibold text-slate-700">Cấu thành giá vốn</h3>
                     
                   </div>
-                  <div className="divide-y divide-slate-100 border-y border-slate-200">
+                  <div data-admin-rows className="divide-y divide-slate-100 border-y border-slate-200">
                     {costRows.map(({ label, note, amount }) => (
                       <div key={label} className="flex items-center justify-between gap-4 py-2.5">
                         <div className="min-w-0">
@@ -471,13 +471,13 @@ export default function WatchDetailUiProposal({
                     </div>
                     {values.content.bulletSpecs.length > 0 && (
                       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                        {values.content.bulletSpecs.map((item, index) => <li key={`${item}-${index}`} className="border-b border-slate-100 py-2 text-sm text-slate-700">{item}</li>)}
+                        {values.content.bulletSpecs.map((item, index) => <li data-admin-row key={`${item}-${index}`} className="border-b border-slate-100 py-2 text-sm text-slate-700">{item}</li>)}
                       </ul>
                     )}
                     {values.content.hashTags && <p className="mt-4 text-xs font-semibold text-blue-600">{values.content.hashTags}</p>}
                     <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
-                      <div className="border-t border-slate-100 pt-3"><span className="text-slate-400">Box</span><div className="mt-1 font-bold">{values.media.hasBox ? "Có" : "Không"}</div></div>
-                      <div className="border-t border-slate-100 pt-3"><span className="text-slate-400">Papers</span><div className="mt-1 font-bold">{values.media.hasPapers ? "Có" : "Không"}</div></div>
+                      <div data-admin-content-divider className="border-t border-slate-100 pt-3"><span className="text-slate-400">Box</span><div className="mt-1 font-bold">{values.media.hasBox ? "Có" : "Không"}</div></div>
+                      <div data-admin-content-divider className="border-t border-slate-100 pt-3"><span className="text-slate-400">Papers</span><div className="mt-1 font-bold">{values.media.hasPapers ? "Có" : "Không"}</div></div>
                     </div>
                   </div>
                   <div>
@@ -547,7 +547,7 @@ export default function WatchDetailUiProposal({
               <p className={detailUi.metadata}>Các việc được liên kết với đồng hồ hoặc hồ sơ kỹ thuật, trong phạm vi bạn được xem.</p>
               {!operationalOverview ? <p className="mt-4 text-sm text-slate-500">Chưa có dữ liệu công việc.</p> : !operationalOverview.workVisible ? <p className="mt-4 text-sm text-slate-500">Bạn chưa có quyền xem công việc.</p> : <div className="mt-4 grid gap-6 lg:grid-cols-2">
                 {([{key:"active",label:"Đang làm",items:operationalOverview.active},{key:"completed",label:"Đã hoàn tất",items:operationalOverview.completed}]).map(group => <div key={group.label} className="min-w-0"><h3 className="text-sm font-semibold">{group.label} <span className="text-xs font-normal text-slate-500">{group.items.length}</span></h3>
-                  {group.items.length ? <ul className="mt-2 divide-y divide-slate-100">{(expandedWork[group.key] ? group.items : group.items.slice(0,5)).map(item => <li key={item.id} className="py-3"><div className="flex flex-wrap items-baseline justify-between gap-2"><span className="min-w-0 break-words text-sm font-medium">{item.title}</span><span className="text-xs text-slate-500">{({TODO:"Chưa bắt đầu",IN_PROGRESS:"Đang xử lý",DONE:"Đã xong"} as Record<string,string>)[item.status] ?? item.status}</span></div><p className={detailUi.metadata}>{item.assignee || "Chưa có người nhận"} · {normalizeDate(item.completedAt || item.updatedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-slate-500">{group.label === "Đang làm" ? "Không có việc đang làm." : "Chưa có việc hoàn tất."}</p>}
+                  {group.items.length ? <ul data-admin-rows className="mt-2 divide-y divide-slate-100">{(expandedWork[group.key] ? group.items : group.items.slice(0,5)).map(item => <li key={item.id} className="py-3"><div className="flex flex-wrap items-baseline justify-between gap-2"><span className="min-w-0 break-words text-sm font-medium">{item.title}</span><span className="text-xs text-slate-500">{({TODO:"Chưa bắt đầu",IN_PROGRESS:"Đang xử lý",DONE:"Đã xong"} as Record<string,string>)[item.status] ?? item.status}</span></div><p className={detailUi.metadata}>{item.assignee || "Chưa có người nhận"} · {normalizeDate(item.completedAt || item.updatedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-slate-500">{group.label === "Đang làm" ? "Không có việc đang làm." : "Chưa có việc hoàn tất."}</p>}
                   {group.items.length > 5 && <AdminButton variant="quiet" density="compact" type="button" onClick={() => setExpandedWork(previous => ({...previous,[group.key]:!previous[group.key]}))}>{expandedWork[group.key] ? "Thu gọn" : `Xem tất cả ${group.items.length} việc`}</AdminButton>}
                 </div>)}
               </div>}
@@ -559,7 +559,7 @@ export default function WatchDetailUiProposal({
               </div>
               <div className="mt-4 space-y-3">
                 {transactionEvents.length ? transactionEvents.map((event, index) => (
-                  <AdminButton variant="contextual" type="button" onClick={() => event.href ? router.push(event.href) : openRelatedPreview(event.type, { id: event.id }, event.label)} key={`${event.type}-${event.id || index}`} disabled={!event.id} className="flex w-full items-start gap-3 border-b border-slate-100 pb-3 text-left transition last:border-0 last:pb-0 hover:opacity-75 disabled:cursor-default disabled:opacity-100">
+                  <AdminButton data-admin-row variant="contextual" type="button" onClick={() => event.href ? router.push(event.href) : openRelatedPreview(event.type, { id: event.id }, event.label)} key={`${event.type}-${event.id || index}`} disabled={!event.id} className="flex w-full items-start gap-3 border-b border-slate-100 pb-3 text-left transition last:border-0 last:pb-0 hover:opacity-75 disabled:cursor-default disabled:opacity-100">
                     <span className={`${detailUi.transactionIcon} ${event.type === "ACQUISITION" ? detailUi.incomingTrade : detailUi.outgoingTrade}`}>
                       {event.type === "ACQUISITION" ? <Landmark className="h-4 w-4" /> : <BadgeDollarSign className="h-4 w-4" />}
                     </span>
