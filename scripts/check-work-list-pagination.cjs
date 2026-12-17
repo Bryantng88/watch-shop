@@ -67,6 +67,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  await page.goto(origin+'/?view=list&pagination=1');await page.getByText('Đang tải công việc…',{exact:true}).waitFor();assert.equal(await page.getByText(/^Đang tải (thêm )?công việc…$/).count(),1);
  await page.getByRole('alert').filter({hasText:'Không tải được danh sách'}).waitFor();assert.equal(await page.getByRole('button',{name:'Thử lại',exact:true}).count(),1);
  await page.evaluate(()=>window.__pageFail=false);await page.getByRole('button',{name:'Thử lại',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('[data-work-row]').length===30);
- assert.deepEqual(errors,[]);console.log('PASS real work pagination: preloaded first paint with zero page actions, one detail read, calendar deduplication, single fallback loader, bounded internal scroll 30/60/88, exact full counts, automatic load, retry, no duplicates, filter races, refresh depth and detail scroll return');
+ // Newest creation wins over continuous/overdue priority and recent edits, including load-more.
+ const beforeSortRefresh=await page.evaluate(()=>{const count=window.__actions.filter(x=>x.name==='loadPersonalWorkPageAction').length;window.__pageDelay=200;window.__fullItems=window.__fullItems.map((item,i)=>({...item,workType:i===1?'CONTINUOUS':item.workType,dueAt:i===0?'2099-12-20T00:00:00Z':i===2?'2000-01-01T00:00:00Z':item.dueAt,updatedAt:i===87?new Date(Date.now()+1000).toISOString():item.updatedAt}));window.__fixture={...window.__fixture,items:window.__fullItems.map(item=>({...item,detailsLoaded:false}))};window.__renderFixture();return count;});
+ await page.waitForFunction(count=>window.__actions.filter(x=>x.name==='loadPersonalWorkPageAction').length>count,beforeSortRefresh);
+ await page.getByRole('button',{name:'Tải thêm',exact:true}).waitFor();
+ assert.deepEqual(await page.locator('[data-work-row]').evaluateAll(rows=>rows.map(row=>row.dataset.workRow)),Array.from({length:30},(_,i)=>'paged-'+i),'newest-first first page');
+ await page.getByRole('list',{name:'Công việc',exact:true}).evaluate(el=>{el.scrollTop=el.scrollHeight;});
+ await page.waitForFunction(()=>document.querySelectorAll('[data-work-row]').length===60);
+ assert.deepEqual(await page.locator('[data-work-row]').evaluateAll(rows=>rows.map(row=>row.dataset.workRow)),Array.from({length:60},(_,i)=>'paged-'+i),'newest-first order survives the cursor boundary');
+ assert.deepEqual(errors,[]);console.log('PASS real work pagination: preloaded first paint with zero page actions, one detail read, calendar deduplication, single fallback loader, bounded internal scroll 30/60/88, exact full counts, automatic load, retry, no duplicates, filter races, refresh depth and detail scroll return; newest-first across priority/date/edit changes and cursor pages');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

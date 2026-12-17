@@ -296,7 +296,7 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
         },
         checklists: { where: options.summary ? {personalShares:{some:{userId}}} : undefined, orderBy: { sortOrder: "asc" },include:{detachedWorkItem:{where:options.summary||options.row?{id:{in:[]}}:undefined,select:{id:true,status:true,personalWorkNumber:true,personalOwnerUserId:true,task:{select:{kind:true,createdByUserId:true,assignedToUserId:true}},personalShares:{where:{userId},select:{id:true}}}},personalShares:{include:{user:{select:{id:true,name:true,email:true,avatarUrl:true}}}}} },
       },
-      orderBy: [{ isDone: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     }),
     context || options.detail ? null : prisma.googleCalendarConnection.findUnique({ where: { userId } }),
     context ? context.availableUsers : options.detail ? [] : prisma.user.findMany({

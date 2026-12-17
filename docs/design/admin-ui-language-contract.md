@@ -2003,6 +2003,10 @@ Remove the leading complete/reopen control from task rows and open the existing 
 Place a 7px noninteractive status dot immediately after the task title, with an accessible text label. DONE uses static emerald; unfinished overdue work uses static rose; other open work uses a steady amber core with a soft outer ring that expands and fades over 2s. Reserve space for the ring inside the title so truncation does not clip it. Existing scheduledEndAt/dueAt overdue calculation stays authoritative. Cancelled work, events and continuous work keep their separate presentation. Keep the ring static with prefers-reduced-motion. The orange dot means Đang mở, not a newly invented in-progress business state.
 
 
+### Personal Work list order (2026-12-17)
+
+Always show newly created work first: sort by `createdAt` descending with a stable ID tie-break across all list views and scopes. Due dates, continuous-work type and edits to an older item do not promote that item. Use the same comparator before server cursor pagination and for client-side list reconciliation; never sort only the loaded page. Legacy rows without a valid creation timestamp may fall back to their update timestamp. Filtering, day buckets, counts, permissions and calendar schedule semantics stay unchanged.
+
 ### Personal Work list paging and view counts (2026-11-27)
 
 Load detailed list rows from the server in batches of 30. Use a stable cursor and a near-end sentinel; keep a quiet load-more/retry control as fallback. Preserve loaded rows on failure, ignore superseded filter requests and retain loaded depth/scroll when closing detail or refreshing the same view. A filter change starts at the first page.

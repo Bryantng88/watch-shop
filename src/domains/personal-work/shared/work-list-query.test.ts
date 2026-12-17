@@ -15,3 +15,28 @@ test("Vietnam midnight and stable ties do not skip or duplicate rows",()=>{
  assert.equal(matchesWorkList(item({dueAt:"2026-11-27T17:00:00Z"}),{...query,view:"UPCOMING"}),true);
  const rows=Array.from({length:75},(_,i)=>item({id:String(i).padStart(3,"0"),createdAt:"2026-11-27T00:00:00Z"})).reverse().sort(compareWorkList);assert.equal(new Set(rows.map(x=>x.id)).size,75);assert.deepEqual(rows.map(x=>x.id),[...rows].reverse().sort(compareWorkList).map(x=>x.id));
 });
+
+test("new work comes first regardless of due date, continuous type or updates to older work",()=>{
+ const rows=[
+  item({id:"old-continuous",workType:"CONTINUOUS",createdAt:"2026-11-20T00:00:00Z",updatedAt:"2026-11-30T00:00:00Z",dueAt:null}),
+  item({id:"old-overdue",createdAt:"2026-11-21T00:00:00Z",dueAt:"2026-11-01T00:00:00Z"}),
+  item({id:"old-edited",createdAt:"2026-11-22T00:00:00Z",updatedAt:"2026-12-01T00:00:00Z",dueAt:null}),
+  item({id:"new-work",createdAt:"2026-11-27T12:00:00Z",dueAt:"2026-12-20T00:00:00Z"}),
+ ];
+ assert.deepEqual(rows.sort(compareWorkList).map(row=>row.id),["new-work","old-edited","old-overdue","old-continuous"]);
+});
+
+test("every list view keeps descending creation order after its own filter",()=>{
+ for(const view of ["TODAY","OVERDUE","UPCOMING","ALL","EVENTS","DONE","CANCELLED"] as const){
+  const fields:Partial<PersonalWorkItem>={dueAt:view==="OVERDUE"?"2026-11-26T09:00:00+07:00":view==="UPCOMING"?"2026-11-28T09:00:00+07:00":"2026-11-27T09:00:00+07:00",workType:view==="EVENTS"?"EVENT":null,status:view==="DONE"?"DONE":view==="CANCELLED"?"CANCELLED":"TODO"};
+  const rows=[item({...fields,id:"old",createdAt:"2026-11-20T00:00:00Z"}),item({...fields,id:"new",createdAt:"2026-11-27T00:00:00Z"})];
+  assert.deepEqual(rows.filter(row=>matchesWorkList(row,{...query,view})).sort(compareWorkList).map(row=>row.id),["new","old"],view);
+ }
+});
+
+test("newest-first ordering stays stable across page boundaries and legacy timestamps",()=>{
+ const rows=Array.from({length:75},(_,i)=>item({id:String(i).padStart(3,"0"),createdAt:new Date(Date.UTC(2026,10,1,0,i)).toISOString(),dueAt:i%2?null:"2026-01-01T00:00:00Z",workType:i%3?null:"CONTINUOUS"})).reverse().sort(compareWorkList);
+ const pages=[rows.slice(0,30),rows.slice(30,60),rows.slice(60)];
+ assert.deepEqual(pages.flat().map(row=>row.id),Array.from({length:75},(_,i)=>String(74-i).padStart(3,"0")));
+ assert.deepEqual([item({id:"no-date"}),item({id:"legacy",updatedAt:"2026-11-22T00:00:00Z"}),item({id:"invalid",createdAt:"invalid",updatedAt:"invalid"})].sort(compareWorkList).map(row=>row.id),["legacy","invalid","no-date"]);
+});
