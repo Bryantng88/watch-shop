@@ -58,6 +58,22 @@ export function InternalChatDock({
     }
   }, [fullPage, visibilityKey]);
   useEffect(() => {
+    if (!open || fullPage) return;
+    const frame = requestAnimationFrame(() => {
+      const root = panel.current;
+      if (!root || root.contains(document.activeElement)) return;
+      const target = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          "textarea:not(:disabled),button:not(:disabled)",
+        ),
+      ).find(
+        (node) => node.getClientRects().length && !node.closest("[hidden]"),
+      );
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, fullPage]);
+  useEffect(() => {
     store.setDockOpen(open, owner);
     return () => store.setDockOpen(false, owner);
   }, [store, open, owner]);
@@ -173,6 +189,7 @@ export function InternalChatDock({
         aria-label="Hộp hội thoại Ben"
         className={`${styles.dock} ${expanded ? styles.expanded : ""} ${fullPage ? styles.fullPage : ""}`}
         onKeyDown={(event) => {
+          if ((event.target as HTMLElement).closest("dialog[open]")) return;
           if (event.key === "Escape" && !fullPage && !event.defaultPrevented) {
             event.preventDefault();
             close();

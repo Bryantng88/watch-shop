@@ -426,10 +426,9 @@ export async function markChatRead(
       select: { sequence: true },
     });
     if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
-    await tx.internalChatState.upsert({
-      where: { conversationId_userId: { conversationId, userId: actor.id } },
-      update: {},
-      create: { conversationId, userId: actor.id },
+    await tx.internalChatState.createMany({
+      data: [{ conversationId, userId: actor.id }],
+      skipDuplicates: true,
     });
     await tx.internalChatState.updateMany({
       where: {
@@ -473,11 +472,16 @@ export async function muteChat(
   muted: boolean,
   actor: ChatActor,
 ) {
-  await assertChatConversation(prisma, conversationId, actor);
-  await prisma.internalChatState.upsert({
-    where: { conversationId_userId: { conversationId, userId: actor.id } },
-    create: { conversationId, userId: actor.id, muted },
-    update: { muted },
+  await prisma.$transaction(async (tx) => {
+    await assertChatConversation(tx, conversationId, actor);
+    await tx.internalChatState.createMany({
+      data: [{ conversationId, userId: actor.id }],
+      skipDuplicates: true,
+    });
+    await tx.internalChatState.update({
+      where: { conversationId_userId: { conversationId, userId: actor.id } },
+      data: { muted },
+    });
   });
   return { muted };
 }
