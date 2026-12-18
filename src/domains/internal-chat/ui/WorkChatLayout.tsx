@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
@@ -15,7 +16,11 @@ export function WorkChatLayout({
   disabled?: boolean;
   children: ReactNode;
 }) {
-  const [mobileChat, setMobileChat] = useState(false),
+  const assistant = useInternalChatAssistant();
+  const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
+    null,
+  );
+  const [mobileChat, setMobileChat] = useState(true),
     [mobile, setMobile] = useState(false),
     { store, state } = useInternalChat(
       userId,
@@ -41,6 +46,42 @@ export function WorkChatLayout({
       () => undefined,
     );
   }, [params, state.bootstrap, store]);
+  useEffect(() => {
+    if (disabled) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const open = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          room?: string;
+          conversationId?: string;
+          prompt?: string;
+        }>
+      ).detail;
+      setMobileChat(true);
+      const target =
+        event.type === "open-local-ai-assistant" || detail?.room === "ben"
+          ? "ben"
+          : detail?.conversationId;
+      if (target) void store.select(target).catch(() => undefined);
+      if (detail?.prompt)
+        timer = setTimeout(
+          () =>
+            window.dispatchEvent(
+              new CustomEvent("ben-compose-request", {
+                detail: { prompt: detail.prompt },
+              }),
+            ),
+          0,
+        );
+    };
+    window.addEventListener("open-internal-chat", open);
+    window.addEventListener("open-local-ai-assistant", open);
+    return () => {
+      window.removeEventListener("open-internal-chat", open);
+      window.removeEventListener("open-local-ai-assistant", open);
+      if (timer) clearTimeout(timer);
+    };
+  }, [disabled, store]);
   if (disabled) return <>{children}</>;
   const unread =
     state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
@@ -64,10 +105,30 @@ export function WorkChatLayout({
           Chat nội bộ{unread > 0 ? ` · ${unread}` : ""}
         </AdminButton>
       </div>
-      <div className={styles.workLayout} data-mobile-chat={mobileChat}>
-        <div className={styles.workList}>{children}</div>
+      <div
+        className={styles.workLayout}
+        data-chat-workspace
+        data-mobile-chat={mobileChat}
+      >
+        <aside
+          className={styles.workspaceNavigation}
+          aria-label="Menu hội thoại"
+        >
+          <h2>Trao đổi</h2>
+          <div ref={setNavigationTarget} />
+        </aside>
         <div className={styles.workPanel}>
-          <InternalChatPanel userId={userId} active={!mobile || mobileChat} />
+          <InternalChatPanel
+            userId={userId}
+            active={!mobile || mobileChat}
+            navigationTarget={navigationTarget}
+            assistant={assistant?.(
+              (!mobile || mobileChat) && state.selected === "ben",
+            )}
+          />
+        </div>
+        <div className={styles.workList} aria-label="Khu vực công việc">
+          {children}
         </div>
       </div>
     </>

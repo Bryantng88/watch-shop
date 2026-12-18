@@ -160,12 +160,14 @@ export function InternalChatPanel({
   mode = "work",
   assistant,
   onRequestBen = openInternalBen,
+  navigationTarget,
 }: {
   userId: string;
   active?: boolean;
   mode?: "work" | "dock";
   assistant?: ReactNode;
   onRequestBen?: (prompt?: string) => void;
+  navigationTarget?: HTMLElement | null;
 }) {
   const { store, state } = useInternalChat(userId, active),
     conversation = currentChatConversation(
@@ -542,20 +544,7 @@ export function InternalChatPanel({
       ),
     );
   };
-  const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
-  return (
-    <section
-      className={styles.root}
-      aria-label="Chat nội bộ"
-      hidden={panelHidden}
-    >
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <MessageCircle />
-          Chat nội bộ
-        </div>
-      </div>
-      <nav className={styles.tabs} aria-label="Chuyển loại hội thoại">
+  const navigation = (<nav className={styles.tabs} aria-label="Chuyển loại hội thoại">
         <Button
           className={styles.tab}
           aria-pressed={!inbox && !ben && conversation?.kind !== "DIRECT"}
@@ -604,7 +593,22 @@ export function InternalChatPanel({
         >
           <Bell />
         </Button>
-      </nav>
+      </nav>);
+  const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
+  return (
+    <section
+      className={`${styles.root} ${navigationTarget ? styles.workspaceChat : ""}`}
+      aria-label="Chat nội bộ"
+      hidden={panelHidden}
+    >
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          <MessageCircle />
+          Chat nội bộ
+        </div>
+      </div>
+      {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
+
       {assistant && (
         <div className={styles.assistantSlot} hidden={!ben || inbox}>
           {assistant}

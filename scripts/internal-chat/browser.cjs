@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Standalone browser acceptance runner. */
 const { build } = require("../lib/admin-fixture-esbuild.cjs");
-const { chromium } = require("playwright");
+const { chromium } = require(
+  process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
+);
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const path = require("node:path");
@@ -8,7 +10,7 @@ const path = require("node:path");
   const root = path.resolve(__dirname, "../..");
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1></WorkChatLayout><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
+      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1></WorkChatLayout></InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
       resolveDir: root,
       loader: "tsx",
     },
@@ -35,7 +37,59 @@ const path = require("node:path");
       },
     ],
   });
-  const js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
+  let js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
+  let previewCss = "";
+  if (process.env.CHAT_PREVIEW_PORT) {
+    const fixture =
+      await require("../smoke-work-responsive-ui.cjs").buildFixture({
+        sharedChat: true,
+      });
+    js = fixture.js;
+    const fs = require("node:fs");
+    previewCss =
+      (
+        await require("postcss")([
+          require("tailwindcss")({
+            ...require("../../tailwind.config.js"),
+            content: [path.join(root, "src/**/*.{ts,tsx}")],
+          }),
+        ]).process(
+          fs.readFileSync(path.join(root, "src/app/globals.css"), "utf8"),
+          { from: path.join(root, "src/app/globals.css") },
+        )
+      ).css +
+      fixture.css +
+      fs.readFileSync(
+        path.join(
+          root,
+          "src/domains/shared/ui/admin-design-contract/AdminAppearance.css",
+        ),
+        "utf8",
+      );
+    const m = { exports: {} };
+    new Function(
+      "exports",
+      require("typescript").transpileModule(
+        fs.readFileSync(
+          path.join(
+            root,
+            "src/domains/shared/ui/admin-design-contract/admin-ui.foundation.ts",
+          ),
+          "utf8",
+        ),
+        {
+          compilerOptions: {
+            module: require("typescript").ModuleKind.CommonJS,
+          },
+        },
+      ).outputText,
+    )(m.exports);
+    previewCss += `html[data-admin-appearance="dark"]{${Object.entries(
+      m.exports.ADMIN_DARK_COLORS,
+    )
+      .map(([k, v]) => `--admin-color-${k}:${v};`)
+      .join("")}}`;
+  }
   let sequence = 0,
     failOnce = false,
     readCalls = 0;
@@ -45,6 +99,26 @@ const path = require("node:path");
     { id: "long", name: "Long", avatarUrl: null, active: true },
     { id: "vi", name: "Vi", avatarUrl: null, active: true },
   ];
+  if (process.env.CHAT_PREVIEW_PORT) {
+    rows["room-common"].push(
+      ...[
+        "Mình đã cập nhật thông tin đồng hồ trong công việc.",
+        "Mình kiểm tra rồi, trao đổi tiếp ở đây nhé.",
+      ].map((body, i) => ({
+        id: "preview-" + i,
+        sequence: String(++sequence),
+        requestId: "preview-" + i,
+        conversationId: "room-common",
+        body,
+        sender: people[i],
+        createdAt: new Date(Date.now() - (2 - i) * 60000).toISOString(),
+        mentionedUserIds: [],
+        references: [],
+        attachments: [],
+        replyTo: null,
+      })),
+    );
+  }
   const bootstrap = () => ({
     userId: "long",
     people,
@@ -66,6 +140,12 @@ const path = require("node:path");
     if (url.pathname === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(js);
+    }
+    if (process.env.CHAT_PREVIEW_PORT && !url.pathname.startsWith("/api/")) {
+      res.setHeader("Content-Type", "text/html;charset=utf-8");
+      return res.end(
+        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div id="root"></div><script>document.documentElement.dataset.adminAppearance="dark";</script><script src="/app.js"></script>`,
+      );
     }
     if (!url.pathname.startsWith("/api/")) {
       res.setHeader("Content-Type", "text/html");
@@ -131,7 +211,13 @@ const path = require("node:path");
     if (url.searchParams.has("notifications")) return res.end("[]");
     res.end(JSON.stringify(bootstrap()));
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) =>
+    server.listen(Number(process.env.CHAT_PREVIEW_PORT || 0), "127.0.0.1", r),
+  );
+  if (process.env.CHAT_PREVIEW_PORT) {
+    console.log("http://127.0.0.1:" + server.address().port);
+    return;
+  }
   const browser = await chromium.launch({
     executablePath:
       process.env.CHROMIUM_PATH ||
@@ -147,6 +233,37 @@ const path = require("node:path");
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("http://127.0.0.1:" + server.address().port);
+    const layout = page.locator("[data-chat-workspace]");
+    const navigation = page.getByRole("complementary", {
+      name: "Menu hội thoại",
+    });
+    await navigation
+      .getByRole("button", { name: "Chung", exact: true })
+      .waitFor();
+    const positions = await layout
+      .locator(":scope > div")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().x),
+      );
+    assert(positions[0] < positions[1], "chat precedes work");
+    const widths = await layout
+      .locator(":scope > div")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().width),
+      );
+    assert(widths[0] > widths[1], "chat owns the larger pane");
+    await navigation.getByRole("button", { name: "Ben", exact: true }).click();
+    await page.getByText("Ben trong khu vực chat công việc").waitFor();
+    assert.equal(
+      await page
+        .getByRole("complementary", { name: "Hộp hội thoại Ben" })
+        .isVisible(),
+      false,
+      "workspace Ben does not open a second dock",
+    );
+    await navigation
+      .getByRole("button", { name: "Chung", exact: true })
+      .click();
     const work = page.getByRole("region", { name: "Chat nội bộ" }).first();
     await work
       .getByRole("textbox", { name: "Nội dung tin nhắn" })

@@ -1,5 +1,4 @@
 "use client";
-import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
 import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
 import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
@@ -130,7 +129,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const listOnly=searchParams.get("view")==="list";
   const [compactCreateOpen,setCompactCreateOpen]=useState(false);
   const compactCreateTrigger=useRef<HTMLButtonElement>(null),quickCreateTitle=useRef<HTMLInputElement>(null);
-  useEffect(()=>{if(listOnly&&compactCreateOpen)quickCreateTitle.current?.focus({preventScroll:true});},[listOnly,compactCreateOpen]);
+  useEffect(()=>{if(compactCreateOpen)quickCreateTitle.current?.focus({preventScroll:true});},[listOnly,compactCreateOpen]);
   const openedItem=useRef<string|null>(null);
   const appDialog = useAppDialog();
   const notify = useNotify();
@@ -473,16 +472,16 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
   const mediaMergeAction = <PersonalMediaMerge items={data.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
-    <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={
+    <PersonalWorkWorkspace userId={data.currentUserId} compact={listOnly} primaryAction={<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>} view={view} onView={setView} counts={viewCounts} summary={
       <div className={listStyles.summary}><span><b className="font-semibold tabular-nums text-slate-800">{openCount}</b> đang mở</span>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}{overdue > 0 && <span className="text-amber-700"><b className="font-semibold tabular-nums">{overdue}</b> quá hạn</span>}</div>
     } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
       
       {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories.filter(category=>category.key!=="CODEX_WORK")} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}
 
-      <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={listOnly&&!compactCreateOpen} className={listOnly&&!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
+      <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={!compactCreateOpen} className={!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
         <form
           className="flex min-w-0 flex-col px-1 pt-3"
-          onKeyDown={event=>{if(listOnly&&event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickTimingOpen){setQuickTimingOpen(false);quickTimingTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
+          onKeyDown={event=>{if(event.key==="Escape"&&!pending){event.preventDefault();event.stopPropagation();if(quickTimingOpen){setQuickTimingOpen(false);quickTimingTrigger.current?.focus();return;}setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}}}
           onSubmit={(event) => {
             event.preventDefault();
             const nextTitle = title.trim();
@@ -517,7 +516,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               () => {
                 setTitle("");
                 setQuickTimingOpen(false);setQuickTimingError(null);
-                if(listOnly){setCompactCreateOpen(false);compactCreateTrigger.current?.focus();}
+                setCompactCreateOpen(false);compactCreateTrigger.current?.focus();
                 setEstimatedDays(1);
                 setNewTags("");
                 setTargetQuery("");
@@ -700,7 +699,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
         </div>
       ))}
 
-      <WorkChatLayout userId={data.currentUserId} disabled={listOnly}><section className={`${listStyles.pane} order-1 flex min-h-0 flex-col bg-transparent`}>
+      <section className={`${listStyles.pane} order-1 flex min-h-0 flex-col bg-transparent`}>
           {listOnly && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><PersonalWorkListToolbar hideViews={!listOnly} view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />{mediaMergeAction}</div>}
           <div role="list" aria-label="Công việc" tabIndex={0} className={listStyles.listViewport}>
             {items.length ? (
@@ -719,7 +718,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {paged.loading ? <span role="status">{paged.refreshing ? "Đang cập nhật công việc…" : "Đang tải thêm công việc…"}</span> : paged.error ? <><span role="alert">{paged.error}</span><AdminButton variant="quiet" density="compact" type="button" onClick={paged.retry}>Thử lại</AdminButton></> : paged.hasMore ? <AdminButton variant="quiet" density="compact" type="button" onClick={paged.retry}>Tải thêm</AdminButton> : items.length > 0 ? <span>Đã hiển thị {items.length} công việc</span> : null}
             </div>}
           </div>
-        </section></WorkChatLayout>
+        </section>
       {openingDetail && <AdminPendingDetailDialog title={openingDetail.item.title} error={openingDetail.error} onRetry={() => void openTaskEdit(openingDetail.item)} onClose={() => { ++detailRequest.current; setOpeningDetail(null); }}/> }
 
       {editingItem && (

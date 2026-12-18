@@ -45,7 +45,7 @@ const people = { technical: "Minh · Kỹ thuật (mẫu)", operation: "An · V�
 const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400";
 
 export type AiAssistantProps = { userProfile?:BenUserProfile; userId: string; canManage: boolean; canViewTechnical?: boolean; canViewMedia?: boolean; canViewWatches?: boolean; live?:boolean; environment?:BenEnvironment; fullPage?:boolean; imageSearch?:boolean };
-function BenAssistantConversation({ userId, canManage, canViewTechnical = false, canViewMedia = false, canViewWatches = false, live = false, environment, fullPage = false, imageSearch = false, userProfile , embedded = false, visible = true }: AiAssistantProps & {embedded?:boolean;visible?:boolean}) {
+export function BenAssistantConversation({ userId, canManage, canViewTechnical = false, canViewMedia = false, canViewWatches = false, live = false, environment, fullPage = false, imageSearch = false, userProfile , embedded = false, visible = true }: AiAssistantProps & {embedded?:boolean;visible?:boolean}) {
   const router=useRouter();const pendingNavigation=useRef<PendingNavigation|null>(null);
   const consumedMedia=useRef(new Set<string>());
   const draftingMedia=useRef(false);

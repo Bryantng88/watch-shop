@@ -11,7 +11,8 @@ import AdminTopbar from "./AdminTopBar";
 import { AdminTopNavigation } from "./AdmidSideBar";
 import { AdminNavigationHistoryProvider } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
 import { InternalChatDock } from "@/domains/internal-chat/ui/InternalChatDock";
-import AiAssistant from "@/domains/ai-assistant/AiAssistant";
+import { InternalChatAssistantContext } from "@/domains/internal-chat/ui/InternalChatAssistantContext";
+import AiAssistant, { BenAssistantConversation } from "@/domains/ai-assistant/AiAssistant";
 
 type AdminShellUser = {
     id: string;
@@ -37,6 +38,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
     const isRecordDetail = /^\/admin\/(?:watches|orders)\/[^/]+$/.test(pathname) && !pathname.endsWith("/new");
     const isAcquisitionCreation = /^\/admin\/acquisitions\/(?:watches|accessories)\/new$/.test(pathname);
     const hasSoftCanvas = isRecordDetail || isAcquisitionCreation;
+    const isWorkWorkspace = pathname === "/admin/personal-work" && searchParams.get("view") !== "list";
     const isBenWorkList = pathname === "/admin/personal-work" && searchParams.get("view") === "list";
     const isTechnicianWorkspace = pathname === "/admin/services/technician";
     const isBenWatchList = pathname === "/admin/ben/watches";
@@ -66,13 +68,13 @@ export default function AdminShell({ user, children, assistantSimulation = false
                 </div>
 
                 <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${hasSoftCanvas ? "bg-slate-50" : "bg-white"} ${isTechnicianWorkspace ? "w-full" : ADMIN_WORKSPACE_FRAME}`} style={isTechnicianWorkspace ? undefined : ADMIN_WORKSPACE_FRAME_STYLE}>
-                    {children}
+                    <InternalChatAssistantContext.Provider value={active => (assistantSimulation || assistantLive) ? <BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} embedded visible={active}/> : <p>Trợ lý Ben chưa được bật.</p>}>{children}</InternalChatAssistantContext.Provider>
                 </main>
             </div></AdminShellHeadingProvider>
         </div>)}
-        <div hidden={isEmbedded || isBenWorkList || isTechnicianWorkspace || isBenWatchList || isBenMediaList}>
-        {(assistantSimulation || assistantLive) && <AiAssistant key={`${user.id}:${assistantLive?"live":"simulation"}`} userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} fullPage={isBen && assistantLive} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} />}
-        {!assistantSimulation && !assistantLive && <InternalChatDock userId={user.id} live fullPage={isBen} assistant={active=><p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}
+        <div hidden={isWorkWorkspace || isEmbedded || isBenWorkList || isTechnicianWorkspace || isBenWatchList || isBenMediaList}>
+        {!isWorkWorkspace && (assistantSimulation || assistantLive) && <AiAssistant key={`${user.id}:${assistantLive?"live":"simulation"}`} userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} fullPage={isBen && assistantLive} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} />}
+        {!isWorkWorkspace && !assistantSimulation && !assistantLive && <InternalChatDock userId={user.id} live fullPage={isBen} assistant={active=><p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}
         </div>
         </AdminNavigationHistoryProvider></AdminNavigationProfileProvider>
     );
