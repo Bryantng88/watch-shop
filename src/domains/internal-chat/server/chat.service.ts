@@ -602,6 +602,6 @@ export async function chatNotifications(actor: ChatActor) {
   });
 }
 
-export async function chatReferenceSearch(query: string, actor: ChatActor) {
-  return searchChatReferences(prisma, actor, query);
+export async function chatReferenceSearch(query: string, actor: ChatActor, kind?: ChatReferenceInput["type"]) {
+  return searchChatReferences(prisma, actor, query, kind);
 }

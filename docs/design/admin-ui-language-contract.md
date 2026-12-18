@@ -2429,3 +2429,13 @@ The full Work workspace uses a narrow conversation navigation rail (Chung, Riên
 ## Thanh toán tại chứng từ gốc
 
 Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).
+### Chat: inline @ references
+
+The chat composer uses one @ entry for people, Ben and business references.
+@watch, @order, @task and @service open an inline, searchable list of the
+corresponding domain, with a bounded recent list before a query is entered.
+Selecting a result adds a removable reference chip and replaces only its active
+trigger, preserving surrounding draft text. Arrow keys and Enter select; Escape
+returns to composition. @Ben keeps its existing invocation and authority rules.
+Reference lists and lookup remain authorized on the server; selection grants no
+access. Sending contains only the reference type and ID, never search metadata.

@@ -197,7 +197,7 @@ export function InternalChatPanel({
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
     [unreadBoundaries,setUnreadBoundaries]=useState<Record<string,string>>({}),
-    [picker, setPicker] = useState<"people" | "ben" | null>(null),
+    [picker, setPicker] = useState<"people" | "ben" | ChatReferenceInput["type"] | null>(null),
     [modal, setModal] = useState<ModalState | null>(null),
     [receipts, setReceipts] = useState<ChatReceipt[] | null>(null),
     [notifications, setNotifications] = useState<NotificationItem[] | null>(
@@ -436,6 +436,9 @@ export function InternalChatPanel({
     setModal(next);
     setPicker(null);
   };
+  const referenceToken = useRef<{start:number;end:number;value:string}|null>(null);
+  const [referenceQuery,setReferenceQuery] = useState("");
+  const chooseReferenceKind = (kind:ChatReferenceInput["type"]) => {setModalError("");setReferenceQuery("");setPicker(kind);};
   const insertMention = (person: ChatPerson | "ben") => {
     const current = store.draft(id),
       name = person === "ben" ? "Ben" : person.name;
@@ -496,7 +499,11 @@ export function InternalChatPanel({
         store.updateDraft(target, { references: [...current.references, { type: ref.type, id: ref.id }] });
       if (!resolved.available) throw new Error("Nghiệp vụ không còn khả dụng.");
 
-      setModal(null);
+      const token = referenceToken.current;
+      const latest = store.draft(target);
+      if(token && latest.body.slice(token.start,token.end) === token.value) store.updateDraft(target,{body:latest.body.slice(0,token.start)+latest.body.slice(token.end)});
+      referenceToken.current=null;
+      setModal(null);setPicker(null);requestAnimationFrame(()=>textarea.current?.focus());
     } catch (error) {
       setModalError(
         error instanceof Error ? error.message : "Chưa gắn được nghiệp vụ.",
@@ -923,8 +930,8 @@ export function InternalChatPanel({
                 <div className={styles.picker}>
                   <div className={styles.pickerHead}>
                     {picker === "people"
-                      ? "Nhắc người trong hội thoại"
-                      : "Nhờ Ben hỗ trợ riêng"}
+                      ? "Nhắc người hoặc gắn nghiệp vụ"
+                      : picker === "ben" ? "Nhờ Ben hỗ trợ riêng" : kindNames[picker]}
                     <Button
                       className={styles.iconButton}
                       onClick={() => setPicker(null)}
@@ -935,6 +942,9 @@ export function InternalChatPanel({
                   </div>
                   {picker === "people" ? (
                     <>
+                      <div className={styles.referenceKinds}>
+                        {(["WATCH","ORDER","WORK","SERVICE"] as const).map(kind=><Button key={kind} className={styles.pickerRow} onClick={()=>chooseReferenceKind(kind)}>{kindNames[kind]}<small>@{({WATCH:"watch",ORDER:"order",WORK:"task",SERVICE:"service"})[kind]}</small></Button>)}
+                      </div>
                       <div className={styles.infoTabs}><Button onClick={()=>showModal({kind:"history",section:"files"})}>Tệp đã chia sẻ</Button><Button onClick={()=>showModal({kind:"history",section:"references"})}>Nghiệp vụ đã gắn</Button></div>
               {eligiblePeople.map((person) => (
                         <Button
@@ -955,6 +965,8 @@ export function InternalChatPanel({
                         Ben<small>Trả lời ngay tại hội thoại này</small>
                       </Button>
                     </>
+                  ) : picker !== "ben" ? (
+                    <ChatReferencePicker key={picker} kind={picker} initialQuery={referenceQuery} search={store.searchReferences} busy={busy} onSelect={addReference} onDismiss={()=>{setPicker(null);textarea.current?.focus();}} />
                   ) : (
                     <>
                       <Button
@@ -977,6 +989,7 @@ export function InternalChatPanel({
                       </Button>
                     </>
                   )}
+                  {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
                 </div>
               )}
               <div className={styles.composer}>
@@ -1055,7 +1068,13 @@ export function InternalChatPanel({
                   }
                   onChange={(e) => {
                     mutateDraft({ body: e.target.value });
-                    if (/(?:^|\s)@$/.test(e.target.value)) setPicker("people");
+                    const before=e.target.value.slice(0,e.target.selectionStart);
+                    const token=/(?:^|\s)(@(watch|order|task|service)\b([^@\n]*))$/i.exec(before);
+                    if(token) {
+                      referenceToken.current={start:before.length-token[1].length,end:before.length,value:token[1]};
+                      setReferenceQuery(token[3].trim());
+                      setPicker(({watch:"WATCH",order:"ORDER",task:"WORK",service:"SERVICE"} as const)[token[2].toLowerCase() as "watch"|"order"|"task"|"service"]);
+                    } else if (/(?:^|\s)@$/.test(before)) {referenceToken.current={start:before.length-1,end:before.length,value:"@"};setPicker("people");}
                   }}
                   onKeyDown={(e) => {
                     if (
@@ -1077,22 +1096,13 @@ export function InternalChatPanel({
                     <Button
                       className={styles.iconButton}
                       disabled={!id || sending}
-                      aria-label="Nhắc người"
-                      title="Nhắc người"
+                      aria-label="Nhắc người hoặc gắn nghiệp vụ"
+                      title="Người, Ben, @watch, @order, @task"
                       onClick={() =>
-                        setPicker(picker === "people" ? null : "people")
+                        {referenceToken.current=null;setPicker(picker === "people" ? null : "people");}
                       }
                     >
                       <AtSign />
-                    </Button>
-                    <Button
-                      className={styles.iconButton}
-                      disabled={!id || sending}
-                      aria-label="Gắn nghiệp vụ"
-                      title="Gắn công việc, đồng hồ, đơn hàng"
-                      onClick={() => showModal({ kind: "reference" })}
-                    >
-                      <Paperclip />
                     </Button>
                     <Button
                       className={styles.iconButton}

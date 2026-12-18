@@ -226,7 +226,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     ];
     if (url.searchParams.has("referenceSearch")) {
       const q = url.searchParams.get("referenceSearch").toLowerCase();
-      return res.end(JSON.stringify(references.filter(r => (r.title + " " + r.code).toLowerCase().includes(q))));
+      return res.end(JSON.stringify(references.filter(r => (!url.searchParams.has("referenceKind") || r.type === url.searchParams.get("referenceKind")) && (r.title + " " + r.code).toLowerCase().includes(q))));
     }
     if (url.searchParams.has("referenceType")) return res.end(JSON.stringify(references.find(r => r.type === url.searchParams.get("referenceType") && r.id === url.searchParams.get("referenceId")) || { available: false }));
     if(url.searchParams.has("storage"))return res.end(JSON.stringify({files:42,bytes:20480000,pendingFiles:3,pendingBytes:3400000,expiredDrafts:1,queuedDeletions:0,policy:{draftRetentionDays:7,unfinishedUploadHours:24,pendingBytesPerUser:67108864,messageWindow:150}}));
@@ -369,14 +369,24 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page.screenshot({
       path: path.join(root, ".generated/chat-desktop.png"),
     });
-    await dock.getByRole("button", { name: "Gắn nghiệp vụ", exact: true }).click();
-    const picker = page.getByRole("dialog", { name: "Gắn nghiệp vụ", exact: true });
-    await picker.getByRole("textbox", { name: "Tìm nghiệp vụ" }).fill("khong-co-ket-qua");
-    await picker.getByText("Không có kết quả phù hợp trong phạm vi bạn được xem.").waitFor();
-    await picker.getByRole("textbox", { name: "Tìm nghiệp vụ" }).fill("Seiko");
-    await picker.getByRole("button", { name: "Seiko Alba Tank Đồng hồ · SEI-001", exact: true }).click();
-    await dock.getByText("Seiko Alba Tank", { exact: true }).waitFor();
-    assert.equal(await picker.count(), 0, "selection attaches immediately");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Xem giúp @watch");
+    const search = dock.getByRole("textbox",{name:"Tìm nghiệp vụ",exact:true});
+    await search.waitFor();
+    await dock.getByRole("button",{name:"Seiko Alba Tank Đồng hồ · SEI-001",exact:true}).waitFor();
+    await search.fill("khong-co-ket-qua");
+    await dock.getByText("Không có kết quả phù hợp trong phạm vi bạn được xem.").waitFor();
+    await search.fill("Seiko");
+    await dock.getByRole("button",{name:"Seiko Alba Tank Đồng hồ · SEI-001",exact:true}).waitFor();
+    await search.press("Enter");
+    await dock.getByText("Seiko Alba Tank", {exact:true}).waitFor();
+    assert.equal(await search.count(),0,"selection attaches inline without a modal");
+    assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(),"Xem giúp ","only the @watch trigger is replaced");
+    for(const token of ["order","task"]){
+      await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@"+token);
+      await search.waitFor();await search.press("Escape");
+      assert.equal(await search.count(),0,"Escape returns to the composer");
+    }
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("");
     await dock.getByRole("button",{name:"Tìm trong hội thoại",exact:true}).click();
     const historyDialog=page.getByRole("dialog",{name:"Tìm & xem lại hội thoại",exact:true});
     await historyDialog.getByRole("textbox",{name:"Tìm trong hội thoại",exact:true}).fill("Gửi từ Ben");
