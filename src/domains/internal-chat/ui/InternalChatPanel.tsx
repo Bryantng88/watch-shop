@@ -1,4 +1,5 @@
 "use client";
+import { ChatReferencePicker } from "./ChatReferencePicker";
 import {
   useEffect,
   useLayoutEffect,
@@ -186,9 +187,6 @@ export function InternalChatPanel({
     [localErrors, setLocalErrors] = useState<Record<string, string>>({}),
     [modalError, setModalError] = useState(""),
     [uploading, setUploading] = useState<Record<string, boolean>>({}),
-    [referenceType, setReferenceType] =
-      useState<ChatReferenceInput["type"]>("WORK"),
-    [referenceId, setReferenceId] = useState(""),
     [busy, setBusy] = useState(false),
     [jump, setJump] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null),
@@ -462,13 +460,12 @@ export function InternalChatPanel({
       setUploading((current) => ({ ...current, [target]: false }));
     }
   }
-  async function addReference() {
+  async function addReference(ref: ChatReferenceInput) {
     if (!id || busy) return;
     setBusy(true);
     setModalError("");
     try {
       const target = id,
-        ref = { type: referenceType, id: referenceId.trim() },
         resolved = await store.reference(ref),
         current = store.draft(target);
       if (current.references.length >= 5)
@@ -478,7 +475,7 @@ export function InternalChatPanel({
       )
         store.updateDraft(target, { references: [...current.references, ref] });
       if (!resolved.available) throw new Error("Nghiệp vụ không còn khả dụng.");
-      setReferenceId("");
+
       setModal(null);
     } catch (error) {
       setModalError(
@@ -1315,71 +1312,7 @@ export function InternalChatPanel({
             </>
           )}
           {modal.kind === "reference" && (
-            <div className={styles.refFields}>
-              <label>
-                Loại nghiệp vụ
-                <select
-                  value={referenceType}
-                  onChange={(e) =>
-                    setReferenceType(
-                      e.target.value as ChatReferenceInput["type"],
-                    )
-                  }
-                >
-                  {Object.entries(kindNames).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Liên kết hoặc ID
-                <input
-                  value={referenceId}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    try {
-                      const url = new URL(value, location.origin);
-                      const match = url.pathname.match(
-                        /^\/admin\/(watches|orders|services)\/([^/]+)$/,
-                      );
-                      if (match) {
-                        setReferenceType(
-                          match[1] === "watches"
-                            ? "WATCH"
-                            : match[1] === "orders"
-                              ? "ORDER"
-                              : "SERVICE",
-                        );
-                        setReferenceId(decodeURIComponent(match[2]));
-                      } else if (
-                        url.pathname === "/admin/personal-work" &&
-                        url.searchParams.get("item")
-                      ) {
-                        setReferenceType("WORK");
-                        setReferenceId(url.searchParams.get("item")!);
-                      } else setReferenceId(value);
-                    } catch {
-                      setReferenceId(value);
-                    }
-                  }}
-                  placeholder="Dán liên kết trang chi tiết hoặc ID"
-                  maxLength={2048}
-                />
-              </label>
-              <p className={styles.hint}>
-                Chỉ gắn nghiệp vụ bạn có quyền xem. Người nhận cũng cần quyền
-                tương ứng để mở.
-              </p>
-              <Button
-                className={styles.primary}
-                disabled={busy || !referenceId.trim()}
-                onClick={() => void addReference()}
-              >
-                {busy ? "Đang kiểm tra…" : "Gắn vào tin nhắn"}
-              </Button>
-            </div>
+            <ChatReferencePicker search={store.searchReferences} busy={busy} onSelect={addReference} />
           )}
           {modalError && (
             <p role="alert" className={styles.error}>

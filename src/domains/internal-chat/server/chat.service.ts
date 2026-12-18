@@ -1,3 +1,4 @@
+import { searchChatReferences } from "./chat-reference-search";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { prisma } from "@/server/db/client";
@@ -592,4 +593,8 @@ export async function chatNotifications(actor: ChatActor) {
         ]
       : [];
   });
+}
+
+export async function chatReferenceSearch(query: string, actor: ChatActor) {
+  return searchChatReferences(prisma, actor, query);
 }
