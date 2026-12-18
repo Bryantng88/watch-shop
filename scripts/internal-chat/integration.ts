@@ -1,3 +1,14 @@
+import sharp from "sharp";
+import { mediaStorage } from "../../src/domains/media/storage";
+import {
+  uploadChatFile,
+  readChatFile,
+  removeChatFile,
+} from "../../src/domains/internal-chat/server/chat-files.service";
+import {
+  checkChatOrigin,
+  boundedChatBody,
+} from "../../src/domains/internal-chat/server/chat-http";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../src/server/db/client";
@@ -225,6 +236,181 @@ async function main() {
     (await resolveChatReference(prisma, { type: "WATCH", id: randomUUID() }, a))
       .available,
     false,
+  );
+
+  // Reference labels and links are resolved for each viewer, never inherited from the sender.
+  const work = await prisma.taskItem.create({
+    data: { title: "Private work title", personalOwnerUserId: a.id },
+  });
+  assert.equal(
+    (await resolveChatReference(prisma, { type: "WORK", id: work.id }, a))
+      .title,
+    work.title,
+  );
+  const referenceMessage = await chat.sendChat(
+    { ...input(direct), references: [{ type: "WORK", id: work.id }] },
+    a,
+  );
+  let received = (await chat.chatMessages(direct, b)).items.find(
+    (m) => m.id === referenceMessage.id,
+  )!;
+  assert.equal(received.references[0].available, false);
+  assert.equal(received.references[0].href, null);
+  assert.notEqual(received.references[0].title, work.title);
+  await prisma.personalTaskShare.create({
+    data: { taskItemId: work.id, userId: b.id, sharedByUserId: a.id },
+  });
+  received = (await chat.chatMessages(direct, b)).items.find(
+    (m) => m.id === referenceMessage.id,
+  )!;
+  assert.equal(received.references[0].title, work.title);
+  await prisma.personalTaskShare.deleteMany({
+    where: { taskItemId: work.id, userId: b.id },
+  });
+  assert.equal(
+    (await chat.chatMessages(direct, b)).items.find(
+      (m) => m.id === referenceMessage.id,
+    )!.references[0].available,
+    false,
+  );
+
+  // Exercise the actual file service with an in-memory storage port; no S3 or operational media writes.
+  const storageMethods = {
+    write: mediaStorage.write,
+    stat: mediaStorage.stat,
+    read: mediaStorage.read,
+    delete: mediaStorage.delete,
+  };
+  const stored = new Map<string, { bytes: Uint8Array; contentType: string }>();
+  const sentinel = "media/watch/operational-sentinel";
+  stored.set(sentinel, {
+    bytes: new Uint8Array([7, 8, 9]),
+    contentType: "image/jpeg",
+  });
+  mediaStorage.write = async (file) => {
+    assert.ok(file.key.startsWith("media/work/internal-chat/"));
+    stored.set(file.key, {
+      bytes: new Uint8Array(file.bytes),
+      contentType: file.contentType || "application/octet-stream",
+    });
+    return {
+      key: file.key,
+      sizeBytes: file.bytes.length,
+      contentType: file.contentType || null,
+      etag: null,
+    };
+  };
+  mediaStorage.stat = async (key) => {
+    const file = stored.get(key);
+    return file
+      ? {
+          key,
+          sizeBytes: file.bytes.length,
+          contentType: file.contentType,
+          etag: null,
+        }
+      : null;
+  };
+  mediaStorage.read = async (key) => {
+    const file = stored.get(key);
+    assert.ok(file);
+    return {
+      key,
+      bytes: file.bytes,
+      sizeBytes: file.bytes.length,
+      contentType: file.contentType,
+      etag: null,
+    };
+  };
+  mediaStorage.delete = async (key) => {
+    assert.ok(key.startsWith("media/work/internal-chat/"));
+    stored.delete(key);
+  };
+  try {
+    const bytes = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: "#245578" },
+    })
+      .png()
+      .toBuffer();
+    const file = {
+      id: randomUUID(),
+      name: "original.png",
+      mimeType: "image/png",
+      bytes,
+    };
+    const uploaded = await uploadChatFile(direct, a, file);
+    assert.equal((await uploadChatFile(direct, a, file)).id, uploaded.id);
+    await assert.rejects(
+      uploadChatFile(direct, observer, { ...file, id: randomUUID() }),
+    );
+    await assert.rejects(
+      uploadChatFile(direct, a, {
+        ...file,
+        id: randomUUID(),
+        mimeType: "image/jpeg",
+      }),
+    );
+    await assert.rejects(readChatFile(uploaded.id, b));
+    await assert.rejects(removeChatFile(uploaded.id, b));
+    await chat.sendChat({ ...input(direct), attachmentIds: [uploaded.id] }, a);
+    const downloaded = await readChatFile(uploaded.id, b);
+    assert.deepEqual(Buffer.from(downloaded.stored.bytes), bytes);
+    await assert.rejects(readChatFile(uploaded.id, observer));
+    await assert.rejects(removeChatFile(uploaded.id, a));
+    const discard = await uploadChatFile(direct, a, {
+      ...file,
+      id: randomUUID(),
+    });
+    await removeChatFile(discard.id, a);
+    assert.equal(
+      await prisma.internalChatAttachment.findUnique({
+        where: { id: discard.id },
+      }),
+      null,
+    );
+    const racing = await uploadChatFile(direct, a, {
+      ...file,
+      id: randomUUID(),
+    });
+    await Promise.allSettled([
+      chat.sendChat({ ...input(direct), attachmentIds: [racing.id] }, a),
+      removeChatFile(racing.id, a),
+    ]);
+    const remaining = await prisma.internalChatAttachment.findUnique({
+      where: { id: racing.id },
+    });
+    if (remaining?.messageId)
+      assert.ok(
+        stored.has(remaining.fileKey),
+        "A sent attachment must survive concurrent draft removal",
+      );
+    assert.deepEqual(Array.from(stored.get(sentinel)!.bytes), [7, 8, 9]);
+  } finally {
+    Object.assign(mediaStorage, storageMethods);
+  }
+  checkChatOrigin(
+    new Request("https://vintic.test/api/admin/internal-chat", {
+      headers: { origin: "https://vintic.test" },
+    }),
+  );
+  assert.throws(() =>
+    checkChatOrigin(
+      new Request("https://vintic.test/api/admin/internal-chat", {
+        headers: { origin: "https://evil.test" },
+      }),
+    ),
+  );
+  assert.throws(() =>
+    checkChatOrigin(new Request("https://vintic.test/api/admin/internal-chat")),
+  );
+  await assert.rejects(
+    boundedChatBody(
+      new Request("https://vintic.test/api/admin/internal-chat", {
+        method: "POST",
+        body: "abcdef",
+      }),
+      3,
+    ),
   );
   await prisma.user.update({ where: { id: b.id }, data: { isActive: false } });
   await assert.rejects(assertChatStaff(prisma, b));
