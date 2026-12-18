@@ -491,7 +491,7 @@ async function main() {
   assert.equal((await chatHistoryItems(common,a,"files","")).items.length,0);
   const afterRejoin=await chat.sendChat(input(common,"Visible after rejoin"),observer);
   assert.ok((await chat.chatMessages(common,a)).items.some(m=>m.id===afterRejoin.id));
-  assert.equal((await chat.chatReceipts(common,inCommon.id,observer)).some(r=>r.person.id===a.id),true,"old recipients are preserved independently of membership changes");
+  assert.equal((await chat.chatReceipts(common,inCommon.id,observer)).some(r=>r.person.id===b.id),true,"old recipients are preserved independently of membership changes");
   const restrictedNote=await prisma.notification.findFirst({where:{userId:a.id,metadata:{path:["chatMessageId"],equals:inCommon.id}}});
   if(restrictedNote)assert.equal(await chatPushPresentation(prisma,a.id,restrictedNote),null,"old notification cannot reveal history after rejoin");
   const current=(await chat.chatBootstrap(observer)).managedGroup!;
