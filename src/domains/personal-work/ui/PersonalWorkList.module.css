@@ -78,6 +78,10 @@
 .meta .track { width:36px; }
 .row:has(.progress) .meta { padding-right:0; }
 
-
-
-
+/* Inline type label; creation date occupies its previous metadata position. */
+.headline .title {display:block;white-space:normal;text-align:left;line-height:1.75;}
+.titleText {display:inline;white-space:normal;overflow-wrap:anywhere;}
+.title .tag {display:inline-block;vertical-align:middle;margin-left:7px;padding:0 5px;line-height:17px;font-size:9px;font-weight:500;border:1px solid color-mix(in srgb,var(--work-category-color,#64748b) 25%,transparent);border-radius:4px;white-space:nowrap;}
+.created {display:inline-flex;align-items:center;gap:4px;color:var(--admin-color-muted,#64748b);font-size:10px;white-space:nowrap;}
+.title [role=img] {vertical-align:middle;margin-left:7px;}
+:global(html[data-admin-appearance="dark"]) .title .tag {background:color-mix(in srgb,var(--work-category-color,#64748b) 28%,#182632)!important;color:color-mix(in srgb,var(--work-category-color,#64748b) 32%,#f3f7fc)!important;border-color:color-mix(in srgb,var(--work-category-color,#64748b) 55%,#405065);}

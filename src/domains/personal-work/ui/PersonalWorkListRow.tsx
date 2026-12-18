@@ -4,9 +4,9 @@ import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, CalendarDays, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -24,6 +24,9 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   onOpen: () => void; onComplete: () => void;
 }) {
   const presentation=workRowPresentation(item);
+  const created=new Date(item.createdAt||""),validCreated=!Number.isNaN(created.getTime());
+  const createdLabel=validCreated?new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",...(created.getFullYear()!==now.getFullYear()?{year:"numeric"}:{}),timeZone:"Asia/Ho_Chi_Minh"}).format(created):"—";
+  const createdFull=validCreated?"Ngày tạo: "+new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(created):"Chưa rõ ngày tạo";
   const continuous=isContinuousWork(item.workType);
   const event = isPersonalEvent(item.workType), timed = personalEventTiming(item).timed;
   const update = personalWorkUpdateLabel(item, now);
@@ -44,13 +47,13 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}>{event?"Sự kiện":item.category.label}</span>}{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
-        {!item.checklistOnly && <span className={styles.tag} title={event ? "Sự kiện" : item.category.label} style={event ? { backgroundColor: "#f1f5f9", color: "#475569" } : personalCategoryStyle(item.category.color)}>{event ? "Sự kiện" : item.category.label}</span>}
+        <span className={styles.created} title={createdFull}><CalendarDays aria-hidden="true" className="h-3 w-3" />Tạo {createdLabel}</span>
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
@@ -82,5 +85,3 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     </PersonalWorkFloatingPanel>}
   </div>;
 }
-
-

@@ -1,0 +1,26 @@
+# Shared internal conversations
+
+Work management replaces its calendar pane with the same conversation component and account-scoped store used by the Ben launcher and `/admin/ben`. Category tags now follow work titles; metadata starts with creation date. Existing work scheduling and explicit Google Calendar mutations remain available in work forms.
+
+There is one `COMMON` room and canonical two-person `DIRECT` conversations. No group creation command exists. Active internal staff may use chat even when the AI assistant feature is disabled. Customer and vendor technical accounts cannot use these APIs. Administrator permissions never bypass direct conversation membership.
+
+Messages, replies, references, files, notification delivery and read cursors persist on the server. Visible clients poll messages every three seconds and room counters every ten seconds; closed launchers refresh counters every twenty seconds. Same-page hosts share immediate optimistic updates, selected conversation, draft and send lock. Other tabs receive invalidation signals; other devices receive updates on their next poll. This version uses bounded polling, not WebSockets or presence indicators.
+
+Each send has a stable UUID and payload hash. Retry after a lost response returns the original message; reusing the UUID for different content returns 409. A conversation row lock serializes sequence assignment and attachment binding. Reads only advance when a focused, visible panel has displayed the bottom of a message. Opening or fetching a room alone never marks it read. Read cursors are monotonic, and the receipt list distinguishes seen/unseen recipients without claiming current online presence.
+
+Mentions notify selected internal participants. Direct messages notify only their recipient; common messages notify current staff, subject to per-room mute. Chat notifications use the existing durable push outbox without the work notification administrator fan-out. Inbox and push delivery recheck current account/conversation access. A notification opens `/admin/ben?chat=…&chatMessage=…` with a strict service-worker route allowlist. Push requires the existing Ben subscription and configured VAPID keys.
+
+Business references are server-resolved and permission-checked independently for every viewer. A reference does not grant access or perform a business mutation. Unavailable references expose only a generic label. Human conversations do not automatically send their history to the AI. `@Ben` offers an explicit handoff into the existing private Ben assistant; the user reviews and sends that request. Existing AI approval, media and business workflows remain in the embedded assistant.
+
+Attachments accept validated JPEG/PNG/WebP or PDF/DOCX/XLSX, up to 10 MiB each and four per message. Images retain their original bytes. Files use a separate private `media/work/internal-chat/` namespace, never operational watch media bindings or the website library. Every download rechecks conversation membership; unbound draft files are visible only to their uploader. Removing a draft attachment never deletes a sent attachment. Drafts are stored per account in browser storage; message history is not cached by the service worker. Unsent abandoned uploads count toward a bounded pending-upload quota; automatic retention cleanup is deferred.
+
+The migration only adds chat tables, indexes, constraints and foreign keys. It does not alter existing media, work, AI, notification or user data. Roll back the application independently; retain the additive tables. The identity CHECK plus unique key enforces exactly one common room and one canonical pair, with no self-DMs.
+
+Validation commands:
+
+- `node scripts/internal-chat/policy.cjs`
+- `node scripts/internal-chat/browser.cjs` (Playwright/Chromium)
+- `node --import tsx scripts/internal-chat/integration.ts` (disposable loopback database with `test` in its name)
+- `npm run lint`, `npx tsc --noEmit`, `npm run build`
+
+The PR workflow first constructs the pre-chat schema in disposable PostgreSQL, applies the exact additive SQL migration, then verifies concurrent sends, room identity, private access, mentions, notification recipients, read monotonicity, muting, attachment binding, pagination and revoked accounts. Browser acceptance mounts the production components with HTTP fixture data and checks Work/Ben sharing, drafts, private switching, lost-response retries, receipt UI and responsive layouts. Its assistant slot is a fixture; existing Ben business checks remain necessary when changing assistant behavior.

@@ -1,0 +1,67 @@
+name: Internal chat acceptance
+on:
+  pull_request:
+    paths:
+      - "src/domains/internal-chat/**"
+      - "src/domains/ai-assistant/**"
+      - "src/domains/personal-work/ui/**"
+      - "src/domains/notification/**"
+      - "src/app/api/admin/internal-chat/**"
+      - "src/app/(admin)/admin/_client/AdminShell.tsx"
+      - "src/server/auth/admin-api-policy.ts"
+      - "prisma/**"
+      - "public/ben-sw.js"
+      - "scripts/internal-chat/**"
+      - ".github/workflows/internal-chat.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: chat_test
+          POSTGRES_PASSWORD: chat_test
+          POSTGRES_DB: chat_test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://chat_test:chat_test@127.0.0.1:5432/chat_test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - name: Apply additive migration to pre-chat schema
+        shell: bash
+        run: |
+          mkdir -p .generated
+          node - <<'JS'
+          const fs=require('node:fs');
+          const schema=fs.readFileSync('prisma/schema.prisma','utf8').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'');
+          fs.writeFileSync('.generated/chat-before.prisma',schema);
+          JS
+          npx prisma db push --schema .generated/chat-before.prisma --skip-generate
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218093000_internal_chat/migration.sql
+      - run: node scripts/internal-chat/policy.cjs
+      - run: node --import tsx scripts/internal-chat/integration.ts
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Browser acceptance
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/internal-chat/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internal-chat-screenshots
+          path: .generated/chat-*.png

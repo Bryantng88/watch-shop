@@ -1,4 +1,6 @@
 "use client";
+import { InternalChatDock } from "@/domains/internal-chat/ui/InternalChatDock";
+import { useBenSharedDraft } from "@/domains/internal-chat/ui/ben-shared-draft";
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
 import { boundedAssistantRequest } from "./live-request";
@@ -42,7 +44,8 @@ const departments = { TECHNICAL: "Kỹ thuật", OPERATION: "Vận hành", SALES
 const people = { technical: "Minh · Kỹ thuật (mẫu)", operation: "An · Vận hành (mẫu)", sales: "Linh · Sales (mẫu)", media: "Hà · Media (mẫu)" };
 const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400";
 
-export default function AiAssistant({ userId, canManage, canViewTechnical = false, canViewMedia = false, canViewWatches = false, live = false, environment, fullPage = false, imageSearch = false, userProfile }: { userProfile?:BenUserProfile; userId: string; canManage: boolean; canViewTechnical?: boolean; canViewMedia?: boolean; canViewWatches?: boolean; live?:boolean; environment?:BenEnvironment; fullPage?:boolean; imageSearch?:boolean }) {
+export type AiAssistantProps = { userProfile?:BenUserProfile; userId: string; canManage: boolean; canViewTechnical?: boolean; canViewMedia?: boolean; canViewWatches?: boolean; live?:boolean; environment?:BenEnvironment; fullPage?:boolean; imageSearch?:boolean };
+function BenAssistantConversation({ userId, canManage, canViewTechnical = false, canViewMedia = false, canViewWatches = false, live = false, environment, fullPage = false, imageSearch = false, userProfile , embedded = false, visible = true }: AiAssistantProps & {embedded?:boolean;visible?:boolean}) {
   const router=useRouter();const pendingNavigation=useRef<PendingNavigation|null>(null);
   const consumedMedia=useRef(new Set<string>());
   const draftingMedia=useRef(false);
@@ -51,22 +54,24 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
   const pendingMedia=useRef<{requestKey:string;conversationId:string;editor:MediaEditor}|null>(null);
   const [mediaRequest,setMediaRequest]=useState<{key:string;editor:MediaEditor;mode?:"draft"|"inspect"}>();
   const pathname = usePathname(), current = pageContext(pathname), storageKey = `watchshop:ai-demo:v1:${userId}`;
-  const [open, setOpen] = useState(fullPage), [history, setHistory] = useState(false), [chats, setChats] = useState<Conversation[]>([]), [selected, setSelected] = useState("");
+  const [open, setOpen] = useState(embedded?visible:fullPage), [history, setHistory] = useState(false), [chats, setChats] = useState<Conversation[]>([]);
+  const {selected,setSelected,input,setInput}=useBenSharedDraft(userId);
   const visibilityKey=`watchshop:ben-window:${userId}:${live?"live":"simulation"}`;
   const setWindowOpen=useCallback((value:boolean)=>{
     setOpen(value);
     try{sessionStorage.setItem(visibilityKey,value?"open":"closed");}catch{/* In-memory visibility still works when storage is unavailable. */}
   },[visibilityKey]);
   useEffect(()=>{
+    if(embedded){setOpen(visible);return;}
     try{if(fullPage){setWindowOpen(true);}else{setOpen(sessionStorage.getItem(visibilityKey)==="open");}}catch{if(fullPage)setOpen(true);}
-  },[fullPage,visibilityKey,setWindowOpen]);
+  },[fullPage,visibilityKey,setWindowOpen,embedded,visible]);
   const mediaEditor = useSyncExternalStore(subscribeMediaEditor, currentMediaEditor, () => undefined);
   const screenPath = mediaEditor ? `/admin/watches/${mediaEditor.productId}/edit` : pathname;
   const [attachment,setAttachment]=useState<{chatId:string;file:File}>();
   const [assignedOpen,setAssignedOpen]=useState(false);
   const [productionRelease, setProductionRelease] = useState<{ conversationId: string; workflowUrl: string }>();
   const [sessionExpired,setSessionExpired]=useState(false);
-  const [ready, setReady] = useState(false), [input, setInput] = useState(""), [busy, setBusy] = useState(false), [scenario, setScenario] = useState<Scenario>("normal"), [notice, setNotice] = useState("");
+  const [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [scenario, setScenario] = useState<Scenario>("normal"), [notice, setNotice] = useState("");
   const launcher = useRef<HTMLButtonElement>(null), textarea = useRef<HTMLTextAreaElement>(null), bottom = useRef<HTMLDivElement>(null), latestReply = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), generation = useRef(0);
   const liveSelected=useRef("");const liveSequence=useRef(0);const livePending=useRef(false);const liveTracking=useRef(false);const liveSubmitting=useRef(false);const liveDrafts=useRef(new Set<string>());const liveRequestKey=useRef<{id:string;text:string;key:string;screenPath:string;image?:File}|null>(null);
   const liveReads=useRef(new LiveReadGate());
@@ -77,7 +82,7 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
     liveSequence.current++;livePending.current=false;liveTracking.current=false;liveRequestKey.current=null;liveSelected.current="";
     pendingNavigation.current=null;pendingMedia.current=null;setMediaRequest(undefined);setManualMedia(undefined);setMediaStatus(undefined);setProductionRelease(undefined);
     setChats([]);setSelected("");setInput("");setAttachment(undefined);setBusy(false);setSessionExpired(true);
-  },[]);
+  },[setInput,setSelected]);
   const refreshLive=useCallback(async(preferred?:string,background=false)=>{
     if(background&&liveSubmitting.current)return;
     const read=liveReads.current.begin(background);if(!read)return;
@@ -108,7 +113,7 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
       if(sequence===liveSequence.current)livePoll.current.finishedAt=Date.now();
       read.finish();
     }
-  },[router,expireSession,fullPage]);
+  },[router,expireSession,fullPage,setSelected]);
   async function livePost(body:unknown){return boundedAssistantRequest(async signal=>{const response=await fetch("/api/admin/customer-assistant",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal});if(response.status===401){expireSession();throw Error("Phiên đăng nhập đã hết hạn.");}const data=await response.json();if(!response.ok)throw Error(data.error||"Chưa thực hiện được yêu cầu.");return data;});}
   useEffect(()=>{
     if(!live||sessionExpired)return;
@@ -126,6 +131,8 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
     return()=>{disposed=true;sequenceRef.current++;reads.cancel();clearInterval(timer);window.removeEventListener("online",resume);window.removeEventListener("offline",resume);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",resume);};
   },[live,open,refreshLive,sessionExpired]);
   useEffect(()=>{const el=textarea.current;if(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,144)+"px";}},[input,open,history,assignedOpen]);
+  useEffect(()=>{if(embedded&&visible&&live&&selected)void refreshLive(selected).catch(()=>undefined);},[embedded,visible,live,selected,refreshLive]);
+  useEffect(()=>{if(!embedded)return;const compose=(event:Event)=>{const text=(event as CustomEvent<{prompt?:string}>).detail?.prompt;if(text){setInput(text.slice(0,4000));setHistory(false);setAssignedOpen(false);}};window.addEventListener("ben-compose-request",compose);return()=>window.removeEventListener("ben-compose-request",compose);},[embedded,setInput]);
   const storedChat = chats.find(c => c.id === selected);
   const chat = storedChat && (live || isProductContext(storedChat.context)) ? live ? storedChat : followScreenWhileEmpty(storedChat, current) : undefined;
   const draftKey=mediaEditor&&(manualMedia?.session===mediaEditor.session?manualMedia.key:
@@ -160,7 +167,7 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
   const missingQuestion = chat?.customerRequest?.status === "DRAFT" ? customerRequestQuestion(chat.customerRequest) : "";
   const lastAssistant = chat?.messages.filter(m => m.role === "assistant").at(-1)?.text;
   const scopeEnabled = live || isProductContext(current) || (!!chat?.messages.length && isProductContext(chat.context));
-  useEffect(() => { if(live){setReady(true);return;} let rows: Conversation[] = []; try { rows = readConversations(localStorage.getItem(storageKey)); } catch { setNotice("Trình duyệt đang chặn lưu trữ. Lịch sử chỉ giữ trong tab hiện tại."); } setChats(rows); setSelected(rows.find(c => isProductContext(c.context))?.id || ""); setReady(true); }, [storageKey,live]);
+  useEffect(() => { if(live){setReady(true);return;} let rows: Conversation[] = []; try { rows = readConversations(localStorage.getItem(storageKey)); } catch { setNotice("Trình duyệt đang chặn lưu trữ. Lịch sử chỉ giữ trong tab hiện tại."); } setChats(rows); setSelected(rows.find(c => isProductContext(c.context))?.id || ""); setReady(true); }, [storageKey,live,setSelected]);
   useEffect(() => { if (ready && !live) { try { localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 20))); } catch { setNotice("Không lưu được lịch sử trên trình duyệt. Bạn vẫn có thể tiếp tục trong tab này."); } } }, [chats, ready, storageKey,live]);
   useEffect(() => { const show = () => setWindowOpen(true); window.addEventListener("open-local-ai-assistant", show); return () => window.removeEventListener("open-local-ai-assistant", show); }, [setWindowOpen]);
   useEffect(() => { if (open) textarea.current?.focus(); }, [open, history,assignedOpen]);
@@ -250,12 +257,12 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
   async function approveLive(){if(!chat?.revision)return;setBusy(true);liveSubmitting.current=true;try{await livePost({action:"approve",id:chat.id,revision:chat.revision});await refreshLive(chat!.id);}finally{liveSubmitting.current=false;setBusy(false);}}
   async function approvePermissionLive(){if(!chat?.permissionRequest)return;setBusy(true);liveSubmitting.current=true;try{await livePost({action:"permission-support",id:chat.id,revision:chat.permissionRequest.revision});await refreshLive(chat.id);}catch(e){setNotice(e instanceof Error?e.message:"Chưa gửi được yêu cầu cho Long.");}finally{liveSubmitting.current=false;setBusy(false);}}
   async function updateLiveRequest(request:NonNullable<Conversation["customerRequest"]>,requestRevision?:number){const original=requestRevision!==undefined?chat?.approvedRequests?.find(r=>r.revision===requestRevision)?.request:chat?.customerRequest;if(!original)return;const changed=request.conditions.find(c=>{const old=original.conditions.find(o=>o.id===c.id);return old&&(old.outcome!==c.outcome||old.result!==c.result);});if(!changed)return;setBusy(true);try{await livePost({action:"outcome",id:chat!.id,requestRevision,conditionId:changed.id,outcome:changed.outcome,result:changed.result});await refreshLive(chat!.id);}catch(e){setNotice(e instanceof Error?e.message:"Chưa lưu kết quả.");}finally{setBusy(false);}}
-  if(live&&sessionExpired)return <aside aria-label="Ben · Đăng nhập lại" className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-white p-6 text-center"><h2 className="text-lg font-semibold">Đăng nhập lại để tiếp tục với Ben</h2><p className="my-3 text-sm text-slate-600">Phiên đăng nhập đã hết hạn. Các cuộc trò chuyện vẫn được lưu trong tài khoản.</p><a className="min-h-11 rounded-xl bg-blue-600 px-5 py-3 text-white" href={"/login?next="+encodeURIComponent(pathname)}>Đăng nhập lại</a></aside>;
+  if(live&&sessionExpired)return <aside aria-label="Ben · Đăng nhập lại" className={embedded?"relative flex min-h-0 flex-1 flex-col items-center justify-center p-6 text-center":"fixed inset-0 z-[70] flex flex-col items-center justify-center bg-white p-6 text-center"}><h2 className="text-lg font-semibold">Đăng nhập lại để tiếp tục với Ben</h2><p className="my-3 text-sm text-slate-600">Phiên đăng nhập đã hết hạn. Các cuộc trò chuyện vẫn được lưu trong tài khoản.</p><a className="min-h-11 rounded-xl bg-blue-600 px-5 py-3 text-white" href={"/login?next="+encodeURIComponent(pathname)}>Đăng nhập lại</a></aside>;
   return <>
-    {!fullPage && <BenLauncher buttonRef={launcher} open={open} live={live} onToggle={() => {if(open)close();else setWindowOpen(true);}} />}
-    {(open || fullPage) && <>{!fullPage&&<AdminButton variant="primary" aria-label="Đóng Ben" onClick={close} className="fixed inset-0 z-[65] bg-slate-950/30 sm:hidden" />}
-    <aside ref={panel} style={fullPage?{height:"var(--ben-viewport-height, 100dvh)",top:"var(--ben-viewport-top, 0px)"}:undefined} aria-label="Ben · Hỗ trợ công việc" onKeyDown={event => { if (event.key === "Escape") close(); if (event.key === "Tab" && window.innerWidth < 640) { const nodes = panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, input, select, a[href]'); if (!nodes?.length) return; const first = nodes[0], last = nodes[nodes.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } } }} className={styles.panel+" "+(fullPage ? "fixed inset-0 z-[70] mx-auto flex h-[100dvh] w-full max-w-3xl flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-xl" : "fixed inset-y-0 right-0 z-[70] flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[540px] lg:w-[600px] xl:w-[640px]")}>
-      <header className={styles.header+" flex items-center justify-between"}><div className="flex items-center gap-3"><BenAvatar/><div><h2 className="font-semibold">Ben</h2><p className="mt-0.5 text-xs text-slate-500"><span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${busy?"bg-violet-400":"bg-emerald-500"}`}/>{busy?"Đang xử lý…":"Sẵn sàng hỗ trợ"}</p></div></div><div className="flex items-center gap-1">{live&&fullPage&&<><BenPushControls/><BenLogout/></>}{live&&!fullPage&&<AdminLinkAction variant="secondary" href="/admin/ben" aria-label="Mở Ben riêng" title="Mở Ben riêng" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-violet-50"><ExternalLink size={19}/></AdminLinkAction>}{!fullPage&&<AdminButton iconOnly variant="secondary" aria-label="Đóng Ben" onClick={close} className="min-h-11 min-w-11 p-2"><X size={22}/></AdminButton>}</div></header>
+    {!embedded && !fullPage && <BenLauncher buttonRef={launcher} open={open} live={live} onToggle={() => {if(open)close();else setWindowOpen(true);}} />}
+    {(open || fullPage) && <>{!embedded&&!fullPage&&<AdminButton variant="primary" aria-label="Đóng Ben" onClick={close} className="fixed inset-0 z-[65] bg-slate-950/30 sm:hidden" />}
+    <aside ref={panel} style={embedded?{position:"relative",inset:"auto",width:"100%",height:"100%",minHeight:0,border:0,borderRadius:0,boxShadow:"none",zIndex:"auto"}:fullPage?{height:"var(--ben-viewport-height, 100dvh)",top:"var(--ben-viewport-top, 0px)"}:undefined} aria-label="Ben · Hỗ trợ công việc" onKeyDown={event => { if (event.key === "Escape"&&!embedded) close(); if (event.key === "Tab" && !embedded && window.innerWidth < 640) { const nodes = panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, input, select, a[href]'); if (!nodes?.length) return; const first = nodes[0], last = nodes[nodes.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } } }} className={styles.panel+" "+(embedded ? styles.embedded+" min-h-0 flex flex-1 flex-col" : fullPage ? "fixed inset-0 z-[70] mx-auto flex h-[100dvh] w-full max-w-3xl flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-xl" : "fixed inset-y-0 right-0 z-[70] flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[540px] lg:w-[600px] xl:w-[640px]")}>
+      <header className={styles.header+" "+(embedded?styles.embeddedHeader:"")+" flex items-center justify-between"}><div className="flex items-center gap-3"><BenAvatar/><div><h2 className="font-semibold">Ben</h2><p className="mt-0.5 text-xs text-slate-500"><span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${busy?"bg-violet-400":"bg-emerald-500"}`}/>{busy?"Đang xử lý…":"Sẵn sàng hỗ trợ"}</p></div></div><div className="flex items-center gap-1">{live&&fullPage&&<><BenPushControls/><BenLogout/></>}{live&&!fullPage&&<AdminLinkAction variant="secondary" href="/admin/ben" aria-label="Mở Ben riêng" title="Mở Ben riêng" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-violet-50"><ExternalLink size={19}/></AdminLinkAction>}{!embedded&&!fullPage&&<AdminButton iconOnly variant="secondary" aria-label="Đóng Ben" onClick={close} className="min-h-11 min-w-11 p-2"><X size={22}/></AdminButton>}</div></header>
       {benEnvironmentLabel(live,environment)&&<div className="px-5 pb-2 text-[10px] text-violet-700"><span className="rounded bg-violet-50 px-2 py-1">{benEnvironmentLabel(live,environment)}</span>{!live&&<span className="ml-2">Không tạo việc thật</span>}</div>}
       {live&&fullPage&&<BenPwaRuntime/>}
       {live&&(mediaEditor ? <BenMediaReview key={mediaEditor.productId+":"+selected} editor={mediaEditor} awaitingInsight={awaitingInsight} status={currentMediaStatus} onAsk={()=>{mediaEditor.showDraft();setMediaStatus(undefined);setManualMedia({key:crypto.randomUUID(),session:mediaEditor.session});}} onSkip={()=>void writeMedia("")} requestKey={mediaRequest?.mode==="inspect"&&mediaRequest.editor.session===mediaEditor.session?mediaRequest.key:undefined}/> : <BenScreenContext pathname={pathname}/>)}
@@ -293,3 +300,5 @@ export default function AiAssistant({ userId, canManage, canViewTechnical = fals
     </aside></>}
   </>;
 }
+
+export default function AiAssistant(props:AiAssistantProps){return <InternalChatDock userId={props.userId} live={Boolean(props.live)} fullPage={props.fullPage} assistant={active=><BenAssistantConversation {...props} embedded visible={active}/>}/>;}

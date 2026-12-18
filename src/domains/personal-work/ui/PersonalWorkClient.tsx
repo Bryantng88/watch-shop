@@ -1,4 +1,5 @@
 "use client";
+import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
 import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
 import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
@@ -28,43 +29,29 @@ import { personalWorkSavedMessage, personalWorkActionFailure, type CalendarSaveR
 import {PersonalWorkListRow} from "./PersonalWorkListRow";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 import {PersonalWorkListToolbar} from "./PersonalWorkListToolbar";
-import calendarStyles from "./PersonalWorkCalendar.module.css";
+
 import listStyles from "./PersonalWorkList.module.css";
 import { personalWorkCode } from "../shared/personal-work-code";
 import {PersonalChecklistShare} from "./PersonalChecklistShare";
 import {PersonalChecklistUpdates} from "./PersonalChecklistUpdates";
 import {PersonalChecklistEditor} from "./PersonalChecklistEditor";
-import {PersonalWorkKindField} from "./PersonalWorkKindField";
+
 import {isPersonalEvent,personalEventLabel,personalItemScheduleInput,personalEventTiming} from "../shared/personal-event";
 
 import PersonalWorkTagsField, { parsePersonalWorkTags } from "./PersonalWorkTagsField";
 
-import { usePersonalCalendar } from "./use-personal-calendar";
+
 import createStyles from "./PersonalWorkCreate.module.css";
-import { GoogleCalendarEventDialog } from "./GoogleCalendarEventDialog";
+
 import { PersonalWorkTimeFields } from "./PersonalWorkTimeFields";
-import { PersonalCalendarPreview } from "./PersonalCalendarPreview";
+
 import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
-import { buildPersonalCalendarEvents, groupCalendarEvents, calendarShareLabel, calendarDayKey } from "../shared/personal-calendar";
+import { calendarShareLabel } from "../shared/personal-calendar";
 import { PersonalWorkCategoryManager } from "./PersonalWorkCategoryManager";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  CalendarDays,
-  Link2,
-  Plus,
-  Check,
-  MoreHorizontal,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Share2,
-  X,
-} from "lucide-react";
+import { CalendarDays, Plus, Check, MoreHorizontal, ChevronRight, Circle, ExternalLink, Loader2, Share2, X } from "lucide-react";
 import { useNotify } from "@/domains/shared/feedback/AppToastProvider";
 import { useAppDialog } from "@/domains/shared/feedback";
 import { AsyncActionButton, useUiMutation } from "@/domains/shared/ui/mutation";
@@ -74,36 +61,11 @@ import {
   AdminUserAvatarStack,
   AdminViewTabs,
 } from "@/domains/shared/ui/admin-design-contract";
-import {
-  replacePersonalChecklistSharesAction,
-  addPersonalWorkChecklistItemAction,
-  createPersonalWorkAction,
-  deletePersonalWorkChecklistItemAction,
-  finalizePersonalWorkChecklistAction,
-  getGoogleCalendarConnectUrlAction,
-  replacePersonalWorkSharesAction,
-  searchPersonalWorkTargetsAction,
-  syncPersonalWorkCalendarAction,
-  togglePersonalWorkChecklistItemAction,
-  updatePersonalWorkAction,
-  updateGoogleCalendarEventAction,
-} from "../actions/personal-work.actions";
-import {
-  personalCategoryStyle,
-  PERSONAL_WORK_TYPES,
-  type PersonalCalendarEvent,
-  type PersonalWorkDomain,
-  type PersonalWorkItem,
-  type PersonalWorkPageData,
-  type PersonalWorkTarget,
-  type PersonalWorkTargetType,
-} from "../shared/personal-work.types";
+import { replacePersonalChecklistSharesAction, addPersonalWorkChecklistItemAction, createPersonalWorkAction, deletePersonalWorkChecklistItemAction, finalizePersonalWorkChecklistAction, replacePersonalWorkSharesAction, searchPersonalWorkTargetsAction, syncPersonalWorkCalendarAction, togglePersonalWorkChecklistItemAction, updatePersonalWorkAction } from "../actions/personal-work.actions";
+import { PERSONAL_WORK_TYPES, type PersonalWorkDomain, type PersonalWorkItem, type PersonalWorkPageData, type PersonalWorkTarget, type PersonalWorkTargetType } from "../shared/personal-work.types";
 import { PersonalWorkShareEditor } from "./PersonalWorkShareEditor";
 
-const externalCalendarStyle = {
-  event: "bg-sky-50 text-sky-800 hover:bg-sky-100",
-  dot: "bg-sky-500",
-};
+
 
 const quickCategoryKeys = new Set(["GENERAL", "WORK", "WATCHSHOP"]);
 
@@ -145,16 +107,7 @@ function dueLabel(value: string | null, timed = false) {
   }).format(new Date(value));
 }
 
-function calendarEventDate(value: string, allDay: boolean) {
-  const date = allDay ? new Date(`${value.slice(0, 10)}T00:00:00`) : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Không xác định ngày";
-  return new Intl.DateTimeFormat(
-    "vi-VN",
-    allDay
-      ? { weekday: "short", day: "2-digit", month: "2-digit" }
-      : { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" },
-  ).format(date);
-}
+
 
 function localDayKey(date: Date) {
   const year = date.getFullYear();
@@ -163,27 +116,11 @@ function localDayKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function eventDayKey(value: string, allDay: boolean) {
-  return calendarDayKey(value, allDay);
-}
 
-function addCalendarDayKey(value: string, days: number) {
-  const date = new Date(`${value}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
-function monthCells(cursor: Date) {
-  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-  const mondayOffset = (first.getDay() + 6) % 7;
-  const start = new Date(first);
-  start.setDate(first.getDate() - mondayOffset);
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + index);
-    return date;
-  });
-}
+
+
+
 
 export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const router = useRouter();
@@ -199,10 +136,10 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const notify = useNotify();
   const completionMutation = useUiMutation();
   const checklistMutation = useUiMutation();
-  const calendarCreateMutation = useUiMutation();
+  
   const calendarSyncMutation = useUiMutation();
-  const calendarCreating = calendarCreateMutation.isPending("calendar:create");
-  const [calendarCreateError, setCalendarCreateError] = useState<string | null>(null);
+  
+  
   const [calendarSyncFailures, setCalendarSyncFailures] = useState<Record<string, {id:string;title:string}>>({});
   const [pending, startTransition] = useTransition();
   const [view, setView] = useState<"TODAY" | "UPCOMING" | "ALL" | "DONE" | "EVENTS" | "OVERDUE" | "CANCELLED">(listOnly ? "ALL" : "TODAY");
@@ -211,13 +148,13 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [quickScheduleOpen,setQuickScheduleOpen] = useState(false);
   const [newCategoryKey, setNewCategoryKey] = useState("GENERAL");
   const [editCategoryKey, setEditCategoryKey] = useState("GENERAL");
-  const [calendarCategoryKey, setCalendarCategoryKey] = useState("GENERAL");
+  
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [title, setTitle] = useState("");
   const reminderMinutes = 60;
   const [newTags, setNewTags] = useState("");
   const [editTags, setEditTags] = useState("");
-  const [calendarTags, setCalendarTags] = useState("");
+  
   const [newDomain, setNewDomain] = useState<PersonalWorkDomain>("GENERAL");
   const [workType, setWorkType] = useState<string>(PERSONAL_WORK_TYPES.GENERAL[0].key);
   const creatingEvent = isPersonalEvent(workType);
@@ -241,36 +178,36 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const tomorrow=localInputDate(new Date(Date.now()+86400000));
   const quickDayLabel=dueAt===today?"Hôm nay":dueAt===tomorrow?"Ngày mai":dueAt.split("-").reverse().join("/");
   const quickTimingLabel=!dueAt?"Chưa có lịch":`${quickDayLabel} · ${!quickStartTime&&!quickEndTime?"Cả ngày":quickStartTime+(quickEndTime?`–${quickEndTime}`:"")}${estimatedDays>1?` · ${estimatedDays} ngày`:""}`;
-  const [calendarOpen, setCalendarOpen] = useState(true);
-  const [calendarSettingsOpen, setCalendarSettingsOpen] = useState(false);
-  const calendarSettingsTrigger = useRef<HTMLButtonElement>(null);
-  const closeCalendarSettings = useCallback(() => setCalendarSettingsOpen(false), []);
-  const [selectedCalendarEvent, setSelectedCalendarEvent] = useState<PersonalCalendarEvent | null>(null);
-  const [calendarCreateOpen, setCalendarCreateOpen] = useState(false);
-  const [calendarCreateTitle, setCalendarCreateTitle] = useState("");
-  const [calendarCreateDomain, setCalendarCreateDomain] = useState<PersonalWorkDomain>("GENERAL");
-  const [calendarCreateDueAt, setCalendarCreateDueAt] = useState(localInputDate(new Date()));
-  const [calendarStartTime, setCalendarStartTime] = useState("09:00");
-  const [calendarEndTime, setCalendarEndTime] = useState("10:00");
-  const [calendarWorkType, setCalendarWorkType] = useState<string>(PERSONAL_WORK_TYPES.GENERAL[0].key);
-  const [calendarCreateEstimatedDays, setCalendarCreateEstimatedDays] = useState(1);
-  const [calendarCreateSync, setCalendarCreateSync] = useState(true);
-  const calendar = usePersonalCalendar(data);
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const [completedOverrides, setCompletedOverrides] = useState<Record<string, PersonalWorkItem>>({});
   const [recentCompletions, setRecentCompletions] = useState<Record<string, boolean>>({});
   const completionTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => completionTimers.current.forEach(clearTimeout), []);
   useEffect(() => {
     setCompletedOverrides(current => {
-      const confirmed = Object.keys(current).filter(id => calendar.items.some(item => item.id === id && item.status === current[id].status));
+      const confirmed = Object.keys(current).filter(id => data.items.some(item => item.id === id && item.status === current[id].status));
       if (!confirmed.length) return current;
       const next = {...current}; confirmed.forEach(id => delete next[id]); return next;
     });
-  }, [calendar.items]);
-  const workItems = useMemo(() => calendar.items.map(item => completedOverrides[item.id] || item), [calendar.items, completedOverrides]);
+  }, [data.items]);
+  const workItems = useMemo(() => data.items.map(item => completedOverrides[item.id] || item), [data.items, completedOverrides]);
   const editingSource = useRef(workItems);
   const itemMap = useMemo(() => new Map(workItems.map(item => [item.id, item])), [workItems]);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  
   const [checklistMedia,setChecklistMedia]=useState<{href:string;title:string}|null>(null);
   const checklistConfirming=useRef(false);
   const [editingItem, setEditingItem] = useState<PersonalWorkItem | null>(null);
@@ -292,11 +229,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       setWorkType("REMINDER");
       setSelectedTargets([]);
     }
-    if (!data.categories.some(c => c.key === calendarCategoryKey)) {
-      setCalendarCategoryKey("GENERAL");
-      setCalendarCreateDomain("GENERAL");
-    }
-  }, [data.categories, newCategoryKey, calendarCategoryKey]);
+
+  }, [data.categories, newCategoryKey]);
   useEffect(() => {
     if (domain !== "ALL" && !data.categories.some(c => c.key === domain) && !workItems.some(item => (item.category.key === domain || item.workKind?.key === domain))) setDomain("ALL");
   }, [data.categories, workItems, domain]);
@@ -321,16 +255,13 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [scheduleExpanded, setScheduleExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
-  const [calendarCursor, setCalendarCursor] = useState(() => {
-    const date = new Date();
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-  });
+  
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==="visible")setNow(new Date());},60000);return()=>clearInterval(timer);},[]);
   const listQuery = useMemo<WorkListQuery>(()=>({view,scope,domain,day:scheduleDate(now)}),[view,scope,domain,now]);
   const matchingItems = useMemo(()=>workItems.filter(item=>matchesWorkList(item,listQuery)||Boolean(recentCompletions[item.id])&&view!=="DONE"&&item.status==="DONE"&&matchesWorkList({...item,status:"TODO"},listQuery)).sort(compareWorkList),[workItems,listQuery,recentCompletions,view]);
   const viewCounts = useMemo(()=>workViewCounts(workItems,listQuery),[workItems,listQuery]);
-  const paged = useWorkListPage(Boolean(data.pagination),listQuery,calendar.items,data.initialList,data.items);
+  const paged = useWorkListPage(Boolean(data.pagination),listQuery,data.items,data.initialList,data.items);
   const matchingIds = new Set(matchingItems.map(item=>item.id));
   const items = data.pagination ? paged.items.map(item=>completedOverrides[item.id]||item).filter(item=>matchingIds.has(item.id)) : matchingItems;
   const [openingDetail,setOpeningDetail] = useState<{item: PersonalWorkItem; error?: string} | null>(null);
@@ -341,9 +272,9 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     (item) => !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && !["DONE","CANCELLED"].includes(item.status) && isPastDueDate(item.scheduledEndAt || item.dueAt, now),
   ).length;
   const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&item.status!=="CANCELLED"&&(scope!=="MINE"||item.access==="OWNER"||item.assignedToMe)&&(scope!=="SHARED"||item.access!=="OWNER")&&(domain==="ALL"||item.category.key===domain||item.workKind?.key===domain));
-  const calendarDays = useMemo(() => monthCells(calendarCursor), [calendarCursor]);
-  const visibleCalendarEvents = useMemo(() => buildPersonalCalendarEvents(workItems, calendar.events), [workItems, calendar.events]);
-  const eventsByDay = useMemo(() => groupCalendarEvents(visibleCalendarEvents, calendarDays.map(localDayKey)), [visibleCalendarEvents, calendarDays]);
+  
+  
+  
 
   useEffect(() => {
     if (!message || messageIsError) return;
@@ -448,20 +379,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     }, undefined, undefined, false);
   }
 
-  function openCalendarCreate(date: Date) {
-    setCalendarCreateError(null);
-    setCalendarCreateTitle("");
-    setCalendarTags("");
-    setCalendarCreateDomain("GENERAL");
-    setCalendarCategoryKey("GENERAL");
-    setCalendarCreateDueAt(localInputDate(date));
-    setCalendarStartTime("09:00");
-    setCalendarEndTime("10:00");
-    setCalendarWorkType(PERSONAL_WORK_TYPES.GENERAL[0].key);
-    setCalendarCreateEstimatedDays(1);
-    setCalendarCreateSync(data.calendar.connected);
-    setCalendarCreateOpen(true);
-  }
+  
 
   function syncCreatedCalendarTask(task: {id:string;title:string}) {
     void calendarSyncMutation.run({
@@ -477,18 +395,13 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       },
       onError: () => {
         setCalendarSyncFailures(current => ({...current, [task.id]:task}));
-        void calendar.reload();
+        router.refresh();
       },
       errorMessage: `Công việc “${task.title}” đã được lưu, nhưng chưa đồng bộ Google Calendar. Bạn có thể thử đồng bộ lại.`,
     });
   }
 
-  function openCalendarEvent(event: PersonalCalendarEvent) {
-    setSelectedDay(null);
-    const item = event.linkedTaskItemId ? itemMap.get(event.linkedTaskItemId) : null;
-    if (item) { setSelectedCalendarEvent(null); openTaskEdit(item); }
-    else setSelectedCalendarEvent(event);
-  }
+  
 
   const openTaskEdit = useCallback(async (selected: PersonalWorkItem) => {
     const version=++detailRequest.current;
@@ -558,48 +471,12 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
     void loadPersonalWorkDetailAction(id).then(detail=>{if(!cancelled)void openTaskEdit(detail);}).catch(()=>{if(!cancelled){setMessageIsError(true);setMessage("Công việc không còn khả dụng hoặc bạn không có quyền xem.");}});
     return()=>{cancelled=true;if(openedItem.current===requestedItem)openedItem.current=null;};
   },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
-  const mediaMergeAction = <PersonalMediaMerge items={calendar.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
+  const mediaMergeAction = <PersonalMediaMerge items={data.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
     <PersonalWorkWorkspace compact={listOnly} primaryAction={listOnly?<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>:undefined} view={view} onView={setView} counts={viewCounts} summary={
       <div className={listStyles.summary}><span><b className="font-semibold tabular-nums text-slate-800">{openCount}</b> đang mở</span>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}{overdue > 0 && <span className="text-amber-700"><b className="font-semibold tabular-nums">{overdue}</b> quá hạn</span>}</div>
-    } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}<AdminButton variant="quiet" density="compact" type="button" aria-label="Hiển thị lịch công việc"
-      aria-expanded={calendarOpen} aria-controls="personal-google-calendar-agenda" onClick={() => setCalendarOpen(open => !open)}>
-      <CalendarDays className="h-4 w-4" />Lịch
-      {calendar.error && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-label={calendar.reconnectRequired ? "Lịch cần kết nối lại" : "Lịch có lỗi đồng bộ"} />}
-    </AdminButton>{!listOnly && <><AdminButton ref={calendarSettingsTrigger} iconOnly variant="quiet" density="compact" type="button" aria-label="Cài đặt Google Calendar" title="Cài đặt Google Calendar" aria-expanded={calendarSettingsOpen} onClick={()=>setCalendarSettingsOpen(open=>!open)}><Link2 className="h-4 w-4"/>{calendar.error && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-label="Google Calendar cần chú ý"/>}</AdminButton>{mediaMergeAction}</>}</>}>
-      {calendarSettingsOpen && <PersonalWorkFloatingPanel anchor={calendarSettingsTrigger.current} onClose={closeCalendarSettings} label="Cài đặt Google Calendar" className="rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
-        <h2 className="text-sm font-semibold text-slate-950">Google Calendar</h2>
-        <p className="mt-1 break-all text-xs text-slate-500">{data.calendar.connected ? data.calendar.accountEmail || "Đã kết nối Google Calendar" : "Đang dùng lịch nội bộ"}</p>
-        <p className={`mt-1 text-xs ${calendar.error ? "text-amber-700" : "text-slate-500"}`}>{calendar.reconnectRequired ? "Cần kết nối lại" : calendar.error ? "Có lỗi đồng bộ" : calendar.loading ? "Đang kiểm tra" : data.calendar.connected ? "Đã liên kết" : "Chưa kết nối Google Calendar"}</p>
-          <AsyncActionButton variant="quiet"
-            pending={data.calendar.connected && !calendar.reconnectRequired ? calendar.loading : pending}
-            title={calendar.lastSyncedAt ? `Cập nhật lịch: ${new Date(calendar.lastSyncedAt).toLocaleString("vi-VN")}` : undefined}
-            pendingLabel={data.calendar.connected && !calendar.reconnectRequired ? "Đang tải lịch…" : "Đang kết nối…"}
-            disabled={!data.calendar.configured}
-            onClick={() =>
-              data.calendar.connected && !calendar.reconnectRequired
-                ? void calendar.reload()
-                : run(async () => {
-                    const result = await getGoogleCalendarConnectUrlAction();
-                    window.location.assign(result.url);
-                  })
-            }
-            className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500 disabled:cursor-not-allowed"
-          >
-            {data.calendar.connected && !calendar.reconnectRequired ? (
-              <>
-                <RefreshCw className="h-4 w-4" /> Tải lại lịch
-              </>
-            ) : (
-              <>
-                <ExternalLink className="h-4 w-4" /> {calendar.reconnectRequired ? "Kết nối lại Google Calendar" : "Kết nối Google Calendar"}
-              </>
-            )}
-          </AsyncActionButton>
-          {!data.calendar.connected && !data.calendar.configured && (
-            <p className="mt-2 text-xs text-slate-500">Kết nối Google Calendar chưa sẵn sàng. Bạn vẫn dùng được lịch công việc.</p>
-          )}
-      </PersonalWorkFloatingPanel>}
+    } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
+      
       {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories.filter(category=>category.key!=="CODEX_WORK")} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}
 
       <section id="personal-work-quick-create" aria-label="Tạo công việc" hidden={listOnly&&!compactCreateOpen} className={listOnly&&!compactCreateOpen ? "hidden" : "border-b border-slate-100 pb-4"}>
@@ -823,169 +700,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
         </div>
       ))}
 
-      <div
-        className={`grid items-start gap-5 ${calendarOpen && !listOnly ? "xl:grid-cols-[minmax(340px,0.9fr)_minmax(420px,1.1fr)]" : "grid-cols-1"}`}
-      >
-        {calendarOpen && !listOnly && (
-          <section aria-label="Lịch công việc" id="personal-google-calendar-agenda" className={`${calendarStyles.calendar} order-2 min-w-0 bg-white xl:border-l xl:border-slate-100 xl:pl-5`}>
-            <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-2">
-              <div>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Màu nền theo nhóm · Sọc cam: quá hạn · Gạch ngang: đã xong.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <AdminButton iconOnly variant="quiet" density="compact"
-                  type="button"
-                  onClick={() => setCalendarCursor((date) => new Date(date.getFullYear(), date.getMonth() - 1, 1))}
-                  aria-label="Tháng trước"
-                  className="text-slate-500"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </AdminButton>
-                <p className="min-w-32 text-center text-sm font-semibold capitalize text-slate-800">
-                  {new Intl.DateTimeFormat("vi-VN", { month: "long", year: "numeric" }).format(calendarCursor)}
-                </p>
-                <AdminButton iconOnly variant="quiet" density="compact"
-                  type="button"
-                  onClick={() => setCalendarCursor((date) => new Date(date.getFullYear(), date.getMonth() + 1, 1))}
-                  aria-label="Tháng sau"
-                  className="text-slate-500"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </AdminButton>
-                <AdminButton variant="quiet" density="compact"
-                  type="button"
-                  onClick={() => {
-                    const date = new Date();
-                    setCalendarCursor(new Date(date.getFullYear(), date.getMonth(), 1));
-                  }}
-                  className="text-xs text-slate-600"
-                >
-                  Hôm nay
-                </AdminButton>
-              </div>
-            </div>
-            {calendar.error ? (
-              <div role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                {calendar.error}
-              </div>
-            ) : null}
-              <div className={calendarStyles.frame}>
-                <div className="min-w-0">
-                  <div className={calendarStyles.weekdays}>
-                    {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
-                      <div
-                        key={day}
-                        className="px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500"
-                      >
-                        {day}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7">
-                    {calendarDays.map((date) => {
-                      const key = localDayKey(date);
-                      const dayEvents = eventsByDay.get(key) || [];
-                      const outsideMonth = date.getMonth() !== calendarCursor.getMonth();
-                      const isToday = key === localDayKey(new Date());
-                      return (
-                        <div
-                          key={key}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`Tạo việc ngày ${key}`}
-                          onClick={() => openCalendarCreate(date)}
-                          onKeyDown={(event) => {
-                            if (event.target !== event.currentTarget) return;
-                            if (event.key === "Enter" || event.key === " ") openCalendarCreate(date);
-                          }}
-                          className={calendarStyles.day}
-                          data-outside={outsideMonth || undefined}
-                          data-today={isToday || undefined}
-                        >
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <span
-                              className={calendarStyles.date}
-                            >
-                              {date.getDate()}
-                            </span>
-                            {dayEvents.length > 3 && (
-                              <span className="text-[9px] text-slate-400">{dayEvents.length}</span>
-                            )}
-                          </div>
-                          <div className="space-y-1">
-                            {dayEvents.slice(0, 3).map((event) => {
-                              const linkedTask = event.linkedTaskItemId
-                                ? itemMap.get(event.linkedTaskItemId)
-                                : null;
-                              const category = linkedTask?.workKind || linkedTask?.category;
-                              const isOverdue = Boolean(
-                                linkedTask && !isPersonalEvent(linkedTask.workType) &&
-                                  linkedTask.status !== "DONE" &&
-                                  isPastDueDate(linkedTask.scheduledEndAt || linkedTask.dueAt, now),
-                              );
-                              const isDone = linkedTask?.status === "DONE";
-                              const eventStartKey = eventDayKey(event.startAt, event.allDay);
-                              const eventEndKey = event.endAt?.slice(0, 10) || eventStartKey;
-                              const continuesFromPreviousDay = event.allDay && key > eventStartKey;
-                              const continuesToNextDay = event.allDay && key < eventEndKey && addCalendarDayKey(key, 1) < eventEndKey;
-                              const connectsLeft = continuesFromPreviousDay && date.getDay() !== 1;
-                              const connectsRight = continuesToNextDay && date.getDay() !== 0;
-                              const startsVisibleWeekSegment = !connectsLeft;
-                              const connectionClass = connectsLeft && connectsRight
-                                ? calendarStyles.connectBoth
-                                : connectsLeft
-                                  ? calendarStyles.connectLeft
-                                  : connectsRight
-                                    ? calendarStyles.connectRight
-                                    : "w-full rounded";
-                              const content = (
-                                <>
-                                  {!event.allDay && key === eventStartKey && (
-                                    <span className="mr-1 text-[10px] opacity-70">
-                                      {scheduleTime(event.startAt)}
-                                    </span>
-                                  )}
-                                  <span className={startsVisibleWeekSegment ? `truncate ${isDone ? "text-slate-500 line-through decoration-slate-400/80 decoration-1" : ""}` : "select-none opacity-0"}>
-                                    {startsVisibleWeekSegment ? event.title : "Tiếp diễn"}
-                                  </span>
-                                </>
-                              );
-                              return (
-                                <PersonalCalendarPreview key={event.id} event={event} item={linkedTask}>
-                                <AdminButton variant="contextual" density="compact"
-                                  type="button"
-                                  key={event.id}
-                                  data-task-item-id={linkedTask?.id}
-                                  onClick={(clickEvent) => {
-                                    clickEvent.stopPropagation();
-                                    openCalendarEvent(event);
-                                  }}
-                                  style={category ? { ...personalCategoryStyle(category.color), "--calendar-event-color": category.color } as CSSProperties : undefined}
-                                  data-done={isDone || undefined}
-                                  className={`${calendarStyles.event} flex min-h-[22px] items-center overflow-hidden whitespace-nowrap px-1.5 py-1 text-left text-[11px] font-medium leading-none ${connectionClass} ${category ? "hover:brightness-95" : externalCalendarStyle.event} ${isDone ? "opacity-65 saturate-50" : ""} ${startsVisibleWeekSegment && isOverdue ? "border-l-2 border-l-orange-400" : "border-l-0"}`}
-                                >
-                                  {content}
-                                  {startsVisibleWeekSegment && linkedTask && calendarShareLabel(linkedTask) && <Share2 aria-label={calendarShareLabel(linkedTask)!} className="ml-1 h-3 w-3 shrink-0 text-violet-600" />}
-                                </AdminButton>
-                                </PersonalCalendarPreview>
-                              );
-                            })}
-                            {dayEvents.length > 3 && (
-                              <AdminButton variant="quiet" density="compact" type="button" aria-label={`Xem tất cả ${dayEvents.length} lịch ngày ${key}`} onClick={(event) => {event.stopPropagation();setSelectedDay(key);}} className="rounded px-1 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">+{dayEvents.length - 3} lịch</AdminButton>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-          </section>
-        )}
-
-        <section className={`${listStyles.pane} order-1 flex min-h-0 flex-col bg-transparent`}>
+      <WorkChatLayout userId={data.currentUserId} disabled={listOnly}><section className={`${listStyles.pane} order-1 flex min-h-0 flex-col bg-transparent`}>
           {listOnly && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><PersonalWorkListToolbar hideViews={!listOnly} view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />{mediaMergeAction}</div>}
           <div role="list" aria-label="Công việc" tabIndex={0} className={listStyles.listViewport}>
             {items.length ? (
@@ -1004,8 +719,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
               {paged.loading ? <span role="status">{paged.refreshing ? "Đang cập nhật công việc…" : "Đang tải thêm công việc…"}</span> : paged.error ? <><span role="alert">{paged.error}</span><AdminButton variant="quiet" density="compact" type="button" onClick={paged.retry}>Thử lại</AdminButton></> : paged.hasMore ? <AdminButton variant="quiet" density="compact" type="button" onClick={paged.retry}>Tải thêm</AdminButton> : items.length > 0 ? <span>Đã hiển thị {items.length} công việc</span> : null}
             </div>}
           </div>
-        </section>
-      </div>
+        </section></WorkChatLayout>
       {openingDetail && <AdminPendingDetailDialog title={openingDetail.item.title} error={openingDetail.error} onRetry={() => void openTaskEdit(openingDetail.item)} onClose={() => { ++detailRequest.current; setOpeningDetail(null); }}/> }
 
       {editingItem && (
@@ -1542,225 +1256,11 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       )}
 
       {checklistMedia&&<AdminEmbeddedWorkspaceDialog href={checklistMedia.href} title={checklistMedia.title} onClose={changed=>{setChecklistMedia(null);if(changed)router.refresh();}}/>}
-      {selectedDay && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-4 backdrop-blur-[1px]" onMouseDown={() => setSelectedDay(null)} onKeyDown={event => {if(event.key === "Escape") setSelectedDay(null);}}>
-          <section role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onMouseDown={event => event.stopPropagation()} className="flex max-h-[75vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10">
-            <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
-              <div className="flex items-baseline gap-2.5"><h2 id="calendar-day-title" className="text-sm font-semibold text-slate-950">{calendarEventDate(selectedDay, true)}</h2><span className="text-xs text-slate-400">{eventsByDay.get(selectedDay)?.length || 0} lịch</span></div>
-              <AdminButton variant="secondary" autoFocus type="button" aria-label="Đóng danh sách lịch trong ngày" onClick={() => setSelectedDay(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-800"><X className="h-4 w-4" /></AdminButton>
-            </div>
-            <div data-admin-rows className="divide-y divide-slate-100 overflow-y-auto px-3 pb-3">
-              {(eventsByDay.get(selectedDay) || []).map(event => {
-                const item = event.linkedTaskItemId ? itemMap.get(event.linkedTaskItemId) : undefined;
-                const share = item ? calendarShareLabel(item) : null;
-                return <PersonalCalendarPreview key={event.id} event={event} item={item}><AdminButton variant="contextual" type="button" data-task-item-id={item?.id} onClick={() => openCalendarEvent(event)} className="group flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:item?.workKind?.color || item?.category.color || "#0ea5e9"}} />
-                  {!event.allDay && <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{scheduleTime(event.startAt)}</span>}
-                  <span className={`min-w-0 flex-1 truncate text-sm font-medium ${item?.status === "DONE" ? "text-slate-400 line-through" : "text-slate-800"}`}>{event.title}</span>
-                  {share && <Share2 aria-label={share} className="h-3 w-3 shrink-0 text-violet-500" />}
-                  <span className="max-w-20 shrink-0 truncate text-[10px] text-slate-400">{item?.category.label || "Google"}</span>
-                  <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-300 group-hover:text-slate-500" />
-                </AdminButton></PersonalCalendarPreview>;
-              })}
-            </div>
-          </section>
-        </div>
-      )}
+      
 
-      {selectedCalendarEvent && <GoogleCalendarEventDialog
-        key={`${selectedCalendarEvent.id}:${selectedCalendarEvent.etag || ""}`}
-        event={selectedCalendarEvent}
-        saveEvent={updateGoogleCalendarEventAction}
-        onClose={() => setSelectedCalendarEvent(null)}
-        onSaved={updated => { calendar.updateEvent(updated); setSelectedCalendarEvent(null); setMessageIsError(false); setMessage("Đã lưu thay đổi lên Google Calendar"); void calendar.reload(); }}
-      />}
+      
 
-      {calendarCreateOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-4 backdrop-blur-[1px]"
-          onMouseDown={() => {if(!calendarCreating) setCalendarCreateOpen(false);}}
-        >
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="calendar-create-title"
-            aria-busy={calendarCreating}
-            style={{ maxHeight: "calc(100dvh - 32px)", overflowY: "auto" }}
-            onMouseDown={(event) => event.stopPropagation()}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const nextTitle = calendarCreateTitle.trim();
-              if (!nextTitle) {
-                setCalendarCreateError("Vui lòng nhập nội dung công việc cần làm");
-                return;
-              }
-              const syncToGoogle = calendarCreateSync && data.calendar.connected;
-              let schedule;
-              try {
-                schedule = personalItemScheduleInput(calendarCreateDueAt, calendarStartTime, calendarEndTime, calendarCreateEstimatedDays,isPersonalEvent(calendarWorkType));
-              } catch (error) {
-                setCalendarCreateError(error instanceof Error ? error.message : "Thời gian không hợp lệ");
-                return;
-              }
-              setCalendarCreateError(null);
-              void calendarCreateMutation.run({
-                key: "calendar:create",
-                action: () => createPersonalWorkAction({
-                  title: nextTitle,
-                  tags: parsePersonalWorkTags(calendarTags),
-                  domain: calendarCreateDomain,
-                  categoryKey: calendarCategoryKey,
-                  workType: calendarWorkType,
-                  ...schedule,
-                  estimatedDays: calendarCreateEstimatedDays,
-                }),
-                onSuccess: (created) => {
-                  setCalendarCreateOpen(false);
-                  setCalendarCreateTitle("");
-                  router.refresh();
-                  if (syncToGoogle) syncCreatedCalendarTask({id:created.id,title:nextTitle});
-                },
-                onError: (error) => setCalendarCreateError(error instanceof Error ? error.message : "Không thể tạo công việc. Vui lòng thử lại."),
-                successMessage: "Đã tạo công việc",
-              });
-            }}
-            className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl shadow-slate-950/15"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Tạo từ Calendar</p>
-                <h2 id="calendar-create-title" className="mt-1 text-xl font-bold text-slate-950">{isPersonalEvent(calendarWorkType)?"Thêm sự kiện":"Thêm công việc"}</h2>
-              </div>
-              <AdminButton variant="secondary"
-                type="button"
-                aria-label="Đóng"
-                disabled={calendarCreating}
-                onClick={() => setCalendarCreateOpen(false)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </AdminButton>
-            </div>
-            <fieldset disabled={calendarCreating} className="mt-5 min-w-0 space-y-4">
-              <PersonalWorkKindField event={isPersonalEvent(calendarWorkType)} onChange={event=>setCalendarWorkType(event?"EVENT":PERSONAL_WORK_TYPES[calendarCreateDomain][0].key)}/>
-              <PersonalWorkTagsField value={calendarTags} onChange={setCalendarTags} />
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600">{isPersonalEvent(calendarWorkType)?"Tên sự kiện":"Việc cần làm"}</span>
-                <input
-                  autoFocus
-                  required
-                  value={calendarCreateTitle}
-                  onChange={(event) => setCalendarCreateTitle(event.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                  placeholder="Nhập nội dung công việc..."
-                />
-              </label>
-              <AdminFormFields>
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Nhóm công việc</span>
-                  <select
-                    value={data.categories.find(category=>category.key===calendarCategoryKey)?.parentKey || calendarCategoryKey}
-                    onChange={(event) => {
-                      const nextDomain = data.categories.find(c => c.key === event.target.value)?.domain || "GENERAL";
-                      setCalendarCategoryKey(event.target.value);
-                      setCalendarCreateDomain(nextDomain);
-                      setCalendarWorkType(previous=>isContinuousWork(previous)?"CONTINUOUS":isPersonalEvent(previous)?"EVENT":PERSONAL_WORK_TYPES[nextDomain][0].key);
-                    }}
-                    className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-                  >
-                    {data.categories.filter(item => !item.parentKey&&(!item.isDefault||quickCategoryKeys.has(item.key))).map((item) => (
-                      <option key={item.key} value={item.key}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Ngày bắt đầu</span>
-                  <input
-                    required
-                    type="date"
-                    value={calendarCreateDueAt}
-                    onChange={(event) => setCalendarCreateDueAt(event.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
-                  />
-                </label>
-              </AdminFormFields>
-              {!isPersonalEvent(calendarWorkType)&&<PersonalWorkKindSelect categories={data.categories} categoryKey={calendarCategoryKey} onChange={key=>setCalendarCategoryKey(key)}/>}
-              {!isPersonalEvent(calendarWorkType) && data.categories.find(category => category.key === calendarCategoryKey)?.isDefault && PERSONAL_WORK_TYPES[calendarCreateDomain].length > 1 && (
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Loại công việc</span>
-                  <select aria-label="Loại công việc" value={calendarWorkType} onChange={event => setCalendarWorkType(event.target.value)} className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                    {PERSONAL_WORK_TYPES[calendarCreateDomain].map(type => <option key={type.key} value={type.key}>{type.label}</option>)}
-                  </select>
-                </label>
-              )}
-              <PersonalWorkTimeFields endOptional start={calendarStartTime} end={calendarEndTime} onChange={(start, end) => { setCalendarStartTime(start); setCalendarEndTime(end); }} />
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600">Thời lượng dự kiến</span>
-                <select
-                  value={calendarCreateEstimatedDays === 1 ? "ONE_DAY" : "MULTI_DAY"}
-                  onChange={(event) => setCalendarCreateEstimatedDays(event.target.value === "ONE_DAY" ? 1 : 2)}
-                  className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-                >
-                  <option value="ONE_DAY">Trong ngày</option>
-                  <option value="MULTI_DAY">Kéo dài nhiều ngày</option>
-                </select>
-              </label>
-              {calendarCreateEstimatedDays > 1 && (
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Số ngày dự kiến</span>
-                  <input
-                    type="number"
-                    min={2}
-                    max={365}
-                    value={calendarCreateEstimatedDays}
-                    onChange={(event) => setCalendarCreateEstimatedDays(Math.max(2, Number(event.target.value) || 2))}
-                    className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
-                  />
-                </label>
-              )}
-              {data.calendar.connected && (
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-blue-50/70 px-4 py-3 text-sm text-blue-900">
-                  <input
-                    type="checkbox"
-                    checked={calendarCreateSync}
-                    onChange={(event) => setCalendarCreateSync(event.target.checked)}
-                    className="h-4 w-4 rounded border-blue-300 text-blue-600"
-                  />
-                  <span>
-                    <b className="font-semibold">Đồng bộ lên Google Calendar</b>
-                    <span className="mt-0.5 block text-xs text-blue-700/80">
-                      Sự kiện sẽ xuất hiện ngay trong lịch Google đã kết nối.
-                    </span>
-                  </span>
-                </label>
-              )}
-            </fieldset>
-            {calendarCreateError && <p role="alert" className="mt-3 text-sm text-rose-600">{calendarCreateError}</p>}
-            <div className="mt-6 flex justify-end gap-2">
-              <AdminButton variant="secondary"
-                type="button"
-                disabled={calendarCreating}
-                onClick={() => setCalendarCreateOpen(false)}
-                className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-              >
-                Hủy
-              </AdminButton>
-              <AsyncActionButton variant="primary"
-                type="submit"
-                pending={calendarCreating}
-                pendingLabel="Đang tạo…"
-                className="w-40 rounded-lg bg-slate-950 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                {isPersonalEvent(calendarWorkType)?"Tạo sự kiện":"Tạo công việc"}
-              </AsyncActionButton>
-            </div>
-          </form>
-        </div>
-      )}
+      
     </PersonalWorkWorkspace>
   );
 }
-
-
