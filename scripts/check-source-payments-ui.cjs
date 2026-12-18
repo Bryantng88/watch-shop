@@ -127,6 +127,7 @@ const esbuild = require("./lib/admin-fixture-esbuild.cjs");
       await page.getByTitle("Đã thanh toán", { exact: true }).waitFor();
       assert.equal(writes.at(-1).url, "/api/admin/payments/payment-1/complete");
       await page.getByRole("button", { name: "Đóng hộp thoại" }).click();
+      assert.equal(writes.at(-1).body.expectedAmount, 1000000);
       paid = false;
       await page
         .getByRole("button", { name: "Chi tiền phiếu mẫu", exact: true })

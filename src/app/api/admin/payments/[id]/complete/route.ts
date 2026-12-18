@@ -15,6 +15,8 @@ export async function POST(
 
     const result = await completePaymentApplication({
       paymentId: id,
+      expectedAmount: body?.expectedAmount,
+      expectedUpdatedAt: body?.expectedUpdatedAt,
       actorUserId: access.user.id,
       deferConsumers: work => after(work),
       paidAt: body?.paidAt ?? null,
