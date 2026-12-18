@@ -2420,3 +2420,7 @@ Creation dates use the shared AdminListDateTime primary tone (12px, normal weigh
 
 ### Chat-first work workspace (2026-12-18)
 The full Work workspace uses a narrow conversation navigation rail (Chung, Riêng, Ben), the larger chat pane on its left, and a smaller Work pane on its right. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show one pane at a time, defaulting to chat, and keep conversation navigation horizontal. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
+
+## Thanh toán tại chứng từ gốc
+
+Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).

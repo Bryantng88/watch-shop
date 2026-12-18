@@ -1,5 +1,6 @@
 "use client";
 
+import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
 import type { ReactNode } from "react";
 import { ImageIcon, Pencil, X } from "lucide-react";
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -62,7 +63,7 @@ export default function AcquisitionDetailClient({ detail, canManage, canViewFina
                 </>}
             </div>
             <aside className={ui.sidebar}>
-                {canViewFinancials && <AdminDetailSection id="acquisition-payment" title="Thanh toán" description="Số tiền đã ghi nhận trên phiếu">
+                {canViewFinancials && <AdminDetailSection id="acquisition-payment" title="Thanh toán" description="Số tiền đã ghi nhận trên phiếu" actions={<SourcePayments type="ACQUISITION" id={detail.id} label="Xử lý chi tiền" />}>
                     <dl className={ui.moneyRows}><div className={ui.moneyRow}><dt>Tổng phiếu</dt><dd>{money(detail.totalAmount, detail.currency)}</dd></div><div className={ui.moneyRow}><dt>Đã thanh toán</dt><dd>{money(detail.paidAmount, detail.currency)}</dd></div></dl>
                     <div className={`${ui.focus} mt-4`}><p className={ui.focusLabel}>Còn phải trả</p><div className={ui.focusValue}>{money(detail.unpaidAmount, detail.currency)}</div></div>
                 </AdminDetailSection>}

@@ -23,6 +23,8 @@ export async function createPaymentApplication(input: CreatePaymentInput) {
 }
 
 export async function completePaymentApplication(input: {
+  actorUserId?: string;
+  deferConsumers?: (work: () => Promise<void>) => void;
   paymentId: string;
   paidAt?: Date | string | null;
   reference?: string | null;
