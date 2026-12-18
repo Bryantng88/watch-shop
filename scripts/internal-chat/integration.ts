@@ -1,3 +1,4 @@
+import { updateChatGroup } from "../../src/domains/internal-chat/server/chat-group.service";
 import sharp from "sharp";
 import { mediaStorage } from "../../src/domains/media/storage";
 import {
@@ -454,6 +455,21 @@ async function main() {
   });
   assert.ok(historical.items.some((m) => m.id === inCommon.id));
   assert.equal(historical.hasNewer, true);
+  const adminBoot = await chat.chatBootstrap(observer);
+  const settings = adminBoot.managedGroup!;
+  assert.ok(settings && settings.memberIds.includes(a.id));
+  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},a), /Chỉ admin/);
+  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},{...a,roles:["ADMIN"]}), /Chỉ admin/, "stale session role never grants management");
+  await updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[observer.id],version:settings.version},observer);
+  assert.equal((await chat.chatBootstrap(observer)).conversations.find(c=>c.id===common)?.name,"Đội Vintic");
+  assert.equal((await chat.chatBootstrap(a)).conversations.some(c=>c.id===common),false);
+  await assert.rejects(chat.chatMessages(common,a));
+  await assert.rejects(chat.sendChat(input(common),a));
+  assert.equal(await chatNotificationAccess(prisma,a.id,common),false);
+  await assert.rejects(updateChatGroup({conversationId:common,name:"Old version",memberIds:[observer.id],version:settings.version},observer), /vừa được cập nhật/);
+  const updated = (await chat.chatBootstrap(observer)).managedGroup!;
+  await updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:updated.version},observer);
+  assert.ok((await chat.chatMessages(common,a)).items.length>0,"admin can add a removed member back");
   console.log(
     "PASS PostgreSQL: additive migration, canonical room/pairs, concurrent idempotency, private ACL, mentions, exact notifications, mute, monotonic receipts, attachments, pagination and revocation",
   );

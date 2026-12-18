@@ -245,7 +245,10 @@ export function createChatStore(userId: string) {
           return;
         }
         lastBootstrap = Date.now();
-        emit({ bootstrap, error: "" });
+        const allowed = new Set(bootstrap.conversations.map(c => c.id));
+        const revoked = new Set((state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)).map(c => c.id));
+        emit({ bootstrap, error: "", messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
+        if(revoked.size) saveDrafts();
         if (state.selected === "common") {
           const common = bootstrap.conversations.find(
             (c) => c.kind === "COMMON",
@@ -401,6 +404,10 @@ export function createChatStore(userId: string) {
     getServerSnapshot: () => serverState,
     connect,
     refresh: refreshBootstrap,
+    async updateGroup(input: import("zod").infer<typeof import("../shared/chat-input").chatGroupInput>) {
+      await post({ action: "group", input });
+      await refreshBootstrap();
+    },
     setDockOpen(open: boolean, owner = "default") {
       if (open) dockOwners.add(owner);
       else dockOwners.delete(owner);

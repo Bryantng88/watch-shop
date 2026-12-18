@@ -1,3 +1,4 @@
+import { updateChatGroup } from "@/domains/internal-chat/server/chat-group.service";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { chatCommand, chatId, chatReferenceInput } from "@/domains/internal-chat/shared/chat-input";
@@ -16,6 +17,6 @@ export async function GET(request:NextRequest){try{
 }catch(error){return chatFailure(error);}}
 export async function POST(request:NextRequest){try{
   checkChatOrigin(request);const actor=await chatHttpActor(),command=chatCommand.parse(JSON.parse((await boundedChatBody(request,64*1024)).toString("utf8")));
-  const result=command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
+  const result=command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
   return NextResponse.json(result,{headers:chatHeaders});
 }catch(error){return chatFailure(error);}}

@@ -12,6 +12,7 @@ export async function queueChatNotifications(
     sequence: string;
     conversationId: string;
     common: boolean;
+    groupName?: string;
     body: string;
   },
 ) {
@@ -26,7 +27,7 @@ export async function queueChatNotifications(
     title: recipient.mentioned
       ? `${input.actorName} đã nhắc đến bạn`
       : input.common
-        ? "Tin nhắn mới trong Chung"
+        ? `Tin nhắn mới trong ${input.groupName || "Vintic"}`
         : `${input.actorName} nhắn riêng cho bạn`,
     message: input.body.slice(0, 180) || "Đã gửi tệp hoặc nghiệp vụ",
     metadata: {

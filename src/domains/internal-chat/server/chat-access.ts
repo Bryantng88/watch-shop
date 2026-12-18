@@ -39,13 +39,16 @@ export async function assertChatStaff(db: DB, actor: ChatActor) {
 export function participantCanRead(
   conversation: {
     kind: string;
+    membershipConfigured?: boolean;
+    memberIds?: string[];
     firstUserId: string | null;
     secondUserId: string | null;
   },
   userId: string,
 ) {
   return (
-    conversation.kind === "COMMON" ||
+    (conversation.kind === "COMMON" &&
+      Boolean(conversation.memberIds?.includes(userId))) ||
     (conversation.kind === "DIRECT" &&
       (conversation.firstUserId === userId ||
         conversation.secondUserId === userId))

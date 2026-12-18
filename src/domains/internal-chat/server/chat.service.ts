@@ -1,3 +1,4 @@
+import { ensureCommonChat } from "./chat-group.service";
 import { searchChatReferences } from "./chat-reference-search";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
@@ -16,6 +17,7 @@ import {
   ChatError,
   directChatKey,
   personSelect,
+  participantCanRead,
   type ChatActor,
 } from "./chat-access";
 import { resolveChatReference } from "./chat-references";
@@ -54,11 +56,11 @@ export const chatPerson = (user: {
 });
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   await assertChatStaff(prisma, actor);
-  const common = await ensureConversation({ key: "COMMON", kind: "COMMON" });
+  const common = await ensureCommonChat();
   const conversations = await prisma.internalChatConversation.findMany({
     where: {
       OR: [
-        { id: common.id },
+        { id: common.id, memberIds: { has: actor.id } },
         { firstUserId: actor.id },
         { secondUserId: actor.id },
       ],
@@ -104,6 +106,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
     unread = new Map(counts.map((c) => [c.conversationId, c._count._all]));
   return {
     userId: actor.id,
+    managedGroup: actor.roles.includes("ADMIN") ? { id: common.id, name: common.name || "Vintic", memberIds: common.memberIds, version: common.settingsVersion } : null,
     people: people.map(chatPerson),
     conversations: conversations.map((c) => {
       const otherId =
@@ -113,7 +116,8 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
       return {
         id: c.id,
         kind: c.kind,
-        name: c.kind === "COMMON" ? "Chung" : other?.name || "Thành viên",
+        memberIds: c.kind === "COMMON" ? c.memberIds : undefined,
+        name: c.kind === "COMMON" ? c.name || "Vintic" : other?.name || "Thành viên",
         other: other
           ? {
               ...chatPerson(other),
@@ -199,7 +203,7 @@ export async function chatMessages(
   if (after === undefined) page.reverse();
   const participants =
     conversation.kind === "COMMON"
-      ? await chatRoster(prisma)
+      ? (await chatRoster(prisma)).filter(p => participantCanRead(conversation, p.id))
       : await prisma.user.findMany({
           where: {
             id: { in: [conversation.firstUserId!, conversation.secondUserId!] },
@@ -332,7 +336,7 @@ export async function sendChat(
       const roster = await chatRoster(tx),
         participants =
           conversation.kind === "COMMON"
-            ? roster
+            ? roster.filter(p => participantCanRead(conversation, p.id))
             : roster.filter(
                 (u) =>
                   u.id === conversation.firstUserId ||
@@ -413,6 +417,7 @@ export async function sendChat(
         sequence: String(message.sequence),
         conversationId: conversation.id,
         common: conversation.kind === "COMMON",
+        groupName: conversation.name || "Vintic",
         body: input.body,
       });
       return { id: message.id, sequence: String(message.sequence) };
@@ -508,7 +513,7 @@ export async function chatReceipts(
   if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
   const people =
     conversation.kind === "COMMON"
-      ? await chatRoster(prisma)
+      ? (await chatRoster(prisma)).filter(p => participantCanRead(conversation, p.id))
       : await prisma.user.findMany({
           where: {
             id: { in: [conversation.firstUserId!, conversation.secondUserId!] },
@@ -565,7 +570,7 @@ export async function chatNotifications(actor: ChatActor) {
       where: {
         id: { in: ids },
         OR: [
-          { kind: "COMMON" },
+          { kind: "COMMON", memberIds: { has: actor.id } },
           { firstUserId: actor.id },
           { secondUserId: actor.id },
         ],
