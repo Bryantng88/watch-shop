@@ -6,6 +6,12 @@ const { chromium } = require(
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const path = require("node:path");
+const inputModule = { exports: {} };
+new Function("require", "exports", require("typescript").transpileModule(
+  require("node:fs").readFileSync(path.resolve(__dirname,"../../src/domains/internal-chat/shared/chat-input.ts"),"utf8"),
+  {compilerOptions:{module:require("typescript").ModuleKind.CommonJS}}
+).outputText)(require,inputModule.exports);
+
 (async () => {
   const root = path.resolve(__dirname, "../..");
   const result = await build({
@@ -172,11 +178,13 @@ const path = require("node:path");
       const body = JSON.parse(raw);
       if(body.action === "group") { groupName=body.input.name;groupMembers=body.input.memberIds;Object.assign(groupPolicies,body.input.historyByUser||{});groupVersion++;return res.end(JSON.stringify({id:"room-common"})); }
       if (body.action === "send") {
+        inputModule.exports.sendChatInput.parse(body.input);
         sent.push(body.input);
         let m = rows[body.input.conversationId].find(
           (m) => m.requestId === body.input.requestId,
         );
         if (!m) {
+          const source = rows[body.input.conversationId].find(message => message.id === body.input.replyToId);
           m = {
             ...body.input,
             id: "m" + ++sequence,
@@ -185,7 +193,7 @@ const path = require("node:path");
             createdAt: new Date().toISOString(),
             mentionedUserIds: body.input.mentions,
             references: [],
-            replyTo: null,
+            replyTo: source ? {id:source.id,body:source.body.slice(0,300),senderName:source.sender?.name || "Thành viên"} : null,
             attachments: [],
           };
           rows[body.input.conversationId].push(m);
@@ -404,6 +412,18 @@ const path = require("node:path");
     await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).waitFor();
     assert.equal(rows["room-direct"].filter(m=>m.ben).length,1,"direct mention stays in the direct thread");
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
+    const original = rows["room-direct"].find(message => message.sender?.id === "long");
+    await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().hover();
+    await dock.getByRole("button",{name:"Trả lời tin nhắn của Long",exact:true}).first().click();
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
+    await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
+    const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});
+    await response.locator("p").getByText(original.body,{exact:true}).waitFor();
+    assert.equal(sent.at(-1).replyToId,original.id,"reply sends the source id");
+    assert.equal(rows["room-direct"].at(-1).replyTo.id,original.id,"saved reply retains its source");
+    await page.evaluate(()=>window.chatStore.select("room-common"));
+    await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
+    await response.locator("p").getByText(original.body,{exact:true}).waitFor();
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);

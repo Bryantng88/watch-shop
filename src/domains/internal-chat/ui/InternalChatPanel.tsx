@@ -493,7 +493,7 @@ export function InternalChatPanel({
       if (
         !current.references.some((r) => r.type === ref.type && r.id === ref.id)
       )
-        store.updateDraft(target, { references: [...current.references, ref] });
+        store.updateDraft(target, { references: [...current.references, { type: ref.type, id: ref.id }] });
       if (!resolved.available) throw new Error("Nghiệp vụ không còn khả dụng.");
 
       setModal(null);
