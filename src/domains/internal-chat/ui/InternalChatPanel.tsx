@@ -1,4 +1,5 @@
 "use client";
+import { ChatGroupEditor } from "./ChatGroupEditor";
 import { ChatReferencePicker } from "./ChatReferencePicker";
 import {
   useEffect,
@@ -151,6 +152,7 @@ type NotificationItem = {
   createdAt: string | null;
 };
 type ModalState =
+  | { kind: "group" }
   | { kind: "people" }
   | { kind: "receipts"; message: ChatMessage }
   | { kind: "notifications" }
@@ -204,11 +206,7 @@ export function InternalChatPanel({
     ben = state.selected === "ben";
   const common = state.bootstrap?.conversations.find(
       (c) => c.kind === "COMMON",
-    ),
-    privateUnread =
-      state.bootstrap?.conversations
-        .filter((c) => c.kind === "DIRECT")
-        .reduce((n, c) => n + c.unreadCount, 0) || 0;
+    );
   const inboxPeople = Array.from(
     new Map(
       [
@@ -224,7 +222,7 @@ export function InternalChatPanel({
       ? inboxPeople.filter(
           (p) => p.id === userId || p.id === conversation.other?.id,
         )
-      : people;
+      : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
   const error = localErrors[id] || state.errors[id] || state.error;
   const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
     if (id) store.updateDraft(id, patch);
@@ -523,56 +521,28 @@ export function InternalChatPanel({
       ),
     );
   };
-  const navigation = (<nav className={styles.tabs} aria-label="Chuyển loại hội thoại">
-        <Button
-          className={styles.tab}
-          aria-pressed={!inbox && !ben && conversation?.kind !== "DIRECT"}
-          onClick={() => {
-            if (common) void select(common.id);
-          }}
-        >
-          <Users />
-          Chung
-          {Boolean(common?.unreadCount) && (
-            <small className={styles.badge}>{common?.unreadCount}</small>
-          )}
-        </Button>
-        <Button
-          className={styles.tab}
-          aria-pressed={inbox || (!ben && conversation?.kind === "DIRECT")}
-          onClick={() => {
-            setInbox(true);
-            setPicker(null);
-          }}
-        >
-          <MessageCircle />
-          Riêng
-          {privateUnread > 0 && (
-            <small className={styles.badge}>{privateUnread}</small>
-          )}
-        </Button>
-        <Button
-          className={styles.tab}
-          aria-pressed={ben}
-          onClick={() => {
-            setInbox(false);
-            setPicker(null);
-            void store.select("ben");
-            if (!assistant) onRequestBen();
-          }}
-        >
-          <Sparkles />
-          Ben
-        </Button>
-        <Button
-          className={styles.iconButton}
-          style={{ marginLeft: "auto" }}
-          aria-label="Thông báo chat"
-          onClick={() => showModal({ kind: "notifications" })}
-        >
-          <Bell />
-        </Button>
-      </nav>);
+  async function selectPerson(personId: string) {
+    if (busy) return;
+    setBusy(true);setInbox(false);setPicker(null);
+    try {
+      const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
+      if(chat) await store.select(chat.id); else await store.direct(personId);
+    } catch(error){fail(id,error);} finally {setBusy(false);}
+  }
+  const navigation = (<nav className={styles.conversationNav} aria-label="Chuyển loại hội thoại">
+    {common&&<Button className={styles.conversationRow} aria-pressed={!inbox&&!ben&&conversation?.id===common.id} onClick={()=>void select(common.id)}><span className={styles.navGroupIcon}><Users /></span><span className={styles.navName}>{common.name}</span>{Boolean(common.unreadCount)&&<small className={styles.badge}>{common.unreadCount}</small>}</Button>}
+    <div className={styles.navPeople} aria-label="Nhắn riêng">
+    {inboxPeople.filter(p=>p.id!==userId).map(person=>{
+      const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
+      return <Button className={styles.conversationRow} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><Avatar person={person}/><span className={styles.navName}>{person.name}</span>{Boolean(chat?.unreadCount)&&<small className={styles.badge}>{chat?.unreadCount}</small>}</Button>;
+    })}
+    </div>
+    <Button className={styles.conversationRow} aria-pressed={ben} onClick={()=>{setInbox(false);setPicker(null);void store.select("ben");if(!assistant)onRequestBen();}}><span className={styles.navGroupIcon}><Sparkles/></span><span className={styles.navName}>Ben</span></Button>
+    <div className={styles.navTools}>
+    {state.bootstrap?.managedGroup&&<Button className={styles.iconButton} aria-label="Quản lý nhóm" title="Quản lý nhóm" onClick={()=>showModal({kind:"group"})}><Users/></Button>}
+    <Button className={styles.iconButton} aria-label="Thông báo chat" onClick={()=>showModal({kind:"notifications"})}><Bell/></Button>
+    </div>
+  </nav>);
   const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
   return (
     <section
@@ -656,8 +626,7 @@ export function InternalChatPanel({
               );
             })}
           <p className={styles.hint}>
-            Một phòng Chung và chat riêng từng người. Chưa có chức năng tạo nhóm
-            nhỏ.
+            Chọn một thành viên để bắt đầu hoặc tiếp tục nhắn riêng.
           </p>
           {!state.bootstrap && !state.error && (
             <p className={styles.empty}>Đang tải nhân sự…</p>
@@ -678,11 +647,11 @@ export function InternalChatPanel({
             </div>
           </div>
         )
-      ) : (
+      ) : !id ? <p className={styles.empty}>Chọn một người ở danh sách để bắt đầu trao đổi.</p> : (
         <div className={styles.frame}>
           <div className={styles.thread}>
             <div className={styles.roomHeader}>
-              {conversation?.kind === "DIRECT" && (
+              {!navigationTarget && conversation?.kind === "DIRECT" && (
                 <Button
                   className={styles.iconButton}
                   aria-label="Về danh sách tin nhắn riêng"
@@ -703,11 +672,11 @@ export function InternalChatPanel({
                   )}
                 </span>
                 <span className={styles.identityText}>
-                  <b>{conversation?.name || "Chung"}</b>
+                  <b>{conversation?.name || "Chọn hội thoại"}</b>
                   <small>
                     {conversation?.kind === "DIRECT"
                       ? "Tin nhắn riêng · Chỉ hai người trong hội thoại"
-                      : `${people.length} thành viên · Nội bộ Vintic`}
+                      : `${eligiblePeople.length} thành viên`}
                   </small>
                 </span>
               </Button>
@@ -1010,7 +979,7 @@ export function InternalChatPanel({
                 </div>
               )}
               <div className={styles.composeLabel}>
-                Gửi vào <b>{conversation?.name || "Chung"}</b>
+                Gửi vào <b>{conversation?.name || "Vintic"}</b>
               </div>
               <div className={styles.composer}>
                 {draft.replyTo && (
@@ -1083,7 +1052,7 @@ export function InternalChatPanel({
                   placeholder={
                     conversation?.kind === "DIRECT"
                       ? `Nhắn riêng cho ${conversation.name}…`
-                      : "Nhắn vào Chung, @nhắc một người…"
+                      : `Nhắn vào ${conversation?.name || "Vintic"}, @nhắc một người…`
                   }
                   onChange={(e) => {
                     mutateDraft({ body: e.target.value });
@@ -1175,7 +1144,7 @@ export function InternalChatPanel({
                     ? "Đang tải tệp…"
                     : conversation?.kind === "DIRECT"
                       ? "Chỉ hai người trong hội thoại thấy tin nhắn"
-                      : "Mọi thành viên trong phòng Chung thấy tin nhắn"}
+                      : `Thành viên nhóm ${conversation?.name || "Vintic"} thấy tin nhắn`}
                 </span>
                 <span>Enter gửi · Shift + Enter xuống dòng</span>
               </div>
@@ -1202,10 +1171,10 @@ export function InternalChatPanel({
       {modal && (
         <Modal
           title={
-            modal.kind === "people"
+            modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
                 ? "Thông tin hội thoại"
-                : "Thành viên phòng Chung"
+                : `Thành viên ${conversation?.name || "nhóm"}`
               : modal.kind === "receipts"
                 ? "Ai đã xem tin nhắn?"
                 : modal.kind === "notifications"
@@ -1214,6 +1183,7 @@ export function InternalChatPanel({
           }
           onClose={() => setModal(null)}
         >
+          {modal.kind === "group" && state.bootstrap?.managedGroup && <ChatGroupEditor group={state.bootstrap.managedGroup} people={people} userId={userId} save={store.updateGroup} onSaved={()=>setModal(null)}/> }
           {modal.kind === "people" && (
             <>
               {eligiblePeople.map((person) => (
@@ -1243,7 +1213,7 @@ export function InternalChatPanel({
                 </div>
               ))}
               <p className={styles.hint}>
-                Một phòng Chung cho đội ngũ. Không tạo thêm nhóm nhỏ.
+                Chỉ admin được đổi tên nhóm và thêm hoặc bỏ thành viên.
               </p>
             </>
           )}

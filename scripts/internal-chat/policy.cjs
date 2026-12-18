@@ -35,6 +35,9 @@ assert.equal(
   ),
   false,
 );
+for (const [members, userId, expected] of [[['a'],'a',true],[['a'],'b',false],[[],'admin',false]]) {
+ assert.equal(participantCanRead({kind:'COMMON',firstUserId:null,secondUserId:null,memberIds:members,membershipConfigured:true},userId),expected);
+}
 const sw = fs.readFileSync(path.join(root, "public/ben-sw.js"), "utf8"),
   context = {
     self: {

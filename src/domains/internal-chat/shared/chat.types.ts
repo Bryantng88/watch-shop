@@ -36,6 +36,7 @@ export type ChatMessage = {
   error?: string;
 };
 export type ChatConversation = {
+  memberIds?: string[];
   id: string;
   kind: "COMMON" | "DIRECT";
   name: string;
@@ -46,7 +47,9 @@ export type ChatConversation = {
   unreadCount: number;
   lastMessage: { senderName: string; body: string; createdAt: string } | null;
 };
+export type ChatGroupSettings = { id: string; name: string; memberIds: string[]; version: number };
 export type ChatBootstrap = {
+  managedGroup?: ChatGroupSettings | null;
   userId: string;
   people: ChatPerson[];
   conversations: ChatConversation[];

@@ -25,7 +25,14 @@ export const sendChatInput = z
       v.attachmentIds.length > 0,
     { message: "Nhập tin nhắn hoặc gắn tệp, nghiệp vụ." },
   );
+export const chatGroupInput = z.object({
+  conversationId: chatId,
+  name: z.string().trim().min(1).max(80),
+  memberIds: z.array(chatId).min(1).max(500),
+  version: z.number().int().nonnegative().max(2147483646),
+}).strict();
 export const chatCommand = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("group"), input: chatGroupInput }).strict(),
   z.object({ action: z.literal("direct"), userId: chatId }).strict(),
   z.object({ action: z.literal("send"), input: sendChatInput }).strict(),
   z

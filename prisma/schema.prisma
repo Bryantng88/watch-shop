@@ -4298,6 +4298,10 @@ model InternalChatConversation {
   id String @id @default(cuid())
   key String @unique
   kind InternalChatKind
+  name String?
+  memberIds String[] @default([])
+  membershipConfigured Boolean @default(false)
+  settingsVersion Int @default(0)
   firstUserId String?
   secondUserId String?
   latestSequence BigInt @default(0)

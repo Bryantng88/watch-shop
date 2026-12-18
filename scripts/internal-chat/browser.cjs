@@ -119,13 +119,17 @@ const path = require("node:path");
       })),
     );
   }
+  if(process.env.CHAT_PREVIEW_PORT) people.push({id:"an",name:"An",avatarUrl:null,active:true},{id:"dat",name:"Đạt",avatarUrl:null,active:true});
+  let groupName="Vintic", groupMembers=people.map(p=>p.id),groupVersion=0;
   const bootstrap = () => ({
+    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,version:groupVersion},
     userId: "long",
     people,
     conversations: ["room-common", "room-direct"].map((id) => ({
       id,
       kind: id === "room-common" ? "COMMON" : "DIRECT",
-      name: id === "room-common" ? "Chung" : "Vi",
+      memberIds: id === "room-common" ? groupMembers : undefined,
+      name: id === "room-common" ? groupName : "Vi",
       other: id === "room-common" ? null : people[1],
       latestSequence: String(sequence),
       lastReadSequence: "0",
@@ -157,6 +161,7 @@ const path = require("node:path");
       let raw = "";
       for await (const b of req) raw += b;
       const body = JSON.parse(raw);
+      if(body.action === "group") { groupName=body.input.name;groupMembers=body.input.memberIds;groupVersion++;return res.end(JSON.stringify({id:"room-common"})); }
       if (body.action === "send") {
         sent.push(body.input);
         let m = rows[body.input.conversationId].find(
@@ -249,7 +254,7 @@ const path = require("node:path");
       name: "Menu hội thoại",
     });
     await navigation
-      .getByRole("button", { name: "Chung", exact: true })
+      .getByRole("button", { name: "Vintic", exact: true })
       .waitFor();
     const positions = await layout
       .locator(":scope > div")
@@ -273,7 +278,7 @@ const path = require("node:path");
       "workspace Ben does not open a second dock",
     );
     await navigation
-      .getByRole("button", { name: "Chung", exact: true })
+      .getByRole("button", { name: "Vintic", exact: true })
       .click();
     const work = page.getByRole("region", { name: "Chat nội bộ" }).first();
     await work
@@ -294,12 +299,11 @@ const path = require("node:path");
     assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
     assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
     assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
-    await dock.getByRole("button", { name: "Riêng", exact: true }).click();
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })
       .click();
     await dock.getByRole("textbox").fill("Nháp riêng");
-    await dock.getByRole("button", { name: "Chung", exact: true }).click();
+    await dock.getByRole("button", { name: "Vintic", exact: true }).click();
     assert.equal(await dock.getByRole("textbox").inputValue(), "");
     await dock.getByRole("textbox").fill("Thử gửi lại");
     failOnce = true;
@@ -330,7 +334,7 @@ const path = require("node:path");
     await dock
       .getByText("Ben hiện có · Giữ các thao tác duyệt nghiệp vụ")
       .waitFor();
-    await dock.getByRole("button", { name: "Chung", exact: true }).click();
+    await dock.getByRole("button", { name: "Vintic", exact: true }).click();
     await page.screenshot({
       path: path.join(root, ".generated/chat-desktop.png"),
     });
@@ -342,6 +346,15 @@ const path = require("node:path");
     await picker.getByRole("button", { name: "Seiko Alba Tank Đồng hồ · SEI-001", exact: true }).click();
     await dock.getByText("Seiko Alba Tank", { exact: true }).waitFor();
     assert.equal(await picker.count(), 0, "selection attaches immediately");
+    await dock.getByRole("button", {name:"Quản lý nhóm",exact:true}).click();
+    const groupEditor=page.getByRole("dialog",{name:"Quản lý nhóm",exact:true});
+    await groupEditor.getByRole("textbox",{name:"Tên nhóm"}).fill("Đội Vintic");
+    await groupEditor.getByRole("checkbox",{name:"Vi",exact:true}).uncheck();
+    assert.equal(await groupEditor.getByRole("checkbox",{name:"Long · Bạn",exact:true}).isEnabled(),false);
+    await groupEditor.getByRole("button",{name:"Lưu thay đổi",exact:true}).click();
+    await navigation.getByRole("button",{name:"Đội Vintic",exact:true}).waitFor();
+    assert.deepEqual(groupMembers,["long"]);
+    assert.equal(await navigation.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).count(),1,"removed group members remain available for private chat");
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);
