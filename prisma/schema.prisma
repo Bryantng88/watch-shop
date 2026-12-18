@@ -4333,6 +4333,8 @@ model InternalChatMessage {
   replyTo InternalChatMessage? @relation("ChatReply",fields:[replyToId],references:[id],onDelete:SetNull)
   replies InternalChatMessage[] @relation("ChatReply")
   attachments InternalChatAttachment[]
+  benSource InternalChatBenInvocation? @relation("ChatBenSource")
+  benReply InternalChatBenInvocation? @relation("ChatBenReply")
   recipients InternalChatRecipient[]
   @@unique([senderId, requestId])
   @@index([conversationId, sequence])
@@ -4418,4 +4420,26 @@ model InternalChatStorageDeletion {
   nextAttemptAt DateTime @default(now())
   createdAt DateTime @default(now())
   @@index([nextAttemptAt])
+}
+
+// Durable @Ben request; no privileged reply text is copied into the chat table.
+model InternalChatBenInvocation {
+  id String @id @default(uuid())
+  sourceMessageId String @unique
+  source InternalChatMessage @relation("ChatBenSource",fields:[sourceMessageId],references:[id],onDelete:Cascade)
+  requesterId String
+  requesterMembershipId String?
+  assistantConversationId String? @unique
+  assistantReplyId String?
+  replyPermissions String[] @default([])
+  privateOnly Boolean @default(true)
+  replyMessageId String? @unique
+  reply InternalChatMessage? @relation("ChatBenReply",fields:[replyMessageId],references:[id],onDelete:SetNull)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  errorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status,nextAttemptAt])
 }

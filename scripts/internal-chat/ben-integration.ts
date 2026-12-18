@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {prisma} from "../../src/server/db/client";
+import {chatBootstrap,sendChat,chatMessages,openDirectChat} from "../../src/domains/internal-chat/server/chat.service";
+import {updateChatGroup} from "../../src/domains/internal-chat/server/chat-group.service";
+import {drainChatBenInvocations,publishChatBenReplies,assertChatBenRunAccess} from "../../src/domains/internal-chat/server/chat-ben.service";
+import {assistantWorker,sendAssistant} from "../../src/domains/ai-assistant/server/service";
+async function main(){
+ const url=new URL(process.env.DATABASE_URL||"");assert.ok(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&url.pathname==="/personal_codex_test","isolated loopback personal_codex_test required");
+ Object.assign(process.env,{NODE_ENV:"test",APP_URL:"http://127.0.0.1:3000",CUSTOMER_AI_ENABLED:"1",PERSONAL_CODEX_ENABLED:"1",PERSONAL_CODEX_ENVIRONMENT:"staging",PERSONAL_CODEX_WORKER_TOKEN:"local-test-placeholder-not-a-secret-0000"});
+ const role=await prisma.role.create({data:{name:"BEN_CHAT_TEST_"+randomUUID(),permissions:{connectOrCreate:{where:{code:"TASK_VIEW"},create:{code:"TASK_VIEW"}}}}});
+ const adminRole=await prisma.role.upsert({where:{name:"ADMIN"},create:{name:"ADMIN"},update:{}});
+ const users=await Promise.all(["Caller","Member","Admin"].map((name,i)=>prisma.user.create({data:{name:"BEN_TEST_"+name,roles:{connect:{id:i===2?adminRole.id:role.id}}}})));
+ const actor=(i:number)=>({id:users[i].id,roles:i===2?["ADMIN"]:[],permissions:["TASK_VIEW"]});const caller=actor(0),member=actor(1),admin=actor(2);
+ const boot=await chatBootstrap(admin),group=boot.conversations.find(c=>c.kind==="COMMON")!.id;
+ const command={conversationId:group,requestId:randomUUID(),body:"@Ben Chào Ben",mentions:[],references:[],attachmentIds:[]};
+ const [sent,retry]=await Promise.all([sendChat(command,caller),sendChat(command,caller)]);assert.equal(sent.id,retry.id);
+ assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:sent.id}}),1);
+ await drainChatBenInvocations();let job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:sent.id}});assert.equal(job.status,"STARTED");
+ const claim=await assistantWorker("claim",{});assert.ok(claim.run);const run=claim.run as {id:string;leaseToken:string;text:string};assert.equal(run.id,job.assistantConversationId);
+ const request=JSON.parse(run.text);assert.equal(request.requester.sharedConversation,true);assert.equal(request.requester.permissions,undefined,"private role profile is not passed into a shared turn");assert.ok(!request.requester.allowedLookups.includes("watches.search"),"caller scope is used, not worker/admin authority");
+ await assistantWorker("finish",{id:run.id,leaseToken:run.leaseToken,reply:"ANSWER_FIRST"});
+ await Promise.all([publishChatBenReplies(),publishChatBenReplies()]);job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:job.id}});
+ assert.ok(job.replyMessageId);assert.equal(await prisma.internalChatMessage.count({where:{requestId:"ben:"+job.id}}),1);
+ let page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,undefined);
+ const ownedPage=await chatMessages(group,caller);assert.equal(ownedPage.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,run.id);
+ await sendAssistant(caller.id,{id:run.id,requestKey:randomUUID(),text:"Private followup"});const follow=await assistantWorker("claim",{});const next=follow.run as {id:string;leaseToken:string};await assistantWorker("finish",{id:next.id,leaseToken:next.leaseToken,reply:"PRIVATE_ONLY_FOLLOWUP"});
+ page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.ok(!JSON.stringify(page).includes("PRIVATE_ONLY_FOLLOWUP"));
+ assert.ok(!(await prisma.internalChatMessage.findUniqueOrThrow({where:{id:job.replyMessageId!}})).body.includes("ANSWER_FIRST"),"chat persists only the inert summary");
+ const dm=await openDirectChat(member.id,caller),privateSend=await sendChat({...command,conversationId:dm.id,requestId:randomUUID(),body:"@Ben Riêng ở đây"},caller);await drainChatBenInvocations();const privateJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:privateSend.id}});const privateClaim=await assistantWorker("claim",{});const privateRun=privateClaim.run as {id:string;leaseToken:string};await assistantWorker("finish",{id:privateRun.id,leaseToken:privateRun.leaseToken,reply:"DIRECT_ONLY"});await publishChatBenReplies();assert.ok((await chatMessages(dm.id,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.equal(privateJob.requesterMembershipId,null);
+ const revokeSend=await sendChat({...command,requestId:randomUUID()},caller);await drainChatBenInvocations();const revokeJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:revokeSend.id}});const pendingRun=await assistantWorker("claim",{});const running=pendingRun.run as {id:string;leaseToken:string};
+ const current=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:current.name,memberIds:[member.id,admin.id],version:current.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));await drainChatBenInvocations();assert.equal((await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:revokeJob.id}})).status,"CANCELLED");await assert.rejects(assistantWorker("finish",{id:running.id,leaseToken:running.leaseToken,reply:"LATE_RESULT"}));
+ const removed=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:removed.name,memberIds:[caller.id,member.id,admin.id],historyByUser:{[caller.id]:"FULL"},version:removed.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="LATE_RESULT"));
+ console.log("PASS PostgreSQL Ben: concurrent retry, exact source room, caller authority, private follow-up isolation, owned result, revoked membership/lease and no replay on full-history rejoin");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

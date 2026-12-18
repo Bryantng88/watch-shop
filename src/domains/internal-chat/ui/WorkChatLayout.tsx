@@ -17,6 +17,7 @@ export function WorkChatLayout({
   children: ReactNode;
 }) {
   const assistant = useInternalChatAssistant();
+  const [workVisible,setWorkVisible] = useState(true);
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
   );
@@ -55,6 +56,7 @@ export function WorkChatLayout({
           room?: string;
           conversationId?: string;
           prompt?: string;
+          assistantConversationId?: string;
         }>
       ).detail;
       setMobileChat(true);
@@ -63,6 +65,7 @@ export function WorkChatLayout({
           ? "ben"
           : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
+      if(detail?.assistantConversationId)timer=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
       if (detail?.prompt)
         timer = setTimeout(
           () =>
@@ -107,6 +110,7 @@ export function WorkChatLayout({
       </div>
       <div
         className={styles.workLayout}
+        data-work-visible={workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}
       >
@@ -122,6 +126,8 @@ export function WorkChatLayout({
             userId={userId}
             active={!mobile || mobileChat}
             navigationTarget={navigationTarget}
+            workVisible={mobile ? !mobileChat : workVisible}
+            onToggleWork={()=>mobile?setMobileChat(false):setWorkVisible(value=>!value)}
             assistant={assistant?.(
               (!mobile || mobileChat) && state.selected === "ben",
             )}

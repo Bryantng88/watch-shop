@@ -132,6 +132,18 @@ export function BenAssistantConversation({ userId, canManage, canViewTechnical =
   },[live,open,refreshLive,sessionExpired]);
   useEffect(()=>{const el=textarea.current;if(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,144)+"px";}},[input,open,history,assignedOpen]);
   useEffect(()=>{if(!embedded)return;const compose=(event:Event)=>{const text=(event as CustomEvent<{prompt?:string}>).detail?.prompt;if(text){setInput(text.slice(0,4000));setHistory(false);setAssignedOpen(false);}};window.addEventListener("ben-compose-request",compose);return()=>window.removeEventListener("ben-compose-request",compose);},[embedded,setInput]);
+  useEffect(()=>{
+    if(!embedded||!live)return;
+    const openOwned=(event:Event)=>{
+      const id=(event as CustomEvent<{id?:string}>).detail?.id;
+      if(!id||!/^[a-f0-9-]{36}$/.test(id))return;
+      pendingNavigation.current=null;pendingMedia.current=null;setHistory(false);setAssignedOpen(false);
+      // Loading is owned/authenticated server-side. Opening never submits or approves anything.
+      void refreshLive(id).catch(error=>setNotice(error.message));
+    };
+    window.addEventListener("ben-open-conversation",openOwned);
+    return()=>window.removeEventListener("ben-open-conversation",openOwned);
+  },[embedded,live,refreshLive]);
   const storedChat = chats.find(c => c.id === selected);
   const chat = storedChat && (live || isProductContext(storedChat.context)) ? live ? storedChat : followScreenWhileEmpty(storedChat, current) : undefined;
   const draftKey=mediaEditor&&(manualMedia?.session===mediaEditor.session?manualMedia.key:

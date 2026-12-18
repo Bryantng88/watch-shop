@@ -21,6 +21,7 @@ export type ChatAttachment = {
   url: string;
 };
 export type ChatMessage = {
+  ben?: {sourceMessageId:string;status:"COMPLETED"|"FAILED";privateResult:boolean;privateConversationId?:string};
   recipientSnapshotKnown?: boolean;
   id: string;
   sequence: string;

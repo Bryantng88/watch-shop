@@ -59,10 +59,12 @@ export function AdminUserAvatar({
 export function AdminUserAvatarStack({
   users,
   max = 3,
+  showRemaining = true,
   size = "xs",
 }: {
   users: AdminAvatarUser[];
   max?: number;
+  showRemaining?: boolean;
   size?: AvatarSize;
 }) {
   const visible = users.slice(0, max);
@@ -79,7 +81,7 @@ export function AdminUserAvatarStack({
           className="ring-2"
         />
       ))}
-      {remaining > 0 && (
+      {showRemaining && remaining > 0 && (
         <span className="relative inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1 text-[8px] font-semibold text-slate-600 ring-2 ring-white">
           +{remaining}
         </span>
