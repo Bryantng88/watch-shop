@@ -120,24 +120,28 @@ const path = require("node:path");
     );
   }
   if(process.env.CHAT_PREVIEW_PORT) people.push({id:"an",name:"An",avatarUrl:null,active:true},{id:"dat",name:"Đạt",avatarUrl:null,active:true});
-  let groupName="Vintic", groupMembers=people.map(p=>p.id),groupVersion=0;
+  if(process.env.CHAT_PREVIEW_PORT)people.push({id:"minh",name:"Minh",avatarUrl:null,active:true});
+  const privatePeople=new Map([["room-direct","vi"]]);
+  if(process.env.CHAT_PREVIEW_PORT)rows["room-direct"].push({id:"private-preview",sequence:"1",conversationId:"room-direct",sender:people[1],requestId:"private-preview",body:"Mình đã nhận ảnh đồng hồ, sẽ kiểm tra trong hôm nay.",createdAt:new Date(Date.now()-20*60000).toISOString(),mentionedUserIds:[],references:[],attachments:[],replyTo:null});
+  let groupName="Vintic", groupMembers=people.filter(p=>p.id!=="minh").map(p=>p.id),groupVersion=0;
+  const groupPolicies=Object.fromEntries(groupMembers.map(id=>[id,"FULL"]));
   const bootstrap = () => ({
-    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:"FULL",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),version:groupVersion},
+    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:groupPolicies[userId]||"FROM_JOIN",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),version:groupVersion},
     userId: "long",
     people,
-    conversations: ["room-common", "room-direct"].map((id) => ({
+    conversations: ["room-common", ...privatePeople.keys()].map((id) => ({
       id,
       kind: id === "room-common" ? "COMMON" : "DIRECT",
       memberIds: id === "room-common" ? groupMembers : undefined,
       accessRevision: id === "room-common" ? "membership:"+groupVersion : "direct",
       historyPolicy:"FULL",
-      name: id === "room-common" ? groupName : "Vi",
-      other: id === "room-common" ? null : people[1],
+      name: id === "room-common" ? groupName : people.find(p=>p.id===privatePeople.get(id))?.name||"Thành viên",
+      other: id === "room-common" ? null : people.find(p=>p.id===privatePeople.get(id)),
       latestSequence: String(sequence),
       lastReadSequence: "0",
       muted: false,
       unreadCount: 0,
-      lastMessage: null,
+      lastMessage: rows[id].length ? {body:rows[id].at(-1).body,senderName:rows[id].at(-1).sender?.name||"Thành viên",createdAt:rows[id].at(-1).createdAt}:null,
     })),
   });
   const server = http.createServer(async (req, res) => {
@@ -163,7 +167,7 @@ const path = require("node:path");
       let raw = "";
       for await (const b of req) raw += b;
       const body = JSON.parse(raw);
-      if(body.action === "group") { groupName=body.input.name;groupMembers=body.input.memberIds;groupVersion++;return res.end(JSON.stringify({id:"room-common"})); }
+      if(body.action === "group") { groupName=body.input.name;groupMembers=body.input.memberIds;Object.assign(groupPolicies,body.input.historyByUser||{});groupVersion++;return res.end(JSON.stringify({id:"room-common"})); }
       if (body.action === "send") {
         sent.push(body.input);
         let m = rows[body.input.conversationId].find(
