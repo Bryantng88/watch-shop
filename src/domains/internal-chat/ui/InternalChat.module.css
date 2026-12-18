@@ -1165,3 +1165,24 @@
 .roomIdentity .roomIcon {width:44px;min-width:44px;}
 
 .benAvatar {color:var(--chat-blue);background:var(--chat-hover);}
+
+/* Unread is an actionable count, separate from the contextual group menu. */
+.unreadBadge {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  min-width:20px;
+  height:20px;
+  padding:0 6px;
+  border-radius:9999px;
+  background:var(--admin-color-actionSolid, #2563eb);
+  color:#fff;
+  font-size:11px;
+  line-height:20px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.conversationRow[data-unread=true] .navTop b {font-weight:700;color:var(--chat-text);}
+.conversationRow[data-unread=true] .navCopy > small {color:var(--chat-text);font-weight:500;}
+.groupRow > .conversationRow {padding-right:36px;}
