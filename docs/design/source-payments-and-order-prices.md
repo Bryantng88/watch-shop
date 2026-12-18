@@ -9,3 +9,5 @@ Chi tiết đơn, phiếu nhập và lịch sử mua/bán trên Watch mở cùng
 Trạng thái thanh toán, công nợ và hoàn tất đơn lấy cùng nguồn với Vận hành → Thanh toán. Ghi nhận ngay tạo đúng sự kiện PAID và đồng bộ cổng hoàn tất. Các lệnh tạo/hoàn tất dùng transaction Serializable để xử lý đua dữ liệu; trường hợp xung đột báo lỗi để tải lại. Không tự thử lại lệnh ghi tiền.
 
 Không có migration hoặc ghi production trong PR. Bộ kiểm tra DB chỉ cho phép PostgreSQL loopback source_payments_test, kiểm tra giá mới/tiền đã thu, hoàn tác, version cũ, dòng ngoại, trạng thái khóa, thu trùng đồng thời, thu ngay và chi phiếu nhập. Browser fixture kiểm tra UI thực tại 390/1440 với dữ liệu mẫu.
+
+Hộp thanh toán gửi số tiền và phiên bản phiếu đang hiển thị. Lệnh hoàn tất kiểm tra lại trong transaction; đổi giá hoặc cập nhật phiếu sau lúc mở hộp sẽ yêu cầu người dùng xem số mới trước khi xác nhận.

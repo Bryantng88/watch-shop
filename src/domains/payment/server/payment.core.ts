@@ -644,6 +644,8 @@ export async function splitPayment(input: {
 
 export async function completePayment(input: {
   paymentId: string;
+  expectedAmount?: number;
+  expectedUpdatedAt?: string | Date;
   paidAt?: Date | string | null;
   method?: string | null;
   reference?: string | null;
@@ -664,10 +666,13 @@ export async function completePayment(input: {
         technical_issue_id: true,
         shipment_id: true,
         status: true,
+        amount: true,
+        updatedAt: true,
       },
     });
 
     if (!payment) throw new Error("Payment không tồn tại.");
+    if ((input.expectedAmount !== undefined && (!Number.isFinite(input.expectedAmount) || !payment.amount.equals(input.expectedAmount))) || (input.expectedUpdatedAt !== undefined && payment.updatedAt.getTime() !== new Date(input.expectedUpdatedAt).getTime())) throw new Error("Số tiền hoặc phiếu thanh toán đã thay đổi. Vui lòng tải lại và kiểm tra trước khi xác nhận.");
     if(payment.acquisition_id){await guardConsignmentPaymentTx(tx,payment.acquisition_id);const latest=await tx.payment.findUnique({where:{id:payment.id},select:{status:true}});if(latest&&latest.status!==payment.status)throw new Error("Payment vừa thay đổi. Vui lòng tải lại.");}
     if (payment.status === PaymentStatus.PAID || payment.status === PaymentStatus.COLLECTED) throw new Error("Payment này đã hoàn tất.");
     if (["CANCELED", "CANCELLED"].includes(String(payment.status))) {

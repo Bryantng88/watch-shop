@@ -125,7 +125,12 @@ function SourcePaymentDialog({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            payment ? {} : { amount, method, markPaidNow: true },
+            payment
+              ? {
+                  expectedAmount: Number(payment.amount),
+                  expectedUpdatedAt: payment.updatedAt,
+                }
+              : { amount, method, markPaidNow: true },
           ),
         },
       );

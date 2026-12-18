@@ -144,6 +144,9 @@ const { PrismaClient } = require("@prisma/client"),
       ),
       300000,
     );
+    await assert.rejects(() =>
+      api.completePayment({ paymentId: due.id, expectedAmount: 700000 }),
+    );
     const before = await db.order.findUniqueOrThrow({ where: { id: o.id } });
     await assert.rejects(() => change(o, 200000));
     assert.equal(
