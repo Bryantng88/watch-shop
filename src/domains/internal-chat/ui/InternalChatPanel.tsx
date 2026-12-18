@@ -557,10 +557,10 @@ export function InternalChatPanel({
       const members=people.filter(person=>group.memberIds?.includes(person.id));
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
-          <Button className={styles.conversationRow} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+          <Button className={styles.conversationRow} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
             <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size="xs"/></span></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
-            {Boolean(group.unreadCount)&&<small className={styles.badge}>{group.unreadCount}</small>}
+            {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
           </Button>
           <span className={styles.groupMenu}><AdminRowActionMenu label={`Tùy chọn nhóm ${group.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<MoreHorizontal size={16}/>} actions={[
             ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
@@ -572,7 +572,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.badge}>{chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>
@@ -654,7 +654,7 @@ export function InternalChatPanel({
                     </p>
                   </span>
                   {Boolean(chat?.unreadCount) && (
-                    <small className={styles.badge}>{chat?.unreadCount}</small>
+                    <small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>
                   )}
                 </Button>
               );
