@@ -9,6 +9,7 @@ export async function orderPriceSnapshot(db: DB, orderId: string) {
       status: true,
       updatedAt: true,
       paymentMethod: true,
+      depositRequired: true,
       orderItem: {
         select: {
           id: true,
@@ -21,7 +22,7 @@ export async function orderPriceSnapshot(db: DB, orderId: string) {
       },
       shipments: {
         where: { status: { notIn: ["CANCELLED", "RETURNED"] } },
-        select: { externalOrderCode: true },
+        select: { externalOrderCode: true, trackingCode: true },
       },
     },
   });

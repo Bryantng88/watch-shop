@@ -1,4 +1,4 @@
-import { PaymentDirection, PaymentMethod, PaymentPurpose, PaymentStatus, PaymentType } from "@prisma/client";
+import { PaymentDirection, PaymentMethod, PaymentPurpose, PaymentStatus, PaymentType, Prisma } from "@prisma/client";
 
 import { prisma, type DB } from "@/server/db/client";
 import {
@@ -16,12 +16,12 @@ export async function syncOrderPricePaymentsTx(tx: Tx, input: { orderId: string;
   if (rows.some(row => row.currency !== "VND")) throw new Error("Thanh toán khác VND cần đối chiếu trước khi đổi giá đơn.");
   const settled = rows.filter(row => row.status !== "UNPAID").reduce((sum, row) => sum.plus(row.amount), money(0));
   if (settled.greaterThan(input.total)) throw new Error("Giá mới nhỏ hơn tiền đã thu. Cần xử lý hoàn tiền trước khi giảm giá.");
-  let remaining = money(input.total).minus(settled);
+  let remaining = new Prisma.Decimal(input.total).minus(settled);
   const unpaid = rows.filter(row => row.status === "UNPAID");
   const mutations: PaymentMutation[] = [];
   for (let index = 0; index < unpaid.length; index++) {
     const row = unpaid[index];
-    const amount = index === unpaid.length - 1 ? remaining : money(Math.min(toNumber(row.amount), remaining.toNumber()));
+    const amount = index === unpaid.length - 1 ? remaining : Prisma.Decimal.min(row.amount, remaining);
     remaining = remaining.minus(amount);
     if (row.amount.equals(amount) && amount.greaterThan(0)) continue;
     await tx.payment.update({ where: { id: row.id }, data: { amount, status: amount.greaterThan(0) ? "UNPAID" : "CANCELED", updatedAt: new Date() } });

@@ -15,6 +15,8 @@ type Data = {
   items: PaymentListItem[];
   summary: PaymentSummary;
   currency: string;
+  code: string;
+  direction: "IN" | "OUT";
   canComplete: boolean;
   canCreate: boolean;
   canPay: boolean;
@@ -92,21 +94,21 @@ function SourcePaymentDialog({
       : Math.max(
           0,
           data.summary.totalDue -
-            data.items
-              .filter(
-                (row) =>
-                  !["CANCELED", "CANCELLED", "FAILED"].includes(
-                    String(row.status),
-                  ),
-              )
-              .reduce((sum, row) => sum + Number(row.amount), 0),
+            data.summary.paidTotal -
+            data.summary.collectedTotal -
+            data.summary.unpaidTotal,
         );
     if (amount <= 0) return;
-    const action = type === "ORDER" ? "thu" : "chi";
+    const action =
+      (payment?.direction ||
+        data.direction ||
+        (type === "ORDER" ? "IN" : "OUT")) === "IN"
+        ? "thu"
+        : "chi";
     if (
       !(await dialog.confirm({
         title: `Xác nhận đã ${action} tiền?`,
-        message: `${label || id}: ${money(amount, payment?.currency || data.currency)}. Chỉ xác nhận sau khi thực tế đã nhận hoặc trả tiền.`,
+        message: `${data.code || label || id}: ${money(amount, payment?.currency || data.currency)}. Chỉ xác nhận sau khi thực tế đã nhận hoặc trả tiền.`,
         confirmText: `Đã ${action} tiền`,
         tone: "warning",
       }))
@@ -145,22 +147,13 @@ function SourcePaymentDialog({
   }
   const paid = data ? data.summary.paidTotal + data.summary.collectedTotal : 0;
   const unallocated = data
-    ? Math.max(
-        0,
-        data.summary.totalDue -
-          data.items
-            .filter(
-              (row) =>
-                !["CANCELED", "CANCELLED", "FAILED"].includes(
-                  String(row.status),
-                ),
-            )
-            .reduce((sum, row) => sum + Number(row.amount), 0),
-      )
+    ? Math.max(0, data.summary.totalDue - paid - data.summary.unpaidTotal)
     : 0;
   return (
     <AdminFormDialog
-      title={label || "Thanh toán tại phiếu"}
+      title={
+        data?.code ? `Thanh toán ${data.code}` : label || "Thanh toán tại phiếu"
+      }
       onClose={onClose}
       busy={busy}
       layout="workspace"
@@ -276,7 +269,11 @@ function SourcePaymentDialog({
                     disabled={busy || loading}
                     onClick={() => void pay()}
                   >
-                    Ghi nhận đã {type === "ORDER" ? "thu" : "chi"}{" "}
+                    Ghi nhận đã{" "}
+                    {(data.direction || (type === "ORDER" ? "IN" : "OUT")) ===
+                    "IN"
+                      ? "thu"
+                      : "chi"}{" "}
                     {money(unallocated, data.currency)}
                   </AdminButton>
                 </div>

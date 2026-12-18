@@ -78,6 +78,7 @@ const esbuild = require("./lib/admin-fixture-esbuild.cjs");
             totalDue: 1000000,
             paidTotal: paid ? 1000000 : 0,
             collectedTotal: 0,
+            unpaidTotal: paid ? 0 : 1000000,
           },
           items: [
             {

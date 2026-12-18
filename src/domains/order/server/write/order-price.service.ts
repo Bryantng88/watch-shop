@@ -30,7 +30,9 @@ export async function changeOrderPrices(
         throw new Error("Đơn đã thay đổi. Vui lòng tải lại trước khi sửa giá.");
       if (
         order.paymentMethod === "COD" &&
-        order.shipments.some((shipment) => shipment.externalOrderCode)
+        order.shipments.some(
+          (shipment) => shipment.externalOrderCode || shipment.trackingCode,
+        )
       )
         throw new Error(
           "Đơn COD đã gửi hãng vận chuyển. Cần xử lý vận đơn trước khi đổi số tiền hãng thu hộ.",
@@ -78,7 +80,14 @@ export async function changeOrderPrices(
         });
       await tx.order.update({
         where: { id: orderId },
-        data: { subtotal, updatedAt: new Date() },
+        data: {
+          subtotal,
+          depositRequired:
+            order.depositRequired && order.depositRequired.greaterThan(subtotal)
+              ? subtotal
+              : undefined,
+          updatedAt: new Date(),
+        },
       });
       const mutations = await syncOrderPricePaymentsTx(tx, {
         orderId,
