@@ -198,6 +198,7 @@ export function InternalChatPanel({
     [uploading, setUploading] = useState<Record<string, boolean>>({}),
     [busy, setBusy] = useState(false),
     [jump, setJump] = useState<string | null>(null);
+  const accessFingerprint=useRef("");
   const scroller = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
@@ -230,7 +231,7 @@ export function InternalChatPanel({
           (p) => p.id === userId || p.id === conversation.other?.id,
         )
       : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
-  useEffect(()=>{if(id)setUnreadBoundaries(current=>current[id]===undefined?{...current,[id]:conversation?.lastReadSequence||"0"}:current);},[id,conversation?.lastReadSequence]);
+  useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);if(id)setUnreadBoundaries(current=>({...current,[id]:conversation?.lastReadSequence||"0"}));}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
   const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(unreadBoundaries[id]||conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
   const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
