@@ -223,6 +223,17 @@ function SourcePaymentDialog({
                     <PaymentStatusSignal
                       variant="badge"
                       status={String(row.status)}
+                      displayState={
+                        ["PAID", "COLLECTED"].includes(String(row.status))
+                          ? "paid"
+                          : ["CANCELED", "CANCELLED"].includes(
+                                String(row.status),
+                              )
+                            ? "cancelled"
+                            : row.status === "FAILED"
+                              ? "review"
+                              : "unpaid"
+                      }
                       totalAmount={row.amount}
                     />
                   ),
