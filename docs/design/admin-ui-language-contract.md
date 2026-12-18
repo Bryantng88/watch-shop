@@ -1,5 +1,10 @@
 # Admin UI language contract — v2
 
+Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe
+[vendor-reconciliation-detail.md](vendor-reconciliation-detail.md): giữ tổng thu/chi ở cấp
+chứng từ, giá từng chiếc lấy từ dòng giao dịch và trạng thái receipt thực; dùng chung
+table, dialog, thumbnail, badge và footer, không tạo công nợ giả cho từng watch.
+
 Trạng thái: chuẩn đích cho UI admin mới và các phần được hiện đại hóa.
 Cập nhật: 2026-11-19. Phạm vi: toàn bộ admin, gồm danh sách, báo cáo,
 trang chi tiết, form, modal, popover và drawer. Không áp dụng hình thức admin
