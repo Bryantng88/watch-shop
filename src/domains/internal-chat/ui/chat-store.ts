@@ -676,8 +676,8 @@ export function createChatStore(userId: string) {
       await refreshBootstrap();
       broadcast();
     },
-    async searchReferences(query: string, signal: AbortSignal) {
-      return request<ChatReferenceSearchResult[]>(`${endpoint}?referenceSearch=${encodeURIComponent(query)}`, { signal });
+    async searchReferences(query: string, signal: AbortSignal, kind?: ChatReferenceInput["type"]) {
+      return request<ChatReferenceSearchResult[]>(`${endpoint}?referenceSearch=${encodeURIComponent(query)}${kind ? `&referenceKind=${kind}` : ""}`, { signal });
     },
     async reference(ref: ChatReferenceInput) {
       const result = await request<ChatReference>(

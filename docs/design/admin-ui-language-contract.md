@@ -2413,3 +2413,14 @@ technical classify/start/complete flow against actual UI with synthetic ports.
 
 ### Chat-first work workspace (2026-12-18)
 The full Work workspace uses a narrow conversation navigation rail (Chung, Riêng, Ben), the larger chat pane on its left, and a smaller Work pane on its right. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show one pane at a time, defaulting to chat, and keep conversation navigation horizontal. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
+
+### Chat: inline @ references
+
+The chat composer uses one @ entry for people, Ben and business references.
+@watch, @order, @task and @service open an inline, searchable list of the
+corresponding domain, with a bounded recent list before a query is entered.
+Selecting a result adds a removable reference chip and replaces only its active
+trigger, preserving surrounding draft text. Arrow keys and Enter select; Escape
+returns to composition. @Ben keeps its existing invocation and authority rules.
+Reference lists and lookup remain authorized on the server; selection grants no
+access. Sending contains only the reference type and ID, never search metadata.

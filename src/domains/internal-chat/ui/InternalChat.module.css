@@ -1186,3 +1186,15 @@
 .conversationRow[data-unread=true] .navTop b {font-weight:700;color:var(--chat-text);}
 .conversationRow[data-unread=true] .navCopy > small {color:var(--chat-text);font-weight:500;}
 .groupRow > .conversationRow {padding-right:36px;}
+
+.referenceKinds {border-bottom:1px solid var(--chat-line);padding-bottom:8px;margin-bottom:8px;}
+.picker:has(.refFields) {max-height:360px;}
+.referenceResult[data-highlighted=true] {background:var(--chat-hover);}
+
+.picker:has(.refFields) {padding:12px;background:var(--chat-bg);border-radius:12px;}
+.picker .refFields {gap:8px;}
+.picker .refFields input {border:1px solid var(--chat-line);border-radius:8px;background:var(--chat-bg);padding:8px 12px;min-height:36px;}
+.picker .refFields input:focus {outline:2px solid var(--chat-blue);outline-offset:1px;}
+.picker .referenceResults {gap:4px;max-height:216px;}
+.picker .referenceResult {min-height:44px;padding:8px 12px;border-radius:8px;}
+.picker .hint:empty {display:none;}

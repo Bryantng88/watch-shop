@@ -10,7 +10,7 @@ import { boundedChatBody, chatFailure, chatHeaders, chatHttpActor, checkChatOrig
 export const runtime="nodejs";
 export async function GET(request:NextRequest){try{
   const actor=await chatHttpActor(),p=request.nextUrl.searchParams;
-  if(p.has("referenceSearch"))return NextResponse.json(await chatReferenceSearch(z.string().trim().max(120).parse(p.get("referenceSearch")),actor),{headers:chatHeaders});
+  if(p.has("referenceSearch"))return NextResponse.json(await chatReferenceSearch(z.string().trim().max(120).parse(p.get("referenceSearch")),actor,p.has("referenceKind")?z.enum(["WATCH","ORDER","WORK","SERVICE"]).parse(p.get("referenceKind")):undefined),{headers:chatHeaders});
   if(p.has("storage"))return NextResponse.json(await chatStorageOverview(prisma,actor),{headers:chatHeaders});
   if(p.has("groupAudit"))return NextResponse.json(await chatGroupAudit(chatId.parse(p.get("groupAudit")),actor),{headers:chatHeaders});
   if(p.has("history"))return NextResponse.json(await chatHistoryItems(chatId.parse(p.get("conversationId")),actor,z.enum(["search","files","references"]).parse(p.get("history")),z.string().max(120).parse(p.get("q")||""),p.has("cursor")?chatId.parse(p.get("cursor")):undefined),{headers:chatHeaders});
