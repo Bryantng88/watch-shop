@@ -1,3 +1,4 @@
+import { AdminAvatarImage } from "./AdminAvatarImage";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 
 export type AdminAvatarUser = {
@@ -47,8 +48,7 @@ export function AdminUserAvatar({
       aria-label={label}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="h-full w-full object-cover" />
+        <AdminAvatarImage src={src} fallback={initials(label)} />
       ) : (
         initials(label)
       )}

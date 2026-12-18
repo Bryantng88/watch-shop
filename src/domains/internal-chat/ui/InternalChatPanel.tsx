@@ -68,11 +68,13 @@ function Avatar({
 }: {
   person: { name: string; avatarUrl?: string | null } | null;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
     <span className={styles.avatar} role="img" aria-label={person?.name || "Thành viên đã rời hệ thống"} title={person?.name || "Thành viên đã rời hệ thống"}>
-      {person?.avatarUrl ? (
+      {person?.avatarUrl && failedUrl !== person.avatarUrl ? (
         <Image
           src={person.avatarUrl}
+          onError={() => setFailedUrl(person.avatarUrl || null)}
           alt=""
           width={26}
           height={26}
@@ -977,9 +979,6 @@ export function InternalChatPanel({
                   )}
                 </div>
               )}
-              <div className={styles.composeLabel}>
-                Gửi vào <b>{conversation?.name || "Vintic"}</b>
-              </div>
               <div className={styles.composer}>
                 {draft.replyTo && (
                   <div className={`${styles.quote} ${styles.composeQuote}`}>
@@ -1038,9 +1037,10 @@ export function InternalChatPanel({
                 <textarea
                   ref={textarea}
                   aria-label="Nội dung tin nhắn"
+                  title="Enter để gửi · Shift + Enter để xuống dòng"
                   value={draft.body}
                   maxLength={8000}
-                  rows={2}
+                  rows={1}
                   disabled={
                     !id ||
                     sending ||
@@ -1137,16 +1137,9 @@ export function InternalChatPanel({
                   </Button>
                 </div>
               </div>
-              <div className={styles.footer}>
-                <span>
-                  {uploading[id]
-                    ? "Đang tải tệp…"
-                    : conversation?.kind === "DIRECT"
-                      ? "Chỉ hai người trong hội thoại thấy tin nhắn"
-                      : `Thành viên nhóm ${conversation?.name || "Vintic"} thấy tin nhắn`}
-                </span>
-                <span>Enter gửi · Shift + Enter xuống dòng</span>
-              </div>
+              {uploading[id] && (
+                <div className={styles.footer} role="status">Đang tải tệp…</div>
+              )}
             </div>
           </div>
         </div>

@@ -425,19 +425,10 @@
   padding-top: 9px;
   flex: none;
 }
-.composeLabel {
-  font-size: 9px;
-  color: var(--chat-muted);
-  margin: 0 2px 6px;
-}
-.composeLabel b {
-  font-weight: 400;
-  color: var(--chat-blue);
-}
 .composer {
-  padding: 9px 10px;
+  padding: 12px;
   border: 1px solid var(--chat-line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--chat-surface);
 }
 .composer:focus-within {
@@ -447,14 +438,14 @@
   background: transparent;
   color: inherit;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   max-height: 130px;
-  resize: vertical;
+  resize: none;
   border: 0;
   outline: 0;
   display: block;
   line-height: 1.7;
-  font-size: 12px;
+  font-size: 14px;
 }
 .composer textarea::placeholder {
   color: var(--chat-muted);
@@ -1086,7 +1077,11 @@
 .workspaceChat .roomHeader {min-height:58px;padding-top:0;}
 .workspaceChat .messages {padding-top:16px;}
 .workspaceChat .message {margin-bottom:12px;}
-.workspaceChat .composerArea {border:1px solid var(--chat-line);border-radius:10px;padding:10px 12px;margin-top:8px;background:var(--chat-surface);}
+.workspaceChat .composerArea {padding:12px 0 0;margin-top:8px;background:transparent;}
+.workspaceChat .composer {background:var(--chat-surface);}
+.workspaceChat .composer:focus-within {border-color:var(--chat-blue);}
+.workspaceChat .send {width:32px;height:32px;border-radius:50%;}
+.workspaceChat .send:disabled {background:var(--chat-line);color:var(--chat-muted);opacity:1;}
 @media(max-width:1199px) and (min-width:761px){.workLayout[data-chat-workspace]{grid-template-columns:116px minmax(0,1.2fr) minmax(300px,1fr);}.workLayout[data-chat-workspace] .workPanel{padding:0 16px;}.workLayout[data-chat-workspace] .workList{padding-left:16px;}.workspaceNavigation{padding-right:10px;}}
 @media(max-width:760px){.workLayout[data-chat-workspace]{display:flex;flex-direction:column;height:auto;min-height:0;}.workspaceNavigation{padding:0;border:0;}.workspaceNavigation h2{display:none;}.workspaceNavigation .tabs{flex-direction:row;gap:8px;margin-bottom:12px;}.workspaceNavigation .tabs > .iconButton{margin:0 0 0 auto!important;}.workLayout[data-chat-workspace] .workPanel{height:calc(100dvh - 205px);min-height:420px;padding:0;}.workLayout[data-chat-workspace] .workList{padding:0;border:0;overflow:visible;}.workLayout[data-mobile-chat=false] .workspaceNavigation{display:none;}.workLayout[data-mobile-chat=false] .workPanel{display:none;}.workLayout[data-mobile-chat=true] .workList{display:none;}}
 
