@@ -1,4 +1,5 @@
 "use client";
+import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
 
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -919,6 +920,7 @@ export function BusinessEntityPreviewModal({
                             {preview.type === "WATCH" ? <WatchPreviewWork key={`watch-work:${preview.id}`} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} onActivityChanged={onActivityChanged} />}
 
 
+                            {preview.paymentSource && <SourcePayments type={preview.paymentSource.type} id={preview.paymentSource.id} label="Xử lý thu / chi" />}
                             {preview.actions?.length ? (
                                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
                                     {preview.actions.map((action, actionIndex) => action.command ? (

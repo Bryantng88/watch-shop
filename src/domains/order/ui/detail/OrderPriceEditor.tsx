@@ -119,7 +119,7 @@ function Editor({
         <AdminButton
           variant="primary"
           type="button"
-          disabled={busy || !data}
+          disabled={busy || !data || !data.items.length}
           onClick={() => void save()}
         >
           {busy ? "Đang lưu…" : "Lưu giá bán"}
@@ -132,6 +132,12 @@ function Editor({
         </p>
       )}
       {!data && !error && <p role="status">Đang tải giá bán…</p>}
+      {data && !data.items.length && (
+        <p className="text-sm">
+          Không có dòng sản phẩm để sửa giá. Giá dịch vụ được xử lý tại nghiệp
+          vụ dịch vụ.
+        </p>
+      )}
       {data?.items.map((item) => (
         <label key={item.id} className="mb-3 block text-sm">
           <span className="mb-1 block">

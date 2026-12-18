@@ -9,6 +9,8 @@ on:
       - "src/app/api/admin/orders/**"
       - "src/app/api/admin/payments/**"
       - "src/app/api/admin/acquisitions/**"
+      - "src/domains/shared/business/business-entity*"
+      - "src/domains/shared/ui/business/BusinessEntityPreview.tsx"
       - "scripts/check-source-payments*"
       - ".github/workflows/source-payments.yml"
 permissions:

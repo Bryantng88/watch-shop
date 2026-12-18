@@ -172,6 +172,37 @@ const { PrismaClient } = require("@prisma/client"),
     });
     assert.equal(settled.status, "PAID");
     await assert.rejects(() => api.completePayment({ paymentId: due.id }));
+    const capped = await order();
+    await db.order.update({
+      where: { id: capped.id },
+      data: { depositRequired: 900000 },
+    });
+    await change(capped, 500000);
+    assert.equal(
+      Number(
+        (await db.order.findUniqueOrThrow({ where: { id: capped.id } }))
+          .depositRequired,
+      ),
+      500000,
+    );
+    const cod = await order();
+    await db.order.update({
+      where: { id: cod.id },
+      data: { paymentMethod: "COD" },
+    });
+    await db.shipment.create({
+      data: {
+        orderId: cod.id,
+        status: "SHIPPED",
+        trackingCode: "fixture-tracking",
+      },
+    });
+    await assert.rejects(() => change(cod, 2000000));
+    const collectedOrder = await order();
+    const collected = await payment(collectedOrder, 1000000, "COLLECTED");
+    await assert.rejects(() =>
+      api.completePayment({ paymentId: collected.id }),
+    );
     const concurrent = await order();
     const cp = await payment(concurrent, 1000000);
     const outcomes = await Promise.allSettled([
