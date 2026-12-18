@@ -59,7 +59,7 @@ function Avatar({
   person: { name: string; avatarUrl?: string | null } | null;
 }) {
   return (
-    <span className={styles.avatar}>
+    <span className={styles.avatar} role="img" aria-label={person?.name || "Thành viên đã rời hệ thống"} title={person?.name || "Thành viên đã rời hệ thống"}>
       {person?.avatarUrl ? (
         <Image
           src={person.avatarUrl}
@@ -160,12 +160,14 @@ export function InternalChatPanel({
   mode = "work",
   assistant,
   onRequestBen = openInternalBen,
+  navigationTarget,
 }: {
   userId: string;
   active?: boolean;
   mode?: "work" | "dock";
   assistant?: ReactNode;
   onRequestBen?: (prompt?: string) => void;
+  navigationTarget?: HTMLElement | null;
 }) {
   const { store, state } = useInternalChat(userId, active),
     conversation = currentChatConversation(
@@ -542,20 +544,7 @@ export function InternalChatPanel({
       ),
     );
   };
-  const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
-  return (
-    <section
-      className={styles.root}
-      aria-label="Chat nội bộ"
-      hidden={panelHidden}
-    >
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <MessageCircle />
-          Chat nội bộ
-        </div>
-      </div>
-      <nav className={styles.tabs} aria-label="Chuyển loại hội thoại">
+  const navigation = (<nav className={styles.tabs} aria-label="Chuyển loại hội thoại">
         <Button
           className={styles.tab}
           aria-pressed={!inbox && !ben && conversation?.kind !== "DIRECT"}
@@ -604,7 +593,22 @@ export function InternalChatPanel({
         >
           <Bell />
         </Button>
-      </nav>
+      </nav>);
+  const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
+  return (
+    <section
+      className={`${styles.root} ${navigationTarget ? styles.workspaceChat : ""}`}
+      aria-label="Chat nội bộ"
+      hidden={panelHidden}
+    >
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          <MessageCircle />
+          Chat nội bộ
+        </div>
+      </div>
+      {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
+
       {assistant && (
         <div className={styles.assistantSlot} hidden={!ben || inbox}>
           {assistant}
@@ -781,6 +785,8 @@ export function InternalChatPanel({
                 <article
                   key={message.id}
                   className={styles.message}
+                  data-own={message.sender?.id === userId || undefined}
+                  aria-label={`Tin nhắn của ${message.sender?.name || "thành viên"}`}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
@@ -788,9 +794,6 @@ export function InternalChatPanel({
                   <Avatar person={message.sender} />
                   <div className={styles.messageBody}>
                     <div className={styles.messageMeta}>
-                      <b>
-                        {message.sender?.name || "Thành viên đã rời hệ thống"}
-                      </b>
                       <time dateTime={message.createdAt}>
                         {time(message.createdAt)}
                       </time>

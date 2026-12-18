@@ -6,12 +6,12 @@ const http = require('node:http');
 const path = require('node:path');
 const esbuild = require('./lib/admin-fixture-esbuild.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
-async function buildFixture({ realFeedback = false, realDialogs = false } = {}) {
+async function buildFixture({ realFeedback = false, realDialogs = false, sharedChat = false } = {}) {
   const root = path.resolve(__dirname, '..');
   const photo='data:image/jpeg;base64,'+(await fs.readFile(path.join(root,'public/temp_watch.jpg'))).toString('base64');
   const entry = `import {WATCHSHOP_WORK_KINDS} from './src/domains/personal-work/shared/watchshop-work-kinds';import {AppDialogProvider,useAppDialog as useFixtureDialog} from './src/domains/shared/feedback/AppDialogProvider';import {checklistScheduleRange} from './src/domains/personal-work/shared/checklist-schedule';import React from 'react';import {createRoot} from 'react-dom/client';import {PersonalWorkClient} from './src/domains/personal-work/ui/PersonalWorkClient';import {AppToastProvider} from './src/domains/shared/feedback/AppToastProvider';import {checklistOnlyWork} from './src/domains/personal-work/shared/checklist-share-projection';import {matchesWorkList,compareWorkList} from './src/domains/personal-work/shared/work-list-query';
 // Work-focused fixtures keep chat empty; scripts/internal-chat/browser.cjs covers its transport.
-const fixtureFetch=window.fetch.bind(window);window.fetch=(url,init)=>{if(String(url).startsWith('/api/admin/internal-chat')){const params=new URL(String(url),location.origin).searchParams;const result=params.has('conversationId')?{items:[],hasOlder:false,hasNewer:false,readStates:[],recipientIds:[]}:params.has('notifications')?[]:{userId:'long',people:[],conversations:[{id:'fixture-common',kind:'COMMON',name:'Chung',other:null,latestSequence:'0',lastReadSequence:'0',muted:false,unreadCount:0,lastMessage:null}]};return Promise.resolve(Response.json(result));}return fixtureFetch(url,init);};
+const fixtureFetch=window.fetch.bind(window);if(!${sharedChat})window.fetch=(url,init)=>{if(String(url).startsWith('/api/admin/internal-chat')){const params=new URL(String(url),location.origin).searchParams;const result=params.has('conversationId')?{items:[],hasOlder:false,hasNewer:false,readStates:[],recipientIds:[]}:params.has('notifications')?[]:{userId:'long',people:[],conversations:[{id:'fixture-common',kind:'COMMON',name:'Chung',other:null,latestSequence:'0',lastReadSequence:'0',muted:false,unreadCount:0,lastMessage:null}]};return Promise.resolve(Response.json(result));}return fixtureFetch(url,init);};
 const workObject={type:'WATCH',id:'watch-fixture',label:'Seiko Diver',secondary:'SEI-001',href:'/admin/watches/product-fixture',imageUrl:${JSON.stringify(photo)}};
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());const yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);const now=Date.now();
 const sampleAvatar='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#dce7ed"/><path d="M7 80c0-23 13-34 33-34s33 11 33 34" fill="#334155"/><ellipse cx="40" cy="32" rx="18" ry="23" fill="#e6b493"/><path d="M21 31C15 4 62 0 59 31l-10-9-18 2z" fill="#302b2a"/><path d="M34 43q6 4 12 0" fill="none" stroke="#9b6452" stroke-width="2"/></svg>');
@@ -175,9 +175,9 @@ if (require.main === module) (async () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await page.locator('#personal-google-calendar-agenda').count(), 0);
     await page.getByRole('region',{name:'Chat nội bộ',exact:true}).waitFor();
-    const leftHeading = await page.getByRole('navigation', { name: 'Hiển thị công việc' }).getByRole('heading').boundingBox();
-    const contentHeading = await page.getByRole('heading', { name: 'Hôm nay', exact: true }).boundingBox();
-    assert.ok(Math.abs(leftHeading.y - contentHeading.y) <= 1, 'Pane headings align');
+    const leftHeading = await page.getByRole('complementary', { name: 'Menu hội thoại' }).getByRole('heading').boundingBox();
+    const contentHeading = await page.getByRole('heading', { name: 'Công việc', exact: true }).boundingBox();
+    assert.ok(Math.abs(leftHeading.y - contentHeading.y) <= 8, 'Pane headings align');
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-desktop.png'), fullPage: true });
     const chatWidth = (await page.getByRole('region',{name:'Chat nội bộ',exact:true}).boundingBox()).width;
     const listWidth = (await page.getByRole('list', { name: 'Công việc', exact: true }).boundingBox()).width;
@@ -186,7 +186,8 @@ if (require.main === module) (async () => {
     const navigation = page.getByRole('navigation', { name: 'Hiển thị công việc' });
     await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).click();
     assert.equal(await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).getAttribute('aria-pressed'), 'true');
-    assert.ok(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).isVisible());
+    assert.equal(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).count(),0);
+    await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
     await page.getByPlaceholder('Việc cần làm...').fill('Bản nháp đang nhập');
     await navigation.getByRole('button', { name: /^Quá hạn \d+$/ }).click();
     await row(28).waitFor(); assert.equal(await row(31).count(), 0);
@@ -197,11 +198,11 @@ if (require.main === module) (async () => {
     assert.equal(await page.evaluate(() => (window.__actions || []).length), 0);
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      const viewSelect = navigation.getByRole('combobox', { name: 'Hiển thị công việc', exact: true });
-      await viewSelect.waitFor(); await viewSelect.selectOption('OVERDUE'); await row(28).waitFor();
+      await page.getByRole('button',{name:'Công việc',exact:true}).first().click();
+      await navigation.getByRole('button',{name:/^Quá hạn \d+$/}).click(); await row(28).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-' + width + '.png'), fullPage: true });
-      await viewSelect.selectOption('ALL');
+      await navigation.getByRole('button',{name:/^Tất cả \d+$/}).click();
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
 

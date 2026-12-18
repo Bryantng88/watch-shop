@@ -1,6 +1,6 @@
 # Shared internal conversations
 
-Work management replaces its calendar pane with the same conversation component and account-scoped store used by the Ben launcher and `/admin/ben`. Category tags now follow work titles; metadata starts with creation date. Existing work scheduling and explicit Google Calendar mutations remain available in work forms.
+Work management uses a chat-first workspace: Chung, Riêng and Ben in the left navigation, the larger conversation pane beside it, and work on the right. Work views are compact horizontal filters; Tạo việc reveals the existing create form. On phones, switch between chat and work without mounting a second dock. The Ben tab embeds the existing assistant with the same permissions and approval flows. The launcher and `/admin/ben` retain the shared account-scoped store. Category tags follow work titles; metadata starts with creation date. Existing work scheduling and explicit Google Calendar mutations remain available in work forms.
 
 There is one `COMMON` room and canonical two-person `DIRECT` conversations. No group creation command exists. Active internal staff may use chat even when the AI assistant feature is disabled. Customer and vendor technical accounts cannot use these APIs. Administrator permissions never bypass direct conversation membership.
 
