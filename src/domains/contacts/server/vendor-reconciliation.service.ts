@@ -1,11 +1,17 @@
 import { Prisma } from "@prisma/client";
 import { prisma, type DB } from "@/server/db/client";
-import { requireVendorReconciliation } from "@/domains/service/server/vendor-portal/vendor-portal-access";
+import {
+  requireVendorReconciliation,
+  VendorPortalError,
+} from "@/domains/service/server/vendor-portal/vendor-portal-access";
 import {
   reconciliationQuery,
   type ReconciliationPage,
 } from "../shared/vendor-reconciliation";
-import { vendorReconciliationRepo } from "./vendor-reconciliation.repo";
+import {
+  vendorReconciliationRepo,
+  vendorReconciliationReceiptsRepo,
+} from "./vendor-reconciliation.repo";
 export async function getVendorReconciliation(
   userId: string,
   params: URLSearchParams,
@@ -25,8 +31,33 @@ export async function getVendorReconciliation(
       vendor.reconciliationCustomerId,
       query,
     );
+    if (query.documentId && !data.items.length)
+      throw new VendorPortalError("Chứng từ không còn khả dụng.", 404);
+    const detail = query.documentId
+      ? await vendorReconciliationReceiptsRepo(
+          tx,
+          account.vendorId,
+          data.items[0],
+          query.paymentPage || 1,
+        )
+      : undefined;
     return {
       ...data,
+      ...(detail
+        ? {
+            detail: {
+              ...detail,
+              payments: detail.payments.map((payment) => ({
+                ...payment,
+                amount: Number(payment.amount),
+                paidAt: payment.paidAt
+                  ? new Date(payment.paidAt).toISOString()
+                  : null,
+                createdAt: new Date(payment.createdAt).toISOString(),
+              })),
+            },
+          }
+        : {}),
       items: data.items.map((row) => ({
         ...row,
         watches: row.watches.map((watch) => ({
