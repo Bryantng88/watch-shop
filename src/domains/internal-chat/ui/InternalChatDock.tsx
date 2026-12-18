@@ -115,16 +115,19 @@ export function InternalChatDock({
   useEffect(() => {
     let pendingPrompt: ReturnType<typeof setTimeout> | undefined;
     const openChat = (event: Event) => {
+      if(document.querySelector("[data-chat-workspace]"))return;
       const detail = (
         event as CustomEvent<{
           room?: string;
           conversationId?: string;
           prompt?: string;
+          assistantConversationId?: string;
         }>
       ).detail;
       setWindow(true);
       const target = detail?.room === "ben" ? "ben" : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
+      if(detail?.assistantConversationId&&!document.querySelector("[data-chat-workspace]"))pendingPrompt=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
       if (detail?.prompt) {
         const prompt = detail.prompt;
         pendingPrompt = setTimeout(

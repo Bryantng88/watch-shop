@@ -123,6 +123,7 @@ const path = require("node:path");
   if(process.env.CHAT_PREVIEW_PORT)people.push({id:"minh",name:"Minh",avatarUrl:null,active:true});
   const privatePeople=new Map([["room-direct","vi"]]);
   if(process.env.CHAT_PREVIEW_PORT)rows["room-direct"].push({id:"private-preview",sequence:"1",conversationId:"room-direct",sender:people[1],requestId:"private-preview",body:"Mình đã nhận ảnh đồng hồ, sẽ kiểm tra trong hôm nay.",createdAt:new Date(Date.now()-20*60000).toISOString(),mentionedUserIds:[],references:[],attachments:[],replyTo:null});
+  let benScenario="shared";
   let groupName="Vintic", groupMembers=people.filter(p=>p.id!=="minh").map(p=>p.id),groupVersion=0;
   const groupPolicies=Object.fromEntries(groupMembers.map(id=>[id,"FULL"]));
   const bootstrap = () => ({
@@ -152,9 +153,10 @@ const path = require("node:path");
       return res.end(js);
     }
     if (process.env.CHAT_PREVIEW_PORT && !url.pathname.startsWith("/api/")) {
+      if(url.searchParams.has("ben"))benScenario=url.searchParams.get("ben");
       res.setHeader("Content-Type", "text/html;charset=utf-8");
       return res.end(
-        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div id="root"></div><script>document.documentElement.dataset.adminAppearance="dark";</script><script src="/app.js"></script>`,
+        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance="dark";</script><script src="/app.js"></script>`,
       );
     }
     if (!url.pathname.startsWith("/api/")) {
@@ -186,6 +188,11 @@ const path = require("node:path");
             attachments: [],
           };
           rows[body.input.conversationId].push(m);
+          if(/(^|\s)@Ben(?=$|[\s,:])/i.test(m.body)) {
+            const privateResult=benScenario==="private";
+            rows[body.input.conversationId].push({id:"ben-m"+ ++sequence,sequence:String(sequence),conversationId:body.input.conversationId,requestId:"ben:"+m.requestId,sender:null,createdAt:new Date().toISOString(),body:privateResult?"Kết quả này cần quyền xem riêng. Người đã gọi Ben có thể mở kết quả để xem hoặc duyệt đề xuất.":benScenario==="denied"?"Người gọi chưa có quyền thực hiện thao tác này. Chưa thay đổi dữ liệu.":"Mình có thể giúp bạn rà soát. Bạn muốn kiểm tra đồng hồ hay công việc nào?",mentionedUserIds:[],references:[],attachments:[],replyTo:{id:m.id,body:m.body,senderName:"Long"},ben:{sourceMessageId:m.id,status:"COMPLETED",privateResult,privateConversationId:"11111111-1111-4111-8111-111111111111"}});
+          }
+
         }
         if (failOnce) {
           failOnce = false;
@@ -277,7 +284,9 @@ const path = require("node:path");
         nodes.map((node) => node.getBoundingClientRect().width),
       );
     assert(widths[0] > widths[1], "chat owns the larger pane");
-    await navigation.getByRole("button", { name: "Ben", exact: true }).click();
+    assert.equal(await navigation.getByRole("button", { name: "Ben", exact: true }).count(),0,"Ben is activated through mentions, not a person in the roster");
+    assert.equal(await navigation.getByRole("textbox").count(),0,"no people search in the conversation roster");
+    await page.evaluate(()=>window.chatStore.select("ben"));
     await page.getByText("Ben trong khu vực chat công việc").waitFor();
     assert.equal(
       await page
@@ -293,6 +302,10 @@ const path = require("node:path");
     await work
       .getByRole("textbox", { name: "Nội dung tin nhắn" })
       .fill("Nháp đồng bộ");
+    await work.getByRole("button",{name:"Ẩn công việc",exact:true}).click();
+    assert.equal(await page.getByRole("heading",{name:"Công việc hôm nay",exact:true}).isVisible(),false);
+    await work.getByRole("button",{name:"Hiển thị công việc",exact:true}).click();
+    assert.equal(await page.getByRole("heading",{name:"Công việc hôm nay",exact:true}).isVisible(),true);
     await page.getByRole("button", { name: "Mở Ben", exact: true }).click();
     const dock = page.getByRole("complementary", { name: "Hộp hội thoại Ben" });
     await dock.getByRole("textbox", { name: "Nội dung tin nhắn" }).waitFor();
@@ -339,7 +352,7 @@ const path = require("node:path");
     await page
       .getByRole("button", { name: "Đóng cửa sổ", exact: true })
       .click();
-    await dock.getByRole("button", { name: "Ben", exact: true }).click();
+    await page.evaluate(()=>window.chatStore.select("ben"));
     await dock
       .getByText("Ben hiện có · Giữ các thao tác duyệt nghiệp vụ")
       .waitFor();
@@ -362,10 +375,12 @@ const path = require("node:path");
     await historyDialog.getByRole("button",{name:"Tệp đã chia sẻ",exact:true}).click();
     await historyDialog.getByText("Chưa có nội dung phù hợp.").waitFor();
     await page.getByRole("button",{name:"Đóng cửa sổ",exact:true}).click();
-    await dock.getByRole("button",{name:"Dung lượng chat",exact:true}).click();
+    await dock.getByRole("button",{name:"Tùy chọn nhóm Vintic",exact:true}).click();
+    await page.getByRole("menuitem",{name:"Dung lượng chat",exact:true}).click();
     await page.getByRole("dialog",{name:"Lưu trữ hội thoại",exact:true}).getByText("Giữ nguyên tin nhắn và tệp đã gửi.").waitFor();
     await page.getByRole("button",{name:"Đóng cửa sổ",exact:true}).click();
-    await dock.getByRole("button", {name:"Quản lý nhóm",exact:true}).click();
+    await dock.getByRole("button",{name:"Tùy chọn nhóm Vintic",exact:true}).click();
+    await page.getByRole("menuitem",{name:"Quản lý nhóm",exact:true}).click();
     const groupEditor=page.getByRole("dialog",{name:"Quản lý nhóm",exact:true});
     await groupEditor.getByRole("button",{name:"Nhật ký thay đổi",exact:true}).click();
     await groupEditor.getByText("Thêm thành viên · Vi",{exact:true}).waitFor();
@@ -378,6 +393,16 @@ const path = require("node:path");
     await navigation.getByRole("button",{name:"Đội Vintic",exact:true}).waitFor();
     assert.deepEqual(groupMembers,["long"]);
     assert.equal(await navigation.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).count(),1,"removed group members remain available for private chat");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@Ben xem giúp CV-85");
+    await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
+    await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).waitFor();
+    assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"one mention creates one reply in its source group");
+    await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@Ben giúp mình kiểm tra");
+    await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
+    await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).waitFor();
+    assert.equal(rows["room-direct"].filter(m=>m.ben).length,1,"direct mention stays in the direct thread");
+    assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);

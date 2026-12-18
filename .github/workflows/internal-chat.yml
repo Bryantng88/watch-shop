@@ -53,7 +53,9 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218093000_internal_chat/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218110000_internal_chat_group_membership/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218120000_chat_history_and_storage/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
       - run: node scripts/internal-chat/policy.cjs
+      - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
@@ -73,3 +75,30 @@ jobs:
           name: internal-chat-screenshots
           include-hidden-files: true
           path: .generated/chat-*.png
+
+  ben-protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: personal_codex_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U fixture -d personal_codex_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/personal_codex_test
+      DIRECT_URL: postgresql://fixture:fixture@127.0.0.1:5432/personal_codex_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - run: node scripts/internal-chat/ben-policy.cjs
+      - run: timeout 120s node --import tsx scripts/internal-chat/ben-integration.ts

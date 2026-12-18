@@ -24,6 +24,8 @@ import {
   BellOff,
   Info,
   HardDrive,
+  MoreHorizontal,
+  PanelRight,
   ClipboardList,
   FileText,
   ImagePlus,
@@ -37,6 +39,8 @@ import {
   Watch,
   X,
 } from "lucide-react";
+import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
+import { AdminUserAvatarStack } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import type {
   ChatMessage,
@@ -170,6 +174,8 @@ export function InternalChatPanel({
   assistant,
   onRequestBen = openInternalBen,
   navigationTarget,
+  workVisible,
+  onToggleWork,
 }: {
   userId: string;
   active?: boolean;
@@ -177,6 +183,8 @@ export function InternalChatPanel({
   assistant?: ReactNode;
   onRequestBen?: (prompt?: string) => void;
   navigationTarget?: HTMLElement | null;
+  workVisible?: boolean;
+  onToggleWork?: () => void;
 }) {
   const { store, state } = useInternalChat(userId, active),
     conversation = currentChatConversation(
@@ -212,9 +220,7 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben";
-  const common = state.bootstrap?.conversations.find(
-      (c) => c.kind === "COMMON",
-    );
+  const groups = state.bootstrap?.conversations.filter(c => c.kind === "COMMON") || [];
   const inboxPeople = Array.from(
     new Map(
       [
@@ -543,20 +549,30 @@ export function InternalChatPanel({
       if(chat) await store.select(chat.id); else await store.direct(personId);
     } catch(error){fail(id,error);} finally {setBusy(false);}
   }
-  const navigation = (<nav className={styles.conversationNav} aria-label="Chuyển loại hội thoại">
-    {common&&<Button className={styles.conversationRow} aria-pressed={!inbox&&!ben&&conversation?.id===common.id} onClick={()=>void select(common.id)}><span className={styles.navGroupIcon}><Users /></span><span className={styles.navName}>{common.name}</span>{Boolean(common.unreadCount)&&<small className={styles.badge}>{common.unreadCount}</small>}</Button>}
-    <label className={styles.navSearch}><Search/><input aria-label="Tìm người trò chuyện" placeholder="Tìm người…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    <div className={styles.navPeople} aria-label="Nhắn riêng">
+  const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
+    <div className={styles.navPeople}>
+    {groups.map(group=>{
+      const members=people.filter(person=>group.memberIds?.includes(person.id));
+      return <div className={styles.groupConversation} key={group.id}>
+        <div className={styles.groupRow}>
+          <Button className={styles.conversationRow} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size="xs"/></span></span>
+            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
+            {Boolean(group.unreadCount)&&<small className={styles.badge}>{group.unreadCount}</small>}
+          </Button>
+          <span className={styles.groupMenu}><AdminRowActionMenu label={`Tùy chọn nhóm ${group.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<MoreHorizontal size={16}/>} actions={[
+            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
+            {key:"mute",label:group.muted?"Bật thông báo":"Tắt thông báo",icon:group.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(group.id,!group.muted).catch(error=>fail(group.id,error));}},
+            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
+          ]}/></span>
+        </div>
+      </div>;
+    })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><Avatar person={person}/><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.badge}>{chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.badge}>{chat?.unreadCount}</small>}</Button>;
     })}
-    </div>
-    <Button className={styles.conversationRow} aria-pressed={ben} onClick={()=>{setInbox(false);setPicker(null);void store.select("ben");if(!assistant)onRequestBen();}}><span className={styles.navGroupIcon}><Sparkles/></span><span className={styles.navName}>Ben</span></Button>
-    <div className={styles.navTools}>
-    {state.bootstrap?.managedGroup&&<Button className={styles.iconButton} aria-label="Dung lượng chat" onClick={()=>showModal({kind:"storage"})}><HardDrive/></Button>}
-    {state.bootstrap?.managedGroup&&<Button className={styles.iconButton} aria-label="Quản lý nhóm" title="Quản lý nhóm" onClick={()=>showModal({kind:"group"})}><Users/></Button>}
-    <Button className={styles.iconButton} aria-label="Thông báo chat" onClick={()=>showModal({kind:"notifications"})}><Bell/></Button>
+
     </div>
   </nav>);
   const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
@@ -684,7 +700,7 @@ export function InternalChatPanel({
                   {conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
-                    <Users />
+                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining={false} size="xs"/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
@@ -697,23 +713,7 @@ export function InternalChatPanel({
                 </span>
               </Button>
               {id&&<Button className={styles.iconButton} aria-label="Tìm trong hội thoại" title="Tìm tin nhắn, tệp và nghiệp vụ" onClick={()=>showModal({kind:"history"})}><Search/></Button>}
-              {id && (
-                <Button
-                  className={styles.iconButton}
-                  aria-label={
-                    conversation?.muted
-                      ? "Bật thông báo cuộc hội thoại"
-                      : "Tắt thông báo cuộc hội thoại"
-                  }
-                  onClick={() => {
-                    void store
-                      .mute(id, !conversation?.muted)
-                      .catch((error) => fail(id, error));
-                  }}
-                >
-                  {conversation?.muted ? <BellOff /> : <Bell />}
-                </Button>
-              )}
+              {onToggleWork ? <Button className={styles.iconButton} aria-label={workVisible?"Ẩn công việc":"Hiển thị công việc"} aria-pressed={Boolean(workVisible)} title={workVisible?"Ẩn công việc":"Hiển thị công việc"} onClick={onToggleWork}><PanelRight/></Button> : id ? <Button className={styles.iconButton} aria-label={conversation?.muted?"Bật thông báo cuộc hội thoại":"Tắt thông báo cuộc hội thoại"} onClick={()=>void store.mute(id,!conversation?.muted).catch(error=>fail(id,error))}>{conversation?.muted?<BellOff/>:<Bell/>}</Button> : null}
             </div>
             <div
               ref={scroller}
@@ -755,26 +755,26 @@ export function InternalChatPanel({
                   className={styles.message}
                   data-own={message.sender?.id === userId || undefined}
                   data-grouped={index>0&&messages[index-1].sender?.id===message.sender?.id&&new Date(message.createdAt).getTime()-new Date(messages[index-1].createdAt).getTime()<5*60000&&new Date(message.createdAt).toDateString()===new Date(messages[index-1].createdAt).toDateString()&&message.id!==firstUnread||undefined}
-                  aria-label={`Tin nhắn của ${message.sender?.name || "thành viên"}`}
+                  aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
-                  <Avatar person={message.sender} />
+                  {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
                   <div className={styles.messageBody}>
                     <div className={styles.messageMeta}>
-                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
+                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
                       {!message.pending && !message.error && (
                         <Button
                           className={styles.replyButton}
-                          aria-label={`Trả lời tin nhắn của ${message.sender?.name || "thành viên"}`}
+                          aria-label={`Trả lời tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
                           onClick={() => {
                             mutateDraft({
                               replyTo: {
                                 id: message.id,
                                 body: message.body.slice(0, 300),
                                 senderName:
-                                  message.sender?.name || "Thành viên",
+                                  message.ben?"Ben":message.sender?.name || "Thành viên",
                               },
                             });
                             textarea.current?.focus();
@@ -876,31 +876,7 @@ export function InternalChatPanel({
                     ) : message.pending ? (
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
-                    {message.sender?.id === userId &&
-                      /@Ben\b/i.test(message.body) &&
-                      !message.error &&
-                      !message.pending && (
-                        <div>
-                          <Button
-                            className={styles.toBen}
-                            onClick={() =>
-                              onRequestBen(
-                                message.body.replace(/@Ben\b/gi, "").trim() +
-                                  message.references
-                                    .filter((r) => r.available)
-                                    .map(
-                                      (r) =>
-                                        `\n${kindNames[r.type]}: ${r.title} (${r.id})`,
-                                    )
-                                    .join(""),
-                              )
-                            }
-                          >
-                            <Sparkles />
-                            Mở Ben với yêu cầu này
-                          </Button>
-                        </div>
-                      )}
+                    {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:"ben",assistantConversationId:message.ben!.privateConversationId}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                   </div>
                 </article>
                 </Fragment>
@@ -974,7 +950,7 @@ export function InternalChatPanel({
                         onClick={() => insertMention("ben")}
                       >
                         <Sparkles />
-                        Ben<small>Mở trợ lý để xử lý</small>
+                        Ben<small>Trả lời ngay tại hội thoại này</small>
                       </Button>
                     </>
                   ) : (
@@ -1134,9 +1110,9 @@ export function InternalChatPanel({
                     </Button>
                     <Button
                       className={styles.iconButton}
-                      aria-label="Nhờ Ben hỗ trợ"
+                      aria-label="Tag Ben"
                       title="Nhờ Ben hỗ trợ"
-                      onClick={() => setPicker(picker === "ben" ? null : "ben")}
+                      onClick={()=>insertMention("ben")}
                     >
                       <Sparkles />
                     </Button>
@@ -1246,7 +1222,7 @@ export function InternalChatPanel({
             <>
               <p className={styles.hint}>Đã gửi lúc <time dateTime={modal.message.createdAt}>{time(modal.message.createdAt)}</time></p>
               <div className={styles.quote}>
-                <b>{modal.message.sender?.name || "Thành viên"}</b>
+                <b>{modal.message.ben?"Ben":modal.message.sender?.name || "Thành viên"}</b>
                 <p>{modal.message.body || "Tệp hoặc nghiệp vụ"}</p>
               </div>
               {receipts === null ? (

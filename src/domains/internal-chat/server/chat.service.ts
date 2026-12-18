@@ -1,3 +1,5 @@
+import { benMentionCommand } from "../shared/ben-mention";
+import { projectChatBenReplies } from "./chat-ben.service";
 import { ensureCommonChat } from "./chat-group.service";
 import { searchChatReferences } from "./chat-reference-search";
 import { createHash } from "node:crypto";
@@ -236,6 +238,7 @@ export async function chatMessages(
       if (!referenceMap.has(key))
         referenceMap.set(key, resolveChatReference(prisma, ref, actor));
     }
+  const benReplies=await projectChatBenReplies(page.map(m=>m.id),conversation,actor);
   return {
     readStates: states.map((s) => ({
       userId: s.userId,
@@ -251,7 +254,8 @@ export async function chatMessages(
         requestId: m.requestId,
         recipientSnapshotKnown: m.recipientSnapshotKnown,
         sender: m.sender ? chatPerson(m.sender) : null,
-        body: m.body,
+        body: benReplies.get(m.id)?.body ?? m.body,
+        ben: benReplies.get(m.id)?.ben,
         createdAt: m.createdAt.toISOString(),
         mentionedUserIds: m.mentionedUserIds,
         references: await Promise.all(
@@ -289,6 +293,8 @@ export async function sendChat(
   actor: ChatActor,
 ) {
   const input = sendChatInput.parse(raw);
+  const benCommand=benMentionCommand(input.body);
+  if(benCommand!==null&&benCommand.length>4000)throw new ChatError("Câu lệnh cho Ben tối đa 4.000 ký tự.");
   const normalized = {
     ...input,
     mentions: [...new Set(input.mentions)].sort(),
@@ -402,6 +408,7 @@ export async function sendChat(
           replyToId: input.replyToId || null,
         },
       });
+      if(benCommand!==null)await tx.internalChatBenInvocation.create({data:{sourceMessageId:message.id,requesterId:actor.id,requesterMembershipId:conversation.activeMembership?.id||null}});
       await tx.internalChatRecipient.createMany({data:participants.filter(p=>p.id!==actor.id).map(p=>({messageId:message.id,userId:p.id,nameSnapshot:p.name||"Thành viên"}))});
       if (attachments.length)
         await tx.internalChatAttachment.updateMany({
