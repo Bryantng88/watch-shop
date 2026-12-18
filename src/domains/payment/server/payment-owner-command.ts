@@ -10,6 +10,31 @@ import { buildPaymentRef, money, toNumber, type Tx } from "./payment.utils";
 
 export type PaymentMutation = { paymentId: string; eventKey: "payment.created" | "payment.status_updated" | "payment.paid" };
 
+/** Reprice only unpaid obligations; settled money and its receipts are immutable. */
+export async function syncOrderPricePaymentsTx(tx: Tx, input: { orderId: string; total: number; createRemainder: boolean }) {
+  const rows = await tx.payment.findMany({ where: { order_id: input.orderId, type: "ORDER", direction: "IN", purpose: { in: ["ORDER_FULL", "ORDER_DEPOSIT", "ORDER_REMAIN"] }, status: { in: ["UNPAID", "PAID", "COLLECTED"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  if (rows.some(row => row.currency !== "VND")) throw new Error("Thanh toán khác VND cần đối chiếu trước khi đổi giá đơn.");
+  const settled = rows.filter(row => row.status !== "UNPAID").reduce((sum, row) => sum.plus(row.amount), money(0));
+  if (settled.greaterThan(input.total)) throw new Error("Giá mới nhỏ hơn tiền đã thu. Cần xử lý hoàn tiền trước khi giảm giá.");
+  let remaining = money(input.total).minus(settled);
+  const unpaid = rows.filter(row => row.status === "UNPAID");
+  const mutations: PaymentMutation[] = [];
+  for (let index = 0; index < unpaid.length; index++) {
+    const row = unpaid[index];
+    const amount = index === unpaid.length - 1 ? remaining : money(Math.min(toNumber(row.amount), remaining.toNumber()));
+    remaining = remaining.minus(amount);
+    if (row.amount.equals(amount) && amount.greaterThan(0)) continue;
+    await tx.payment.update({ where: { id: row.id }, data: { amount, status: amount.greaterThan(0) ? "UNPAID" : "CANCELED", updatedAt: new Date() } });
+    mutations.push({ paymentId: row.id, eventKey: "payment.status_updated" });
+  }
+  if (!unpaid.length && remaining.greaterThan(0) && input.createRemainder) {
+    const order = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: { paymentMethod: true } });
+    const row = await tx.payment.create({ data: { refNo: await buildPaymentRef(tx), order_id: input.orderId, type: "ORDER", direction: "IN", purpose: "ORDER_REMAIN", method: normalizePaymentMethod(order.paymentMethod), amount: remaining, currency: "VND", status: "UNPAID", note: "Khoản còn thu sau khi điều chỉnh giá đơn." } });
+    mutations.push({ paymentId: row.id, eventKey: "payment.created" });
+  }
+  return mutations;
+}
+
 export async function recordPaymentMutations(
   db: DB,
   mutations: PaymentMutation[],

@@ -1,0 +1,53 @@
+name: Source payments and order repricing
+on:
+  pull_request:
+    paths:
+      - "src/domains/order/**"
+      - "src/domains/payment/**"
+      - "src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx"
+      - "src/domains/acquisition/client/AcquisitionDetailClient.tsx"
+      - "src/app/api/admin/orders/**"
+      - "src/app/api/admin/payments/**"
+      - "src/app/api/admin/acquisitions/**"
+      - "scripts/check-source-payments*"
+      - ".github/workflows/source-payments.yml"
+permissions:
+  contents: read
+jobs:
+  source-payments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: source_payments_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d source_payments_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/source_payments_test
+      DIRECT_URL: postgresql://postgres:fixture@127.0.0.1:5432/source_payments_test
+      NEXTAUTH_SECRET: source-payments-disposable-fixture
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - run: node scripts/check-source-payments-db.cjs
+      - run: npx tsc --noEmit
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run check:admin-buttons
+      - run: npm install --prefix /tmp/source-payments-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/source-payments-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-source-payments-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/source-payments-browser/node_modules/playwright

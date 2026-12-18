@@ -2410,3 +2410,8 @@ been converted. The boundary audit remains the compatibility guard for the rest.
 The shared-table CI additionally exercises selection/draft identity, payment
 completion, shipment portals, Operations column variants, NCC reporting and the
 technical classify/start/complete flow against actual UI with synthetic ports.
+
+
+## Thanh toán tại chứng từ gốc
+
+Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).
