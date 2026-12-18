@@ -84,6 +84,7 @@ const path = require("node:path");
         },
       ).outputText,
     )(m.exports);
+    previewCss += `html[data-admin-appearance="simple"]{${Object.entries(m.exports.ADMIN_UI_FOUNDATION.colors).map(([k,v]) => `--admin-color-${k}:${v.match(/,\s*([^,)]+)\)$/)?.[1] || v}!important;`).join("")}}`;
     previewCss += `html[data-admin-appearance="dark"]{${Object.entries(
       m.exports.ADMIN_DARK_COLORS,
     )
