@@ -483,7 +483,7 @@ export function createChatStore(userId: string) {
           requestId,
           body: draft.body,
           mentions: draft.mentions,
-          references: draft.references,
+          references: draft.references.map(({ type, id }) => ({ type, id })),
           attachmentIds: draft.attachments.map((a) => a.id),
           replyToId: draft.replyTo?.id || null,
         },
