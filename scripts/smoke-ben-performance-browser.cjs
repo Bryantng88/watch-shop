@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url=
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.BEN_PERFORMANCE_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const context=await browser.newContext();const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}/admin/ben`);
- await page.getByRole('button',{name:'Ben',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Ben',exact:true}).count(),0,'Ben is not a person in the conversation roster');
  await page.getByText('Answer A',{exact:true}).waitFor();const initial=await page.evaluate(()=>fixture.gets);await page.waitForTimeout(2300);assert.equal(await page.evaluate(()=>fixture.gets),initial,'idle must not poll');
  const start=Date.now();await page.getByRole('textbox',{name:'Tin nhắn cho Ben'}).fill('Hello');await page.getByRole('button',{name:'Gửi tin nhắn'}).click();await page.getByText('Fresh answer completed',{exact:true}).waitFor({timeout:4500});console.log('Completed response visible in',Date.now()-start,'ms');
  assert.deepEqual(await page.evaluate(()=>fixture.posts),['send']);

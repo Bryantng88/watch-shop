@@ -34,6 +34,7 @@ export function InternalChatDock({
     panel = useRef<HTMLElement>(null),
     { store, state } = useInternalChat(userId, open);
   const owner = useId();
+  useEffect(()=>{if(fullPage&&!new URLSearchParams(window.location.search).has("chat"))void store.select("ben");},[fullPage,store]);
   const visibilityKey = `watchshop:internal-chat:window:${userId}`;
   const setWindow = useCallback(
     (value: boolean) => {
