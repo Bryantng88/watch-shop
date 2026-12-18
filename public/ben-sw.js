@@ -13,6 +13,13 @@ self.addEventListener("fetch", (event) => {
 function workNotificationRoute(value) {
   if (typeof value !== "string" || value.length > 1024 || /[\\\u0000-\u0020\u007f]/.test(value)) return "/admin/ben";
   if (value === "/admin/ben") return value;
+  if (/^\/admin\/ben\?[^#]*$/.test(value)) {
+    const params = new URL(value, self.location.origin).searchParams;
+    if ([...params.keys()].some(key => !["chat","chatMessage"].includes(key)) || ["chat","chatMessage"].some(key=>params.getAll(key).length>1)) return "/admin/ben";
+    const chat=params.get("chat"), message=params.get("chatMessage");
+    if (!chat || !/^[\w-]{1,128}$/.test(chat) || (params.has("chatMessage") && (!message || !/^[\w-]{1,128}$/.test(message)))) return "/admin/ben";
+    return "/admin/ben?chat="+encodeURIComponent(chat)+(message?"&chatMessage="+encodeURIComponent(message):"");
+  }
   if (/^\/admin\/personal-work(?:\?[^#]*)?$/.test(value)) {
     const url = new URL(value, self.location.origin);
     const params = url.searchParams;
@@ -44,7 +51,7 @@ function pushText(value,limit){return typeof value==="string"?Array.from(value.r
 self.addEventListener("push", event => {
   let payload = {};
   try { const data = event.data?.json(); if (data && typeof data === "object" && !Array.isArray(data)) payload = data; } catch {}
-  const labels = { SYSTEM_STOREFRONT: "Có cập nhật tình trạng website", ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
+  const labels = { INTERNAL_CHAT: "Có tin nhắn nội bộ mới", SYSTEM_STOREFRONT: "Có cập nhật tình trạng website", ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
   const label = Object.prototype.hasOwnProperty.call(labels, payload.kind) ? labels[payload.kind] : undefined;
   const isWork = payload.type === "assignment" || payload.type === "work" || Boolean(label);
   event.waitUntil(pushChain=pushChain.catch(()=>{}).then(async()=>{
@@ -95,3 +102,4 @@ self.addEventListener("notificationclick", event => {
     if (opened) { try { await opened.focus(); } catch {} }
   })());
 });
+

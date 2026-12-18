@@ -10,6 +10,8 @@ async function buildFixture({ realFeedback = false, realDialogs = false } = {}) 
   const root = path.resolve(__dirname, '..');
   const photo='data:image/jpeg;base64,'+(await fs.readFile(path.join(root,'public/temp_watch.jpg'))).toString('base64');
   const entry = `import {WATCHSHOP_WORK_KINDS} from './src/domains/personal-work/shared/watchshop-work-kinds';import {AppDialogProvider,useAppDialog as useFixtureDialog} from './src/domains/shared/feedback/AppDialogProvider';import {checklistScheduleRange} from './src/domains/personal-work/shared/checklist-schedule';import React from 'react';import {createRoot} from 'react-dom/client';import {PersonalWorkClient} from './src/domains/personal-work/ui/PersonalWorkClient';import {AppToastProvider} from './src/domains/shared/feedback/AppToastProvider';import {checklistOnlyWork} from './src/domains/personal-work/shared/checklist-share-projection';import {matchesWorkList,compareWorkList} from './src/domains/personal-work/shared/work-list-query';
+// Work-focused fixtures keep chat empty; scripts/internal-chat/browser.cjs covers its transport.
+const fixtureFetch=window.fetch.bind(window);window.fetch=(url,init)=>{if(String(url).startsWith('/api/admin/internal-chat')){const params=new URL(String(url),location.origin).searchParams;const result=params.has('conversationId')?{items:[],hasOlder:false,hasNewer:false,readStates:[],recipientIds:[]}:params.has('notifications')?[]:{userId:'long',people:[],conversations:[{id:'fixture-common',kind:'COMMON',name:'Chung',other:null,latestSequence:'0',lastReadSequence:'0',muted:false,unreadCount:0,lastMessage:null}]};return Promise.resolve(Response.json(result));}return fixtureFetch(url,init);};
 const workObject={type:'WATCH',id:'watch-fixture',label:'Seiko Diver',secondary:'SEI-001',href:'/admin/watches/product-fixture',imageUrl:${JSON.stringify(photo)}};
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());const yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);const now=Date.now();
 const sampleAvatar='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#dce7ed"/><path d="M7 80c0-23 13-34 33-34s33 11 33 34" fill="#334155"/><ellipse cx="40" cy="32" rx="18" ry="23" fill="#e6b493"/><path d="M21 31C15 4 62 0 59 31l-10-9-18 2z" fill="#302b2a"/><path d="M34 43q6 4 12 0" fill="none" stroke="#9b6452" stroke-width="2"/></svg>');
@@ -123,7 +125,7 @@ if (require.main === module) (async () => {
     await page.keyboard.press('Escape'); await schedule.waitFor({ state: 'hidden' });
     assert.equal(await row(23).getByRole('button', { name: /^Lịch CV-23:/ }).evaluate(el => el === document.activeElement), true);
     const sharing = row(23).getByRole('button', { name: /^Chia sẻ CV-23:/ });
-    await page.getByRole('heading', { level: 1 }).click();
+    await page.mouse.click(page.viewportSize().width-2,2);
     await sharing.hover();
     assert.equal(await page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }).count(), 0);
     assert.equal(await sharing.getByLabel('Long', { exact: true }).count(), 1);
@@ -135,7 +137,7 @@ if (require.main === module) (async () => {
     assert.equal(await info.getByText('Chỉ xem', { exact: true }).count(), 2);
     assert.equal(await info.getByText('Long', { exact: true }).count(), 1);
     assert.equal(await info.getByRole('link', { name: /OD-MẪU/ }).getAttribute('href'), '/admin/orders/order');
-    await page.getByRole('heading', { level: 1 }).click(); await info.waitFor({ state: 'hidden' });
+    await page.mouse.click(page.viewportSize().width-2,2); await info.waitFor({ state: 'hidden' });
     await row(24).getByRole('button', { name: /^Có cập nhật:/ }).hover();
     const hint = page.getByRole('tooltip'); await hint.waitFor();
     assert.ok((await hint.innerText()).includes('20 phút trước')); await page.keyboard.press('Escape'); await hint.waitFor({ state: 'hidden' });
@@ -171,15 +173,15 @@ if (require.main === module) (async () => {
     await page.goto(origin + '/?full=1');
     await page.locator('[data-work-row]').first().waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    assert.equal(await page.locator('#personal-google-calendar-agenda').count(), 1);
+    assert.equal(await page.locator('#personal-google-calendar-agenda').count(), 0);
+    await page.getByRole('region',{name:'Chat nội bộ',exact:true}).waitFor();
     const leftHeading = await page.getByRole('navigation', { name: 'Hiển thị công việc' }).getByRole('heading').boundingBox();
     const contentHeading = await page.getByRole('heading', { name: 'Hôm nay', exact: true }).boundingBox();
     assert.ok(Math.abs(leftHeading.y - contentHeading.y) <= 1, 'Pane headings align');
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-desktop.png'), fullPage: true });
-    await page.locator('#personal-google-calendar-agenda').waitFor();
-    const calendarWidth = (await page.locator('#personal-google-calendar-agenda').boundingBox()).width;
+    const chatWidth = (await page.getByRole('region',{name:'Chat nội bộ',exact:true}).boundingBox()).width;
     const listWidth = (await page.getByRole('list', { name: 'Công việc', exact: true }).boundingBox()).width;
-    assert.ok(calendarWidth >= 420 && calendarWidth > listWidth, 'Calendar receives the wider desktop pane');
+    assert.ok(chatWidth >= 350 && listWidth >= 280, 'Work list and shared chat both receive usable desktop width');
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-calendar-desktop.png'), fullPage: true });
     const navigation = page.getByRole('navigation', { name: 'Hiển thị công việc' });
     await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).click();
@@ -211,12 +213,12 @@ if (require.main === module) (async () => {
     await phone.locator('[data-work-row="shared"]').getByRole('button',{name:/^Mở CV-40:/}).waitFor();
     assert.equal(await phone.getByRole('button', { name: 'Đánh dấu hoàn thành CV-40' }).count(),0);
     await phone.locator('[data-work-row="item-31"]').getByRole('button', { name: /^Có cập nhật:/ }).tap();
-    await phone.getByRole('tooltip').waitFor(); await phone.getByRole('heading', { level: 1 }).tap(); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
+    await phone.getByRole('tooltip').waitFor(); await phone.touchscreen.tap(phone.viewportSize().width-2,2); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
     await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: /^Chia sẻ CV-23:/ }).tap();
     const recipients = phone.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true });
     await recipients.waitFor();
     for (const name of ['Vi', 'Nam', 'Hoa']) assert.equal(await recipients.getByText(name, { exact: true }).count(), 1);
-    await phone.getByRole('heading', { level: 1 }).tap();
+    await phone.touchscreen.tap(phone.viewportSize().width-2,2);
     for (const id of ['item-23', 'shared']) {
       await phone.goto(origin + '/?view=list&item=' + id);
       await phone.getByRole('dialog').waitFor();
@@ -259,22 +261,9 @@ if (require.main === module) (async () => {
     assert.match(await phone.getByRole('dialog').getByRole('alert').innerText(),/tải lại danh sách/);
     assert.equal(await phone.getByLabel(/^Nội dung cập nhật/).inputValue(),'Giữ nội dung khi lỗi');
     await touch.close();
-    let calendarMode='reconnect';
-    await page.route('**/api/admin/personal-work/calendar',async route=>{
-      const fixture=await page.evaluate(()=>window.__fixture);
-      await route.fulfill({json:{events:calendarMode==='ok'?[]:null,items:fixture.items,lastSyncedAt:null,loadError:calendarMode==='ok'?null:calendarMode==='reconnect'?'Quyền truy cập đã hết hạn. Hãy kết nối lại.':'Google Calendar tạm thời chưa phản hồi.',reconnectRequired:calendarMode==='reconnect'}});
-    });
-    await page.goto(origin+'/?full=1&calendarFault=1');
-    await page.getByRole('button',{name:'Cài đặt Google Calendar',exact:true}).click();
-    await page.getByText('Cần kết nối lại',{exact:true}).waitFor();
-    assert.ok(await page.getByRole('button',{name:'Kết nối lại Google Calendar',exact:true}).isVisible());
-    assert.ok(await page.locator('[data-work-row="item-31"]').isVisible());
-    calendarMode='temporary';await page.reload();
-    await page.getByRole('button',{name:'Cài đặt Google Calendar',exact:true}).click();
-    await page.getByText('Có lỗi đồng bộ',{exact:true}).waitFor();
-    assert.ok(await page.getByRole('button',{name:'Tải lại lịch',exact:true}).isVisible());
-    calendarMode='ok';await page.getByRole('button',{name:'Tải lại lịch',exact:true}).click();
-    await page.getByText('Đã liên kết',{exact:true}).waitFor();
+    // Calendar agenda/settings were replaced by shared chat; schedule editing above remains covered.
+    await page.goto(origin+'/?full=1');
+    assert.equal(await page.getByRole('button',{name:'Cài đặt Google Calendar',exact:true}).count(),0);
     await page.goto(origin+'/?view=list&fullShare=1');
     const sharedFull=page.locator('[data-work-row="shared-full"]');
     await sharedFull.waitFor();
@@ -286,8 +275,9 @@ if (require.main === module) (async () => {
     await scopeControl.selectOption('ALL');await sharedFull.waitFor();
     await page.reload();await page.locator('[data-work-row="shared-full"]').waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS: actual personal-work client at 320/390/768/1440; category/title and reference placement; view/scope/category filters; event and viewer restrictions; schedule/context/update popovers; completion payload and read-only open; desktop calendar layout.');
+    console.log('PASS: actual personal-work client at 320/390/768/1440; category/title and reference placement; view/scope/category filters; event and viewer restrictions; schedule/context/update popovers; completion payload and read-only open; desktop shared-chat layout.');
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
+
 
 

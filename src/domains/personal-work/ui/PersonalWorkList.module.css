@@ -78,22 +78,10 @@
 .meta .track { width:36px; }
 .row:has(.progress) .meta { padding-right:0; }
 
-
-
-
-
-/* Creation is a quiet, fixed-width column; narrow work panes keep it with metadata. */
-.columns { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) 92px; gap: 12px; padding: 8px 0; background: var(--admin-color-canvas, #fff); color: var(--admin-color-muted, #64748b); font-size: 12px; line-height: 16px; font-weight: 500; }
-.columns > :last-child { text-align: right; color: var(--admin-color-text, #020617); }
-.body { display: grid; grid-template-columns: minmax(0,1fr) 92px; column-gap: 12px; }
-.headline { grid-column: 1; grid-row: 1; }
-.meta { grid-column: 1; grid-row: 2; }
-.createdAt { grid-column: 2; grid-row: 1 / 3; align-self: center; text-align: right; color: var(--admin-color-muted, #64748b); }
-.createdLabel { display: none; }
-@container work-list (max-width: 519px) {
-  .columns { display: none; }
-  .body { display: block; }
-  .createdAt { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; text-align: left; font-size: 12px; line-height: 16px; }
-  .createdLabel { display: inline; }
-  .createdAt time { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-}
+/* Inline type label; creation date occupies its previous metadata position. */
+.headline .title {display:flex;align-items:center;gap:6px;white-space:normal;text-align:left;line-height:1.5;}
+.titleText {display:-webkit-box;flex:0 1 auto;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;}
+.title .tag {display:inline-block;vertical-align:middle;margin-left:0;padding:0 5px;line-height:17px;font-size:9px;font-weight:500;border:1px solid color-mix(in srgb,var(--work-category-color,#64748b) 25%,transparent);border-radius:4px;white-space:nowrap;}
+.created {display:inline-flex;align-items:center;gap:4px;color:var(--admin-color-text,#020617);font-size:10px;white-space:nowrap;}
+.title [role=img] {vertical-align:middle;margin-left:0;}
+:global(html[data-admin-appearance="dark"]) .title .tag {background:color-mix(in srgb,var(--work-category-color,#64748b) 28%,#182632)!important;color:color-mix(in srgb,var(--work-category-color,#64748b) 32%,#f3f7fc)!important;border-color:color-mix(in srgb,var(--work-category-color,#64748b) 55%,#405065);}

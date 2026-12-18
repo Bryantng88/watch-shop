@@ -7,8 +7,8 @@ type Position = { x: number; y: number };
 const storageKey = "ben.launcher.position.v1";
 const margin = 12;
 
-export default function BenLauncher({ buttonRef, open, live, onToggle }: {
-  buttonRef: RefObject<HTMLButtonElement | null>; open: boolean; live: boolean; onToggle: () => void;
+export default function BenLauncher({ buttonRef, open, live, onToggle, unreadCount=0 }: {
+  buttonRef: RefObject<HTMLButtonElement | null>; open: boolean; live: boolean; onToggle: () => void; unreadCount?: number;
 }) {
   const [position, setPosition] = useState<Position | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -86,6 +86,7 @@ export default function BenLauncher({ buttonRef, open, live, onToggle }: {
       move(box.left + (event.key === "ArrowLeft" ? -24 : event.key === "ArrowRight" ? 24 : 0), box.top + (event.key === "ArrowUp" ? -24 : event.key === "ArrowDown" ? 24 : 0)); save();
     }}
     className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-full bg-blue-700 px-4 py-2.5 font-semibold text-white shadow-xl hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">
+    {unreadCount>0&&!open&&<span aria-label={`${unreadCount} tin nhắn chưa đọc`} className="absolute -right-1 -top-1 rounded-full bg-blue-500 px-1.5 text-[10px] leading-5 text-white ring-2 ring-slate-900">{unreadCount>99?"99+":unreadCount}</span>}
     <span className="pointer-events-none flex items-center gap-2"><BenAvatar /><span>Ben</span>{!live && <span className="rounded bg-white/20 px-1.5 text-[10px]">MẪU</span>}</span>
   </AdminButton>;
 }

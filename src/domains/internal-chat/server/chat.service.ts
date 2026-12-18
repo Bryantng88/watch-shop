@@ -1,0 +1,595 @@
+import { createHash } from "node:crypto";
+import type { z } from "zod";
+import { prisma } from "@/server/db/client";
+import { chatReferenceInput, sendChatInput } from "../shared/chat-input";
+import type {
+  ChatBootstrap,
+  ChatMessagePage,
+  ChatPerson,
+  ChatReferenceInput,
+} from "../shared/chat.types";
+import {
+  assertChatConversation,
+  assertChatStaff,
+  chatRoster,
+  ChatError,
+  directChatKey,
+  personSelect,
+  type ChatActor,
+} from "./chat-access";
+import { resolveChatReference } from "./chat-references";
+import { queueChatNotifications } from "./chat-notifications";
+
+async function ensureConversation(data: {
+  key: string;
+  kind: "COMMON" | "DIRECT";
+  firstUserId?: string;
+  secondUserId?: string;
+}) {
+  try {
+    return await prisma.internalChatConversation.upsert({
+      where: { key: data.key },
+      update: {},
+      create: data,
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "P2002") throw error;
+    return prisma.internalChatConversation.findUniqueOrThrow({
+      where: { key: data.key },
+    });
+  }
+}
+
+export const chatPerson = (user: {
+  id: string;
+  name: string | null;
+  avatarUrl: string | null;
+  isActive: boolean;
+}): ChatPerson => ({
+  id: user.id,
+  name: user.name || "Thành viên",
+  avatarUrl: user.avatarUrl,
+  active: user.isActive,
+});
+export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
+  await assertChatStaff(prisma, actor);
+  const common = await ensureConversation({ key: "COMMON", kind: "COMMON" });
+  const conversations = await prisma.internalChatConversation.findMany({
+    where: {
+      OR: [
+        { id: common.id },
+        { firstUserId: actor.id },
+        { secondUserId: actor.id },
+      ],
+    },
+    include: {
+      states: { where: { userId: actor.id } },
+      messages: {
+        orderBy: { sequence: "desc" },
+        take: 1,
+        select: {
+          body: true,
+          createdAt: true,
+          sender: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: 501,
+  });
+  const ids = conversations
+    .map((c) => (c.firstUserId === actor.id ? c.secondUserId : c.firstUserId))
+    .filter((id): id is string => Boolean(id));
+  const [people, others, counts] = await Promise.all([
+    chatRoster(prisma),
+    prisma.user.findMany({ where: { id: { in: ids } }, select: personSelect }),
+    prisma.internalChatMessage.groupBy({
+      by: ["conversationId"],
+      where: {
+        AND: [
+          { OR: [{ senderId: null }, { senderId: { not: actor.id } }] },
+          {
+            OR: conversations.map((c) => ({
+              conversationId: c.id,
+              sequence: { gt: c.states[0]?.lastReadSequence ?? BigInt(0) },
+            })),
+          },
+        ],
+      },
+      _count: { _all: true },
+    }),
+  ]);
+  const users = new Map(others.map((u) => [u.id, u])),
+    unread = new Map(counts.map((c) => [c.conversationId, c._count._all]));
+  return {
+    userId: actor.id,
+    people: people.map(chatPerson),
+    conversations: conversations.map((c) => {
+      const otherId =
+        c.firstUserId === actor.id ? c.secondUserId : c.firstUserId;
+      const other = otherId ? users.get(otherId) : null;
+      const message = c.messages[0];
+      return {
+        id: c.id,
+        kind: c.kind,
+        name: c.kind === "COMMON" ? "Chung" : other?.name || "Thành viên",
+        other: other
+          ? {
+              ...chatPerson(other),
+              active: people.some((person) => person.id === other.id),
+            }
+          : null,
+        latestSequence: String(c.latestSequence),
+        lastReadSequence: String(c.states[0]?.lastReadSequence ?? 0),
+        muted: c.states[0]?.muted ?? false,
+        unreadCount: unread.get(c.id) || 0,
+        lastMessage: message
+          ? {
+              body: message.body.slice(0, 180),
+              senderName: message.sender?.name || "Thành viên",
+              createdAt: message.createdAt.toISOString(),
+            }
+          : null,
+      };
+    }),
+  };
+}
+export async function openDirectChat(userId: string, actor: ChatActor) {
+  await assertChatStaff(prisma, actor);
+  await assertChatStaff(prisma, { ...actor, id: userId });
+  const pair = directChatKey(actor.id, userId);
+  const conversation = await ensureConversation({ ...pair, kind: "DIRECT" });
+  return { id: conversation.id };
+}
+function parseSequence(value: string | undefined) {
+  if (!value) return undefined;
+  if (!/^\d{1,19}$/.test(value))
+    throw new ChatError("Mốc tin nhắn không hợp lệ.");
+  const n = BigInt(value);
+  if (n > BigInt("9223372036854775807"))
+    throw new ChatError("Mốc tin nhắn không hợp lệ.");
+  return n;
+}
+export async function chatMessages(
+  id: string,
+  actor: ChatActor,
+  options: { before?: string; after?: string; around?: string } = {},
+): Promise<ChatMessagePage> {
+  const conversation = await assertChatConversation(prisma, id, actor);
+  if (options.before && options.after)
+    throw new ChatError("Chọn một mốc tải tin nhắn.");
+  let before = parseSequence(options.before);
+  const after = parseSequence(options.after);
+  if (options.around) {
+    if (options.before || options.after)
+      throw new ChatError("Mốc tin nhắn không hợp lệ.");
+    const target = await prisma.internalChatMessage.findFirst({
+      where: { id: options.around, conversationId: id },
+      select: { sequence: true },
+    });
+    if (!target) throw new ChatError("Không tìm thấy tin nhắn.", 404);
+    before = target.sequence + BigInt(1);
+  }
+  const rows = await prisma.internalChatMessage.findMany({
+    where: {
+      conversationId: id,
+      ...(before !== undefined
+        ? { sequence: { lt: before } }
+        : after !== undefined
+          ? { sequence: { gt: after } }
+          : {}),
+    },
+    include: {
+      sender: { select: personSelect },
+      attachments: { where: { ready: true } },
+      replyTo: {
+        select: {
+          id: true,
+          conversationId: true,
+          body: true,
+          sender: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: { sequence: after !== undefined ? "asc" : "desc" },
+    take: 31,
+  });
+  const page = rows.slice(0, 30);
+  if (after === undefined) page.reverse();
+  const participants =
+    conversation.kind === "COMMON"
+      ? await chatRoster(prisma)
+      : await prisma.user.findMany({
+          where: {
+            id: { in: [conversation.firstUserId!, conversation.secondUserId!] },
+          },
+          select: personSelect,
+        });
+  const recipientIds = participants.map((p) => p.id);
+  const states = await prisma.internalChatState.findMany({
+    where: { conversationId: id, userId: { in: recipientIds } },
+    select: { userId: true, lastReadSequence: true, lastReadAt: true },
+  });
+  const referenceMap = new Map<
+    string,
+    ReturnType<typeof resolveChatReference>
+  >();
+  const references = (raw: unknown) => {
+    const parsed = chatReferenceInput.array().max(5).safeParse(raw);
+    return parsed.success ? parsed.data : [];
+  };
+  for (const row of page)
+    for (const ref of references(row.references)) {
+      const key = ref.type + ":" + ref.id;
+      if (!referenceMap.has(key))
+        referenceMap.set(key, resolveChatReference(prisma, ref, actor));
+    }
+  return {
+    readStates: states.map((s) => ({
+      userId: s.userId,
+      sequence: String(s.lastReadSequence),
+      readAt: s.lastReadAt?.toISOString() || null,
+    })),
+    recipientIds,
+    items: await Promise.all(
+      page.map(async (m) => ({
+        id: m.id,
+        sequence: String(m.sequence),
+        conversationId: id,
+        requestId: m.requestId,
+        sender: m.sender ? chatPerson(m.sender) : null,
+        body: m.body,
+        createdAt: m.createdAt.toISOString(),
+        mentionedUserIds: m.mentionedUserIds,
+        references: await Promise.all(
+          references(m.references).map(
+            (ref) => referenceMap.get(ref.type + ":" + ref.id)!,
+          ),
+        ),
+        replyTo:
+          m.replyTo?.conversationId === id
+            ? {
+                id: m.replyTo.id,
+                body: m.replyTo.body.slice(0, 300),
+                senderName: m.replyTo.sender?.name || "Thành viên",
+              }
+            : null,
+        attachments: m.attachments.map((a) => ({
+          id: a.id,
+          name: a.name,
+          mimeType: a.mimeType,
+          size: a.size,
+          url: `/api/admin/internal-chat/files/${encodeURIComponent(a.id)}`,
+        })),
+      })),
+    ),
+    hasOlder: after === undefined && rows.length > 30,
+    hasNewer: options.around
+      ? Boolean(
+          page.at(-1) && page.at(-1)!.sequence < conversation.latestSequence,
+        )
+      : after !== undefined && rows.length > 30,
+  };
+}
+export async function sendChat(
+  raw: z.input<typeof sendChatInput>,
+  actor: ChatActor,
+) {
+  const input = sendChatInput.parse(raw);
+  const normalized = {
+    ...input,
+    mentions: [...new Set(input.mentions)].sort(),
+    attachmentIds: [...new Set(input.attachmentIds)].sort(),
+    replyToId: input.replyToId || null,
+  };
+  const hash = createHash("sha256")
+    .update(JSON.stringify(normalized))
+    .digest("hex");
+  await assertChatConversation(prisma, input.conversationId, actor);
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "InternalChatConversation" WHERE "id"=${input.conversationId} FOR UPDATE`;
+      const conversation = await assertChatConversation(
+          tx,
+          input.conversationId,
+          actor,
+        ),
+        sender = await assertChatStaff(tx, actor);
+      const previous = await tx.internalChatMessage.findUnique({
+        where: {
+          senderId_requestId: {
+            senderId: actor.id,
+            requestId: input.requestId,
+          },
+        },
+      });
+      if (previous) {
+        if (
+          previous.requestHash !== hash ||
+          previous.conversationId !== input.conversationId
+        )
+          throw new ChatError("Mã gửi đã được sử dụng cho nội dung khác.", 409);
+        return { id: previous.id, sequence: String(previous.sequence) };
+      }
+      const resolved = await Promise.all(
+        input.references.map((ref) => resolveChatReference(tx, ref, actor)),
+      );
+      if (resolved.some((ref) => !ref.available))
+        throw new ChatError(
+          "Có nghiệp vụ bạn không còn quyền xem. Hãy bỏ thẻ đó trước khi gửi.",
+          403,
+        );
+      if (
+        (await tx.internalChatMessage.count({
+          where: {
+            senderId: actor.id,
+            createdAt: { gte: new Date(Date.now() - 60000) },
+          },
+        })) >= 60
+      )
+        throw new ChatError("Bạn gửi hơi nhanh. Thử lại sau một chút.", 429);
+      const roster = await chatRoster(tx),
+        participants =
+          conversation.kind === "COMMON"
+            ? roster
+            : roster.filter(
+                (u) =>
+                  u.id === conversation.firstUserId ||
+                  u.id === conversation.secondUserId,
+              );
+      if (conversation.kind === "DIRECT" && participants.length !== 2)
+        throw new ChatError(
+          "Người nhận hiện không còn hoạt động. Cuộc hội thoại chỉ được xem.",
+          409,
+        );
+      if (
+        normalized.mentions.some((id) => !participants.some((p) => p.id === id))
+      )
+        throw new ChatError("Chỉ nhắc người trong cuộc hội thoại.");
+      if (
+        input.replyToId &&
+        !(await tx.internalChatMessage.findFirst({
+          where: { id: input.replyToId, conversationId: conversation.id },
+          select: { id: true },
+        }))
+      )
+        throw new ChatError(
+          "Tin nhắn được trả lời không thuộc cuộc hội thoại.",
+        );
+      const mentions = normalized.mentions.filter((id) => {
+        const person = participants.find((p) => p.id === id);
+        return person?.name && input.body.includes("@" + person.name);
+      });
+      const attachments = await tx.internalChatAttachment.findMany({
+        where: {
+          id: { in: normalized.attachmentIds },
+          conversationId: conversation.id,
+          uploaderId: actor.id,
+          messageId: null,
+          ready: true,
+        },
+      });
+      if (attachments.length !== normalized.attachmentIds.length)
+        throw new ChatError(
+          "Tệp đính kèm chưa sẵn sàng hoặc thuộc cuộc hội thoại khác.",
+        );
+      const message = await tx.internalChatMessage.create({
+        data: {
+          conversationId: conversation.id,
+          senderId: actor.id,
+          requestId: input.requestId,
+          requestHash: hash,
+          body: input.body,
+          mentionedUserIds: mentions,
+          references: input.references,
+          replyToId: input.replyToId || null,
+        },
+      });
+      if (attachments.length)
+        await tx.internalChatAttachment.updateMany({
+          where: { id: { in: normalized.attachmentIds }, messageId: null },
+          data: { messageId: message.id },
+        });
+      await tx.internalChatConversation.update({
+        where: { id: conversation.id },
+        data: { latestSequence: message.sequence },
+      });
+      const muted = await tx.internalChatState.findMany({
+          where: { conversationId: conversation.id, muted: true },
+          select: { userId: true },
+        }),
+        silent = new Set(muted.map((s) => s.userId));
+      await queueChatNotifications(tx, {
+        recipients: participants
+          .filter((p) => p.id !== actor.id && !silent.has(p.id))
+          .map((p) => ({
+            userId: p.id,
+            mentioned: mentions.includes(p.id),
+          })),
+        actorId: actor.id,
+        actorName: sender.name || "Thành viên",
+        messageId: message.id,
+        sequence: String(message.sequence),
+        conversationId: conversation.id,
+        common: conversation.kind === "COMMON",
+        body: input.body,
+      });
+      return { id: message.id, sequence: String(message.sequence) };
+    },
+    { timeout: 30000 },
+  );
+}
+export async function markChatRead(
+  conversationId: string,
+  messageId: string,
+  actor: ChatActor,
+) {
+  return prisma.$transaction(async (tx) => {
+    await assertChatConversation(tx, conversationId, actor);
+    const message = await tx.internalChatMessage.findFirst({
+      where: { id: messageId, conversationId },
+      select: { sequence: true },
+    });
+    if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
+    await tx.internalChatState.createMany({
+      data: [{ conversationId, userId: actor.id }],
+      skipDuplicates: true,
+    });
+    await tx.internalChatState.updateMany({
+      where: {
+        conversationId,
+        userId: actor.id,
+        lastReadSequence: { lte: message.sequence },
+      },
+      data: { lastReadSequence: message.sequence, lastReadAt: new Date() },
+    });
+    const notifications = await tx.notification.findMany({
+      where: {
+        userId: actor.id,
+        isRead: false,
+        type: { in: ["INTERNAL_CHAT_MESSAGE", "INTERNAL_CHAT_MENTION"] },
+        metadata: { path: ["internalChatId"], equals: conversationId },
+      },
+      select: { id: true, metadata: true },
+      orderBy: { createdAt: "asc" },
+      take: 1000,
+    });
+    const ids = notifications
+      .filter((n) => {
+        const m = n.metadata as { chatSequence?: string } | null;
+        return Boolean(
+          m?.chatSequence &&
+            /^\d+$/.test(m.chatSequence) &&
+            BigInt(m.chatSequence) <= message.sequence,
+        );
+      })
+      .map((n) => n.id);
+    if (ids.length)
+      await tx.notification.updateMany({
+        where: { id: { in: ids }, userId: actor.id },
+        data: { isRead: true },
+      });
+    return { sequence: String(message.sequence) };
+  });
+}
+export async function muteChat(
+  conversationId: string,
+  muted: boolean,
+  actor: ChatActor,
+) {
+  await prisma.$transaction(async (tx) => {
+    await assertChatConversation(tx, conversationId, actor);
+    await tx.internalChatState.createMany({
+      data: [{ conversationId, userId: actor.id }],
+      skipDuplicates: true,
+    });
+    await tx.internalChatState.update({
+      where: { conversationId_userId: { conversationId, userId: actor.id } },
+      data: { muted },
+    });
+  });
+  return { muted };
+}
+export async function chatReceipts(
+  conversationId: string,
+  messageId: string,
+  actor: ChatActor,
+) {
+  const conversation = await assertChatConversation(
+      prisma,
+      conversationId,
+      actor,
+    ),
+    message = await prisma.internalChatMessage.findFirst({
+      where: { id: messageId, conversationId },
+      select: { sequence: true, senderId: true },
+    });
+  if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
+  const people =
+    conversation.kind === "COMMON"
+      ? await chatRoster(prisma)
+      : await prisma.user.findMany({
+          where: {
+            id: { in: [conversation.firstUserId!, conversation.secondUserId!] },
+          },
+          select: personSelect,
+        });
+  const states = await prisma.internalChatState.findMany({
+      where: { conversationId, userId: { in: people.map((p) => p.id) } },
+    }),
+    map = new Map(states.map((s) => [s.userId, s]));
+  return people
+    .filter((p) => p.id !== message.senderId)
+    .map((p) => {
+      const state = map.get(p.id),
+        seen = Boolean(state && state.lastReadSequence >= message.sequence);
+      return {
+        person: chatPerson(p),
+        seen,
+        readAt: seen ? state?.lastReadAt?.toISOString() || null : null,
+      };
+    });
+}
+export async function chatReferenceLookup(
+  input: ChatReferenceInput,
+  actor: ChatActor,
+) {
+  await assertChatStaff(prisma, actor);
+  return resolveChatReference(prisma, input, actor);
+}
+
+export async function chatNotifications(actor: ChatActor) {
+  await assertChatStaff(prisma, actor);
+  const rows = await prisma.notification.findMany({
+    where: {
+      userId: actor.id,
+      isRead: false,
+      type: { in: ["INTERNAL_CHAT_MESSAGE", "INTERNAL_CHAT_MENTION"] },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 50,
+    select: {
+      id: true,
+      title: true,
+      message: true,
+      metadata: true,
+      createdAt: true,
+    },
+  });
+  const ids = rows.flatMap((row) => {
+    const m = row.metadata as { internalChatId?: string } | null;
+    return m?.internalChatId ? [m.internalChatId] : [];
+  });
+  const conversations = await prisma.internalChatConversation.findMany({
+      where: {
+        id: { in: ids },
+        OR: [
+          { kind: "COMMON" },
+          { firstUserId: actor.id },
+          { secondUserId: actor.id },
+        ],
+      },
+      select: { id: true },
+    }),
+    visible = new Set(conversations.map((c) => c.id));
+  return rows.flatMap((row) => {
+    const meta = row.metadata as {
+      internalChatId?: string;
+      chatMessageId?: string;
+    } | null;
+    return meta?.internalChatId &&
+      meta.chatMessageId &&
+      visible.has(meta.internalChatId)
+      ? [
+          {
+            id: row.id,
+            title: row.title,
+            body: row.message,
+            conversationId: meta.internalChatId,
+            messageId: meta.chatMessageId,
+            createdAt: row.createdAt?.toISOString() || null,
+          },
+        ]
+      : [];
+  });
+}

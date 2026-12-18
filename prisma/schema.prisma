@@ -1618,6 +1618,8 @@ model TechnicalDetailCatalog {
 }
 
 model User {
+  internalChatMessages InternalChatMessage[]
+  internalChatStates InternalChatState[]
   vendorTechnicalAccount VendorTechnicalAccount?
   vendorTechnicalReportUpdates VendorTechnicalReport[] @relation("VendorReportUpdater")
   personalChecklistShares PersonalChecklistShare[]
@@ -4286,3 +4288,71 @@ model VendorTechnicalReportItem {
   @@index([technicalIssueId])
 }
 
+
+
+enum InternalChatKind {
+  COMMON
+  DIRECT
+}
+model InternalChatConversation {
+  id String @id @default(cuid())
+  key String @unique
+  kind InternalChatKind
+  firstUserId String?
+  secondUserId String?
+  latestSequence BigInt @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages InternalChatMessage[]
+  states InternalChatState[]
+  attachments InternalChatAttachment[]
+  @@index([firstUserId, updatedAt])
+  @@index([secondUserId, updatedAt])
+}
+model InternalChatMessage {
+  id String @id @default(cuid())
+  sequence BigInt @unique @default(autoincrement())
+  conversationId String
+  senderId String?
+  requestId String
+  requestHash String
+  body String
+  mentionedUserIds String[] @default([])
+  references Json?
+  replyToId String?
+  createdAt DateTime @default(now())
+  conversation InternalChatConversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+  sender User? @relation(fields:[senderId],references:[id],onDelete:SetNull)
+  replyTo InternalChatMessage? @relation("ChatReply",fields:[replyToId],references:[id],onDelete:SetNull)
+  replies InternalChatMessage[] @relation("ChatReply")
+  attachments InternalChatAttachment[]
+  @@unique([senderId, requestId])
+  @@index([conversationId, sequence])
+}
+model InternalChatState {
+  conversationId String
+  userId String
+  lastReadSequence BigInt @default(0)
+  lastReadAt DateTime?
+  muted Boolean @default(false)
+  conversation InternalChatConversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+model InternalChatAttachment {
+  id String @id
+  conversationId String
+  uploaderId String
+  messageId String?
+  fileKey String @unique
+  checksum String
+  ready Boolean @default(false)
+  name String
+  mimeType String
+  size Int
+  createdAt DateTime @default(now())
+  conversation InternalChatConversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+  message InternalChatMessage? @relation(fields:[messageId],references:[id],onDelete:SetNull)
+  @@index([conversationId, messageId])
+}
