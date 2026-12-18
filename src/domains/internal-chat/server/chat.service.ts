@@ -20,6 +20,26 @@ import {
 import { resolveChatReference } from "./chat-references";
 import { queueChatNotifications } from "./chat-notifications";
 
+async function ensureConversation(data: {
+  key: string;
+  kind: "COMMON" | "DIRECT";
+  firstUserId?: string;
+  secondUserId?: string;
+}) {
+  try {
+    return await prisma.internalChatConversation.upsert({
+      where: { key: data.key },
+      update: {},
+      create: data,
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "P2002") throw error;
+    return prisma.internalChatConversation.findUniqueOrThrow({
+      where: { key: data.key },
+    });
+  }
+}
+
 export const chatPerson = (user: {
   id: string;
   name: string | null;
@@ -33,11 +53,7 @@ export const chatPerson = (user: {
 });
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   await assertChatStaff(prisma, actor);
-  const common = await prisma.internalChatConversation.upsert({
-    where: { key: "COMMON" },
-    update: {},
-    create: { key: "COMMON", kind: "COMMON" },
-  });
+  const common = await ensureConversation({ key: "COMMON", kind: "COMMON" });
   const conversations = await prisma.internalChatConversation.findMany({
     where: {
       OR: [
@@ -117,12 +133,8 @@ export async function openDirectChat(userId: string, actor: ChatActor) {
   await assertChatStaff(prisma, actor);
   await assertChatStaff(prisma, { ...actor, id: userId });
   const pair = directChatKey(actor.id, userId);
-  return prisma.internalChatConversation.upsert({
-    where: { key: pair.key },
-    update: {},
-    create: { ...pair, kind: "DIRECT" },
-    select: { id: true },
-  });
+  const conversation = await ensureConversation({ ...pair, kind: "DIRECT" });
+  return { id: conversation.id };
 }
 function parseSequence(value: string | undefined) {
   if (!value) return undefined;
@@ -339,6 +351,10 @@ export async function sendChat(
         throw new ChatError(
           "Tin nhắn được trả lời không thuộc cuộc hội thoại.",
         );
+      const mentions = normalized.mentions.filter((id) => {
+        const person = participants.find((p) => p.id === id);
+        return person?.name && input.body.includes("@" + person.name);
+      });
       const attachments = await tx.internalChatAttachment.findMany({
         where: {
           id: { in: normalized.attachmentIds },
@@ -359,7 +375,7 @@ export async function sendChat(
           requestId: input.requestId,
           requestHash: hash,
           body: input.body,
-          mentionedUserIds: normalized.mentions,
+          mentionedUserIds: mentions,
           references: input.references,
           replyToId: input.replyToId || null,
         },
@@ -383,7 +399,7 @@ export async function sendChat(
           .filter((p) => p.id !== actor.id && !silent.has(p.id))
           .map((p) => ({
             userId: p.id,
-            mentioned: normalized.mentions.includes(p.id),
+            mentioned: mentions.includes(p.id),
           })),
         actorId: actor.id,
         actorName: sender.name || "Thành viên",

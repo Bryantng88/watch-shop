@@ -123,7 +123,7 @@ if (require.main === module) (async () => {
     await page.keyboard.press('Escape'); await schedule.waitFor({ state: 'hidden' });
     assert.equal(await row(23).getByRole('button', { name: /^Lịch CV-23:/ }).evaluate(el => el === document.activeElement), true);
     const sharing = row(23).getByRole('button', { name: /^Chia sẻ CV-23:/ });
-    await page.getByRole('heading', { level: 1 }).click();
+    await page.mouse.click(page.viewportSize().width-2,2);
     await sharing.hover();
     assert.equal(await page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }).count(), 0);
     assert.equal(await sharing.getByLabel('Long', { exact: true }).count(), 1);
@@ -135,7 +135,7 @@ if (require.main === module) (async () => {
     assert.equal(await info.getByText('Chỉ xem', { exact: true }).count(), 2);
     assert.equal(await info.getByText('Long', { exact: true }).count(), 1);
     assert.equal(await info.getByRole('link', { name: /OD-MẪU/ }).getAttribute('href'), '/admin/orders/order');
-    await page.getByRole('heading', { level: 1 }).click(); await info.waitFor({ state: 'hidden' });
+    await page.mouse.click(page.viewportSize().width-2,2); await info.waitFor({ state: 'hidden' });
     await row(24).getByRole('button', { name: /^Có cập nhật:/ }).hover();
     const hint = page.getByRole('tooltip'); await hint.waitFor();
     assert.ok((await hint.innerText()).includes('20 phút trước')); await page.keyboard.press('Escape'); await hint.waitFor({ state: 'hidden' });
@@ -211,12 +211,12 @@ if (require.main === module) (async () => {
     await phone.locator('[data-work-row="shared"]').getByRole('button',{name:/^Mở CV-40:/}).waitFor();
     assert.equal(await phone.getByRole('button', { name: 'Đánh dấu hoàn thành CV-40' }).count(),0);
     await phone.locator('[data-work-row="item-31"]').getByRole('button', { name: /^Có cập nhật:/ }).tap();
-    await phone.getByRole('tooltip').waitFor(); await phone.getByRole('heading', { level: 1 }).tap(); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
+    await phone.getByRole('tooltip').waitFor(); await phone.touchscreen.tap(phone.viewportSize().width-2,2); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
     await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: /^Chia sẻ CV-23:/ }).tap();
     const recipients = phone.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true });
     await recipients.waitFor();
     for (const name of ['Vi', 'Nam', 'Hoa']) assert.equal(await recipients.getByText(name, { exact: true }).count(), 1);
-    await phone.getByRole('heading', { level: 1 }).tap();
+    await phone.touchscreen.tap(phone.viewportSize().width-2,2);
     for (const id of ['item-23', 'shared']) {
       await phone.goto(origin + '/?view=list&item=' + id);
       await phone.getByRole('dialog').waitFor();

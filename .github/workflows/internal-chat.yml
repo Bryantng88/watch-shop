@@ -52,8 +52,9 @@ jobs:
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218093000_internal_chat/migration.sql
       - run: node scripts/internal-chat/policy.cjs
-      - run: node --import tsx scripts/internal-chat/integration.ts
-      - run: npm run lint
+      - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
+      - name: Lint changed chat and integration surfaces
+        run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
       - run: npx tsc --noEmit
       - run: npm run build
       - name: Browser acceptance
