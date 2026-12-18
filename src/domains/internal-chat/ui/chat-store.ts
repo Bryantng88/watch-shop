@@ -434,7 +434,9 @@ export function createChatStore(userId: string) {
     },
     async select(id: string) {
       const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
-      emit({ selected: id, error: "", messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>key===id||retained.includes(key)||state.sending[key])) });
+      const keep=(key:string)=>key===id||retained.includes(key)||Boolean(state.sending[key]);
+      for(const key of Object.keys(state.messages))if(!keep(key))cursor.delete(key);
+      emit({ selected: id, error: "", messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
       if (id !== "ben" && !state.historyMode[id]) await loadMessages(id);
     },
     draft(id: string) {
