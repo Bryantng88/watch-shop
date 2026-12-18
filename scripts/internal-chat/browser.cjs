@@ -191,6 +191,17 @@ const path = require("node:path");
         return res.end(JSON.stringify({ id: "room-direct" }));
       return res.end("{}");
     }
+    const references = [
+      { type: "WORK", id: "work-seiko", title: "Kiểm tra Seiko trước khi giao", code: "CV-85", href: "/admin/personal-work?item=work-seiko", available: true },
+      { type: "WATCH", id: "watch-seiko", title: "Seiko Alba Tank", code: "SEI-001", href: "/admin/watches/watch-seiko", available: true },
+      { type: "ORDER", id: "order-seiko", title: "Nguyễn An · Seiko", code: "DH-20261218-001", href: "/admin/orders/order-seiko", available: true },
+      { type: "SERVICE", id: "service-seiko", title: "Vệ sinh Seiko Alba Tank", code: "SR-20261218-001", href: "/admin/services/service-seiko", available: true },
+    ];
+    if (url.searchParams.has("referenceSearch")) {
+      const q = url.searchParams.get("referenceSearch").toLowerCase();
+      return res.end(JSON.stringify(references.filter(r => (r.title + " " + r.code).toLowerCase().includes(q))));
+    }
+    if (url.searchParams.has("referenceType")) return res.end(JSON.stringify(references.find(r => r.type === url.searchParams.get("referenceType") && r.id === url.searchParams.get("referenceId")) || { available: false }));
     const id = url.searchParams.get("conversationId");
     if (id) {
       if (url.searchParams.has("receipts"))
@@ -276,7 +287,7 @@ const path = require("node:path");
     await dock
       .getByRole("button", { name: "Gửi tin nhắn", exact: true })
       .click();
-    await work
+    await work.locator("article")
       .getByText("Gửi từ Ben", { exact: true })
       .waitFor({ state: "attached" });
     assert.equal(rows["room-common"].length, 1);
@@ -302,8 +313,10 @@ const path = require("node:path");
     assert.equal(rows["room-common"].length, 2);
     assert.equal(sent.at(-1).requestId, sent.at(-2).requestId);
     assert.equal(await dock.locator("article").count(), 2);
+    await dock.locator("article").first().hover();
+    assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
     await dock
-      .getByRole("button", { name: "Xem ai đã đọc tin nhắn của Long" })
+      .getByRole("button", { name: "Chi tiết tin nhắn của Long" })
       .first()
       .click();
     await page
@@ -321,6 +334,14 @@ const path = require("node:path");
     await page.screenshot({
       path: path.join(root, ".generated/chat-desktop.png"),
     });
+    await dock.getByRole("button", { name: "Gắn nghiệp vụ", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Gắn nghiệp vụ", exact: true });
+    await picker.getByRole("textbox", { name: "Tìm nghiệp vụ" }).fill("khong-co-ket-qua");
+    await picker.getByText("Không có kết quả phù hợp trong phạm vi bạn được xem.").waitFor();
+    await picker.getByRole("textbox", { name: "Tìm nghiệp vụ" }).fill("Seiko");
+    await picker.getByRole("button", { name: "Seiko Alba Tank Đồng hồ · SEI-001", exact: true }).click();
+    await dock.getByText("Seiko Alba Tank", { exact: true }).waitFor();
+    assert.equal(await picker.count(), 0, "selection attaches immediately");
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);

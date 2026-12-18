@@ -24,3 +24,5 @@ Validation commands:
 - `npm run lint`, `npx tsc --noEmit`, `npm run build`
 
 The PR workflow first constructs the pre-chat schema in disposable PostgreSQL, applies the exact additive SQL migration, then verifies concurrent sends, room identity, private access, mentions, notification recipients, read monotonicity, muting, attachment binding, pagination and revoked accounts. Browser acceptance mounts the production components with HTTP fixture data and checks Work/Ben sharing, drafts, private switching, lost-response retries, receipt UI and responsive layouts. Its assistant slot is a fixture; existing Ben business checks remain necessary when changing assistant behavior.
+
+Message bubbles show conversation content without repeated sender names, timestamps or read-count footers. Own messages align right, others left. Avatars retain accessible names and hover titles. Contextual reply/details controls appear on hover or keyboard focus and remain available on touch. Message details contain the send time and current permission-checked read receipts; pending/error feedback stays visible.

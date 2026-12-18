@@ -1,4 +1,5 @@
 "use client";
+import { ChatReferencePicker } from "./ChatReferencePicker";
 import {
   useEffect,
   useLayoutEffect,
@@ -17,7 +18,7 @@ import {
   AtSign,
   Bell,
   BellOff,
-  Check,
+  Info,
   ClipboardList,
   FileText,
   ImagePlus,
@@ -186,9 +187,6 @@ export function InternalChatPanel({
     [localErrors, setLocalErrors] = useState<Record<string, string>>({}),
     [modalError, setModalError] = useState(""),
     [uploading, setUploading] = useState<Record<string, boolean>>({}),
-    [referenceType, setReferenceType] =
-      useState<ChatReferenceInput["type"]>("WORK"),
-    [referenceId, setReferenceId] = useState(""),
     [busy, setBusy] = useState(false),
     [jump, setJump] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null),
@@ -462,13 +460,12 @@ export function InternalChatPanel({
       setUploading((current) => ({ ...current, [target]: false }));
     }
   }
-  async function addReference() {
+  async function addReference(ref: ChatReferenceInput) {
     if (!id || busy) return;
     setBusy(true);
     setModalError("");
     try {
       const target = id,
-        ref = { type: referenceType, id: referenceId.trim() },
         resolved = await store.reference(ref),
         current = store.draft(target);
       if (current.references.length >= 5)
@@ -478,7 +475,7 @@ export function InternalChatPanel({
       )
         store.updateDraft(target, { references: [...current.references, ref] });
       if (!resolved.available) throw new Error("Nghiệp vụ không còn khả dụng.");
-      setReferenceId("");
+
       setModal(null);
     } catch (error) {
       setModalError(
@@ -488,24 +485,6 @@ export function InternalChatPanel({
       setBusy(false);
     }
   }
-  const receiptText = (message: ChatMessage) => {
-    if (message.pending) return "Đang gửi…";
-    if (message.sequence === "0") return "Đã gửi";
-    const read = state.reads[id],
-      recipients =
-        read?.recipients.filter((user) => user !== message.sender?.id) || [],
-      seen =
-        read?.states.filter(
-          (s) =>
-            recipients.includes(s.userId) &&
-            BigInt(s.sequence) >= BigInt(message.sequence),
-        ).length || 0;
-    return conversation?.kind === "DIRECT"
-      ? seen
-        ? `${conversation.other?.name || "Người nhận"} đã xem`
-        : "Đã gửi · Chưa xem"
-      : `${seen}/${recipients.length} đã xem`;
-  };
   function referenceNavigate(event: MouseEvent<HTMLAnchorElement>) {
     if (
       mode === "work" &&
@@ -794,9 +773,7 @@ export function InternalChatPanel({
                   <Avatar person={message.sender} />
                   <div className={styles.messageBody}>
                     <div className={styles.messageMeta}>
-                      <time dateTime={message.createdAt}>
-                        {time(message.createdAt)}
-                      </time>
+                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
                       {!message.pending && !message.error && (
                         <Button
                           className={styles.replyButton}
@@ -908,16 +885,7 @@ export function InternalChatPanel({
                       </div>
                     ) : message.pending ? (
                       <span className={styles.receipt}>Đang gửi…</span>
-                    ) : (
-                      <Button
-                        className={styles.receipt}
-                        aria-label={`Xem ai đã đọc tin nhắn của ${message.sender?.name || "thành viên"}`}
-                        onClick={() => showModal({ kind: "receipts", message })}
-                      >
-                        <Check />
-                        {receiptText(message)}
-                      </Button>
-                    )}
+                    ) : null}
                     {message.sender?.id === userId &&
                       /@Ben\b/i.test(message.body) &&
                       !message.error &&
@@ -1281,6 +1249,7 @@ export function InternalChatPanel({
           )}
           {modal.kind === "receipts" && (
             <>
+              <p className={styles.hint}>Đã gửi lúc <time dateTime={modal.message.createdAt}>{time(modal.message.createdAt)}</time></p>
               <div className={styles.quote}>
                 <b>{modal.message.sender?.name || "Thành viên"}</b>
                 <p>{modal.message.body || "Tệp hoặc nghiệp vụ"}</p>
@@ -1343,71 +1312,7 @@ export function InternalChatPanel({
             </>
           )}
           {modal.kind === "reference" && (
-            <div className={styles.refFields}>
-              <label>
-                Loại nghiệp vụ
-                <select
-                  value={referenceType}
-                  onChange={(e) =>
-                    setReferenceType(
-                      e.target.value as ChatReferenceInput["type"],
-                    )
-                  }
-                >
-                  {Object.entries(kindNames).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Liên kết hoặc ID
-                <input
-                  value={referenceId}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    try {
-                      const url = new URL(value, location.origin);
-                      const match = url.pathname.match(
-                        /^\/admin\/(watches|orders|services)\/([^/]+)$/,
-                      );
-                      if (match) {
-                        setReferenceType(
-                          match[1] === "watches"
-                            ? "WATCH"
-                            : match[1] === "orders"
-                              ? "ORDER"
-                              : "SERVICE",
-                        );
-                        setReferenceId(decodeURIComponent(match[2]));
-                      } else if (
-                        url.pathname === "/admin/personal-work" &&
-                        url.searchParams.get("item")
-                      ) {
-                        setReferenceType("WORK");
-                        setReferenceId(url.searchParams.get("item")!);
-                      } else setReferenceId(value);
-                    } catch {
-                      setReferenceId(value);
-                    }
-                  }}
-                  placeholder="Dán liên kết trang chi tiết hoặc ID"
-                  maxLength={2048}
-                />
-              </label>
-              <p className={styles.hint}>
-                Chỉ gắn nghiệp vụ bạn có quyền xem. Người nhận cũng cần quyền
-                tương ứng để mở.
-              </p>
-              <Button
-                className={styles.primary}
-                disabled={busy || !referenceId.trim()}
-                onClick={() => void addReference()}
-              >
-                {busy ? "Đang kiểm tra…" : "Gắn vào tin nhắn"}
-              </Button>
-            </div>
+            <ChatReferencePicker search={store.searchReferences} busy={busy} onSelect={addReference} />
           )}
           {modalError && (
             <p role="alert" className={styles.error}>

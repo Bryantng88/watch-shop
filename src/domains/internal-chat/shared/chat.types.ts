@@ -82,3 +82,5 @@ export const emptyChatDraft = (): ChatDraft => ({
   attachments: [],
   replyTo: null,
 });
+
+export type ChatReferenceSearchResult = ChatReferenceInput & { title: string; code: string | null };

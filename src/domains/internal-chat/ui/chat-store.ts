@@ -11,6 +11,7 @@ import type {
   ChatReadState,
   ChatReference,
   ChatReferenceInput,
+  ChatReferenceSearchResult,
 } from "../shared/chat.types";
 import { emptyChatDraft } from "../shared/chat.types";
 
@@ -644,6 +645,9 @@ export function createChatStore(userId: string) {
       await post({ action: "mute", conversationId: id, muted });
       await refreshBootstrap();
       broadcast();
+    },
+    async searchReferences(query: string, signal: AbortSignal) {
+      return request<ChatReferenceSearchResult[]>(`${endpoint}?referenceSearch=${encodeURIComponent(query)}`, { signal });
     },
     async reference(ref: ChatReferenceInput) {
       const result = await request<ChatReference>(
