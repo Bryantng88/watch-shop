@@ -276,7 +276,7 @@ const path = require("node:path");
     await dock
       .getByRole("button", { name: "Gửi tin nhắn", exact: true })
       .click();
-    await work
+    await work.locator("article")
       .getByText("Gửi từ Ben", { exact: true })
       .waitFor({ state: "attached" });
     assert.equal(rows["room-common"].length, 1);
@@ -302,8 +302,10 @@ const path = require("node:path");
     assert.equal(rows["room-common"].length, 2);
     assert.equal(sent.at(-1).requestId, sent.at(-2).requestId);
     assert.equal(await dock.locator("article").count(), 2);
+    await dock.locator("article").first().hover();
+    assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
     await dock
-      .getByRole("button", { name: "Xem ai đã đọc tin nhắn của Long" })
+      .getByRole("button", { name: "Chi tiết tin nhắn của Long" })
       .first()
       .click();
     await page

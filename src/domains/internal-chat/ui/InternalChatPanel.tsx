@@ -17,7 +17,7 @@ import {
   AtSign,
   Bell,
   BellOff,
-  Check,
+  Info,
   ClipboardList,
   FileText,
   ImagePlus,
@@ -488,24 +488,6 @@ export function InternalChatPanel({
       setBusy(false);
     }
   }
-  const receiptText = (message: ChatMessage) => {
-    if (message.pending) return "Đang gửi…";
-    if (message.sequence === "0") return "Đã gửi";
-    const read = state.reads[id],
-      recipients =
-        read?.recipients.filter((user) => user !== message.sender?.id) || [],
-      seen =
-        read?.states.filter(
-          (s) =>
-            recipients.includes(s.userId) &&
-            BigInt(s.sequence) >= BigInt(message.sequence),
-        ).length || 0;
-    return conversation?.kind === "DIRECT"
-      ? seen
-        ? `${conversation.other?.name || "Người nhận"} đã xem`
-        : "Đã gửi · Chưa xem"
-      : `${seen}/${recipients.length} đã xem`;
-  };
   function referenceNavigate(event: MouseEvent<HTMLAnchorElement>) {
     if (
       mode === "work" &&
@@ -794,9 +776,7 @@ export function InternalChatPanel({
                   <Avatar person={message.sender} />
                   <div className={styles.messageBody}>
                     <div className={styles.messageMeta}>
-                      <time dateTime={message.createdAt}>
-                        {time(message.createdAt)}
-                      </time>
+                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
                       {!message.pending && !message.error && (
                         <Button
                           className={styles.replyButton}
@@ -908,16 +888,7 @@ export function InternalChatPanel({
                       </div>
                     ) : message.pending ? (
                       <span className={styles.receipt}>Đang gửi…</span>
-                    ) : (
-                      <Button
-                        className={styles.receipt}
-                        aria-label={`Xem ai đã đọc tin nhắn của ${message.sender?.name || "thành viên"}`}
-                        onClick={() => showModal({ kind: "receipts", message })}
-                      >
-                        <Check />
-                        {receiptText(message)}
-                      </Button>
-                    )}
+                    ) : null}
                     {message.sender?.id === userId &&
                       /@Ben\b/i.test(message.body) &&
                       !message.error &&
@@ -1281,6 +1252,7 @@ export function InternalChatPanel({
           )}
           {modal.kind === "receipts" && (
             <>
+              <p className={styles.hint}>Đã gửi lúc <time dateTime={modal.message.createdAt}>{time(modal.message.createdAt)}</time></p>
               <div className={styles.quote}>
                 <b>{modal.message.sender?.name || "Thành viên"}</b>
                 <p>{modal.message.body || "Tệp hoặc nghiệp vụ"}</p>
