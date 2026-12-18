@@ -1,3 +1,5 @@
+import {queueExpiredChatDrafts,drainChatStorageDeletions} from "../../src/domains/internal-chat/server/chat-storage.service";
+import {chatHistoryItems} from "../../src/domains/internal-chat/server/chat-history.service";
 import { updateChatGroup } from "../../src/domains/internal-chat/server/chat-group.service";
 import sharp from "sharp";
 import { mediaStorage } from "../../src/domains/media/storage";
@@ -374,6 +376,7 @@ async function main() {
       id: randomUUID(),
     });
     await removeChatFile(discard.id, a);
+    await drainChatStorageDeletions(prisma,mediaStorage);
     assert.equal(
       await prisma.internalChatAttachment.findUnique({
         where: { id: discard.id },
@@ -396,6 +399,16 @@ async function main() {
         stored.has(remaining.fileKey),
         "A sent attachment must survive concurrent draft removal",
       );
+    const stale=await uploadChatFile(direct,a,{...file,id:randomUUID()});
+    await prisma.internalChatAttachment.update({where:{id:stale.id},data:{createdAt:new Date(Date.now()-8*86400000)}});
+    const queued=await queueExpiredChatDrafts(prisma);assert.ok(queued.queued>=1);
+    const realDelete=mediaStorage.delete;mediaStorage.delete=async()=>{throw new Error("simulated storage outage");};
+    assert.ok((await drainChatStorageDeletions(prisma,mediaStorage)).failed>=1);
+    assert.ok(await prisma.internalChatAttachment.findUnique({where:{id:stale.id}}),"failed object deletion retains metadata for retry");
+    mediaStorage.delete=realDelete;
+    await drainChatStorageDeletions(prisma,mediaStorage,100,new Date(Date.now()+86400000));
+    assert.equal(await prisma.internalChatAttachment.findUnique({where:{id:stale.id}}),null);
+    assert.ok((await readChatFile(uploaded.id,b)).stored.bytes.length>0,"sent files survive draft retention");
     assert.deepEqual(Array.from(stored.get(sentinel)!.bytes), [7, 8, 9]);
   } finally {
     Object.assign(mediaStorage, storageMethods);
@@ -469,7 +482,31 @@ async function main() {
   await assert.rejects(updateChatGroup({conversationId:common,name:"Old version",memberIds:[observer.id],version:settings.version},observer), /vừa được cập nhật/);
   const updated = (await chat.chatBootstrap(observer)).managedGroup!;
   await updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:updated.version},observer);
-  assert.ok((await chat.chatMessages(common,a)).items.length>0,"admin can add a removed member back");
+  assert.equal((await chat.chatMessages(common,a)).items.length,0,"rejoining starts from the new join boundary");
+  await assert.rejects(chat.chatMessages(common,a,{around:inCommon.id}));
+  await assert.rejects(chat.chatReceipts(common,inCommon.id,a));
+  await assert.rejects(readChatFile(attachment.id,a));
+  await assert.rejects(chat.sendChat({...input(common),replyToId:inCommon.id},a));
+  assert.equal((await chatHistoryItems(common,a,"search","Common")).items.length,0);
+  assert.equal((await chatHistoryItems(common,a,"files","")).items.length,0);
+  const afterRejoin=await chat.sendChat(input(common,"Visible after rejoin"),observer);
+  assert.ok((await chat.chatMessages(common,a)).items.some(m=>m.id===afterRejoin.id));
+  assert.equal((await chat.chatReceipts(common,inCommon.id,observer)).some(r=>r.person.id===a.id),true,"old recipients are preserved independently of membership changes");
+  const restrictedNote=await prisma.notification.findFirst({where:{userId:a.id,metadata:{path:["chatMessageId"],equals:inCommon.id}}});
+  if(restrictedNote)assert.equal(await chatPushPresentation(prisma,a.id,restrictedNote),null,"old notification cannot reveal history after rejoin");
+  const current=(await chat.chatBootstrap(observer)).managedGroup!;
+  await updateChatGroup({conversationId:common,name:current.name,memberIds:[a.id,observer.id],historyByUser:{[a.id]:"FULL"},version:current.version},observer);
+  assert.ok((await chat.chatMessages(common,a,{around:inCommon.id})).items.some(m=>m.id===inCommon.id),"explicit full-history grant restores earlier access");
+  const lateUser=await prisma.user.create({data:{name:"Late member",isActive:true,roles:{connect:{id:role.id}}}});
+  const late={id:lateUser.id,roles:[],permissions:["TASK_VIEW"]};
+  assert.equal((await chat.chatBootstrap(late)).conversations.some(c=>c.id===common),false,"new accounts are not automatically enrolled");
+  const beforeLate=(await chat.chatBootstrap(observer)).managedGroup!;
+  await updateChatGroup({conversationId:common,name:beforeLate.name,memberIds:[a.id,observer.id,late.id],version:beforeLate.version},observer);
+  assert.equal((await chat.chatBootstrap(late)).conversations.find(c=>c.id===common)?.lastMessage,null);
+  assert.equal((await chat.chatMessages(common,late)).items.length,0);
+  const grant=(await chat.chatBootstrap(observer)).managedGroup!;
+  await updateChatGroup({conversationId:common,name:grant.name,memberIds:[a.id,observer.id,late.id],historyByUser:{[late.id]:"FULL"},version:grant.version},observer);
+  assert.equal((await chat.chatReceipts(common,inCommon.id,late)).some(r=>r.person.id===late.id),false,"new members do not appear as recipients of old messages");
   console.log(
     "PASS PostgreSQL: additive migration, canonical room/pairs, concurrent idempotency, private ACL, mentions, exact notifications, mute, monotonic receipts, attachments, pagination and revocation",
   );

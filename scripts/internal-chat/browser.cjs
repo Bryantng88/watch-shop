@@ -122,13 +122,15 @@ const path = require("node:path");
   if(process.env.CHAT_PREVIEW_PORT) people.push({id:"an",name:"An",avatarUrl:null,active:true},{id:"dat",name:"Đạt",avatarUrl:null,active:true});
   let groupName="Vintic", groupMembers=people.map(p=>p.id),groupVersion=0;
   const bootstrap = () => ({
-    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,version:groupVersion},
+    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:"FULL",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),version:groupVersion},
     userId: "long",
     people,
     conversations: ["room-common", "room-direct"].map((id) => ({
       id,
       kind: id === "room-common" ? "COMMON" : "DIRECT",
       memberIds: id === "room-common" ? groupMembers : undefined,
+      accessRevision: id === "room-common" ? "membership:"+groupVersion : "direct",
+      historyPolicy:"FULL",
       name: id === "room-common" ? groupName : "Vi",
       other: id === "room-common" ? null : people[1],
       latestSequence: String(sequence),
@@ -207,6 +209,9 @@ const path = require("node:path");
       return res.end(JSON.stringify(references.filter(r => (r.title + " " + r.code).toLowerCase().includes(q))));
     }
     if (url.searchParams.has("referenceType")) return res.end(JSON.stringify(references.find(r => r.type === url.searchParams.get("referenceType") && r.id === url.searchParams.get("referenceId")) || { available: false }));
+    if(url.searchParams.has("storage"))return res.end(JSON.stringify({files:42,bytes:20480000,pendingFiles:3,pendingBytes:3400000,expiredDrafts:1,queuedDeletions:0,policy:{draftRetentionDays:7,unfinishedUploadHours:24,pendingBytesPerUser:67108864,messageWindow:150}}));
+    if(url.searchParams.has("groupAudit"))return res.end(JSON.stringify([{id:"event-1",action:"ADDED",actorName:"Long",subjectName:"Vi",createdAt:new Date().toISOString(),details:{historyPolicy:"FROM_JOIN"}},{id:"event-0",action:"INITIALIZED",actorName:"Hệ thống",subjectName:null,createdAt:new Date().toISOString(),details:{}}]));
+    if(url.searchParams.has("history")){const room=rows[url.searchParams.get("conversationId")]||[];const kind=url.searchParams.get("history"),q=(url.searchParams.get("q")||"").toLowerCase();return res.end(JSON.stringify({items:kind==="search"?room.filter(m=>m.body.toLowerCase().includes(q)).map(m=>({id:m.id,messageId:m.id,title:m.body,subtitle:m.sender?.name||"Thành viên",createdAt:m.createdAt})):[],nextCursor:null}));}
     const id = url.searchParams.get("conversationId");
     if (id) {
       if (url.searchParams.has("receipts"))
@@ -287,8 +292,8 @@ const path = require("node:path");
     await page.getByRole("button", { name: "Mở Ben", exact: true }).click();
     const dock = page.getByRole("complementary", { name: "Hộp hội thoại Ben" });
     await dock.getByRole("textbox", { name: "Nội dung tin nhắn" }).waitFor();
-    assert.equal(await dock.getByRole("textbox").inputValue(), "Nháp đồng bộ");
-    await dock.getByRole("textbox").fill("Gửi từ Ben");
+    assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(), "Nháp đồng bộ");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Gửi từ Ben");
     await dock
       .getByRole("button", { name: "Gửi tin nhắn", exact: true })
       .click();
@@ -302,10 +307,10 @@ const path = require("node:path");
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })
       .click();
-    await dock.getByRole("textbox").fill("Nháp riêng");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Nháp riêng");
     await dock.getByRole("button", { name: "Vintic", exact: true }).click();
-    assert.equal(await dock.getByRole("textbox").inputValue(), "");
-    await dock.getByRole("textbox").fill("Thử gửi lại");
+    assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(), "");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Thử gửi lại");
     failOnce = true;
     await dock
       .getByRole("button", { name: "Gửi tin nhắn", exact: true })
@@ -313,7 +318,7 @@ const path = require("node:path");
     await dock
       .getByRole("button", { name: "Thử gửi lại", exact: true })
       .click();
-    await dock.getByRole("textbox").fill("");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("");
     assert.equal(rows["room-common"].length, 2);
     assert.equal(sent.at(-1).requestId, sent.at(-2).requestId);
     assert.equal(await dock.locator("article").count(), 2);
@@ -346,8 +351,22 @@ const path = require("node:path");
     await picker.getByRole("button", { name: "Seiko Alba Tank Đồng hồ · SEI-001", exact: true }).click();
     await dock.getByText("Seiko Alba Tank", { exact: true }).waitFor();
     assert.equal(await picker.count(), 0, "selection attaches immediately");
+    await dock.getByRole("button",{name:"Tìm trong hội thoại",exact:true}).click();
+    const historyDialog=page.getByRole("dialog",{name:"Tìm & xem lại hội thoại",exact:true});
+    await historyDialog.getByRole("textbox",{name:"Tìm trong hội thoại",exact:true}).fill("Gửi từ Ben");
+    await historyDialog.getByText("Gửi từ Ben",{exact:true}).waitFor();
+    await historyDialog.getByRole("button",{name:"Tệp đã chia sẻ",exact:true}).click();
+    await historyDialog.getByText("Chưa có nội dung phù hợp.").waitFor();
+    await page.getByRole("button",{name:"Đóng cửa sổ",exact:true}).click();
+    await dock.getByRole("button",{name:"Dung lượng chat",exact:true}).click();
+    await page.getByRole("dialog",{name:"Lưu trữ hội thoại",exact:true}).getByText("Giữ nguyên tin nhắn và tệp đã gửi.").waitFor();
+    await page.getByRole("button",{name:"Đóng cửa sổ",exact:true}).click();
     await dock.getByRole("button", {name:"Quản lý nhóm",exact:true}).click();
     const groupEditor=page.getByRole("dialog",{name:"Quản lý nhóm",exact:true});
+    await groupEditor.getByRole("button",{name:"Nhật ký thay đổi",exact:true}).click();
+    await groupEditor.getByText("Thêm thành viên · Vi",{exact:true}).waitFor();
+    await groupEditor.getByRole("button",{name:"Thành viên & quyền",exact:true}).click();
+    assert.equal(await groupEditor.getByRole("combobox",{name:"Quyền lịch sử của Vi"}).inputValue(),"FULL");
     await groupEditor.getByRole("textbox",{name:"Tên nhóm"}).fill("Đội Vintic");
     await groupEditor.getByRole("checkbox",{name:"Vi",exact:true}).uncheck();
     assert.equal(await groupEditor.getByRole("checkbox",{name:"Long · Bạn",exact:true}).isEnabled(),false);

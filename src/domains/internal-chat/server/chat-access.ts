@@ -41,6 +41,7 @@ export function participantCanRead(
     kind: string;
     membershipConfigured?: boolean;
     memberIds?: string[];
+    memberships?: Array<{userId:string;leftAt:Date|null;visibleAfterSequence:bigint;id:string}>;
     firstUserId: string | null;
     secondUserId: string | null;
   },
@@ -48,7 +49,7 @@ export function participantCanRead(
 ) {
   return (
     (conversation.kind === "COMMON" &&
-      Boolean(conversation.memberIds?.includes(userId))) ||
+      Boolean(conversation.memberships?.some(m => m.userId === userId && !m.leftAt))) ||
     (conversation.kind === "DIRECT" &&
       (conversation.firstUserId === userId ||
         conversation.secondUserId === userId))
@@ -62,10 +63,11 @@ export async function assertChatConversation(
   await assertChatStaff(db, actor);
   const conversation = await db.internalChatConversation.findUnique({
     where: { id },
+    include: { memberships: { where: { leftAt: null } } },
   });
   if (!conversation || !participantCanRead(conversation, actor.id))
     throw new ChatError("Không tìm thấy cuộc hội thoại.", 404);
-  return conversation;
+  return { ...conversation, activeMembership: conversation.memberships.find(m=>m.userId===actor.id)||null, visibleAfterSequence: historyFloor(conversation, actor.id), accessRevision: conversation.kind === "DIRECT" ? "direct" : `${conversation.memberships.find(m=>m.userId===actor.id)!.id}:${historyFloor(conversation,actor.id)}` };
 }
 export async function chatRoster(db: DB) {
   const rows = await db.user.findMany({
@@ -86,4 +88,13 @@ export function directChatKey(a: string, b: string) {
     firstUserId: pair[0],
     secondUserId: pair[1],
   };
+}
+
+export function historyFloor(conversation: {kind:string; memberships?: Array<{userId:string;visibleAfterSequence:bigint;leftAt:Date|null}>}, userId:string) {
+ return conversation.kind === "DIRECT" ? BigInt(0) : conversation.memberships?.find(m=>m.userId===userId&&!m.leftAt)?.visibleAfterSequence ?? BigInt("9223372036854775807");
+}
+export async function assertChatAdmin(db:DB,actor:ChatActor) {
+ const person=await assertChatStaff(db,actor);
+ if(!await db.user.findFirst({where:{id:actor.id,isActive:true,roles:{some:{name:"ADMIN"}}},select:{id:true}})) throw new ChatError("Chỉ admin được quản lý nhóm và lưu trữ.",403);
+ return person;
 }

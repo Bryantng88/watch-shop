@@ -1,4 +1,4 @@
-import { chatNotificationAccess } from "@/domains/internal-chat/server/chat-notifications";
+import { chatNotificationAccessMap } from "@/domains/internal-chat/server/chat-notifications";
 import {inboxActivityFacts} from "../shared/inbox-detail";
 import {businessInboxRecipient} from "./business-inbox-policy";
 import {INBOX_NAVIGATION,inboxClassification} from "../shared/inbox-classification";
@@ -33,8 +33,8 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
  const personalIds=ids("taskItemId");
  const watchIds=[...new Set([...ids("watchId"),...metas.filter(m=>m.targetType==="WATCH").map(m=>String(m.targetId||""))])];
  const issueIds=[...new Set([...ids("technicalIssueId"),...metas.filter(m=>m.targetType==="TECHNICAL_ISSUE").map(m=>String(m.targetId||""))])];
- const chatIds=ids("internalChatId");
- const chatAccess=new Map(await Promise.all(chatIds.map(async id=>[id,await chatNotificationAccess(prisma,user.id,id)] as const)));
+ const chatMetas=metas.filter(m=>typeof m.internalChatId==="string");
+ const chatAccess=await chatNotificationAccessMap(prisma,user.id,chatMetas);
  const [items,watches,issues]=await Promise.all([
  personalIds.length?prisma.taskItem.findMany({where:{id:{in:personalIds}},include:{task:{select:{kind:true,createdByUserId:true,assignedToUserId:true}},personalShares:{where:{userId:user.id}},checklists:{where:{personalShares:{some:{userId:user.id}}},select:{id:true}}}}):[],
  watchIds.length?prisma.watch.findMany({where:{id:{in:watchIds}},select:{id:true,productId:true}}):[],
@@ -43,7 +43,7 @@ async function presentRows(rows:Row[],user:User):Promise<InboxItem[]>{
  const itemMap=new Map(items.map(item=>[item.id,item])),watchMap=new Map(watches.map(w=>[w.id,w.productId])),issueMap=new Map(issues.map(i=>[i.id,i.serviceRequestId]));
  return rows.map((row,index)=>{
   const m=metas[index],p=record(m.presentation);let destination=safeNotificationRoute(m.route)||safeNotificationRoute(m.link),unavailableReason:string|null=null;
-  if(typeof m.internalChatId==="string"&&!chatAccess.get(m.internalChatId))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
+  if(typeof m.internalChatId==="string"&&!chatAccess.get(m.internalChatId+":"+String(m.chatMessageId||"")))unavailableReason="Bạn không còn quyền xem nội dung của thông báo này.";
   if(typeof m.taskItemId==="string"){
    const item=itemMap.get(m.taskItemId),entryId=typeof m.checklistItemId==="string"?m.checklistItemId:null;
    const full=item&&(user.roles?.includes("ADMIN")||item.personalOwnerUserId===user.id||item.personalShares.length>0||item.task?.kind==="PERSONAL"&&(item.task.createdByUserId===user.id||item.task.assignedToUserId===user.id)||!item.personalOwnerUserId&&item.task?.kind!=="PERSONAL"&&(item.assignedToUserId===user.id||item.userId===user.id||item.task?.assignedToUserId===user.id||String(item.note||"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").includes(user.id))));

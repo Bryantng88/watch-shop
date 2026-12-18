@@ -1,4 +1,7 @@
-import { updateChatGroup } from "@/domains/internal-chat/server/chat-group.service";
+import { chatHistoryItems } from "@/domains/internal-chat/server/chat-history.service";
+import { chatStorageOverview } from "@/domains/internal-chat/server/chat-storage.service";
+import { prisma } from "@/server/db/client";
+import { chatGroupAudit, updateChatGroup } from "@/domains/internal-chat/server/chat-group.service";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { chatCommand, chatId, chatReferenceInput } from "@/domains/internal-chat/shared/chat-input";
@@ -8,6 +11,9 @@ export const runtime="nodejs";
 export async function GET(request:NextRequest){try{
   const actor=await chatHttpActor(),p=request.nextUrl.searchParams;
   if(p.has("referenceSearch"))return NextResponse.json(await chatReferenceSearch(z.string().trim().max(120).parse(p.get("referenceSearch")),actor),{headers:chatHeaders});
+  if(p.has("storage"))return NextResponse.json(await chatStorageOverview(prisma,actor),{headers:chatHeaders});
+  if(p.has("groupAudit"))return NextResponse.json(await chatGroupAudit(chatId.parse(p.get("groupAudit")),actor),{headers:chatHeaders});
+  if(p.has("history"))return NextResponse.json(await chatHistoryItems(chatId.parse(p.get("conversationId")),actor,z.enum(["search","files","references"]).parse(p.get("history")),z.string().max(120).parse(p.get("q")||""),p.has("cursor")?chatId.parse(p.get("cursor")):undefined),{headers:chatHeaders});
   if(p.has("notifications"))return NextResponse.json(await chatNotifications(actor),{headers:chatHeaders});
   if(p.has("referenceType"))return NextResponse.json(await chatReferenceLookup(chatReferenceInput.parse({type:p.get("referenceType"),id:p.get("referenceId")}),actor),{headers:chatHeaders});
   if(!p.has("conversationId"))return NextResponse.json(await chatBootstrap(actor),{headers:chatHeaders});
