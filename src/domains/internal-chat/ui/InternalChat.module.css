@@ -1156,3 +1156,6 @@
 .srOnly {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 @media(min-width:1200px){.workLayout[data-chat-workspace]{grid-template-columns:210px minmax(0,1.4fr) minmax(350px,1fr);}}
 @media(max-width:760px){.workspaceNavigation .navSearch{min-width:120px;margin:0;}.workspaceNavigation .navCopy{max-width:95px;}.memberPolicyRow{grid-template-columns:1fr;}.storageFacts{gap:8px;}}
+
+.memberPolicyRow > .hint {margin:0 0 0 26px;}
+.memberPolicyRow input[type=checkbox] {width:16px;height:16px;margin:0;padding:0;flex:none;}
