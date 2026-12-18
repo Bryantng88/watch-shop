@@ -413,6 +413,15 @@ async function main() {
     ),
   );
   await prisma.user.update({ where: { id: b.id }, data: { isActive: false } });
+  assert.equal(
+    (await chat.chatBootstrap(a)).conversations.find((c) => c.id === direct)!
+      .other!.active,
+    false,
+  );
+  assert.ok(
+    (await chat.chatMessages(direct, a)).items.length > 0,
+    "Remaining participant retains read-only history",
+  );
   await assert.rejects(assertChatStaff(prisma, b));
   await assert.rejects(chat.chatMessages(direct, b));
   await assert.rejects(chat.sendChat(input(direct), a));

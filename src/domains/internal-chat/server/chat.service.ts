@@ -113,7 +113,12 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         id: c.id,
         kind: c.kind,
         name: c.kind === "COMMON" ? "Chung" : other?.name || "Thành viên",
-        other: other ? chatPerson(other) : null,
+        other: other
+          ? {
+              ...chatPerson(other),
+              active: people.some((person) => person.id === other.id),
+            }
+          : null,
         latestSequence: String(c.latestSequence),
         lastReadSequence: String(c.states[0]?.lastReadSequence ?? 0),
         muted: c.states[0]?.muted ?? false,

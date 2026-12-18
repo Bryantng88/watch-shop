@@ -209,9 +209,21 @@ export function InternalChatPanel({
       state.bootstrap?.conversations
         .filter((c) => c.kind === "DIRECT")
         .reduce((n, c) => n + c.unreadCount, 0) || 0;
+  const inboxPeople = Array.from(
+    new Map(
+      [
+        ...people,
+        ...(state.bootstrap?.conversations.flatMap((c) =>
+          c.kind === "DIRECT" && c.other ? [c.other] : [],
+        ) || []),
+      ].map((person) => [person.id, person]),
+    ).values(),
+  );
   const eligiblePeople =
     conversation?.kind === "DIRECT"
-      ? people.filter((p) => p.id === userId || p.id === conversation.other?.id)
+      ? inboxPeople.filter(
+          (p) => p.id === userId || p.id === conversation.other?.id,
+        )
       : people;
   const error = localErrors[id] || state.errors[id] || state.error;
   const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
@@ -609,7 +621,7 @@ export function InternalChatPanel({
               aria-label="Tìm người để nhắn riêng"
             />
           </label>
-          {people
+          {inboxPeople
             .filter(
               (p) =>
                 p.id !== userId &&
@@ -628,8 +640,9 @@ export function InternalChatPanel({
                   aria-label={`Nhắn riêng với ${person.name}`}
                   onClick={() => {
                     setBusy(true);
-                    void store
-                      .direct(person.id)
+                    void (
+                      chat ? store.select(chat.id) : store.direct(person.id)
+                    )
                       .then(() => {
                         setInbox(false);
                         setQuery("");
@@ -647,7 +660,11 @@ export function InternalChatPanel({
                         <time>{time(chat.lastMessage.createdAt)}</time>
                       )}
                     </span>
-                    <p>{chat?.lastMessage?.body || "Bắt đầu trao đổi riêng"}</p>
+                    <p>
+                      {!person.active
+                        ? "Ngừng hoạt động · Chỉ xem lịch sử"
+                        : chat?.lastMessage?.body || "Bắt đầu trao đổi riêng"}
+                    </p>
                   </span>
                   {Boolean(chat?.unreadCount) && (
                     <small className={styles.badge}>{chat?.unreadCount}</small>
