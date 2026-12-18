@@ -280,6 +280,9 @@ const path = require("node:path");
       .getByText("Gửi từ Ben", { exact: true })
       .waitFor({ state: "attached" });
     assert.equal(rows["room-common"].length, 1);
+    assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
+    assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
+    assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
     await dock.getByRole("button", { name: "Riêng", exact: true }).click();
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })

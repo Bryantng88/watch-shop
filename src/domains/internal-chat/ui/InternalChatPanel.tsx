@@ -59,7 +59,7 @@ function Avatar({
   person: { name: string; avatarUrl?: string | null } | null;
 }) {
   return (
-    <span className={styles.avatar}>
+    <span className={styles.avatar} role="img" aria-label={person?.name || "Thành viên đã rời hệ thống"} title={person?.name || "Thành viên đã rời hệ thống"}>
       {person?.avatarUrl ? (
         <Image
           src={person.avatarUrl}
@@ -785,6 +785,8 @@ export function InternalChatPanel({
                 <article
                   key={message.id}
                   className={styles.message}
+                  data-own={message.sender?.id === userId || undefined}
+                  aria-label={`Tin nhắn của ${message.sender?.name || "thành viên"}`}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
@@ -792,9 +794,6 @@ export function InternalChatPanel({
                   <Avatar person={message.sender} />
                   <div className={styles.messageBody}>
                     <div className={styles.messageMeta}>
-                      <b>
-                        {message.sender?.name || "Thành viên đã rời hệ thống"}
-                      </b>
                       <time dateTime={message.createdAt}>
                         {time(message.createdAt)}
                       </time>

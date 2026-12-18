@@ -1094,3 +1094,7 @@
 @media(max-width:760px){.workspaceNavigation .tab{padding:8px 3px;font-size:12px;gap:5px;}.workspaceNavigation .tabs{gap:6px;}}
 
 .workspaceChat .body{font-size:13px;line-height:1.65;}.workspaceChat .messageBody{padding:10px 12px;border-radius:9px;background:var(--chat-surface);}.workspaceChat .messageMeta{margin-bottom:6px;}.workspaceChat .messageMeta time{font-size:10px;}.workspaceChat .receipt{margin-top:6px;}.workspaceChat .messages:has(.empty){display:flex;flex-direction:column;justify-content:center;}
+
+/* Reading direction identifies the sender; avatars retain names on hover/accessibility. */
+.message{max-width:88%;margin-right:auto;}.messageBody{flex:0 1 auto;max-width:100%;padding:9px 12px;border-radius:10px;background:var(--chat-surface);}.message[data-own=true]{flex-direction:row-reverse;margin-left:auto;margin-right:0;}.message[data-own=true] .messageBody{background:var(--chat-hover);}.message[data-own=true] .messageMeta{justify-content:flex-end;}.message[data-own=true] .replyButton{margin-left:0;}.message[data-own=true] .receipt{justify-content:flex-end;}.workspaceChat .messageBody{flex:0 1 auto;}.workspaceChat .message[data-own=true] .messageBody{background:var(--chat-hover);}
+@media(max-width:639px){.message{max-width:95%;}}
