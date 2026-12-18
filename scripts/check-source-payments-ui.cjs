@@ -121,6 +121,7 @@ const esbuild = require("./lib/admin-fixture-esbuild.cjs");
       await page
         .getByRole("button", { name: "Thu tiền đơn mẫu", exact: true })
         .click();
+      await page.getByTitle("Chưa thanh toán", { exact: true }).waitFor();
       await page
         .getByRole("button", { name: "Xác nhận đã thu", exact: true })
         .click();
