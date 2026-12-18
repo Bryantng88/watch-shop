@@ -286,14 +286,6 @@ export async function sendChat(
     .update(JSON.stringify(normalized))
     .digest("hex");
   await assertChatConversation(prisma, input.conversationId, actor);
-  const resolved = await Promise.all(
-    input.references.map((ref) => resolveChatReference(prisma, ref, actor)),
-  );
-  if (resolved.some((ref) => !ref.available))
-    throw new ChatError(
-      "Có nghiệp vụ bạn không còn quyền xem. Hãy bỏ thẻ đó trước khi gửi.",
-      403,
-    );
   return prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "InternalChatConversation" WHERE "id"=${input.conversationId} FOR UPDATE`;
@@ -319,6 +311,14 @@ export async function sendChat(
           throw new ChatError("Mã gửi đã được sử dụng cho nội dung khác.", 409);
         return { id: previous.id, sequence: String(previous.sequence) };
       }
+      const resolved = await Promise.all(
+        input.references.map((ref) => resolveChatReference(tx, ref, actor)),
+      );
+      if (resolved.some((ref) => !ref.available))
+        throw new ChatError(
+          "Có nghiệp vụ bạn không còn quyền xem. Hãy bỏ thẻ đó trước khi gửi.",
+          403,
+        );
       if (
         (await tx.internalChatMessage.count({
           where: {

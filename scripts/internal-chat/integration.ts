@@ -247,10 +247,11 @@ async function main() {
       .title,
     work.title,
   );
-  const referenceMessage = await chat.sendChat(
-    { ...input(direct), references: [{ type: "WORK", id: work.id }] },
-    a,
-  );
+  const referenceInput = {
+    ...input(direct),
+    references: [{ type: "WORK" as const, id: work.id }],
+  };
+  const referenceMessage = await chat.sendChat(referenceInput, a);
   let received = (await chat.chatMessages(direct, b)).items.find(
     (m) => m.id === referenceMessage.id,
   )!;
@@ -272,6 +273,16 @@ async function main() {
       (m) => m.id === referenceMessage.id,
     )!.references[0].available,
     false,
+  );
+
+  await prisma.taskItem.delete({ where: { id: work.id } });
+  assert.equal(
+    (await chat.sendChat(referenceInput, a)).id,
+    referenceMessage.id,
+    "A committed retry still acknowledges its original message after its reference disappears",
+  );
+  await assert.rejects(
+    chat.sendChat({ ...referenceInput, requestId: randomUUID() }, a),
   );
 
   // Exercise the actual file service with an in-memory storage port; no S3 or operational media writes.
