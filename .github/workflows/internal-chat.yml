@@ -52,8 +52,10 @@ jobs:
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218093000_internal_chat/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218110000_internal_chat_group_membership/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218120000_chat_history_and_storage/migration.sql
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
+      - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
       - name: Lint changed chat and integration surfaces

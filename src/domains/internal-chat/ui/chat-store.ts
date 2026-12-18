@@ -1,4 +1,5 @@
 "use client";
+import { boundedMessageWindow } from "../shared/chat-window";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type {
   ChatAttachment,
@@ -105,6 +106,7 @@ export function createChatStore(userId: string) {
   const serverState = initial(),
     pending = new Map<string, Pending>(),
     cursor = new Map<string, string>(),
+    draftTimes = new Map<string,number>(),
     reading = new Map<string, Promise<void>>(),
     loading = new Map<string, Promise<void>>(),
     controllers = new Set<AbortController>();
@@ -119,6 +121,7 @@ export function createChatStore(userId: string) {
     controllers.clear();
     pending.clear();
     cursor.clear();
+    draftTimes.clear();
     references.clear();
     emit({
       ...initial(),
@@ -136,6 +139,9 @@ export function createChatStore(userId: string) {
       throw new ChatRequestError("Phiên đăng nhập đã hết hạn.", 401);
     const controller = new AbortController();
     controllers.add(controller);
+    const externalAbort=()=>controller.abort();
+    if(init?.signal?.aborted)controller.abort();
+    init?.signal?.addEventListener("abort",externalAbort,{once:true});
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch(url, {
@@ -158,6 +164,7 @@ export function createChatStore(userId: string) {
     } finally {
       clearTimeout(timeout);
       controllers.delete(controller);
+      init?.signal?.removeEventListener("abort",externalAbort);
     }
   }
   const post = <T>(body: unknown) =>
@@ -170,7 +177,9 @@ export function createChatStore(userId: string) {
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Record<string, ChatDraft>;
+      const stored=JSON.parse(raw);
+      const entries: Array<[string,{updatedAt:number;draft:ChatDraft}]> = stored?.format===2 ? Object.entries(stored.entries||{}) : Object.entries(stored).map(([id,draft])=>[id,{updatedAt:Date.now(),draft:draft as ChatDraft}]);
+      const parsed=Object.fromEntries(entries.filter(([,v])=>v&&typeof v.updatedAt==="number"&&v.updatedAt>Date.now()-7*86400000).sort((a,b)=>b[1].updatedAt-a[1].updatedAt).slice(0,30).map(([id,v])=>{draftTimes.set(id,v.updatedAt);return[id,v.draft];}));
       const drafts: Record<string, ChatDraft> = {};
       for (const [key, draft] of Object.entries(parsed)) {
         if (
@@ -229,7 +238,7 @@ export function createChatStore(userId: string) {
     if (draftTimer) clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(state.drafts));
+        localStorage.setItem(storageKey, JSON.stringify({format:2,entries:Object.fromEntries(Object.entries(state.drafts).filter(([id])=>(draftTimes.get(id)||0)>Date.now()-7*86400000).sort(([a],[b])=>(draftTimes.get(b)||0)-(draftTimes.get(a)||0)).slice(0,30).map(([id,draft])=>[id,{draft,updatedAt:draftTimes.get(id)}]))}));
       } catch {
         /* The in-memory shared draft remains available. */
       }
@@ -246,9 +255,9 @@ export function createChatStore(userId: string) {
         }
         lastBootstrap = Date.now();
         const allowed = new Set(bootstrap.conversations.map(c => c.id));
-        const revoked = new Set((state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)).map(c => c.id));
+        const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
         emit({ bootstrap, error: "", messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
-        if(revoked.size) saveDrafts();
+        if(revoked.size) { for(const id of revoked){cursor.delete(id);pending.delete(id);draftTimes.delete(id);} references.clear(); saveDrafts(); }
         if (state.selected === "common") {
           const common = bootstrap.conversations.find(
             (c) => c.kind === "COMMON",
@@ -283,13 +292,16 @@ export function createChatStore(userId: string) {
               : after
                 ? `&after=${after}`
                 : "";
+        const revision=state.bootstrap?.conversations.find(c=>c.id===id)?.accessRevision;
         const page = await request<ChatMessagePage>(
           `${endpoint}?conversationId=${encodeURIComponent(id)}${query}`,
         );
-        const items = uniqueMessages([
+        if(state.bootstrap&&(!state.bootstrap.conversations.some(c=>c.id===id)||revision!==state.bootstrap.conversations.find(c=>c.id===id)?.accessRevision))return;
+        const windowed=boundedMessageWindow(uniqueMessages([
           ...(state.messages[id] || []),
           ...page.items,
-        ]);
+        ]),older);
+        const items=windowed.items;
         for (const m of page.items) {
           for (const ref of m.references)
             references.set(ref.type + ":" + ref.id, ref);
@@ -304,10 +316,14 @@ export function createChatStore(userId: string) {
           messages: { ...state.messages, [id]: items },
           hasOlder: {
             ...state.hasOlder,
-            ...(older || !after ? { [id]: page.hasOlder } : {}),
+            ...(older || !after ? { [id]: page.hasOlder } : windowed.trimmed ? {[id]:true} : {}),
           },
+          historyMode: {...state.historyMode,[id]: older && windowed.trimmed ? true : state.historyMode[id]||false},
           errors: { ...state.errors, [id]: "" },
         });
+        const keepReferences=new Set([...Object.values({...state.messages,[id]:items}).flatMap(rows=>rows.flatMap(m=>m.references.map(r=>r.type+":"+r.id))),...Object.values(state.drafts).flatMap(d=>d.references.map(r=>r.type+":"+r.id))]);
+        for(const key of references.keys())if(!keepReferences.has(key))references.delete(key);
+        if(older&&windowed.trimmed)cursor.set(id,items.at(-1)?.sequence||"0");
         if (page.hasNewer && !older)
           setTimeout(() => void loadMessages(id).catch(() => undefined), 0);
       } catch (e) {
@@ -404,7 +420,10 @@ export function createChatStore(userId: string) {
     getServerSnapshot: () => serverState,
     connect,
     refresh: refreshBootstrap,
-    async updateGroup(input: import("zod").infer<typeof import("../shared/chat-input").chatGroupInput>) {
+    groupAudit(id:string) {return request<import("../shared/chat.types").ChatGroupEvent[]>(endpoint+"?groupAudit="+encodeURIComponent(id));},
+    storageSummary() {return request<import("../shared/chat.types").ChatStorageSummary>(endpoint+"?storage=1");},
+    historyItems(id:string,kind:"search"|"files"|"references",query:string,cursor?:string) {return request<import("../shared/chat.types").ChatHistoryPage>(endpoint+"?conversationId="+encodeURIComponent(id)+"&history="+kind+"&q="+encodeURIComponent(query)+(cursor?"&cursor="+encodeURIComponent(cursor):""));},
+    async updateGroup(input: import("zod").input<typeof import("../shared/chat-input").chatGroupInput>) {
       await post({ action: "group", input });
       await refreshBootstrap();
     },
@@ -414,13 +433,15 @@ export function createChatStore(userId: string) {
       emit({ dockOpen: dockOwners.size > 0 });
     },
     async select(id: string) {
-      emit({ selected: id, error: "" });
+      const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
+      emit({ selected: id, error: "", messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>key===id||retained.includes(key)||state.sending[key])) });
       if (id !== "ben" && !state.historyMode[id]) await loadMessages(id);
     },
     draft(id: string) {
       return state.drafts[id] || emptyChatDraft();
     },
     updateDraft(id: string, patch: Partial<ChatDraft>) {
+      draftTimes.set(id,Date.now());
       emit({
         drafts: {
           ...state.drafts,
@@ -505,10 +526,10 @@ export function createChatStore(userId: string) {
         sending: { ...state.sending, [id]: true },
         messages: {
           ...state.messages,
-          [id]: uniqueMessages([
+          [id]: boundedMessageWindow(uniqueMessages([
             ...(state.messages[id] || []).filter((m) => !m.error),
             optimistic,
-          ]),
+          ]),false).items,
         },
         errors: { ...state.errors, [id]: "" },
       });

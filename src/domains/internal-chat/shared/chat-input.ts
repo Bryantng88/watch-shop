@@ -29,6 +29,7 @@ export const chatGroupInput = z.object({
   conversationId: chatId,
   name: z.string().trim().min(1).max(80),
   memberIds: z.array(chatId).min(1).max(500),
+  historyByUser: z.record(chatId, z.enum(["FROM_JOIN", "FULL"])).refine(v => Object.keys(v).length <= 500).default({}),
   version: z.number().int().nonnegative().max(2147483646),
 }).strict();
 export const chatCommand = z.discriminatedUnion("action", [

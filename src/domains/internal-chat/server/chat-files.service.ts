@@ -61,8 +61,8 @@ export async function uploadChatFile(
   // Chat owns its own subdirectory and authorizes every read; no media bindings change.
   const key = `media/work/internal-chat/${conversationId}/${input.id}`;
   const reservation = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`chat-upload:${conversationId}:${actor.id}`},0))`;
-    await assertChatConversation(tx, conversationId, actor);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`chat-upload:${actor.id}`},0))`;
+    const access=await assertChatConversation(tx, conversationId, actor);
     const previous = await tx.internalChatAttachment.findUnique({
       where: { id: input.id },
     });
@@ -75,23 +75,29 @@ export async function uploadChatFile(
         previous.mimeType !== verified.mime
       )
         throw new ChatError("Lần tải đã thay đổi. Hãy chọn tệp lại.", 409);
-      return previous;
+      if(access.activeMembership?.historyPolicy==="FROM_JOIN"&&previous.uploadMembershipId!==access.activeMembership.id)throw new ChatError("Tệp nháp thuộc lần tham gia trước. Hãy tải lại.",409);
+      if(previous.deletionQueuedAt)throw new ChatError("Tệp nháp đã hết hạn. Hãy tải lại.",409);
+      return previous.ready ? previous : tx.internalChatAttachment.update({where:{id:previous.id},data:{uploadLeaseUntil:new Date(Date.now()+15*60000)}});
     }
     if (
       (await tx.internalChatAttachment.count({
-        where: { conversationId, uploaderId: actor.id, messageId: null },
+        where: { conversationId, uploaderId: actor.id, messageId: null, boundAt:null },
       })) >= 16
     )
       throw new ChatError(
         "Bạn đang có nhiều tệp chưa gửi. Hãy bỏ bớt tệp trong bản nháp.",
         409,
       );
+    const pending=await tx.internalChatAttachment.aggregate({where:{uploaderId:actor.id,messageId:null,boundAt:null},_sum:{size:true}});
+    if((pending._sum.size||0)+verified.bytes.length>64*1024*1024)throw new ChatError("Tệp nháp của bạn vượt 64 MB. Hãy gửi hoặc bỏ bớt tệp.",409);
     return tx.internalChatAttachment.create({
       data: {
         id: input.id,
         conversationId,
         uploaderId: actor.id,
         fileKey: key,
+        uploadMembershipId:access.activeMembership?.id||null,
+        uploadLeaseUntil:new Date(Date.now()+15*60000),
         checksum,
         name,
         mimeType: verified.mime,
@@ -114,11 +120,11 @@ export async function uploadChatFile(
       const row = await tx.internalChatAttachment.findUnique({
         where: { id: input.id },
       });
-      if (!row || row.checksum !== checksum)
+      if (!row || row.deletionQueuedAt || row.checksum !== checksum)
         throw new ChatError("Lần tải không còn khả dụng.", 409);
       await tx.internalChatAttachment.update({
         where: { id: input.id },
-        data: { ready: true },
+        data: { ready: true, uploadLeaseUntil:null },
       });
     });
   }
@@ -132,8 +138,10 @@ export async function uploadChatFile(
 export async function readChatFile(id: string, actor: ChatActor) {
   await assertChatStaff(prisma, actor);
   const row = await prisma.internalChatAttachment.findUnique({ where: { id } });
-  if (!row || !row.ready) throw new ChatError("Không tìm thấy tệp.", 404);
-  await assertChatConversation(prisma, row.conversationId, actor);
+  if (!row || !row.ready || row.deletionQueuedAt) throw new ChatError("Không tìm thấy tệp.", 404);
+  const access=await assertChatConversation(prisma, row.conversationId, actor);
+  if(row.messageId&&!await prisma.internalChatMessage.findFirst({where:{id:row.messageId,conversationId:row.conversationId,sequence:{gt:access.visibleAfterSequence}},select:{id:true}}))throw new ChatError("Không tìm thấy tệp.",404);
+  if(!row.messageId&&access.activeMembership?.historyPolicy==="FROM_JOIN"&&row.uploadMembershipId!==access.activeMembership.id)throw new ChatError("Không tìm thấy tệp.",404);
   if (!row.messageId && row.uploaderId !== actor.id)
     throw new ChatError("Không tìm thấy tệp.", 404);
   if (
@@ -147,16 +155,18 @@ export async function removeChatFile(id: string, actor: ChatActor) {
   const row = await prisma.internalChatAttachment.findUnique({ where: { id } });
   if (!row) return { ok: true };
   await assertChatConversation(prisma, row.conversationId, actor);
-  if (row.uploaderId !== actor.id || row.messageId)
+  if (row.uploaderId !== actor.id || row.messageId || row.boundAt)
     throw new ChatError("Chỉ có thể bỏ tệp chưa gửi của bạn.", 403);
-  const removed = await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "InternalChatConversation" WHERE "id"=${row.conversationId} FOR UPDATE`;
     await assertChatConversation(tx, row.conversationId, actor);
-    return tx.internalChatAttachment.deleteMany({
-      where: { id, uploaderId: actor.id, messageId: null },
-    });
+    const current=await tx.internalChatAttachment.findFirst({where:{id,uploaderId:actor.id,messageId:null}});
+    if(!current)return false;
+    await tx.internalChatAttachment.update({where:{id},data:{deletionQueuedAt:new Date(),ready:false}});
+    await tx.internalChatStorageDeletion.upsert({where:{attachmentId:id},create:{attachmentId:id,fileKey:row.fileKey},update:{}});
+    return true;
   });
-  if (removed.count)
-    await mediaStorage.delete(row.fileKey).catch(() => undefined);
+
+
   return { ok: true };
 }

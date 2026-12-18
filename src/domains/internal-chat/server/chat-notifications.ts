@@ -1,5 +1,5 @@
 import type { DB } from "@/server/db/client";
-import { participantCanRead, staffWhere } from "./chat-access";
+import { participantCanRead, staffWhere, historyFloor } from "./chat-access";
 
 /** Exact chat recipients only: never copy private messages to work administrators. */
 export async function queueChatNotifications(
@@ -61,17 +61,18 @@ export async function chatNotificationAccess(
   db: DB,
   userId: string,
   conversationId: string,
+  messageId?: string,
 ) {
   const [user, conversation] = await Promise.all([
     db.user.findFirst({
       where: { ...staffWhere, id: userId },
       select: { id: true },
     }),
-    db.internalChatConversation.findUnique({ where: { id: conversationId } }),
+    db.internalChatConversation.findUnique({ where: { id: conversationId }, include: { memberships: { where: {leftAt:null} } } }),
   ]);
-  return Boolean(
-    user && conversation && participantCanRead(conversation, userId),
-  );
+  if(!user||!conversation||!participantCanRead(conversation,userId))return false;
+  if(!messageId)return true;
+  return Boolean(await db.internalChatMessage.findFirst({where:{id:messageId,conversationId,sequence:{gt:historyFloor(conversation,userId)}},select:{id:true}}));
 }
 export async function chatPushPresentation(
   db: DB,
@@ -86,11 +87,12 @@ export async function chatPushPresentation(
   if (!notification || notification.isRead) return null;
   const meta = notification.metadata as {
     internalChatId?: string;
+    chatMessageId?: string;
     actorId?: string;
   } | null;
   if (
-    !meta?.internalChatId ||
-    !(await chatNotificationAccess(db, userId, meta.internalChatId))
+    !meta?.internalChatId || !meta.chatMessageId ||
+    !(await chatNotificationAccess(db, userId, meta.internalChatId, meta.chatMessageId))
   )
     return null;
   const state = await db.internalChatState.findUnique({
@@ -105,4 +107,17 @@ export async function chatPushPresentation(
     body: notification.message.slice(0, 220),
     actor: "",
   };
+}
+
+export async function chatNotificationAccessMap(db:DB,userId:string,metas:Array<{internalChatId?:unknown;chatMessageId?:unknown}>) {
+ const user=await db.user.findFirst({where:{...staffWhere,id:userId},select:{id:true}});
+ const result=new Map<string,boolean>();if(!user)return result;
+ const conversationIds=[...new Set(metas.flatMap(m=>typeof m.internalChatId==="string"?[m.internalChatId]:[]))];
+ const messageIds=[...new Set(metas.flatMap(m=>typeof m.chatMessageId==="string"?[m.chatMessageId]:[]))];
+ const [conversations,messages]=await Promise.all([
+  db.internalChatConversation.findMany({where:{id:{in:conversationIds}},include:{memberships:{where:{leftAt:null}}}}),
+  db.internalChatMessage.findMany({where:{id:{in:messageIds}},select:{id:true,conversationId:true,sequence:true}}),
+ ]);
+ for(const meta of metas){const c=conversations.find(c=>c.id===meta.internalChatId),m=messages.find(m=>m.id===meta.chatMessageId);result.set(String(meta.internalChatId)+":"+String(meta.chatMessageId||""),Boolean(c&&m&&m.conversationId===c.id&&participantCanRead(c,userId)&&m.sequence>historyFloor(c,userId)));}
+ return result;
 }

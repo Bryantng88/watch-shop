@@ -21,6 +21,7 @@ export type ChatAttachment = {
   url: string;
 };
 export type ChatMessage = {
+  recipientSnapshotKnown?: boolean;
   id: string;
   sequence: string;
   conversationId: string;
@@ -36,6 +37,8 @@ export type ChatMessage = {
   error?: string;
 };
 export type ChatConversation = {
+  accessRevision?: string;
+  historyPolicy?: "FULL"|"FROM_JOIN";
   memberIds?: string[];
   id: string;
   kind: "COMMON" | "DIRECT";
@@ -47,7 +50,7 @@ export type ChatConversation = {
   unreadCount: number;
   lastMessage: { senderName: string; body: string; createdAt: string } | null;
 };
-export type ChatGroupSettings = { id: string; name: string; memberIds: string[]; version: number };
+export type ChatGroupSettings = { id: string; name: string; memberIds: string[]; members?: Array<{userId:string;historyPolicy:"FULL"|"FROM_JOIN";joinedAt:string;source:string}>; version: number };
 export type ChatBootstrap = {
   managedGroup?: ChatGroupSettings | null;
   userId: string;
@@ -87,3 +90,8 @@ export const emptyChatDraft = (): ChatDraft => ({
 });
 
 export type ChatReferenceSearchResult = ChatReferenceInput & { title: string; code: string | null };
+
+export type ChatHistoryItem = {id:string;messageId:string;title:string;subtitle:string;createdAt:string;url?:string};
+export type ChatHistoryPage = {items:ChatHistoryItem[];nextCursor:string|null};
+export type ChatGroupEvent = {id:string;action:string;actorName:string;subjectName:string|null;createdAt:string;details:unknown};
+export type ChatStorageSummary = {files:number;bytes:number;pendingFiles:number;pendingBytes:number;expiredDrafts:number;queuedDeletions:number;policy:{draftRetentionDays:number;unfinishedUploadHours:number;pendingBytesPerUser:number;messageWindow:number}};

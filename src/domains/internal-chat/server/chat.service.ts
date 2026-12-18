@@ -18,6 +18,7 @@ import {
   directChatKey,
   personSelect,
   participantCanRead,
+  historyFloor,
   type ChatActor,
 } from "./chat-access";
 import { resolveChatReference } from "./chat-references";
@@ -60,17 +61,19 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   const conversations = await prisma.internalChatConversation.findMany({
     where: {
       OR: [
-        { id: common.id, memberIds: { has: actor.id } },
+        { id: common.id, memberships: { some: { userId: actor.id, leftAt: null } } },
         { firstUserId: actor.id },
         { secondUserId: actor.id },
       ],
     },
     include: {
+      memberships: { where: { leftAt: null } },
       states: { where: { userId: actor.id } },
       messages: {
         orderBy: { sequence: "desc" },
         take: 1,
         select: {
+          sequence: true,
           body: true,
           createdAt: true,
           sender: { select: { name: true } },
@@ -94,7 +97,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
           {
             OR: conversations.map((c) => ({
               conversationId: c.id,
-              sequence: { gt: c.states[0]?.lastReadSequence ?? BigInt(0) },
+              sequence: { gt: (c.states[0]?.lastReadSequence ?? BigInt(0)) > historyFloor(c,actor.id) ? c.states[0]!.lastReadSequence : historyFloor(c,actor.id) },
             })),
           },
         ],
@@ -106,17 +109,19 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
     unread = new Map(counts.map((c) => [c.conversationId, c._count._all]));
   return {
     userId: actor.id,
-    managedGroup: actor.roles.includes("ADMIN") ? { id: common.id, name: common.name || "Vintic", memberIds: common.memberIds, version: common.settingsVersion } : null,
+    managedGroup: actor.roles.includes("ADMIN") ? { id: common.id, name: common.name || "Vintic", memberIds: common.memberships.map(m=>m.userId), members: common.memberships.map(m=>({userId:m.userId,historyPolicy:m.historyPolicy as "FULL"|"FROM_JOIN",joinedAt:m.joinedAt.toISOString(),source:m.source})), version: common.settingsVersion } : null,
     people: people.map(chatPerson),
     conversations: conversations.map((c) => {
       const otherId =
         c.firstUserId === actor.id ? c.secondUserId : c.firstUserId;
       const other = otherId ? users.get(otherId) : null;
-      const message = c.messages[0];
+      const message = c.messages[0]?.sequence > historyFloor(c,actor.id) ? c.messages[0] : undefined;
       return {
         id: c.id,
         kind: c.kind,
-        memberIds: c.kind === "COMMON" ? c.memberIds : undefined,
+        memberIds: c.kind === "COMMON" ? c.memberships.map(m=>m.userId) : undefined,
+        accessRevision: c.kind === "DIRECT" ? "direct" : `${c.memberships.find(m=>m.userId===actor.id)!.id}:${historyFloor(c,actor.id)}`,
+        historyPolicy: c.kind === "DIRECT" ? "FULL" : c.memberships.find(m=>m.userId===actor.id)!.historyPolicy as "FULL"|"FROM_JOIN",
         name: c.kind === "COMMON" ? c.name || "Vintic" : other?.name || "Thành viên",
         other: other
           ? {
@@ -125,7 +130,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
             }
           : null,
         latestSequence: String(c.latestSequence),
-        lastReadSequence: String(c.states[0]?.lastReadSequence ?? 0),
+        lastReadSequence: String((c.states[0]?.lastReadSequence ?? BigInt(0)) > historyFloor(c,actor.id) ? c.states[0]!.lastReadSequence : historyFloor(c,actor.id)),
         muted: c.states[0]?.muted ?? false,
         unreadCount: unread.get(c.id) || 0,
         lastMessage: message
@@ -169,7 +174,7 @@ export async function chatMessages(
     if (options.before || options.after)
       throw new ChatError("Mốc tin nhắn không hợp lệ.");
     const target = await prisma.internalChatMessage.findFirst({
-      where: { id: options.around, conversationId: id },
+      where: { id: options.around, conversationId: id, sequence: { gt: conversation.visibleAfterSequence } },
       select: { sequence: true },
     });
     if (!target) throw new ChatError("Không tìm thấy tin nhắn.", 404);
@@ -178,6 +183,7 @@ export async function chatMessages(
   const rows = await prisma.internalChatMessage.findMany({
     where: {
       conversationId: id,
+      AND: [{ sequence: { gt: conversation.visibleAfterSequence } }],
       ...(before !== undefined
         ? { sequence: { lt: before } }
         : after !== undefined
@@ -186,11 +192,12 @@ export async function chatMessages(
     },
     include: {
       sender: { select: personSelect },
-      attachments: { where: { ready: true } },
+      attachments: { where: { ready: true, deletionQueuedAt: null } },
       replyTo: {
         select: {
           id: true,
           conversationId: true,
+          sequence: true,
           body: true,
           sender: { select: { name: true } },
         },
@@ -242,6 +249,7 @@ export async function chatMessages(
         sequence: String(m.sequence),
         conversationId: id,
         requestId: m.requestId,
+        recipientSnapshotKnown: m.recipientSnapshotKnown,
         sender: m.sender ? chatPerson(m.sender) : null,
         body: m.body,
         createdAt: m.createdAt.toISOString(),
@@ -252,7 +260,7 @@ export async function chatMessages(
           ),
         ),
         replyTo:
-          m.replyTo?.conversationId === id
+          m.replyTo?.conversationId === id && m.replyTo.sequence > conversation.visibleAfterSequence
             ? {
                 id: m.replyTo.id,
                 body: m.replyTo.body.slice(0, 300),
@@ -354,7 +362,7 @@ export async function sendChat(
       if (
         input.replyToId &&
         !(await tx.internalChatMessage.findFirst({
-          where: { id: input.replyToId, conversationId: conversation.id },
+          where: { id: input.replyToId, conversationId: conversation.id, sequence: { gt: conversation.visibleAfterSequence } },
           select: { id: true },
         }))
       )
@@ -371,7 +379,10 @@ export async function sendChat(
           conversationId: conversation.id,
           uploaderId: actor.id,
           messageId: null,
+          boundAt: null,
           ready: true,
+          deletionQueuedAt: null,
+          ...(conversation.activeMembership?.historyPolicy === "FROM_JOIN" ? { uploadMembershipId: conversation.activeMembership.id } : {}),
         },
       });
       if (attachments.length !== normalized.attachmentIds.length)
@@ -384,16 +395,18 @@ export async function sendChat(
           senderId: actor.id,
           requestId: input.requestId,
           requestHash: hash,
+          recipientSnapshotKnown: true,
           body: input.body,
           mentionedUserIds: mentions,
           references: input.references,
           replyToId: input.replyToId || null,
         },
       });
+      await tx.internalChatRecipient.createMany({data:participants.filter(p=>p.id!==actor.id).map(p=>({messageId:message.id,userId:p.id,nameSnapshot:p.name||"Thành viên"}))});
       if (attachments.length)
         await tx.internalChatAttachment.updateMany({
           where: { id: { in: normalized.attachmentIds }, messageId: null },
-          data: { messageId: message.id },
+          data: { messageId: message.id, boundAt: new Date() },
         });
       await tx.internalChatConversation.update({
         where: { id: conversation.id },
@@ -431,9 +444,9 @@ export async function markChatRead(
   actor: ChatActor,
 ) {
   return prisma.$transaction(async (tx) => {
-    await assertChatConversation(tx, conversationId, actor);
+    const access = await assertChatConversation(tx, conversationId, actor);
     const message = await tx.internalChatMessage.findFirst({
-      where: { id: messageId, conversationId },
+      where: { id: messageId, conversationId, sequence: { gt: access.visibleAfterSequence } },
       select: { sequence: true },
     });
     if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
@@ -449,6 +462,7 @@ export async function markChatRead(
       },
       data: { lastReadSequence: message.sequence, lastReadAt: new Date() },
     });
+    await tx.internalChatRecipient.updateMany({where:{userId:actor.id,readAt:null,message:{conversationId,sequence:{gt:access.visibleAfterSequence,lte:message.sequence}}},data:{readAt:new Date()}});
     const notifications = await tx.notification.findMany({
       where: {
         userId: actor.id,
@@ -511,30 +525,10 @@ export async function chatReceipts(
       select: { sequence: true, senderId: true },
     });
   if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
-  const people =
-    conversation.kind === "COMMON"
-      ? (await chatRoster(prisma)).filter(p => participantCanRead(conversation, p.id))
-      : await prisma.user.findMany({
-          where: {
-            id: { in: [conversation.firstUserId!, conversation.secondUserId!] },
-          },
-          select: personSelect,
-        });
-  const states = await prisma.internalChatState.findMany({
-      where: { conversationId, userId: { in: people.map((p) => p.id) } },
-    }),
-    map = new Map(states.map((s) => [s.userId, s]));
-  return people
-    .filter((p) => p.id !== message.senderId)
-    .map((p) => {
-      const state = map.get(p.id),
-        seen = Boolean(state && state.lastReadSequence >= message.sequence);
-      return {
-        person: chatPerson(p),
-        seen,
-        readAt: seen ? state?.lastReadAt?.toISOString() || null : null,
-      };
-    });
+  if(message.sequence<=conversation.visibleAfterSequence)throw new ChatError("Không tìm thấy tin nhắn.",404);
+  const snapshots=await prisma.internalChatRecipient.findMany({where:{messageId},orderBy:{userId:"asc"}});
+  const users=await prisma.user.findMany({where:{id:{in:snapshots.map(r=>r.userId)}},select:personSelect});
+  return snapshots.map(r=>{const person=users.find(u=>u.id===r.userId);return {person:person?chatPerson(person):{id:r.userId,name:r.nameSnapshot,avatarUrl:null,active:false},seen:Boolean(r.readAt),readAt:r.readAt?.toISOString()||null};});
 }
 export async function chatReferenceLookup(
   input: ChatReferenceInput,
@@ -570,14 +564,15 @@ export async function chatNotifications(actor: ChatActor) {
       where: {
         id: { in: ids },
         OR: [
-          { kind: "COMMON", memberIds: { has: actor.id } },
+          { kind: "COMMON", memberships: { some: { userId: actor.id, leftAt: null } } },
           { firstUserId: actor.id },
           { secondUserId: actor.id },
         ],
       },
-      select: { id: true },
-    }),
-    visible = new Set(conversations.map((c) => c.id));
+      include: { memberships: { where: { leftAt: null } } },
+    });
+  const notificationMessages=await prisma.internalChatMessage.findMany({where:{id:{in:rows.flatMap(r=>{const m=r.metadata as {chatMessageId?:string}|null;return m?.chatMessageId?[m.chatMessageId]:[];})}},select:{id:true,conversationId:true,sequence:true}});
+  const visible=new Set(notificationMessages.filter(m=>{const c=conversations.find(c=>c.id===m.conversationId);return c&&m.sequence>historyFloor(c,actor.id);}).map(m=>m.id));
   return rows.flatMap((row) => {
     const meta = row.metadata as {
       internalChatId?: string;
@@ -585,7 +580,7 @@ export async function chatNotifications(actor: ChatActor) {
     } | null;
     return meta?.internalChatId &&
       meta.chatMessageId &&
-      visible.has(meta.internalChatId)
+      visible.has(meta.chatMessageId)
       ? [
           {
             id: row.id,
