@@ -131,7 +131,6 @@ function BenAssistantConversation({ userId, canManage, canViewTechnical = false,
     return()=>{disposed=true;sequenceRef.current++;reads.cancel();clearInterval(timer);window.removeEventListener("online",resume);window.removeEventListener("offline",resume);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",resume);};
   },[live,open,refreshLive,sessionExpired]);
   useEffect(()=>{const el=textarea.current;if(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,144)+"px";}},[input,open,history,assignedOpen]);
-  useEffect(()=>{if(embedded&&visible&&live&&selected)void refreshLive(selected).catch(()=>undefined);},[embedded,visible,live,selected,refreshLive]);
   useEffect(()=>{if(!embedded)return;const compose=(event:Event)=>{const text=(event as CustomEvent<{prompt?:string}>).detail?.prompt;if(text){setInput(text.slice(0,4000));setHistory(false);setAssignedOpen(false);}};window.addEventListener("ben-compose-request",compose);return()=>window.removeEventListener("ben-compose-request",compose);},[embedded,setInput]);
   const storedChat = chats.find(c => c.id === selected);
   const chat = storedChat && (live || isProductContext(storedChat.context)) ? live ? storedChat : followScreenWhileEmpty(storedChat, current) : undefined;

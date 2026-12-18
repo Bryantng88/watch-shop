@@ -271,6 +271,7 @@ export function InternalChatPanel({
     )
       return;
     const scan = () => {
+      if (readTimer.current) clearTimeout(readTimer.current);
       if (
         document.visibilityState !== "visible" ||
         !document.hasFocus() ||
@@ -290,8 +291,8 @@ export function InternalChatPanel({
       )) {
         const r = el.getBoundingClientRect();
         if (
-          r.bottom <= box.bottom + 3 &&
-          r.bottom > box.top + 4 &&
+          r.bottom <= Math.min(box.bottom, window.innerHeight) + 3 &&
+          r.bottom > Math.max(box.top, 0) + 4 &&
           el.dataset.messageSequence !== "0"
         )
           target = el;
@@ -307,6 +308,14 @@ export function InternalChatPanel({
       if (readTimer.current) clearTimeout(readTimer.current);
       readTimer.current = setTimeout(() => {
         if (document.visibilityState !== "visible" || !document.hasFocus())
+          return;
+        const current = target?.getBoundingClientRect(),
+          clip = root.getBoundingClientRect();
+        if (
+          !current ||
+          current.bottom > Math.min(clip.bottom, window.innerHeight) + 3 ||
+          current.bottom <= Math.max(clip.top, 0) + 4
+        )
           return;
         marking.current = true;
         void store

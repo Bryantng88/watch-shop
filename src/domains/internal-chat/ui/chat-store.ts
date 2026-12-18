@@ -326,7 +326,7 @@ export function createChatStore(userId: string) {
   function broadcast() {
     channel?.postMessage({ kind: "invalidate" });
     window.dispatchEvent(new Event("internal-chat-changed"));
-    window.dispatchEvent(new Event("work-notifications-changed"));
+    window.dispatchEvent(new Event("admin-notifications-changed"));
   }
   async function tick() {
     if (disposed || !members || ticking) return;
