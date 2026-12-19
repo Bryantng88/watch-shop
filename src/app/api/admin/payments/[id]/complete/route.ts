@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 import { completePaymentApplication } from "@/domains/payment/application";
 import { authorizePaymentAccess } from "@/domains/payment/server";
@@ -15,6 +15,10 @@ export async function POST(
 
     const result = await completePaymentApplication({
       paymentId: id,
+      expectedAmount: body?.expectedAmount,
+      expectedUpdatedAt: body?.expectedUpdatedAt,
+      actorUserId: access.user.id,
+      deferConsumers: work => after(work),
       paidAt: body?.paidAt ?? null,
       reference: body?.reference ?? null,
       note: body?.note ?? null,

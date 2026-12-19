@@ -1,5 +1,7 @@
 "use client";
 
+import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
+import { OrderPriceEditor } from "@/domains/order/ui/detail/OrderPriceEditor";
 import WatchSaleStatusBadge from "../signals/WatchSaleStatusBadge";
 
 import { watchConsignmentAction } from "@/domains/watch/shared/watch-consignment-action";
@@ -197,9 +199,11 @@ export default function WatchDetailUiProposal({
   }).toString()}`;
   const acquisitionCreateHref = "/admin/acquisitions/watches/new";
   const transactionEvents = [
-    ...acquisitions.slice(0, 2).map((item) => ({
+    ...acquisitions.map((item) => ({
       id: text(item.id, ""),
       type: "ACQUISITION" as const,
+      ownerId: text(item.acquisitionId, ""),
+      status: text(item.status, ""),
       href: item.consignmentDirection ? `/admin/consignments?id=${encodeURIComponent(text(item.acquisitionId,""))}` : null,
       label: item.consignmentDirection === "IN" ? "Nhận ký gửi" : item.consignmentDirection === "OUT" ? "Gửi đối tác" : text(item.acquisitionType, "").toUpperCase() === "BUY_BACK"
         ? "Buy back"
@@ -211,9 +215,11 @@ export default function WatchDetailUiProposal({
       occurredAt: item.updatedAt || item.createdAt,
       tone: "bg-rose-50 text-rose-700",
     })),
-    ...orders.slice(0, 2).map((item) => ({
+    ...orders.map((item) => ({
       id: text(item.id, ""),
       type: "ORDER" as const,
+      ownerId: text(item.orderId, ""),
+      status: text(item.status, ""),
       href: null,
       label: "Bán hàng",
       party: text(item.customerName, "Khách hàng"),
@@ -559,7 +565,7 @@ export default function WatchDetailUiProposal({
               </div>
               <div className="mt-4 space-y-3">
                 {transactionEvents.length ? transactionEvents.map((event, index) => (
-                  <AdminButton data-admin-row variant="contextual" type="button" onClick={() => event.href ? router.push(event.href) : openRelatedPreview(event.type, { id: event.id }, event.label)} key={`${event.type}-${event.id || index}`} disabled={!event.id} className="flex w-full items-start gap-3 border-b border-slate-100 pb-3 text-left transition last:border-0 last:pb-0 hover:opacity-75 disabled:cursor-default disabled:opacity-100">
+                  <div key={`${event.type}-${event.id || index}`}><AdminButton data-admin-row variant="contextual" type="button" onClick={() => event.href ? router.push(event.href) : openRelatedPreview(event.type, { id: event.id }, event.label)} key={`${event.type}-${event.id || index}`} disabled={!event.id} className="flex w-full items-start gap-3 border-b border-slate-100 pb-3 text-left transition last:border-0 last:pb-0 hover:opacity-75 disabled:cursor-default disabled:opacity-100">
                     <span className={`${detailUi.transactionIcon} ${event.type === "ACQUISITION" ? detailUi.incomingTrade : detailUi.outgoingTrade}`}>
                       {event.type === "ACQUISITION" ? <Landmark className="h-4 w-4" /> : <BadgeDollarSign className="h-4 w-4" />}
                     </span>
@@ -571,6 +577,8 @@ export default function WatchDetailUiProposal({
                       <div className="mt-1 text-xs text-slate-500">{normalizeDate(event.occurredAt)} · {event.party}</div>
                     </div>
                   </AdminButton>
+                  {live && canViewFinancials && event.ownerId && <div className="mt-1 flex flex-wrap justify-end gap-2"><SourcePayments type={event.type} id={event.ownerId} label={event.type === "ORDER" ? "Thu tiền theo đơn" : "Chi tiền theo phiếu"} />{event.type === "ORDER" && <OrderPriceEditor orderId={event.ownerId} status={event.status} />}</div>}
+                  </div>
                 )) : (
                   <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Watch chưa có giao dịch mua bán.</div>
                 )}

@@ -2485,3 +2485,7 @@ lists keep the slower badge refresh. Real-device push delivery and keyboard/came
 behavior still require Android/iOS verification before claiming device coverage.
 ### Work row identity and creation date contrast (2026-12-17)
 Creation dates use the shared AdminListDateTime primary tone (12px, normal weight), matching title contrast in both appearances. The default shared timestamp remains muted elsewhere. Media work containers never use a first-watch thumbnail, even with one watch; watch images belong to individual checklist entries. Other work rows may show an object thumbnail only when exactly one explicit target identifies the work. Multiple targets must not be reduced to an arbitrary representative image.
+
+## Thanh toán tại chứng từ gốc
+
+Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).

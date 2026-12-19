@@ -1,4 +1,5 @@
 "use client";
+import { OrderPriceEditor } from "./OrderPriceEditor";
 import { WatchQuickPreviewTrigger } from "@/domains/shared/ui/work-object/WatchQuickPreviewTrigger";
 
 import { ADMIN_DETAIL as detail } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
@@ -21,6 +22,7 @@ export default function OrderItemsPanel({ data }: { data: OrderDetailData }) {
     <SectionCard id="order-items"
       icon={<PackageCheck className="h-5 w-5" />}
       title="Sản phẩm / dịch vụ"
+      actions={<OrderPriceEditor orderId={data.id} status={data.status} />}
       subtitle={`${items.length} dòng trong đơn`}
     >
       {items.length ? (

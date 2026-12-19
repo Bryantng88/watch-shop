@@ -89,6 +89,7 @@ export type BusinessEntityPreview = {
     activity?: BusinessEntityPreviewActivity;
     sections?: BusinessEntityPreviewSection[];
     actions?: BusinessEntityPreviewAction[];
+    paymentSource?: { type: "ORDER" | "ACQUISITION"; id: string };
     watchDecision?: WatchDecisionSnapshot;
     watchWork?: { canCreate: boolean; items: Array<{id: string; href?: string; title: string; status: string; assignee: string | null}> };
 

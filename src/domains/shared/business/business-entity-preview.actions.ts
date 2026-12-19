@@ -467,7 +467,10 @@ export async function getBusinessEntityPreviewAction(input: {
             row.vendor_id ||
             null;
 
+        const paymentScope = row.order_id && !row.shipment_id && !row.acquisition_id && !row.technical_issue_id && !row.service_request_id ? "ORDER" as const : row.acquisition_id && !row.order_id && !row.shipment_id && !row.technical_issue_id && !row.service_request_id ? "ACQUISITION" as const : null;
+        const mayReadPayment = paymentScope && (authHasPermission(auth, "PAYMENT_VIEW_ALL") || authHasPermission(auth, `${paymentScope}_PAYMENT_VIEW`));
         return {
+            paymentSource: mayReadPayment ? { type: paymentScope, id: (paymentScope === "ORDER" ? row.order_id : row.acquisition_id)! } : undefined,
             type: "PAYMENT",
             id: row.id,
             refNo: row.refNo,
