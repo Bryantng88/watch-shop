@@ -96,7 +96,7 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
     finally{setBusy(false);}
   }
   return <div ref={root} className="relative self-center">
-    <AdminButton iconOnly variant="secondary" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
+    <AdminButton iconOnly variant="secondary" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(v=>!v);if(!open)void check();}} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
       {state==="on"?<BellRing size={19}/>:<Bell size={19}/>}
       <span aria-hidden="true" className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${state==="on"?"bg-emerald-500":state==="off"?"bg-slate-300":"bg-amber-500"}`}/>
     </AdminButton>
