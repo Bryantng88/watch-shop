@@ -38,3 +38,20 @@ The candidate was built from live config SHA-256
 Nginx in the existing Ben proxy successfully validated the complete candidate
 using a temporary config, removed afterwards. The live config was not written
 and the proxy was not reloaded. Refresh the hash before an approved apply.
+
+## Owner-approved production apply
+
+After explicit owner approval on 2026-12-19, the live config hash and bind mount
+were rechecked. The existing file was backed up to
+/share/WatchShop/ben-access-proxy/nginx.conf.backup-20261219-internal-chat,
+then updated in place. Live candidate SHA-256:
+e103614ba6bef7f35d0bd4268f1bb4588d3fc8c6db49588a295b4aac16e7c3b1.
+Nginx validation succeeded and only the Ben proxy was reloaded.
+
+After reload, anonymous chat GET/POST, upload POST, file GET/DELETE return 401
+through Ben. Chat DELETE, upload GET and file POST return 403. Malformed and
+nested file paths, /admin/users and internal worker paths remain 404. Upstream
+application health returned 200. Anonymous foreign-Origin/cross-site requests
+return middleware 401 before route-level Origin checks; this is not proof of
+an authenticated Origin rejection. Authenticated Ben acceptance on the owner's
+phone remains to be confirmed. No business data, app image or workers changed.
