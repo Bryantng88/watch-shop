@@ -496,6 +496,28 @@ new Function("require", "exports", require("typescript").transpileModule(
       path: path.join(root, ".generated/chat-simple.png"),
     });
     await page.close();
+    const unavailable=await browser.newPage({viewport:{width:390,height:844}});
+    let failBootstrap=true,releaseBootstrap;
+    const bootstrapGate=new Promise(resolve=>{releaseBootstrap=resolve;});
+    await unavailable.route("**/api/admin/internal-chat",async route=>{
+      if(failBootstrap){await bootstrapGate;return route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({error:"Chưa tải được danh sách hội thoại."})});}
+      return route.continue();
+    });
+    await unavailable.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const unavailableRoster=unavailable.getByRole("complementary",{name:"Menu hội thoại"});
+    await unavailableRoster.getByRole("status").getByText("Đang tải hội thoại…",{exact:true}).waitFor();
+    releaseBootstrap();
+    await unavailableRoster.getByRole("alert").getByText("Chưa tải được danh sách hội thoại.",{exact:true}).waitFor();
+    failBootstrap=false;
+    await unavailableRoster.getByRole("button",{name:"Thử tải lại hội thoại",exact:true}).click();
+    await unavailableRoster.getByRole("button",{name:groupName,exact:true}).waitFor();
+    assert.equal(await unavailableRoster.getByRole("alert").count(),0,"successful retry clears the roster error without opening a hidden thread");
+    await unavailable.close();
+    const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
+    await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
+    await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    await emptyRoster.getByRole("status").getByText("Chưa có hội thoại khả dụng.",{exact:true}).waitFor();
+    await emptyRoster.close();
     for(const width of [320,390]) {
       const mobile=await browser.newPage({viewport:{width,height:844}});
       await mobile.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
