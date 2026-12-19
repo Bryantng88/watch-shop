@@ -717,7 +717,7 @@ export function InternalChatPanel({
                   {conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
-                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="xs"/></span>
+                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="sm"/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
