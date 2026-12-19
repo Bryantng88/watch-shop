@@ -1295,3 +1295,5 @@
 }
 
 @media(max-width:760px){:global(html):has(.workLayout[data-chat-workspace]) {scrollbar-gutter:auto;}}
+
+@media(max-width:760px){.mobileRosterHeader,.workspaceChat .roomHeader {background-image:var(--admin-chat-header-gradient);}}

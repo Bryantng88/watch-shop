@@ -1,6 +1,6 @@
 .root {position:relative;align-self:center;color:inherit;}
 .trigger {position:relative;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;}
-.dot {position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--admin-color-muted,#64748b);}
+.dot {position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--admin-color-muted,#64748b);box-shadow:0 0 0 2px var(--admin-chat-header-text,var(--admin-color-canvas,#fff));z-index:1;}
 .dot[data-state=on] {background:var(--admin-color-success,#10b981);}
 .panel {position:absolute;right:0;top:100%;z-index:50;margin-top:8px;width:288px;max-width:calc(100vw - 32px);padding:16px;border:1px solid var(--admin-color-divider,#dce4ee);border-radius:12px;background:var(--admin-color-canvas,#fff);color:var(--admin-color-text,#18283c);box-shadow:0 8px 24px #00000018;text-align:left;outline:none;}
 .heading {display:flex;align-items:center;justify-content:space-between;gap:12px;}
