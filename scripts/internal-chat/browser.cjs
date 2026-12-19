@@ -404,7 +404,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(),"Xem giúp ","only the @watch trigger is replaced");
     for(const token of ["order","task"]){
       await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@"+token);
-      await search.waitFor();await search.press("Escape");
+      await search.waitFor();await search.press("Escape");await search.waitFor({state:"hidden"});
       assert.equal(await search.count(),0,"Escape returns to the composer");
     }
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("");
