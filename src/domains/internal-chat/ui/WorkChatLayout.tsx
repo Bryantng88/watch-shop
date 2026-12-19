@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
@@ -19,6 +21,7 @@ export function WorkChatLayout({
   const assistant = useInternalChatAssistant();
   const business=useMobileBusiness();
   const [mobileThread,setMobileThread]=useState(false);
+  const [retrying,setRetrying]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
   const [workVisible,setWorkVisible] = useState(true);
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
@@ -115,6 +118,9 @@ export function WorkChatLayout({
           aria-label="Menu hội thoại"
         >
           <h2>Trao đổi</h2><div className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</div>
+          <div className={styles.rosterStatus}>
+            {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
+          </div>
           <div ref={setNavigationTarget} />
         </aside>
         <div className={styles.workPanel}>

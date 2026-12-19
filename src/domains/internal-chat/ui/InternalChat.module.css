@@ -1243,4 +1243,6 @@
 @media(max-width:760px){.workspaceNavigation .conversationRow[aria-pressed=true]{background:transparent;color:var(--chat-text);}}
 
 .mobileRosterHeader{display:none;}
+.rosterStatus{font-size:13px;line-height:1.6;color:var(--chat-muted,var(--admin-color-muted,#64748b));}
+.rosterStatus:empty{display:none;}.rosterStatus [role=alert]{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:12px 0;}.rosterStatus>p{padding:12px 0;}.rosterStatus a{color:var(--admin-color-link,#2563eb);min-height:44px;display:inline-flex;align-items:center;}
 @media(max-width:760px){.mobileRosterHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;}.workLayout[data-chat-workspace] .workspaceNavigation .mobileRosterHeader h2.mobileRosterTitle{margin:0;}}

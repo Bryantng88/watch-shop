@@ -43,6 +43,8 @@ import {
 } from "lucide-react";
 import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { AdminUserAvatarStack } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
+import { AdminAvatarImage } from "@/domains/shared/ui/admin-design-contract/AdminAvatarImage";
+import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import type {
   ChatMessage,
@@ -70,21 +72,11 @@ function Avatar({
 }: {
   person: { name: string; avatarUrl?: string | null } | null;
 }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const src = resolveMediaPreviewSrc(person?.avatarUrl);
+  const fallback = person?.name?.slice(0, 1) || "?";
   return (
     <span className={styles.avatar} role="img" aria-label={person?.name || "Thành viên đã rời hệ thống"} title={person?.name || "Thành viên đã rời hệ thống"}>
-      {person?.avatarUrl && failedUrl !== person.avatarUrl ? (
-        <Image
-          src={person.avatarUrl}
-          onError={() => setFailedUrl(person.avatarUrl || null)}
-          alt=""
-          width={26}
-          height={26}
-          unoptimized
-        />
-      ) : (
-        person?.name?.slice(0, 1) || "?"
-      )}
+      {src ? <AdminAvatarImage src={src} fallback={fallback} /> : fallback}
     </span>
   );
 }

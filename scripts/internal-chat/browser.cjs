@@ -104,8 +104,8 @@ new Function("require", "exports", require("typescript").transpileModule(
   const rows = { "room-common": [], "room-direct": [] },
     sent = [];
   const people = [
-    { id: "long", name: "Long", avatarUrl: null, active: true },
-    { id: "vi", name: "Vi", avatarUrl: null, active: true },
+    { id: "long", name: "Long", avatarUrl: "avatars/long.png", active: true },
+    { id: "vi", name: "Vi", avatarUrl: "avatars/missing.png", active: true },
   ];
   if (process.env.CHAT_PREVIEW_PORT) {
     rows["room-common"].push(
@@ -154,9 +154,15 @@ new Function("require", "exports", require("typescript").transpileModule(
     })),
   });
   const mediaFiles=new Map(),mediaBytes=new Map();let failedUpload=false;
+  let rawAvatarRequests=0;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
+    if(url.pathname==="/api/media/sign"){
+      if(url.searchParams.get("key")!=="avatars/long.png"){res.statusCode=404;return res.end();}
+      res.setHeader("Content-Type","image/svg+xml");return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="16" fill="#2563eb"/><circle cx="16" cy="16" r="8" fill="#fff"/></svg>');
+    }
     if(url.pathname==="/business.js"&&businessFixture){res.setHeader("Content-Type","text/javascript");return res.end(businessFixture.js);}
     if (url.pathname === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
@@ -351,6 +357,13 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
     assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
     assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('article[data-own="true"] [role="img"][aria-label="Long"] img')).some(image=>image.complete&&image.naturalWidth>0));
+    const ownAvatar=work.locator('article[data-own=true] [role="img"][aria-label="Long"] img');
+    assert.equal(await ownAvatar.getAttribute("src"),"/api/media/sign?key=avatars%2Flong.png","message avatar resolves the stored media key just like the group avatar");
+    const missingAvatar=dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).getByRole("img",{name:"Vi",exact:true});
+    await missingAvatar.getByText("V",{exact:true}).waitFor();
+    assert.equal(await missingAvatar.locator("img").count(),0,"an unavailable image retains the initials fallback");
+    assert.equal(rawAvatarRequests,0,"chat never requests a storage key as a relative page URL");
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })
       .click();
@@ -496,6 +509,28 @@ new Function("require", "exports", require("typescript").transpileModule(
       path: path.join(root, ".generated/chat-simple.png"),
     });
     await page.close();
+    const unavailable=await browser.newPage({viewport:{width:390,height:844}});
+    let failBootstrap=true,releaseBootstrap;
+    const bootstrapGate=new Promise(resolve=>{releaseBootstrap=resolve;});
+    await unavailable.route("**/api/admin/internal-chat",async route=>{
+      if(failBootstrap){await bootstrapGate;return route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({error:"Chưa tải được danh sách hội thoại."})});}
+      return route.continue();
+    });
+    await unavailable.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const unavailableRoster=unavailable.getByRole("complementary",{name:"Menu hội thoại"});
+    await unavailableRoster.getByRole("status").getByText("Đang tải hội thoại…",{exact:true}).waitFor();
+    releaseBootstrap();
+    await unavailableRoster.getByRole("alert").getByText("Chưa tải được danh sách hội thoại.",{exact:true}).waitFor();
+    failBootstrap=false;
+    await unavailableRoster.getByRole("button",{name:"Thử tải lại hội thoại",exact:true}).click();
+    await unavailableRoster.getByRole("button",{name:groupName,exact:true}).waitFor();
+    assert.equal(await unavailableRoster.getByRole("alert").count(),0,"successful retry clears the roster error without opening a hidden thread");
+    await unavailable.close();
+    const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
+    await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
+    await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    await emptyRoster.getByRole("status").getByText("Chưa có hội thoại khả dụng.",{exact:true}).waitFor();
+    await emptyRoster.close();
     for(const width of [320,390]) {
       const mobile=await browser.newPage({viewport:{width,height:844}});
       await mobile.goto("http://127.0.0.1:"+server.address().port+"/?full=1");

@@ -8,6 +8,10 @@ on:
       - "src/domains/notification/**"
       - "src/app/api/admin/internal-chat/**"
       - "src/app/(admin)/admin/_client/AdminShell.tsx"
+      - "src/app/(admin)/admin/ben/page.tsx"
+      - "src/app/(admin)/admin/personal-work/page.tsx"
+      - "src/domains/shared/ui/navigation/mobile-business-routes*"
+      - "scripts/check-ben-chat-entry.cjs"
       - "src/server/auth/admin-api-policy.ts"
       - "prisma/**"
       - "public/ben-sw.js"
@@ -56,6 +60,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
+      - run: node scripts/check-ben-chat-entry.cjs
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
