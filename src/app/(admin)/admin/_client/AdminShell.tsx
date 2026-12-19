@@ -59,8 +59,9 @@ export default function AdminShell({ user, children, assistantSimulation = false
 
     // The server page redirects this entry. Never mount the legacy assistant
     // while the streamed redirect is waiting for permissions or navigation.
+    // Keep the page child mounted so Next can consume its redirect boundary.
     if (isBen) {
-        return <main className="flex h-[100dvh] items-center justify-center bg-white text-sm text-slate-500" aria-busy="true"><p role="status">Đang mở tin nhắn…</p></main>;
+        return <main className="flex h-[100dvh] items-center justify-center bg-white text-sm text-slate-500" aria-busy="true"><p role="status">Đang mở tin nhắn…</p>{children}</main>;
     }
 
     return (

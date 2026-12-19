@@ -7,12 +7,13 @@ export type AdminAvatarUser = {
   avatarUrl?: string | null;
 };
 
-type AvatarSize = "xs" | "sm" | "md";
+type AvatarSize = "xs" | "sm" | "md" | "lg";
 
 const sizeClass: Record<AvatarSize, string> = {
   xs: "h-5 w-5 text-[8px]",
   sm: "h-7 w-7 text-[10px]",
   md: "h-8 w-8 text-xs",
+  lg: "h-10 w-10 text-sm",
 };
 
 function initials(label: string) {
@@ -61,28 +62,30 @@ export function AdminUserAvatarStack({
   max = 3,
   showRemaining = true,
   size = "xs",
+  layout = "inline",
 }: {
   users: AdminAvatarUser[];
   max?: number;
   showRemaining?: boolean;
   size?: AvatarSize;
+  layout?: "inline" | "cluster";
 }) {
-  const visible = users.slice(0, max);
+  const visible = users.slice(0, layout === "cluster" ? Math.min(max,2) : max);
   const remaining = Math.max(0, users.length - visible.length);
   const summary = users.map(adminUserLabel).join(", ");
 
   return (
-    <span className="inline-flex items-center -space-x-1" title={summary} aria-label={`Chia sẻ với ${summary}`}>
+    <span className={layout === "cluster" ? "relative block h-14 w-14 shrink-0" : "inline-flex items-center -space-x-1"} title={summary} aria-label={`Chia sẻ với ${summary}`}>
       {visible.map((user, index) => (
         <AdminUserAvatar
           key={`${user.email || user.name || "user"}-${index}`}
           user={user}
           size={size}
-          className="ring-2"
+          className={`ring-2 ${layout === "cluster" ? index === 0 ? "absolute left-0 top-0" : "absolute bottom-0 right-0" : ""}`}
         />
       ))}
       {showRemaining && remaining > 0 && (
-        <span className="relative inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1 text-[8px] font-semibold text-slate-600 ring-2 ring-white">
+        <span className={`${layout === "cluster" ? "absolute -bottom-1 -right-1" : "relative"} inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1 text-[8px] font-semibold text-slate-600 ring-2 ring-white`}>
           +{remaining}
         </span>
       )}

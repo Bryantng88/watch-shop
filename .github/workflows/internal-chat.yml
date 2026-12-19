@@ -14,6 +14,7 @@ on:
       - "src/domains/shared/ui/navigation/MobileBusiness*"
       - "scripts/check-mobile-business-layout.cjs"
       - "scripts/check-ben-chat-entry.cjs"
+      - "scripts/check-ben-shell-entry.cjs"
       - "scripts/check-chat-only-page.cjs"
       - "src/server/auth/admin-api-policy.ts"
       - "prisma/**"
@@ -64,6 +65,7 @@ jobs:
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
       - run: node scripts/check-ben-chat-entry.cjs
+      - run: node scripts/check-ben-shell-entry.cjs
       - run: node scripts/check-chat-only-page.cjs
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/ben-policy.cjs

@@ -560,6 +560,26 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await chatOnly.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0);
       await chatOnly.close();
     }
+    const feedback=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    let allowOpen;const heldOpen=new Promise(resolve=>allowOpen=resolve);
+    await feedback.route("**/api/admin/internal-chat?**",async route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.get("conversationId")==="room-direct")await heldOpen;
+      await route.continue();
+    });
+    await feedback.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const peer=feedback.getByRole("navigation",{name:"Danh sách hội thoại",exact:true}).getByRole("button",{name:"Nhắn riêng với Vi",exact:true});
+    await peer.waitFor();
+    assert.equal((await peer.getByRole("img",{name:"Vi",exact:true}).first().boundingBox()).height,56,"mobile peer avatar is larger");
+    assert.ok((await peer.boundingBox()).height<=76,"larger avatars do not create taller rows");
+    const idle=await peer.evaluate(el=>getComputedStyle(el).backgroundColor);
+    const peerBox=await peer.boundingBox();await feedback.mouse.move(peerBox.x+peerBox.width/2,peerBox.y+peerBox.height/2);await feedback.mouse.down();
+    await feedback.waitForFunction(idle=>{const row=document.querySelector('[aria-label="Nhắn riêng với Vi"]');return getComputedStyle(row).backgroundColor!==idle;},idle);
+    await feedback.mouse.up();
+    await feedback.waitForFunction(()=>document.querySelector('[aria-label="Nhắn riêng với Vi"]')?.getAttribute('aria-busy')==='true');
+    assert.notEqual(await peer.evaluate(el=>getComputedStyle(el).backgroundColor),idle,"pressed feedback persists while waiting for the network");
+    allowOpen();await feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+    await feedback.close();
     const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
     await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
     await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
