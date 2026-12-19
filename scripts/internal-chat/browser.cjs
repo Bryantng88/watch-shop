@@ -399,6 +399,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     await search.fill("Seiko");
     await dock.getByRole("button",{name:"Seiko Alba Tank Đồng hồ · SEI-001",exact:true}).waitFor();
     await search.press("Enter");
+    await search.waitFor({state:"hidden"});
     await dock.getByText("Seiko Alba Tank", {exact:true}).waitFor();
     assert.equal(await search.count(),0,"selection attaches inline without a modal");
     assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(),"Xem giúp ","only the @watch trigger is replaced");
