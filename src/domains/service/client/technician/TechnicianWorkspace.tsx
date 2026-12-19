@@ -1,4 +1,5 @@
 "use client";
+import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
@@ -464,6 +465,7 @@ export default function TechnicianWorkspace({
   }
   return (
     <AdminPageCanvas className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
+      {fromBen ? <MobileChatReturn/> : <>
       <Link
         href={fromBen ? "/admin/ben" : "/admin/dashboard"}
         className={`inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
@@ -471,6 +473,7 @@ export default function TechnicianWorkspace({
         <ArrowLeft className="h-3.5 w-3.5" />
         {fromBen ? "Ben" : "Admin"}
       </Link>
+      </>}
       <AdminPageHeader
         title="Phiếu kỹ thuật"
         meta={

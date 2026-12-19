@@ -1241,3 +1241,6 @@
 }
 
 @media(max-width:760px){.workspaceNavigation .conversationRow[aria-pressed=true]{background:transparent;color:var(--chat-text);}}
+
+.mobileRosterHeader{display:none;}
+@media(max-width:760px){.mobileRosterHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;}.workLayout[data-chat-workspace] .workspaceNavigation .mobileRosterHeader h2.mobileRosterTitle{margin:0;}}

@@ -43,6 +43,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       },
     ],
   });
+  const businessFixture=process.env.CHAT_PREVIEW_PORT?await require("../lib/mobile-business-fixture.cjs").buildMobileBusinessFixture():null;
   let js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
   let previewCss = "";
   if (process.env.CHAT_PREVIEW_PORT) {
@@ -156,6 +157,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname==="/business.js"&&businessFixture){res.setHeader("Content-Type","text/javascript");return res.end(businessFixture.js);}
     if (url.pathname === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(js);
@@ -168,7 +170,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       if(url.searchParams.has("ben"))benScenario=url.searchParams.get("ben");
       res.setHeader("Content-Type", "text/html;charset=utf-8");
       return res.end(
-        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}${url.searchParams.has("phone")?"body > nav,body > div:not(#root){display:none!important}":""}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance=new URLSearchParams(location.search).get("appearance")==="simple"?"simple":"dark";</script><script src="/app.js"></script>`,
+        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss}${businessFixture?.css||""} body{margin:0}*{box-sizing:border-box}${(url.searchParams.has("phone")||url.pathname.startsWith("/admin/"))?"body > nav,body > div:not(#root){display:none!important}":""}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance=(new URLSearchParams(location.search).get("appearance")==="simple"||location.pathname.startsWith("/admin/"))?"simple":"dark";</script><script src="${["/admin/ben/watches","/admin/ben/media","/admin/services/technician"].includes(url.pathname)?"/business.js":"/app.js"}"></script>`,
       );
     }
     if (!url.pathname.startsWith("/api/")) {
@@ -510,9 +512,9 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await composer.inputValue(),"Nháp giữ khi quay lại");
       const box=await composer.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=844,"composer fits inside the mobile viewport");
       await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
-      await mobile.getByRole("button",{name:"Công việc",exact:true}).click();
+      await mobile.getByRole("link",{name:"Công việc",exact:true}).click();
       await mobile.getByRole("heading",{name:"Công việc hôm nay",exact:true}).waitFor();
-      await mobile.getByRole("button",{name:/^Tin nhắn/}).click();
+      await mobile.getByRole("link",{name:/^Tin nhắn/}).click();
       await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
       assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await mobile.screenshot({path:path.join(root,`.generated/chat-mobile-roster-${width}.png`)});

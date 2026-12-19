@@ -371,6 +371,14 @@ export function createChatStore(userId: string) {
         timer = setTimeout(() => void tick(), visible ? 3000 : 20000);
     }
   }
+  const pushVisibility=(event:MessageEvent)=>{
+    if(event.data?.type!=="CHAT_PUSH_VISIBILITY"||!event.ports?.[0])return;
+    const room=currentChatConversation(state.bootstrap?.conversations,state.selected);
+    const active=Boolean(!disposed&&document.visibilityState==="visible"&&document.hasFocus()&&room?.id===event.data.conversationId&&Array.from(document.querySelectorAll<HTMLElement>("[data-message-id]")).some(element=>{if(element.dataset.messageId!==event.data.messageId||!element.getClientRects().length)return false;const box=element.getBoundingClientRect(),scroller=element.parentElement?.getBoundingClientRect();return box.top>=Math.max(0,scroller?.top||0)&&box.bottom<=Math.min(window.innerHeight,scroller?.bottom||window.innerHeight);}));
+    event.ports[0].postMessage({active});
+    if(!active&&!disposed)void refreshBootstrap().catch(()=>{});
+  };
+  if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",pushVisibility);
   const wake = () => {
     if (document.visibilityState === "visible") {
       if (timer) clearTimeout(timer);
@@ -658,6 +666,9 @@ export function createChatStore(userId: string) {
                 ),
               },
             });
+          if(bootstrap?.conversations.some(c=>c.id===id&&result.sequence===c.latestSequence)&&typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+            void navigator.serviceWorker.getRegistration("/admin/ben").then(reg=>reg?.getNotifications({tag:`chat:${userId}:${id}`})).then(rows=>rows?.forEach(row=>row.close())).catch(()=>{});
+          }
           broadcast();
         } finally {
           reading.delete(key);
@@ -736,6 +747,7 @@ export function createChatStore(userId: string) {
     },
     dispose() {
       disposed = true;
+      if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.removeEventListener("message",pushVisibility);
       if (timer) clearTimeout(timer);
       if (draftTimer) clearTimeout(draftTimer);
       for (const c of controllers) c.abort();

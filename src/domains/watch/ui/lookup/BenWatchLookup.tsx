@@ -1,8 +1,9 @@
 "use client";
+import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Search, X, ChevronRight } from "lucide-react";
+import { Search, X, ChevronRight } from "lucide-react";
 import { AdminButton, AdminPageCanvas, AdminPageHeader, AdminFlatToolbar, AdminListFooter } from "@/domains/shared/ui/admin-design-contract";
 import { AdminListThumbnail } from "@/domains/shared/ui/admin-design-contract/AdminListThumbnail";
 import { WatchQuickPreviewTrigger } from "@/domains/shared/ui/work-object/WatchQuickPreviewTrigger";
@@ -27,8 +28,8 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     remember();
     startTransition(() => router.push(benWatchHref({ ...data, q: q.trim().slice(0, 120), page: 1, ...patch })));
   }
-  return <AdminPageCanvas className="mx-auto max-w-3xl space-y-3 p-4 sm:p-6">
-    <Link href="/admin/ben" className="inline-flex min-h-11 items-center gap-1 text-xs text-slate-500"><ArrowLeft size={14} />Ben</Link>
+  return <AdminPageCanvas className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
+    <MobileChatReturn/>
     <AdminPageHeader title="Đồng hồ" description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
     <AdminFlatToolbar>
       <form role="search" aria-label="Tra cứu đồng hồ" onSubmit={event => { event.preventDefault(); navigate({}); }} className="flex min-w-0 items-center gap-1">

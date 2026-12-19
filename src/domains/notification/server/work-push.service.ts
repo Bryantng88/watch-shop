@@ -153,7 +153,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
       const chatDisplay=chatDelivery?await chatPushPresentation(prisma,row.userId,notification):null;
       const systemMonitor = row.kind === "SYSTEM_STOREFRONT";
       const monitorDisplay = monitorPushDisplay(row.kind, notification, Boolean(adminObserver));
-      const metadata = notification?.metadata as {presentation?:{title:string;body:string;actor:string;scope:string}} | null;
+      const metadata = notification?.metadata as {internalChatId?:string;presentation?:{title:string;body:string;actor:string;scope:string}} | null;
       const presentation = metadata?.presentation;
       const presentationAllowed = !presentation || (presentation.scope === "FULL" ? fullRead : entryShared || fullRead);
       const staleAssignment=item?.status==="CANCELLED"&&["ASSIGNED","SHARED","CHANGED","UPDATED"].includes(row.kind);
@@ -162,7 +162,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         // Resolve non-update work labels only after current access has been checked.
         const display = chatDisplay || monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
-          JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
+          JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:chatDelivery&&metadata?.internalChatId?`chat:${row.userId}:${metadata.internalChatId}`:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
         sent++;
       }
       await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});

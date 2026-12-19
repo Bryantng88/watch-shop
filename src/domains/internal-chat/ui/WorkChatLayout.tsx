@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MessageCircle, ClipboardList } from "lucide-react";
+import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
-import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
@@ -18,6 +17,7 @@ export function WorkChatLayout({
   children: ReactNode;
 }) {
   const assistant = useInternalChatAssistant();
+  const business=useMobileBusiness();
   const [mobileThread,setMobileThread]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
   const [workVisible,setWorkVisible] = useState(true);
@@ -28,7 +28,7 @@ export function WorkChatLayout({
     [mobile, setMobile] = useState(false),
     { store, state } = useInternalChat(
       userId,
-      !disabled && (!mobile || mobileChat),
+      !disabled && !mobile,
     );
   const params = useSearchParams(),
     handled = useRef("");
@@ -45,6 +45,8 @@ export function WorkChatLayout({
     measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);
     return()=>{window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
   },[mobile,mobileChat,mobileThread]);
+  useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
+  useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
     const id = params.get("chat"),
       message = params.get("chatMessage"),
@@ -99,10 +101,7 @@ export function WorkChatLayout({
     state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
   return (
     <>
-      <nav className={styles.mobileTabs} aria-label="Điều hướng chính" data-mobile-thread={mobileChat&&mobileThread}>
-        <AdminButton variant="quiet" type="button" aria-pressed={mobileChat} onClick={()=>{setMobileChat(true);setMobileThread(false);}}><MessageCircle size={20}/><span>Tin nhắn{unread>0&&<small className={styles.unreadBadge}>{unread>99?"99+":unread}</small>}</span></AdminButton>
-        <AdminButton variant="quiet" type="button" aria-pressed={!mobileChat} onClick={()=>setMobileChat(false)}><ClipboardList size={20}/><span>Công việc</span></AdminButton>
-      </nav>
+      <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>
       <div
         ref={workspace}
         className={styles.workLayout}
@@ -115,7 +114,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <h2>Trao đổi</h2><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>
+          <h2>Trao đổi</h2><div className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</div>
           <div ref={setNavigationTarget} />
         </aside>
         <div className={styles.workPanel}>

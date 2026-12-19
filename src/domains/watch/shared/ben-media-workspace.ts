@@ -27,9 +27,9 @@ export function mediaListHref(input: {q: string; stage: MediaStage; page: number
   return "/admin/ben/media?" + params;
 }
 export function mediaRowHref(row: MediaListRow, returnTo: string, canEdit: boolean) {
-  if (row.targetType === "MEDIA_POST") return `/admin/media-posts/${encodeURIComponent(row.id)}`;
+  if (row.targetType === "MEDIA_POST") return `/admin/media-posts/${encodeURIComponent(row.id)}?returnTo=${encodeURIComponent(returnTo)}`;
   if (!row.productId) return null;
-  if (!canEdit || row.stage === "PHOTOGRAPHY" || row.stage === "DONE") return `/admin/watches/${encodeURIComponent(row.productId)}`;
+  if (!canEdit || row.stage === "PHOTOGRAPHY" || row.stage === "DONE") return `/admin/watches/${encodeURIComponent(row.productId)}?returnTo=${encodeURIComponent(returnTo)}`;
   const params = new URLSearchParams({mode: "media", from: "media-workspace", source: "ben-media", workspaceBindingId: row.bindingId, returnTo});
   return `/admin/watches/${encodeURIComponent(row.productId)}/edit?${params}`;
 }

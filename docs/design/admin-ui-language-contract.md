@@ -2451,9 +2451,31 @@ At widths up to 760px the Work chat workspace starts with a full-height vertical
 conversation list, showing the group alongside direct conversations. Opening a
 row shows a separate thread with a Back button; returning preserves its draft.
 Do not render the roster as a horizontal strip above an open mobile conversation.
-The bottom navigation switches between Tin nhắn and Công việc, and is hidden
+The shared bottom navigation contains Tin nhắn, Công việc, Đồng hồ, Kỹ thuật and Media (business entries follow the existing Ben permissions), and is hidden
 inside a thread to keep the composer available. Deep links and explicit Ben
 results open the requested thread directly. A hidden thread never marks messages
 read. Desktop keeps its existing panes. The shared AdminManagementPage optional
 hideHeadingOnMobile variant allows a workspace to own its mobile screen heading
 without duplicating the page title; it is opt-in and used by Personal Work only.
+
+### Mobile business entry and chat notifications
+
+Mobile business navigation is shared by the Work chat workspace and the existing
+Ben watch, technical and media lists. Keep 44px touch targets, safe-area padding,
+semantic appearance tokens and space beneath scrollable content. Business detail
+links preserve their list returnTo; a mobile return action takes the user back to
+the last conversation remembered for that signed-in shell. Desktop remains intact.
+No new permission is granted by a visible entry or a return URL.
+
+Chat push links open Personal Work at the exact conversation/message. Group OS
+notifications per recipient/conversation, deduplicate message keys, and avoid
+re-alerting for each replacement. Suppress a push only when a focused visible
+client confirms that exact message is visibly inside the current thread; otherwise
+show it. Closing a grouped notification requires successful reading through the
+latest known sequence. Chat previews do not mark a message read on hover. Existing
+membership, history boundaries, mute and server authorization remain authoritative.
+Use the existing Ben service worker/subscription flow, with an explicit enable
+action and clear unsupported/iOS install/permission states. Do not auto-prompt.
+Only an open mobile thread polls message content quickly; the roster and business
+lists keep the slower badge refresh. Real-device push delivery and keyboard/camera
+behavior still require Android/iOS verification before claiming device coverage.

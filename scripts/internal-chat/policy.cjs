@@ -50,6 +50,9 @@ const sw = fs.readFileSync(path.join(root, "public/ben-sw.js"), "utf8"),
 vm.createContext(context);
 vm.runInContext(sw, context);
 for (const [route, expected] of [
+  ["/admin/personal-work?chat=a&chatMessage=b", "/admin/personal-work?chat=a&chatMessage=b"],
+  ["/admin/personal-work?chat=a&view=list", "/admin/ben"],
+  ["/admin/personal-work?chat=a&chat=a", "/admin/ben"],
   ["/admin/ben?chat=a&chatMessage=b", "/admin/ben?chat=a&chatMessage=b"],
   ["/admin/ben?chat=a&chat=a", "/admin/ben"],
   ["/admin/ben?chatMessage=b", "/admin/ben"],

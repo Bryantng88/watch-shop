@@ -1,10 +1,11 @@
 "use client";
+import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Search, ChevronRight, Images, Loader2, X } from "lucide-react";
+import { Search, ChevronRight, Images, Loader2, X } from "lucide-react";
 import { AdminPageCanvas, AdminPageHeader, AdminFlatToolbar, AdminListFooter, ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { mediaStages, mediaStageLabels, mediaListHref, mediaRowHref, type MediaListData, type MediaStage } from "../../shared/ben-media-workspace";
@@ -37,8 +38,8 @@ export default function BenMediaWorkspace({data}: {data: MediaListData}) {
   function navigate(stage: MediaStage, q = query, page = 1) {
     startTransition(() => router.push(mediaListHref({stage, q: q.trim(), page}), {scroll: false}));
   }
-  return <AdminPageCanvas className="mx-auto max-w-3xl !px-4 pb-16">
-    <Link href="/admin/ben" className="inline-flex min-h-11 items-center gap-1 text-xs text-slate-500"><ArrowLeft className="h-3.5 w-3.5" />Ben</Link>
+  return <AdminPageCanvas className="mx-auto max-w-3xl !px-4 pb-24">
+    <MobileChatReturn/>
     <AdminPageHeader title="Media" meta={<span className="text-xs text-slate-500"><strong className={ADMIN_UI.metricValue}>{data.open.toLocaleString("vi-VN")}</strong> {data.q ? "kết quả đang mở" : "đang mở"}</span>} />
     <AdminFlatToolbar>
       <form role="search" aria-label="Tìm media" onSubmit={event => {event.preventDefault(); navigate(data.stage);}} className="flex min-w-0 items-center gap-1">
