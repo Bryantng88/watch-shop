@@ -75,7 +75,7 @@ export function PersonalWorkWorkspace({
             </AdminButton>
           ))}
         </MobileBusinessViews>
-        <div className={styles.workspaceWorkBody}>{children}</div>
+        <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
       </WorkChatLayout>
     </AdminManagementPage>
   );

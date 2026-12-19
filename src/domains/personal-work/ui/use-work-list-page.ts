@@ -52,14 +52,14 @@ export function useWorkListPage(enabled:boolean,query:WorkListQuery,source:Perso
   const sentinel=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     generation.value++;busy.current=false;
-    if(lastKey.current!==key){const pane=sentinel.current?.closest<HTMLElement>('[role="list"]');if(pane)pane.scrollTop=0;lastKey.current=key;desired.current=30;setState({key,items:[],cursor:null,loading:enabled,refreshing:false,error:"",total:0});}
+    if(lastKey.current!==key){const pane=sentinel.current?.closest<HTMLElement>('[data-work-scroll]') || sentinel.current?.closest<HTMLElement>('[role="list"]');if(pane)pane.scrollTop=0;lastKey.current=key;desired.current=30;setState({key,items:[],cursor:null,loading:enabled,refreshing:false,error:"",total:0});}
     if(enabled)void load(true,seed);
     return()=>{generation.value++;busy.current=false;};
   },[key,revision,refreshSource,seed,enabled,load,generation]);
   const hasMore=state.key===key&&Boolean(state.cursor);
   useEffect(()=>{
     if(!enabled||!hasMore||state.loading||state.error||!sentinel.current)return;
-    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))void load();},{root:sentinel.current.closest('[role="list"]'),rootMargin:"180px 0px"});
+    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))void load();},{root:sentinel.current.closest('[data-work-scroll]') || sentinel.current.closest('[role="list"]'),rootMargin:"180px 0px"});
     observer.observe(sentinel.current);return()=>observer.disconnect();
   },[enabled,hasMore,state.loading,state.error,load]);
   return {...state,items:state.key===key?state.items:[],loading:state.key!==key||state.loading,hasMore,sentinel,retry:()=>load(current.current.error?failedReset.current:!current.current.items.length)};
