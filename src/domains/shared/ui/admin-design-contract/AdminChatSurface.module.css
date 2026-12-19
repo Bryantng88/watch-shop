@@ -1,5 +1,5 @@
 /* Shared mobile conversation chrome and contextual action-sheet recipe. */
-.header {--admin-chat-header-surface:color-mix(in srgb,var(--admin-color-actionAccent,#7c3aed) 14%,var(--admin-color-canvas,#fff));}
+.header {--admin-chat-header-surface:color-mix(in srgb,var(--admin-color-link,#2563eb) 14%,var(--admin-color-canvas,#fff));}
 .sheet {padding:16px;border-radius:20px;width:min(420px,calc(100vw - 24px));}
 .sheet::before {content:"";display:block;width:32px;height:4px;margin:0 auto 12px;border-radius:4px;background:var(--admin-color-divider,#dce4ee);}
 @media(max-width:760px){.sheet {position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));}}
