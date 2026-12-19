@@ -606,6 +606,7 @@ new Function("require", "exports", require("typescript").transpileModule(
         await detail.getByRole("button",{name:"Đóng ảnh phóng lớn",exact:true}).click();
         await detail.getByRole("heading",{name:"Thông số đồng hồ",exact:true}).waitFor();
       }else await detail.getByRole("heading",{level:1}).waitFor();
+      if(reference.type==="WORK")assert.ok((await detail.getByRole("button",{name:"Phóng to ảnh 1",exact:true}).boundingBox()).y>(await detail.getByRole("heading",{name:"Đầu việc",exact:true}).boundingBox()).y,"work checklist appears before its attachments");
       const box=await detail.boundingBox();assert.equal(box.width,390);assert.equal(box.height,844);
       assert.ok((await phoneDetail.url()).endsWith("/?full=1"),"opening a business reference does not navigate to desktop");
       await detail.getByRole("button",{name:"Quay lại cuộc trò chuyện",exact:true}).click();

@@ -35,6 +35,11 @@ export function ChatReferenceMobileView({reference,onClose}:{reference:ChatRefer
   ].map(image=>({url:resolveMediaPreviewSrc(image.url),label:image.label})).filter((image):image is {url:string;label:string}=>Boolean(image.url)).map(image=>[image.url,image])).values());
   const active=photos[Math.min(selected,Math.max(0,photos.length-1))];
   const back=()=>zoom?setZoom(false):onClose();
+  const photoGallery=active&&(<section className={styles.gallery} aria-label={reference.type==="WORK"?"Ảnh đính kèm":"Hình ảnh"}>
+          {reference.type==="WORK"&&<h2>Ảnh đính kèm</h2>}
+          <button className={styles.hero} onClick={()=>setZoom(true)} aria-label={`Phóng to ảnh ${selected+1}`}><AdminAvatarImage src={active.url} alt={active.label} fallback={<ImageIcon/>}/><span className={styles.zoomHint}><ZoomIn size={16}/>{photos.length>1?`${selected+1} / ${photos.length}`:"Xem ảnh"}</span></button>
+          {photos.length>1&&<div className={styles.thumbnails}>{photos.map((photo,index)=><button key={photo.url} aria-label={`Chọn ảnh ${index+1}`} aria-pressed={selected===index} onClick={()=>setSelected(index)}><AdminAvatarImage src={photo.url} fallback={<ImageIcon/>}/></button>)}</div>}
+        </section>);
   return createPortal(<dialog ref={dialog} className={styles.view} style={ADMIN_CHAT_SURFACE_STYLE} aria-label={`Xem ${names[reference.type].toLowerCase()} trên điện thoại`} onCancel={event=>{event.preventDefault();back();}}>
     <header className={styles.header}><AdminButton variant="quiet" iconOnly aria-label={zoom?"Đóng ảnh phóng lớn":"Quay lại cuộc trò chuyện"} onClick={back}><ArrowLeft/></AdminButton><strong>{zoom?`Ảnh ${selected+1} / ${photos.length}`:names[reference.type]}</strong></header>
     {zoom&&active?<section className={styles.zoom} aria-label="Ảnh phóng lớn">
@@ -44,10 +49,7 @@ export function ChatReferenceMobileView({reference,onClose}:{reference:ChatRefer
       {!data&&!error&&<div className={styles.loading} role="status"><div/><p>Đang tải thông tin…</p></div>}
       {error&&<div className={styles.error} role="alert"><p>{error}</p><AdminButton variant="secondary" onClick={()=>setRevision(value=>value+1)}><RefreshCw size={18}/>Thử lại</AdminButton></div>}
       {data&&<>
-        {active&&<section className={styles.gallery} aria-label={reference.type==="WORK"?"Ảnh đính kèm":"Hình ảnh"}>
-          <button className={styles.hero} onClick={()=>setZoom(true)} aria-label={`Phóng to ảnh ${selected+1}`}><AdminAvatarImage src={active.url} alt={active.label} fallback={<ImageIcon/>}/><span className={styles.zoomHint}><ZoomIn size={16}/>{photos.length>1?`${selected+1} / ${photos.length}`:"Xem ảnh"}</span></button>
-          {photos.length>1&&<div className={styles.thumbnails}>{photos.map((photo,index)=><button key={photo.url} aria-label={`Chọn ảnh ${index+1}`} aria-pressed={selected===index} onClick={()=>setSelected(index)}><AdminAvatarImage src={photo.url} fallback={<ImageIcon/>}/></button>)}</div>}
-        </section>}
+        {reference.type!=="WORK"&&photoGallery}
         <section className={styles.identity}>
           {(data.code||data.status)&&<div className={styles.identityMeta}>{data.code&&<span className={styles.code}>{data.code}</span>}{data.status&&<span className={styles.status}>{data.status}</span>}</div>}
           <h1>{data.reference.title}</h1>
@@ -56,6 +58,7 @@ export function ChatReferenceMobileView({reference,onClose}:{reference:ChatRefer
         {data.facts.length>0&&<section className={styles.section}><h2>Thông tin chính</h2><Facts facts={data.facts}/></section>}
         {data.sections?.map(section=><section key={section.title} className={styles.section}><h2>{section.title}</h2><Facts facts={section.facts}/></section>)}
         {data.items.length>0&&<section className={styles.section}><div className={styles.sectionTitle}><h2>{itemNames[reference.type]}</h2><span>{data.items.length}{data.items.length===20?"+":""} mục</span></div><ul className={styles.items}>{data.items.map((item,index)=><li key={index}>{item.imageUrl&&<span className={styles.itemImage}><AdminAvatarImage src={resolveMediaPreviewSrc(item.imageUrl)||""} fallback={<ImageIcon/>}/></span>}<div><span className={styles.itemTitle}>{item.done===undefined?null:item.done?"✓ ":"○ "}{item.title}</span>{item.detail&&<small>{item.detail}</small>}</div></li>)}</ul>{data.items.length===20&&<p className={styles.limit}>Đang hiển thị tối đa 20 mục.</p>}</section>}
+        {reference.type==="WORK"&&photoGallery}
       </>}
     </main>}
   </dialog>,document.body);
