@@ -1,7 +1,7 @@
 "use client";
 import {MobileBusinessProvider,MobileBusinessNavigation,MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
-import {mobileBusinessSection,mobileBusinessReturn} from "@/domains/shared/ui/navigation/mobile-business-routes";
+import {benChatEntry,mobileBusinessSection,mobileBusinessReturn} from "@/domains/shared/ui/navigation/mobile-business-routes";
 import BenPwaRuntime from "@/domains/ai-assistant/BenPwaRuntime";
 import BenPushControls from "@/domains/ai-assistant/BenPushControls";
 import { AdminNavigationProfileProvider } from "@/domains/shared/ui/admin-design-contract/AdminNavigationProfile";
@@ -56,6 +56,12 @@ export default function AdminShell({ user, children, assistantSimulation = false
     const mobileSection=mobileBusinessSection(pathname)||mobileBusinessReturn(searchParams.get("returnTo"))||(isBenMediaEditor?"media":null);
     const mobileBusiness=Boolean(mobileSection)&&searchParams.get("embedded")!=="1";
     const isEmbedded = searchParams.get("embedded") === "1";
+
+    // The server page redirects this entry. Never mount the legacy assistant
+    // while the streamed redirect is waiting for permissions or navigation.
+    if (isBen && benChatEntry({}, user.permissions.includes("TASK_VIEW"))) {
+        return <main className="flex h-[100dvh] items-center justify-center bg-white text-sm text-slate-500" aria-busy="true"><p role="status">Đang mở tin nhắn…</p></main>;
+    }
 
     return (
         <MobileBusinessProvider key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
