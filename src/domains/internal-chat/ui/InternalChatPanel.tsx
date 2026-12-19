@@ -1,5 +1,6 @@
 "use client";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
+import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
 import { ChatStoragePanel } from "./ChatStoragePanel";
 import { ChatGroupEditor } from "./ChatGroupEditor";
@@ -18,6 +19,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  Plus,
   Camera,
   Loader2,
   Copy,
@@ -52,6 +54,7 @@ import type {
   ChatPerson,
   ChatReceipt,
   ChatReferenceInput,
+  ChatReference,
 } from "../shared/chat.types";
 import { emptyChatDraft } from "../shared/chat.types";
 import { currentChatConversation, useInternalChat } from "./chat-store";
@@ -200,6 +203,8 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
     [unreadBoundaries,setUnreadBoundaries]=useState<Record<string,string>>({}),
@@ -229,6 +234,13 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben";
+  useLayoutEffect(() => {
+    const input = textarea.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+  }, [draft.body, id]);
+  useEffect(() => { setToolsOpen(false); }, [id]);
   const groups = state.bootstrap?.conversations.filter(c => c.kind === "COMMON") || [];
   const inboxPeople = Array.from(
     new Map(
@@ -510,7 +522,8 @@ export function InternalChatPanel({
       setBusy(false);
     }
   }
-  function referenceNavigate(event: MouseEvent<HTMLAnchorElement>) {
+  function referenceNavigate(event: MouseEvent<HTMLAnchorElement>, reference:ChatReference) {
+    if(window.matchMedia("(max-width:760px)").matches&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&event.button===0){event.preventDefault();setMobileReference(reference);return;}
     if (
       mode === "work" &&
       !event.metaKey &&
@@ -565,7 +578,7 @@ export function InternalChatPanel({
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
           <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
-            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size={mobileNavigation?"lg":"xs"} layout={mobileNavigation?"cluster":"inline"}/></span></span>
+            <span className={`${styles.navAvatar} ${styles.groupAvatar}`} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout="inline"/></span></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
             {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
@@ -708,7 +721,7 @@ export function InternalChatPanel({
                   {conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
-                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining={false} size="xs"/></span>
+                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="sm"/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
@@ -816,7 +829,7 @@ export function InternalChatPanel({
                             <Link
                               key={ref.type + ref.id}
                               href={ref.href}
-                              onClick={referenceNavigate}
+                              onClick={event=>referenceNavigate(event,ref)}
                               className={styles.reference}
                               aria-label={`Mở ${kindNames[ref.type].toLowerCase()} ${ref.title}`}
                             >
@@ -988,7 +1001,7 @@ export function InternalChatPanel({
                   {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
                 </div>
               )}
-              <div className={styles.composer}>
+              <div className={styles.composer} data-tools-open={toolsOpen}>
                 {draft.replyTo && (
                   <div className={`${styles.quote} ${styles.composeQuote}`}>
                     <b>Trả lời {draft.replyTo.senderName}</b>
@@ -1044,6 +1057,8 @@ export function InternalChatPanel({
                   </div>
                 )}
                 <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
+                <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
+                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
@@ -1158,6 +1173,7 @@ export function InternalChatPanel({
           {error}
         </div>
       )}
+      {mobileReference&&<ChatReferenceMobileView reference={mobileReference} onClose={()=>setMobileReference(null)}/>}
       {modal && (
         <Modal
           actionSheet={modal.kind === "actions"}

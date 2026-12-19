@@ -72,6 +72,7 @@ jobs:
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
+      - run: node scripts/internal-chat/reference-detail.cjs
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
       - name: Lint changed chat and integration surfaces
         run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
