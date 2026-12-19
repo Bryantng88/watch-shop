@@ -8,14 +8,18 @@ import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
+import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
+import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 export function WorkChatLayout({
   userId,
   disabled = false,
+  canViewWork = true,
   children,
 }: {
   userId: string;
   disabled?: boolean;
+  canViewWork?: boolean;
   children: ReactNode;
 }) {
   const assistant = useInternalChatAssistant();
@@ -64,7 +68,7 @@ export function WorkChatLayout({
       window.visualViewport?.removeEventListener("resize", measure);
     };
   }, [mobile, mobileChat, mobileThread]);
-  useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
+  useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
     const id = params.get("chat"),
@@ -124,7 +128,8 @@ export function WorkChatLayout({
       <div
         ref={workspace}
         className={styles.workLayout}
-        data-work-visible={workVisible}
+        style={ADMIN_CHAT_SURFACE_STYLE}
+        data-work-visible={canViewWork&&workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}
         data-mobile-thread={mobileThread}
@@ -133,7 +138,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <h2>Trao đổi</h2><header className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</header>
+          <h2>Trao đổi</h2><header className={`${styles.mobileRosterHeader} ${surfaces.header}`}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</header>
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>
@@ -147,16 +152,16 @@ export function WorkChatLayout({
             onOpenConversation={()=>setMobileThread(true)}
             onBack={mobile?()=>setMobileThread(false):undefined}
             mobileNavigation={mobile}
-            workVisible={mobile ? !mobileChat : workVisible}
-            onToggleWork={()=>mobile?setMobileChat(false):setWorkVisible(value=>!value)}
+            workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
+            onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
             assistant={assistant?.(
               (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben",
             )}
           />
         </div>
-        <div className={styles.workList} aria-label="Khu vực công việc">
+        {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">
           {children}
-        </div>
+        </div>}
       </div>
     </>
   );

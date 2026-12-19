@@ -17,7 +17,7 @@ import { AdminTopNavigation } from "./AdmidSideBar";
 import { AdminNavigationHistoryProvider } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
 import { InternalChatDock } from "@/domains/internal-chat/ui/InternalChatDock";
 import { InternalChatAssistantContext } from "@/domains/internal-chat/ui/InternalChatAssistantContext";
-import AiAssistant, { BenAssistantConversation } from "@/domains/ai-assistant/AiAssistant";
+import { BenAssistantConversation } from "@/domains/ai-assistant/AiAssistant";
 
 type AdminShellUser = {
     id: string;
@@ -57,9 +57,15 @@ export default function AdminShell({ user, children, assistantSimulation = false
     const mobileBusiness=Boolean(mobileSection)&&searchParams.get("embedded")!=="1";
     const isEmbedded = searchParams.get("embedded") === "1";
 
+    // The server page redirects this entry. Never mount the legacy assistant
+    // while the streamed redirect is waiting for permissions or navigation.
+    if (isBen) {
+        return <main className="flex h-[100dvh] items-center justify-center bg-white text-sm text-slate-500" aria-busy="true"><p role="status">Đang mở tin nhắn…</p></main>;
+    }
+
     return (
         <MobileBusinessProvider key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
-        {isBen || isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
+        {isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
             {mobileBusiness&&!isBenWatchList&&!isBenMediaList&&<div className="min-[761px]:hidden"><MobileChatReturn className="mx-4"/></div>}{children}
             
         </main> : (
@@ -85,8 +91,8 @@ export default function AdminShell({ user, children, assistantSimulation = false
             </div></AdminShellHeadingProvider>
         </div>)}
         <div hidden={isWorkWorkspace || isEmbedded || isBenWorkList || isTechnicianWorkspace || isBenWatchList || isBenMediaList}>
-        {!isWorkWorkspace && (assistantSimulation || assistantLive) && <AiAssistant key={`${user.id}:${assistantLive?"live":"simulation"}`} userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} fullPage={isBen && assistantLive} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} />}
-        {!isWorkWorkspace && !assistantSimulation && !assistantLive && <InternalChatDock userId={user.id} live fullPage={isBen} assistant={active=><p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}
+        {!isWorkWorkspace && <InternalChatDock userId={user.id} live={assistantLive} assistant={active=>(assistantSimulation||assistantLive)?<BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN")||user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN")||user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_MANAGE")} embedded visible={active}/>:<p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}
+
         </div>
         {mobileBusiness&&mobileSection&&(isBenWatchList||isBenMediaList||isTechnicianWorkspace)&&<BusinessNavigation userId={user.id} active={mobileSection}/>}
         {(isWorkWorkspace||mobileBusiness)&&<BenPwaRuntime/>}

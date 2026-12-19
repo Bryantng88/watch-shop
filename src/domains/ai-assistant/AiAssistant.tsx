@@ -1,5 +1,4 @@
 "use client";
-import { InternalChatDock } from "@/domains/internal-chat/ui/InternalChatDock";
 import { useBenSharedDraft } from "@/domains/internal-chat/ui/ben-shared-draft";
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -312,4 +311,3 @@ export function BenAssistantConversation({ userId, canManage, canViewTechnical =
   </>;
 }
 
-export default function AiAssistant(props:AiAssistantProps){return <InternalChatDock userId={props.userId} live={Boolean(props.live)} fullPage={props.fullPage} assistant={active=><BenAssistantConversation {...props} embedded visible={active}/>}/>;}

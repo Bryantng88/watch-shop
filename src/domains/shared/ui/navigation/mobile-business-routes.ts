@@ -4,9 +4,8 @@ export const MOBILE_BUSINESS_TABS = [
   {key:"media",label:"Media",href:"/admin/ben/media",permission:"TASK_VIEW"},
 ] as const;
 export type MobileBusinessKey=typeof MOBILE_BUSINESS_TABS[number]["key"];
-/** Keep installed Ben identities working without granting access to Work. */
-export function benChatEntry(params:Record<string,string|string[]|undefined>,canViewWork:boolean):string|null {
-  if(!canViewWork)return null;
+/** All installed Ben entries use the shared chat; business permissions stay separate. */
+export function benChatEntry(params:Record<string,string|string[]|undefined>):string {
   const target=new URLSearchParams(),chat=params.chat,message=params.chatMessage;
   if(typeof chat==="string"&&/^[\w-]{1,128}$/.test(chat)){
     target.set("chat",chat);

@@ -3,6 +3,7 @@
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Bell, BellRing, Loader2, X } from "lucide-react";
+import styles from "./BenPushControls.module.css";
 
 const api = "/api/admin/customer-assistant";
 type PushState = "checking" | "off" | "on" | "blocked" | "unconfigured" | "unsupported" | "install" | "worker" | "error";
@@ -10,7 +11,7 @@ const labels:Record<PushState,string> = {
   checking:"Đang kiểm tra…",off:"Chưa bật",on:"Đã bật trên thiết bị này",blocked:"Trình duyệt đang chặn",unconfigured:"Chưa sẵn sàng",unsupported:"Thiết bị chưa hỗ trợ",install:"Cài Ben trước",worker:"Đang chuẩn bị",error:"Chưa kiểm tra được",
 };
 const descriptions:Partial<Record<PushState,string>> = {
-  off:"Nhận tin nhắn, lượt nhắc đến bạn và cập nhật công việc trên thiết bị này.",
+  off:"Thiết bị này chưa đăng ký nhận tin. Bấm Bật thông báo để kết nối; quyền trong cài đặt điện thoại thôi chưa đủ.",
   blocked:"Cho phép thông báo cho trang Ben trong cài đặt trình duyệt, rồi kiểm tra lại.",
   unconfigured:"Thông báo chưa được bật trên hệ thống. Cần quản trị viên cấu hình.",
   unsupported:"Trình duyệt này chưa hỗ trợ thông báo cho Ben. Thử mở bằng Chrome hoặc Safari mới nhất qua HTTPS.",
@@ -82,34 +83,37 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
   function close(){setOpen(false);trigger.current?.focus();}
   async function toggle(){
     setBusy(true);setNotice("");
+    let stage: "permission" | "device" | "server" = "permission";
     try{
       if(subscription){await updateSubscription({action:"unsubscribe-push",endpoint:subscription.endpoint});await subscription.unsubscribe();setSubscription(null);setState("off");return;}
       if(!key||!registration.current?.active){setState("worker");return;}
       // Keep the browser permission request in the direct user-click call stack.
       if(await Notification.requestPermission()!=="granted"){setState(Notification.permission==="denied"?"blocked":"off");setNotice("Chưa cấp quyền thông báo.");return;}
+      stage="device";
       const existing=await registration.current.pushManager.getSubscription();
       const next=existing??await registration.current.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
       const {endpoint,keys}=next.toJSON();
+      stage="server";
       await updateSubscription({action:"subscribe-push",subscription:{endpoint,keys}});
       setSubscription(next);setState("on");
-    }catch{setNotice("Chưa đổi được cài đặt. Kiểm tra kết nối rồi thử lại.");}
+    }catch{setNotice(stage==="device"?"Trình duyệt chưa tạo được đăng ký nhận tin trên thiết bị. Thử lại bằng Chrome và kiểm tra kết nối.":stage==="server"?"Thiết bị đã tạo đăng ký nhưng hệ thống chưa lưu được. Bấm Bật thông báo để thử lưu lại.":"Chưa đổi được quyền thông báo. Kiểm tra kết nối rồi thử lại.");}
     finally{setBusy(false);}
   }
-  return <div ref={root} className="relative self-center">
-    <AdminButton iconOnly variant="secondary" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(v=>!v);if(!open)void check();}} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
+  return <div ref={root} className={styles.root}>
+    <AdminButton iconOnly variant="quiet" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(v=>!v);if(!open)void check();}} className={styles.trigger}>
       {state==="on"?<BellRing size={19}/>:<Bell size={19}/>}
-      <span aria-hidden="true" className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${state==="on"?"bg-emerald-500":state==="off"?"bg-slate-300":"bg-amber-500"}`}/>
+      <span aria-hidden="true" className={styles.dot} data-state={state}/>
     </AdminButton>
-    {open&&<div ref={panel} tabIndex={-1} id={id} role="dialog" aria-label="Cài đặt thông báo Ben" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}} className="absolute right-0 top-full z-50 mt-1 w-64 max-w-[calc(100vw-24px)] rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg outline-none">
-      <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900">Thông báo</h3><AdminButton variant="secondary" type="button" aria-label="Đóng cài đặt thông báo" onClick={close} className="rounded p-1 text-slate-400 hover:bg-slate-50"><X size={15}/></AdminButton></div>
-      <p role="status" className="mt-2 text-xs font-medium text-slate-700">{labels[state]}</p>
-      {descriptions[state]&&<p className="mt-1 text-xs leading-5 text-slate-500">{descriptions[state]}</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {(state==="off"||state==="on")&&<AdminButton variant="primary" density="compact" type="button" disabled={busy} onClick={()=>void toggle()} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white disabled:opacity-50">{busy&&<Loader2 size={12} className="animate-spin"/>}{subscription?"Tắt thông báo":"Bật thông báo"}</AdminButton>}
-        {state==="on"&&<AdminButton variant="secondary" density="compact" type="button" disabled={busy} onClick={async()=>{setBusy(true);setNotice("");try{await updateSubscription({action:"test-push"});setNotice("Đã gửi yêu cầu thử. Kiểm tra thông báo trên thiết bị nhé.");}catch{setNotice("Chưa gửi được thông báo thử.");}finally{setBusy(false);}}} className="min-h-9 rounded-lg px-2 text-xs text-blue-700 disabled:opacity-50">Gửi thử</AdminButton>}
-        {!["checking","unsupported","install"].includes(state)&&<AdminButton variant="secondary" density="compact" type="button" disabled={busy} onClick={()=>void check()} className="min-h-9 text-xs text-slate-500 disabled:opacity-50">Kiểm tra lại</AdminButton>}
+    {open&&<div ref={panel} tabIndex={-1} id={id} role="dialog" aria-label="Cài đặt thông báo Ben" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}} className={styles.panel}>
+      <div className={styles.heading}><h3 className={styles.title}>Thông báo</h3><AdminButton iconOnly variant="quiet" type="button" aria-label="Đóng cài đặt thông báo" onClick={close} className="rounded p-1 text-slate-400 hover:bg-slate-50"><X size={15}/></AdminButton></div>
+      <p role="status" className={styles.status}>{labels[state]}</p>
+      {descriptions[state]&&<p className={styles.description}>{descriptions[state]}</p>}
+      <div className={styles.actions}>
+        {(state==="off"||state==="on")&&<AdminButton variant="quiet" density="compact" type="button" disabled={busy} onClick={()=>void toggle()} className={styles.toggle}>{busy&&<Loader2 size={12} className="animate-spin"/>}<span>{subscription?"Tắt thông báo":"Bật thông báo"}</span><span aria-hidden="true" className={styles.switch} data-on={Boolean(subscription)}/></AdminButton>}
+        {state==="on"&&<AdminButton variant="quiet" density="compact" type="button" disabled={busy} onClick={async()=>{setBusy(true);setNotice("");try{await updateSubscription({action:"test-push"});setNotice("Đã gửi yêu cầu thử. Kiểm tra thông báo trên thiết bị nhé.");}catch{setNotice("Chưa gửi được thông báo thử.");}finally{setBusy(false);}}} className="min-h-9 rounded-lg px-2 text-xs text-blue-700 disabled:opacity-50">Gửi thử</AdminButton>}
+        {!["checking","unsupported","install","on","off"].includes(state)&&<AdminButton variant="secondary" density="compact" type="button" disabled={busy} onClick={()=>void check()} className="min-h-9 text-xs text-slate-500 disabled:opacity-50">Kiểm tra lại</AdminButton>}
       </div>
-      {notice&&<p role="status" className="mt-1 text-xs leading-5 text-slate-600">{notice}</p>}
+      {notice&&<p role="status" className={styles.description}>{notice}</p>}
     </div>}
   </div>;
 }

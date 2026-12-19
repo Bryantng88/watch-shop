@@ -16,7 +16,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const root = path.resolve(__dirname, "../..");
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
+      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long" canViewWork={!location.search.includes("chatOnly=1")}><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
       resolveDir: root,
       loader: "tsx",
     },
@@ -182,7 +182,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     }
     if (url.searchParams.has("shell")) {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
+      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}#app{padding:0}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
     }
     if (!url.pathname.startsWith("/api/")) {
       res.setHeader("Content-Type", "text/html");
@@ -390,9 +390,10 @@ new Function("require", "exports", require("typescript").transpileModule(
     await dock.locator("article").first().hover();
     assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
     await dock
-      .getByRole("button", { name: "Chi tiết tin nhắn của Long" })
+      .getByRole("button", { name: "Thao tác tin nhắn của Long" })
       .first()
       .click();
+    await page.getByRole("button",{name:"Xem chi tiết",exact:true}).click();
     await page
       .getByRole("dialog", { name: "Ai đã xem tin nhắn?" })
       .getByText("Chưa xem", { exact: true })
@@ -464,7 +465,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     const original = rows["room-direct"].find(message => message.sender?.id === "long");
     await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().hover();
-    await dock.getByRole("button",{name:"Trả lời tin nhắn của Long",exact:true}).first().click();
+    await dock.getByRole("button",{name:"Thao tác tin nhắn của Long",exact:true}).first().click();
+    await page.getByRole("button",{name:"Trả lời",exact:true}).click();
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});
@@ -547,6 +549,17 @@ new Function("require", "exports", require("typescript").transpileModule(
       }
       await shell.close();
     }
+    for(const width of [390,1280]) {
+      const chatOnly=await browser.newPage({viewport:{width,height:844}});
+      await chatOnly.goto("http://127.0.0.1:"+server.address().port+"/?full=1&chatOnly=1");
+      const roster=chatOnly.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      if(width<=760)await roster.getByRole("button",{name:groupName,exact:true}).click();
+      await chatOnly.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+      assert.equal(await chatOnly.getByLabel("Khu vực công việc",{exact:true}).count(),0,"chat-only staff never mounts the Work pane");
+      assert.equal(await chatOnly.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0);
+      await chatOnly.close();
+    }
     const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
     await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
     await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
@@ -565,6 +578,12 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
       assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
       await composer.waitFor();
+      const roomWidth=await composer.evaluate(el=>{
+        const room=el.closest('[class*="workspaceChat"]');
+        return {room:room.getBoundingClientRect().width,panel:room.parentElement.getBoundingClientRect().width,header:room.querySelector('[class*="roomHeader"]').getBoundingClientRect().width};
+      });
+      assert.ok(Math.abs(roomWidth.room-roomWidth.panel)<=1,"conversation fills its mobile flex panel");
+      assert.ok(roomWidth.header>=width-50,"mobile header fills the available phone width");
       await mobile.getByRole("button",{name:"Tùy chọn nhóm "+groupName,exact:true}).click();
       await mobile.getByRole("menuitem",{name:"Quản lý nhóm",exact:true}).waitFor();
       await mobile.keyboard.press("Escape");
