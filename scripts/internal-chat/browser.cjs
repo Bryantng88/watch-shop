@@ -104,8 +104,8 @@ new Function("require", "exports", require("typescript").transpileModule(
   const rows = { "room-common": [], "room-direct": [] },
     sent = [];
   const people = [
-    { id: "long", name: "Long", avatarUrl: null, active: true },
-    { id: "vi", name: "Vi", avatarUrl: null, active: true },
+    { id: "long", name: "Long", avatarUrl: "avatars/long.png", active: true },
+    { id: "vi", name: "Vi", avatarUrl: "avatars/missing.png", active: true },
   ];
   if (process.env.CHAT_PREVIEW_PORT) {
     rows["room-common"].push(
@@ -154,9 +154,15 @@ new Function("require", "exports", require("typescript").transpileModule(
     })),
   });
   const mediaFiles=new Map(),mediaBytes=new Map();let failedUpload=false;
+  let rawAvatarRequests=0;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
+    if(url.pathname==="/api/media/sign"){
+      if(url.searchParams.get("key")!=="avatars/long.png"){res.statusCode=404;return res.end();}
+      res.setHeader("Content-Type","image/svg+xml");return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="16" fill="#2563eb"/><circle cx="16" cy="16" r="8" fill="#fff"/></svg>');
+    }
     if(url.pathname==="/business.js"&&businessFixture){res.setHeader("Content-Type","text/javascript");return res.end(businessFixture.js);}
     if (url.pathname === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
@@ -351,6 +357,13 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
     assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
     assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('article[data-own="true"] [role="img"][aria-label="Long"] img')).some(image=>image.complete&&image.naturalWidth>0));
+    const ownAvatar=work.locator('article[data-own=true] [role="img"][aria-label="Long"] img');
+    assert.equal(await ownAvatar.getAttribute("src"),"/api/media/sign?key=avatars%2Flong.png","message avatar resolves the stored media key just like the group avatar");
+    const missingAvatar=dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).getByRole("img",{name:"Vi",exact:true});
+    await missingAvatar.getByText("V",{exact:true}).waitFor();
+    assert.equal(await missingAvatar.locator("img").count(),0,"an unavailable image retains the initials fallback");
+    assert.equal(rawAvatarRequests,0,"chat never requests a storage key as a relative page URL");
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })
       .click();
