@@ -559,6 +559,8 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).isVisible(),false,"mobile opens the roster, not an auto-selected thread");
       await roster.getByRole("button",{name:groupName,exact:true}).click();
       const composer=mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+      assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
+      assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
       await composer.waitFor();await composer.fill("Nháp giữ khi quay lại");
       assert.equal(await roster.isVisible(),false,"thread uses its own screen");
       await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
