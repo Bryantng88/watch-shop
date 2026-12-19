@@ -1249,13 +1249,18 @@
 .roomOptions {display:flex;align-items:center;flex:none;}
 .roomOptions button {min-width:40px;min-height:40px;}
 @media(max-width:760px){
-  .mobileRosterHeader {min-height:64px;flex:none;padding:8px 12px;margin-bottom:8px;background:var(--chat-surface);border-bottom:1px solid var(--chat-line);}
+  .mobileRosterHeader {min-height:64px;flex:none;padding:8px 12px;margin-bottom:8px;background:var(--chat-bg);border-bottom:1px solid var(--chat-line);}
   .workLayout[data-chat-workspace] .workspaceNavigation .mobileRosterHeader h2.mobileRosterTitle {font-size:20px;line-height:28px;font-weight:700;padding:8px 0;}
   .mobileRosterHeader > div > button {border:0;background:transparent;box-shadow:none;min-width:44px;min-height:44px;}
-  .workspaceChat .roomHeader {min-height:64px;padding:8px;background:var(--chat-surface);gap:4px;}
+  .workspaceChat .roomHeader {min-height:64px;padding:8px;background:var(--chat-bg);gap:4px;}
   .workspaceChat .roomIdentity {gap:10px;padding:4px;}
   .workspaceChat .identityText b {font-size:16px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .workspaceChat .identityText small {font-size:12px;line-height:18px;margin-top:2px;}
   .workspaceChat .identityText small:empty {display:none;}
   .workspaceChat .roomHeader .iconButton,.workspaceChat .roomOptions button {min-width:44px;min-height:44px;background:transparent;border:0;box-shadow:none;}
+}
+
+/* A flex row must explicitly let the conversation fill its mobile panel. */
+@media(max-width:760px){
+  .workLayout[data-chat-workspace] .workPanel > .workspaceChat {flex:1 1 0%;width:100%;min-width:0;}
 }

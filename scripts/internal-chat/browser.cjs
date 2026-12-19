@@ -565,6 +565,12 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
       assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
       await composer.waitFor();
+      const roomWidth=await composer.evaluate(el=>{
+        const room=el.closest('[class*="workspaceChat"]');
+        return {room:room.getBoundingClientRect().width,panel:room.parentElement.getBoundingClientRect().width,header:room.querySelector('[class*="roomHeader"]').getBoundingClientRect().width};
+      });
+      assert.ok(Math.abs(roomWidth.room-roomWidth.panel)<=1,"conversation fills its mobile flex panel");
+      assert.ok(roomWidth.header>=width-50,"mobile header fills the available phone width");
       await mobile.getByRole("button",{name:"Tùy chọn nhóm "+groupName,exact:true}).click();
       await mobile.getByRole("menuitem",{name:"Quản lý nhóm",exact:true}).waitFor();
       await mobile.keyboard.press("Escape");
