@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, CalendarDays, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -25,9 +25,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   onOpen: () => void; onComplete: () => void;
 }) {
   const presentation=workRowPresentation(item);
-  const created=new Date(item.createdAt||""),validCreated=!Number.isNaN(created.getTime());
-  const createdLabel=validCreated?new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",...(created.getFullYear()!==now.getFullYear()?{year:"numeric"}:{}),timeZone:"Asia/Ho_Chi_Minh"}).format(created):"—";
-  const createdFull=validCreated?"Ngày tạo: "+new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(created):"Chưa rõ ngày tạo";
   const continuous=isContinuousWork(item.workType);
   const event = isPersonalEvent(item.workType), timed = personalEventTiming(item).timed;
   const update = personalWorkUpdateLabel(item, now);
@@ -55,7 +52,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
       </div>
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
-        <span className={styles.created} title={createdFull}><CalendarDays aria-hidden="true" className="h-3 w-3" />Tạo {createdLabel}</span>
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">

@@ -78,7 +78,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
   const { chromium } = require(
       process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
     ),
-    browser = await chromium.launch();
+    browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
   try {
     const page = await browser.newPage(),
       errors = [];
@@ -121,6 +121,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
         );
         const row = page.locator("[data-work-row]").first(),
           date = row.locator("[data-work-created-at]");
+        assert.equal(await row.locator("[data-work-meta]").getByText(/^Tạo /).count(),0,"creation date is not duplicated in metadata");
         assert.equal(await date.locator("time").evaluate(el => getComputedStyle(el).color), await row.getByRole("button", { name: /^Mở CV/ }).evaluate(el => getComputedStyle(el).color), "creation date has title contrast");
         if (width < 520) {
           assert.equal(

@@ -18,7 +18,7 @@ test("only strips an actual kind prefix with a separator and preserves full cust
 });
 
 test("batch work never borrows the first watch as its identity",()=>{
- const watch={type:"WATCH" as const,id:"watch",label:"Watch",imageUrl:"/watch.jpg",href:"/watch"};
+ const watch={type:"WATCH" as const,id:"watch",label:"Watch",imageUrl:"/watch.jpg",href:"/watch",secondary:null};
  assert.equal(workRowObject({mediaWork:true,targets:[watch]}),undefined);
  assert.equal(workRowObject({mediaWork:true,targets:[watch,{...watch,id:"second"}]}),undefined);
  assert.equal(workRowObject({targets:[watch,{...watch,id:"second"}]}),undefined);
