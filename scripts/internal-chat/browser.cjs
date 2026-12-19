@@ -579,6 +579,28 @@ new Function("require", "exports", require("typescript").transpileModule(
     await feedback.waitForFunction(()=>document.querySelector('[aria-label="Nhắn riêng với Vi"]')?.getAttribute('aria-busy')==='true');
     assert.notEqual(await peer.evaluate(el=>getComputedStyle(el).backgroundColor),idle,"pressed feedback persists while waiting for the network");
     allowOpen();await feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+    const compactInput=feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+    const inputBox=await compactInput.boundingBox();
+    assert.ok(inputBox.height<=44,"mobile composer starts as one line");
+    const sendButton=feedback.getByRole("button",{name:"Gửi tin nhắn",exact:true});
+    assert.ok(Math.abs((await sendButton.boundingBox()).y-inputBox.y)<=8,"send and input share one row");
+    await compactInput.fill("Dòng đầu\nDòng thứ hai\nDòng thứ ba");
+    assert.ok((await compactInput.boundingBox()).height>inputBox.height,"composer grows for multiple lines");
+    await compactInput.fill("Kiểm tra gửi không chờ tải lại");
+    let holdRefresh=false,releaseRefresh;
+    const refreshGate=new Promise(resolve=>releaseRefresh=resolve);
+    await feedback.unroute("**/api/admin/internal-chat?**");
+    await feedback.route("**/api/admin/internal-chat**",async route=>{
+      if(route.request().method()==="POST"&&route.request().postDataJSON()?.action==="send")holdRefresh=true;
+      else if(holdRefresh&&route.request().method()==="GET")await refreshGate;
+      await route.continue();
+    });
+    await sendButton.click();
+    await compactInput.waitFor({state:"visible"});
+    await feedback.waitForFunction(()=>{const el=document.querySelector('textarea[aria-label="Nội dung tin nhắn"]');return el&&!el.disabled&&el.value==="";});
+    await compactInput.fill("Bản nháp tiếp theo");
+    releaseRefresh();
+    assert.equal(await compactInput.inputValue(),"Bản nháp tiếp theo","background refresh preserves the next draft");
     await feedback.close();
     const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
     await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
@@ -598,6 +620,8 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
       assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
       await composer.waitFor();
+      const messageBody=mobile.locator("article[data-message-id]").first().locator('[class*="body"]');
+      assert.equal(await messageBody.evaluate(el=>getComputedStyle(el).fontSize),"16px","mobile messages use readable text");
       const roomWidth=await composer.evaluate(el=>{
         const room=el.closest('[class*="workspaceChat"]');
         return {room:room.getBoundingClientRect().width,panel:room.parentElement.getBoundingClientRect().width,header:room.querySelector('[class*="roomHeader"]').getBoundingClientRect().width};

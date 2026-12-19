@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  Plus,
   Camera,
   Loader2,
   Copy,
@@ -200,6 +201,7 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
     [unreadBoundaries,setUnreadBoundaries]=useState<Record<string,string>>({}),
@@ -229,6 +231,13 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben";
+  useLayoutEffect(() => {
+    const input = textarea.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+  }, [draft.body, id]);
+  useEffect(() => { setToolsOpen(false); }, [id]);
   const groups = state.bootstrap?.conversations.filter(c => c.kind === "COMMON") || [];
   const inboxPeople = Array.from(
     new Map(
@@ -988,7 +997,7 @@ export function InternalChatPanel({
                   {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
                 </div>
               )}
-              <div className={styles.composer}>
+              <div className={styles.composer} data-tools-open={toolsOpen}>
                 {draft.replyTo && (
                   <div className={`${styles.quote} ${styles.composeQuote}`}>
                     <b>Trả lời {draft.replyTo.senderName}</b>
@@ -1044,6 +1053,8 @@ export function InternalChatPanel({
                   </div>
                 )}
                 <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
+                <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
+                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}

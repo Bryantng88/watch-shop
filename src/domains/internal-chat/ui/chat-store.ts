@@ -297,10 +297,10 @@ export function createChatStore(userId: string) {
           `${endpoint}?conversationId=${encodeURIComponent(id)}${query}`,
         );
         if(state.bootstrap&&(!state.bootstrap.conversations.some(c=>c.id===id)||revision!==state.bootstrap.conversations.find(c=>c.id===id)?.accessRevision))return;
-        const windowed=boundedMessageWindow(uniqueMessages([
+        const windowed=page.items.length ? boundedMessageWindow(uniqueMessages([
           ...(state.messages[id] || []),
           ...page.items,
-        ]),older);
+        ]),older) : {items: state.messages[id] || existing, trimmed: false};
         const items=windowed.items;
         for (const m of page.items) {
           for (const ref of m.references)
@@ -567,7 +567,8 @@ export function createChatStore(userId: string) {
           },
         });
         broadcast();
-        await Promise.allSettled([loadMessages(id), refreshBootstrap()]);
+        // The POST is authoritative. Reconciliation must not lock the composer.
+        void Promise.allSettled([loadMessages(id), refreshBootstrap()]);
       } catch (e) {
         const error =
           e instanceof Error ? e.message : "Chưa gửi được tin nhắn.";
