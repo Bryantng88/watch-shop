@@ -4,12 +4,13 @@ import Link from "next/link";
 import { AdminPageCanvas } from "@/domains/shared/ui/admin-design-contract/AdminPage";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 import { AdminManagementPage } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import {mobileBusinessPageClassName,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessViews} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {
   PERSONAL_WORK_VIEWS,
   type WorkListView,
 } from "./PersonalWorkListToolbar";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import chatSurfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
 import styles from "./PersonalWorkList.module.css";
 
@@ -56,20 +57,11 @@ export function PersonalWorkWorkspace({
       </AdminPageCanvas>
     );
   return (
-    <AdminManagementPage title="Quản lý công việc">
+    <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
-        <header className={styles.workspaceWorkHeader}>
-          <div>
-            <AdminWorkspaceHeading>Công việc</AdminWorkspaceHeading>
-            {summary}
-          </div>
-          {primaryAction}
-        </header>
-        <div className={styles.workspaceWorkTools}>{tools}</div>
-        <nav
-          className={styles.workspaceWorkViews}
-          aria-label="Hiển thị công việc"
-        >
+        <MobileBusinessHeader title="Công việc" compact summary={summary} actions={primaryAction}/>
+        <MobileBusinessToolbar plain><div className={styles.workspaceWorkTools}>{tools}</div></MobileBusinessToolbar>
+        <MobileBusinessViews label="Hiển thị công việc">
           {PERSONAL_WORK_VIEWS.map(([value, label]) => (
             <AdminButton
               key={value}
@@ -83,8 +75,8 @@ export function PersonalWorkWorkspace({
               <span>{counts?.[value] ?? 0}</span>
             </AdminButton>
           ))}
-        </nav>
-        <div className={styles.workspaceWorkBody}>{children}</div>
+        </MobileBusinessViews>
+        <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
       </WorkChatLayout>
     </AdminManagementPage>
   );

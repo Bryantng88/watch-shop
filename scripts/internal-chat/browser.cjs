@@ -16,7 +16,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const root = path.resolve(__dirname, "../..");
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1></WorkChatLayout></InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
+      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long" canViewWork={!location.search.includes("chatOnly=1")}><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
       resolveDir: root,
       loader: "tsx",
     },
@@ -43,6 +43,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       },
     ],
   });
+  const businessFixture=process.env.CHAT_PREVIEW_PORT?await require("../lib/mobile-business-fixture.cjs").buildMobileBusinessFixture():null;
   let js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
   let previewCss = "";
   if (process.env.CHAT_PREVIEW_PORT) {
@@ -103,8 +104,8 @@ new Function("require", "exports", require("typescript").transpileModule(
   const rows = { "room-common": [], "room-direct": [] },
     sent = [];
   const people = [
-    { id: "long", name: "Long", avatarUrl: null, active: true },
-    { id: "vi", name: "Vi", avatarUrl: null, active: true },
+    { id: "long", name: "Long", avatarUrl: "avatars/long.png", active: true },
+    { id: "vi", name: "Vi", avatarUrl: "avatars/missing.png", active: true },
   ];
   if (process.env.CHAT_PREVIEW_PORT) {
     rows["room-common"].push(
@@ -128,6 +129,12 @@ new Function("require", "exports", require("typescript").transpileModule(
   }
   if(process.env.CHAT_PREVIEW_PORT) people.push({id:"an",name:"An",avatarUrl:null,active:true},{id:"dat",name:"Đạt",avatarUrl:null,active:true});
   if(process.env.CHAT_PREVIEW_PORT)people.push({id:"minh",name:"Minh",avatarUrl:null,active:true});
+  if(process.env.CHAT_PREVIEW_PORT)rows["room-common"][0].references=[
+    {type:"WATCH",id:"watch-seiko",title:"Seiko Alba Tank",href:"/admin/watches/watch-seiko",available:true},
+    {type:"ORDER",id:"order-seiko",title:"Đơn hàng Seiko",href:"/admin/orders/order-seiko",available:true},
+    {type:"WORK",id:"work-seiko",title:"Kiểm tra Seiko",href:"/admin/personal-work?item=work-seiko",available:true},
+    {type:"SERVICE",id:"service-seiko",title:"Vệ sinh Seiko",href:"/admin/services/service-seiko",available:true},
+  ];
   const privatePeople=new Map([["room-direct","vi"]]);
   if(process.env.CHAT_PREVIEW_PORT)rows["room-direct"].push({id:"private-preview",sequence:"1",conversationId:"room-direct",sender:people[1],requestId:"private-preview",body:"Mình đã nhận ảnh đồng hồ, sẽ kiểm tra trong hôm nay.",createdAt:new Date(Date.now()-20*60000).toISOString(),mentionedUserIds:[],references:[],attachments:[],replyTo:null});
   let benScenario="shared";
@@ -152,25 +159,56 @@ new Function("require", "exports", require("typescript").transpileModule(
       lastMessage: rows[id].length ? {body:rows[id].at(-1).body,senderName:rows[id].at(-1).sender?.name||"Thành viên",createdAt:rows[id].at(-1).createdAt}:null,
     })),
   });
+  const mediaFiles=new Map(),mediaBytes=new Map();let failedUpload=false;
+  let rawAvatarRequests=0;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
+    if(url.pathname==="/api/media/sign"){
+      if(url.searchParams.get("key")!=="avatars/long.png"){res.statusCode=404;return res.end();}
+      res.setHeader("Content-Type","image/svg+xml");return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="16" fill="#2563eb"/><circle cx="16" cy="16" r="8" fill="#fff"/></svg>');
+    }
+    if(url.pathname==="/business.js"&&businessFixture){res.setHeader("Content-Type","text/javascript");return res.end(businessFixture.js);}
     if (url.pathname === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(js);
+    }
+    if(process.env.CHAT_PREVIEW_PORT && url.pathname === "/mobile") {
+      // Remote phone viewers block nested frames. Render the responsive fixture directly.
+      res.writeHead(302,{Location:"/?full=1&appearance=simple&phone=1"});
+      return res.end();
     }
     if (process.env.CHAT_PREVIEW_PORT && !url.pathname.startsWith("/api/")) {
       if(url.searchParams.has("ben"))benScenario=url.searchParams.get("ben");
       res.setHeader("Content-Type", "text/html;charset=utf-8");
       return res.end(
-        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance="dark";</script><script src="/app.js"></script>`,
+        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss}${businessFixture?.css||""} body{margin:0}*{box-sizing:border-box}${(url.searchParams.has("phone")||url.pathname.startsWith("/admin/"))?"body > nav,body > div:not(#root){display:none!important}":""}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance=(new URLSearchParams(location.search).get("appearance")==="simple"||location.pathname.startsWith("/admin/"))?"simple":"dark";</script><script src="${["/admin/ben/watches","/admin/ben/media","/admin/services/technician"].includes(url.pathname)?"/business.js":"/app.js"}"></script>`,
       );
+    }
+    if (url.searchParams.has("shell")) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}#app{padding:0}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
     }
     if (!url.pathname.startsWith("/api/")) {
       res.setHeader("Content-Type", "text/html");
       return res.end(
         '<!doctype html><html data-admin-appearance="dark"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#141c26;color:#f1f5f9;font:13px Arial;padding:25px}*{box-sizing:border-box}button{font:inherit}</style><div id="app"></div><script src="/app.js"></script>',
       );
+    }
+    if(url.pathname.includes("/internal-chat/files")) {
+      if(req.method==="POST") {
+        const chunks=[];for await(const chunk of req)chunks.push(chunk);
+        const form=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
+        const file=form.get("file"),id=form.get("uploadId");
+        if(file.name==="phone.png")await new Promise(resolve=>setTimeout(resolve,200));
+        if(file.name.includes("retry")&&!failedUpload){failedUpload=true;res.statusCode=503;return res.end(JSON.stringify({error:"Mạng tạm ngắt. Thử tải lại."}));}
+        const attachment={id,name:file.name,mimeType:file.type,size:file.size,url:"/api/admin/internal-chat/files/"+id};mediaFiles.set(id,attachment);mediaBytes.set(id,Buffer.from(await file.arrayBuffer()));
+        return res.end(JSON.stringify(attachment));
+      }
+      const id=url.pathname.split("/").at(-1);
+      if(req.method==="DELETE"){mediaFiles.delete(id);mediaBytes.delete(id);return res.end(JSON.stringify({ok:true}));}
+      const file=mediaFiles.get(id);if(!file){res.statusCode=404;return res.end();}res.setHeader("Content-Type",file.mimeType);return res.end(mediaBytes.get(id));
     }
     if (req.method === "POST") {
       let raw = "";
@@ -194,7 +232,7 @@ new Function("require", "exports", require("typescript").transpileModule(
             mentionedUserIds: body.input.mentions,
             references: [],
             replyTo: source ? {id:source.id,body:source.body.slice(0,300),senderName:source.sender?.name || "Thành viên"} : null,
-            attachments: [],
+            attachments: body.input.attachmentIds.map(id=>mediaFiles.get(id)),
           };
           rows[body.input.conversationId].push(m);
           if(/(^|\s)@Ben(?=$|[\s,:])/i.test(m.body)) {
@@ -224,6 +262,11 @@ new Function("require", "exports", require("typescript").transpileModule(
       { type: "ORDER", id: "order-seiko", title: "Nguyễn An · Seiko", code: "DH-20261218-001", href: "/admin/orders/order-seiko", available: true },
       { type: "SERVICE", id: "service-seiko", title: "Vệ sinh Seiko Alba Tank", code: "SR-20261218-001", href: "/admin/services/service-seiko", available: true },
     ];
+    if(url.searchParams.has("referenceDetail")){
+      const reference=references.find(r=>r.type===url.searchParams.get("referenceDetail")&&r.id===url.searchParams.get("referenceId"));
+      if(!reference){res.statusCode=404;return res.end(JSON.stringify({error:"Nghiệp vụ không khả dụng."}));}
+      return res.end(JSON.stringify({reference,facts:[{label:"Trạng thái",value:"Đang xử lý"},{label:"Mã tham chiếu",value:reference.code}],items:[{title:"Thông tin mẫu dành riêng cho điện thoại",detail:"Giữ cuộc trò chuyện ở phía sau"}]}));
+    }
     if (url.searchParams.has("referenceSearch")) {
       const q = url.searchParams.get("referenceSearch").toLowerCase();
       return res.end(JSON.stringify(references.filter(r => (!url.searchParams.has("referenceKind") || r.type === url.searchParams.get("referenceKind")) && (r.title + " " + r.code).toLowerCase().includes(q))));
@@ -330,6 +373,13 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
     assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
     assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('article[data-own="true"] [role="img"][aria-label="Long"] img')).some(image=>image.complete&&image.naturalWidth>0));
+    const ownAvatar=work.locator('article[data-own=true] [role="img"][aria-label="Long"] img');
+    assert.equal(await ownAvatar.getAttribute("src"),"/api/media/sign?key=avatars%2Flong.png","message avatar resolves the stored media key just like the group avatar");
+    const missingAvatar=dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).getByRole("img",{name:"Vi",exact:true});
+    await missingAvatar.getByText("V",{exact:true}).waitFor();
+    assert.equal(await missingAvatar.locator("img").count(),0,"an unavailable image retains the initials fallback");
+    assert.equal(rawAvatarRequests,0,"chat never requests a storage key as a relative page URL");
     await dock
       .getByRole("button", { name: "Nhắn riêng với Vi", exact: true })
       .click();
@@ -351,9 +401,10 @@ new Function("require", "exports", require("typescript").transpileModule(
     await dock.locator("article").first().hover();
     assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
     await dock
-      .getByRole("button", { name: "Chi tiết tin nhắn của Long" })
+      .getByRole("button", { name: "Thao tác tin nhắn của Long" })
       .first()
       .click();
+    await page.getByRole("button",{name:"Xem chi tiết",exact:true}).click();
     await page
       .getByRole("dialog", { name: "Ai đã xem tin nhắn?" })
       .getByText("Chưa xem", { exact: true })
@@ -378,12 +429,13 @@ new Function("require", "exports", require("typescript").transpileModule(
     await search.fill("Seiko");
     await dock.getByRole("button",{name:"Seiko Alba Tank Đồng hồ · SEI-001",exact:true}).waitFor();
     await search.press("Enter");
+    await search.waitFor({state:"hidden"});
     await dock.getByText("Seiko Alba Tank", {exact:true}).waitFor();
     assert.equal(await search.count(),0,"selection attaches inline without a modal");
     assert.equal(await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).inputValue(),"Xem giúp ","only the @watch trigger is replaced");
     for(const token of ["order","task"]){
       await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@"+token);
-      await search.waitFor();await search.press("Escape");
+      await search.waitFor();await search.press("Escape");await search.waitFor({state:"hidden"});
       assert.equal(await search.count(),0,"Escape returns to the composer");
     }
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("");
@@ -424,7 +476,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     const original = rows["room-direct"].find(message => message.sender?.id === "long");
     await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().hover();
-    await dock.getByRole("button",{name:"Trả lời tin nhắn của Long",exact:true}).first().click();
+    await dock.getByRole("button",{name:"Thao tác tin nhắn của Long",exact:true}).first().click();
+    await page.getByRole("button",{name:"Trả lời",exact:true}).click();
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});
@@ -434,6 +487,24 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page.evaluate(()=>window.chatStore.select("room-common"));
     await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
     await response.locator("p").getByText(original.body,{exact:true}).waitFor();
+    const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHz8AAAAASUVORK5CYII=","base64");
+    assert.equal(await dock.getByLabel("Chụp ảnh bằng camera",{exact:true}).getAttribute("capture"),"environment");
+    await dock.getByLabel("Chọn ảnh hoặc tệp",{exact:true}).setInputFiles([{name:"phone.png",mimeType:"image/png",buffer:png},{name:"retry.png",mimeType:"image/png",buffer:png}]);
+    await page.evaluate(()=>window.chatStore.select("room-common"));
+    await page.evaluate(()=>window.chatStore.select("room-direct"));
+    await dock.getByRole("button",{name:"Bỏ tệp phone.png",exact:true}).waitFor();
+    await dock.getByRole("button",{name:"Thử tải lại retry.png",exact:true}).waitFor();
+    assert.equal(await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).isDisabled(),true,"failed image cannot be silently omitted from Send");
+    assert.equal(await work.getByRole("button",{name:"Gửi tin nhắn",exact:true}).isDisabled(),true,"upload blocking is shared between Work and dock");
+    await dock.getByRole("button",{name:"Thử tải lại retry.png",exact:true}).click();
+    await dock.getByRole("button",{name:"Bỏ tệp retry.png",exact:true}).waitFor();
+    assert.equal(await dock.getByLabel("Ảnh và tệp đang chuẩn bị").count(),0);
+    assert.equal(await dock.getByRole("img",{name:"phone.png",exact:true}).count(),1,"uploaded images remain visible before send");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).evaluate((el,b64)=>{const raw=atob(b64),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),data=new DataTransfer();data.items.add(new File([bytes],"pasted.png",{type:"image/png"}));el.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));},png.toString("base64"));
+    await dock.getByRole("button",{name:"Bỏ tệp pasted.png",exact:true}).waitFor();
+    await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Ảnh đã gửi");
+    assert.equal(sent.at(-1).attachmentIds.length,3,"multi-select and pasted files are sent only after explicit Send");
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);
@@ -455,6 +526,169 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page.screenshot({
       path: path.join(root, ".generated/chat-simple.png"),
     });
+    await page.close();
+    const unavailable=await browser.newPage({viewport:{width:390,height:844}});
+    let failBootstrap=true,releaseBootstrap;
+    const bootstrapGate=new Promise(resolve=>{releaseBootstrap=resolve;});
+    await unavailable.route("**/api/admin/internal-chat",async route=>{
+      if(failBootstrap){await bootstrapGate;return route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({error:"Chưa tải được danh sách hội thoại."})});}
+      return route.continue();
+    });
+    await unavailable.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const unavailableRoster=unavailable.getByRole("complementary",{name:"Menu hội thoại"});
+    await unavailableRoster.getByRole("status").getByText("Đang tải hội thoại…",{exact:true}).waitFor();
+    releaseBootstrap();
+    await unavailableRoster.getByRole("alert").getByText("Chưa tải được danh sách hội thoại.",{exact:true}).waitFor();
+    failBootstrap=false;
+    await unavailableRoster.getByRole("button",{name:"Thử tải lại hội thoại",exact:true}).click();
+    await unavailableRoster.getByRole("button",{name:groupName,exact:true}).waitFor();
+    assert.equal(await unavailableRoster.getByRole("alert").count(),0,"successful retry clears the roster error without opening a hidden thread");
+    await unavailable.close();
+    for (const viewport of [{width:1440,height:900},{width:1024,height:600},{width:390,height:844}]) {
+      const shell=await browser.newPage({viewport});
+      await shell.goto("http://127.0.0.1:"+server.address().port+"/?shell=1");
+      await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).waitFor();
+      assert.ok(await shell.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),"install prompt and workspace must not create document scrolling");
+      await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).click();
+      await shell.getByRole("button",{name:"Đóng hướng dẫn",exact:true}).waitFor();
+      assert.ok(await shell.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),"expanded install help must not push the shell down");
+      await shell.getByRole("button",{name:"Đóng hướng dẫn",exact:true}).click();
+      if(viewport.width>760){
+        const list=shell.getByRole("list",{name:"Danh sách kiểm tra cuộn"});
+        const overflow=await list.evaluate(el=>({inner:getComputedStyle(el).overflowY,owner:getComputedStyle(el.parentElement.parentElement).overflowY,scroll:el.parentElement.parentElement.scrollHeight>el.parentElement.parentElement.clientHeight}));
+        assert.equal(overflow.inner,"visible");assert.equal(overflow.owner,"auto");assert.ok(overflow.scroll,"long work list owns one scroll region");
+      }
+      await shell.close();
+    }
+    for(const width of [390,1280]) {
+      const chatOnly=await browser.newPage({viewport:{width,height:844}});
+      await chatOnly.goto("http://127.0.0.1:"+server.address().port+"/?full=1&chatOnly=1");
+      const roster=chatOnly.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      if(width<=760)await roster.getByRole("button",{name:groupName,exact:true}).click();
+      await chatOnly.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+      assert.equal(await chatOnly.getByLabel("Khu vực công việc",{exact:true}).count(),0,"chat-only staff never mounts the Work pane");
+      assert.equal(await chatOnly.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0);
+      await chatOnly.close();
+    }
+    const phoneDetail=await browser.newPage({viewport:{width:390,height:844}});
+    const linkedRefs=[
+      {type:"WATCH",id:"watch-seiko",title:"Seiko Alba Tank",href:"/admin/watches/watch-seiko",available:true},
+      {type:"ORDER",id:"order-seiko",title:"Đơn hàng Seiko",href:"/admin/orders/order-seiko",available:true},
+      {type:"WORK",id:"work-seiko",title:"Kiểm tra Seiko",href:"/admin/personal-work?item=work-seiko",available:true},
+      {type:"SERVICE",id:"service-seiko",title:"Vệ sinh Seiko",href:"/admin/services/service-seiko",available:true},
+    ];
+    await phoneDetail.route("**/api/admin/internal-chat?**",async route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.has("conversationId")&&!url.searchParams.has("receipts")){
+        const response=await route.fetch(),page=await response.json();
+        if(page.items?.length)page.items[0].references=linkedRefs;
+        return route.fulfill({response,json:page});
+      }
+      return route.continue();
+    });
+    await phoneDetail.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    await phoneDetail.getByRole("navigation",{name:"Danh sách hội thoại",exact:true}).getByRole("button",{name:groupName,exact:true}).click();
+    const detailDraft=phoneDetail.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});await detailDraft.fill("Giữ bản nháp khi xem nghiệp vụ");
+    for(const reference of linkedRefs){
+      await phoneDetail.locator(`a[href="${reference.href}"]`).first().click();
+      const detail=phoneDetail.getByRole("dialog");await detail.getByText("Thông tin mẫu dành riêng cho điện thoại",{exact:true}).waitFor();
+      const box=await detail.boundingBox();assert.equal(box.width,390);assert.equal(box.height,844);
+      assert.ok((await phoneDetail.url()).endsWith("/?full=1"),"opening a business reference does not navigate to desktop");
+      await detail.getByRole("button",{name:"Quay lại cuộc trò chuyện",exact:true}).click();
+      assert.equal(await detailDraft.inputValue(),"Giữ bản nháp khi xem nghiệp vụ");
+    }
+    await phoneDetail.close();
+    const feedback=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    let allowOpen;const heldOpen=new Promise(resolve=>allowOpen=resolve);
+    await feedback.route("**/api/admin/internal-chat?**",async route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.get("conversationId")==="room-direct")await heldOpen;
+      await route.continue();
+    });
+    await feedback.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const peer=feedback.getByRole("navigation",{name:"Danh sách hội thoại",exact:true}).getByRole("button",{name:"Nhắn riêng với Vi",exact:true});
+    await peer.waitFor();
+    assert.equal((await peer.getByRole("img",{name:"Vi",exact:true}).first().boundingBox()).height,56,"mobile peer avatar is larger");
+    assert.ok((await peer.boundingBox()).height<=76,"larger avatars do not create taller rows");
+    const idle=await peer.evaluate(el=>getComputedStyle(el).backgroundColor);
+    const peerBox=await peer.boundingBox();await feedback.mouse.move(peerBox.x+peerBox.width/2,peerBox.y+peerBox.height/2);await feedback.mouse.down();
+    await feedback.waitForFunction(idle=>{const row=document.querySelector('[aria-label="Nhắn riêng với Vi"]');return getComputedStyle(row).backgroundColor!==idle;},idle);
+    await feedback.mouse.up();
+    await feedback.waitForFunction(()=>document.querySelector('[aria-label="Nhắn riêng với Vi"]')?.getAttribute('aria-busy')==='true');
+    assert.notEqual(await peer.evaluate(el=>getComputedStyle(el).backgroundColor),idle,"pressed feedback persists while waiting for the network");
+    allowOpen();await feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+    const compactInput=feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+    const inputBox=await compactInput.boundingBox();
+    assert.ok(inputBox.height<=44,"mobile composer starts as one line");
+    const sendButton=feedback.getByRole("button",{name:"Gửi tin nhắn",exact:true});
+    assert.ok(Math.abs((await sendButton.boundingBox()).y-inputBox.y)<=8,"send and input share one row");
+    await compactInput.fill("Dòng đầu\nDòng thứ hai\nDòng thứ ba");
+    assert.ok((await compactInput.boundingBox()).height>inputBox.height,"composer grows for multiple lines");
+    await compactInput.fill("Kiểm tra gửi không chờ tải lại");
+    let holdRefresh=false,releaseRefresh;
+    const refreshGate=new Promise(resolve=>releaseRefresh=resolve);
+    await feedback.unroute("**/api/admin/internal-chat?**");
+    await feedback.route("**/api/admin/internal-chat**",async route=>{
+      if(route.request().method()==="POST"&&route.request().postDataJSON()?.action==="send")holdRefresh=true;
+      else if(holdRefresh&&route.request().method()==="GET")await refreshGate;
+      await route.continue();
+    });
+    await sendButton.click();
+    await compactInput.waitFor({state:"visible"});
+    await feedback.waitForFunction(()=>{const el=document.querySelector('textarea[aria-label="Nội dung tin nhắn"]');return el&&!el.disabled&&el.value==="";});
+    await compactInput.fill("Bản nháp tiếp theo");
+    releaseRefresh();
+    assert.equal(await compactInput.inputValue(),"Bản nháp tiếp theo","background refresh preserves the next draft");
+    await feedback.close();
+    const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
+    await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
+    await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    await emptyRoster.getByRole("status").getByText("Chưa có hội thoại khả dụng.",{exact:true}).waitFor();
+    await emptyRoster.close();
+    for(const width of [320,390]) {
+      const mobile=await browser.newPage({viewport:{width,height:844}});
+      await mobile.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+      const roster=mobile.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.equal(await mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).isVisible(),false,"mobile opens the roster, not an auto-selected thread");
+      assert.equal(await roster.getByRole("button",{name:/^Tùy chọn nhóm/}).count(),0,"group options are absent from the conversation list");
+      assert.ok(!(await roster.innerText()).includes("Nhắn riêng"),"people without message previews have no redundant private-chat subtitle");
+      const remainingMembers=people.filter(person=>groupMembers.includes(person.id)).length-2;
+      if(remainingMembers>0)assert.ok((await roster.getByRole("button",{name:groupName,exact:true}).innerText()).includes(`+${remainingMembers}`),"group stack shows exact remaining member count");
+      await roster.getByRole("button",{name:groupName,exact:true}).click();
+      const composer=mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+      assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
+      assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
+      await composer.waitFor();
+      const messageBody=mobile.locator("article[data-message-id]").first().locator('[class*="body"]');
+      assert.equal(await messageBody.evaluate(el=>getComputedStyle(el).fontSize),"16px","mobile messages use readable text");
+      const roomWidth=await composer.evaluate(el=>{
+        const room=el.closest('[class*="workspaceChat"]');
+        return {room:room.getBoundingClientRect().width,panel:room.parentElement.getBoundingClientRect().width,header:room.querySelector('[class*="roomHeader"]').getBoundingClientRect().width};
+      });
+      assert.ok(Math.abs(roomWidth.room-roomWidth.panel)<=1,"conversation fills its mobile flex panel");
+      assert.ok(roomWidth.header>=width-50,"mobile header fills the available phone width");
+      await mobile.getByRole("button",{name:"Tùy chọn nhóm "+groupName,exact:true}).click();
+      await mobile.getByRole("menuitem",{name:"Quản lý nhóm",exact:true}).waitFor();
+      await mobile.keyboard.press("Escape");
+      await composer.fill("Nháp giữ khi quay lại");
+      assert.equal(await roster.isVisible(),false,"thread uses its own screen");
+      await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.equal(await composer.isVisible(),false);
+      await roster.getByRole("button",{name:groupName,exact:true}).click();
+      assert.equal(await composer.inputValue(),"Nháp giữ khi quay lại");
+      const box=await composer.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=844,"composer fits inside the mobile viewport");
+      await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
+      await mobile.getByRole("link",{name:"Công việc",exact:true}).click();
+      await mobile.getByRole("heading",{name:"Công việc hôm nay",exact:true}).waitFor();
+      await mobile.getByRole("link",{name:/^Tin nhắn/}).click();
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await mobile.screenshot({path:path.join(root,`.generated/chat-mobile-roster-${width}.png`)});
+      await mobile.close();
+    }
     assert.deepEqual(errors, []);
     console.log(
       "PASS shared Work/Ben chat, drafts, DMs, idempotent retry, receipts, Ben slot, 5 widths, Simple/Midnight; read requests:",

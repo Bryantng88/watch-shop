@@ -44,6 +44,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   for(const [name,text] of [['unconfigured','Chưa sẵn sàng'],['unsupported','Thiết bị chưa hỗ trợ'],['error','Chưa kiểm tra được'],['denied','Trình duyệt đang chặn'],['worker','Đang chuẩn bị'],['foreign-worker','Đang chuẩn bị'],['ios','Cài Ben trước']]){
    const {page,context,dialog}=await scenario(name);await dialog.getByText(text,{exact:true}).waitFor();assert.equal(await dialog.getByRole('button',{name:'Bật thông báo',exact:true}).count(),0);assert.equal(await page.evaluate(()=>window.__permissionRequests),0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   if(name==='worker'){
+    await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+    await page.evaluate(()=>window.__mode='ready');
+    await page.getByRole('button',{name:'Thông báo Ben',exact:true}).click();
+    await dialog.getByRole('button',{name:'Bật thông báo',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.__permissionRequests),0,'rechecking worker readiness never requests notification permission');
+   }
    if(name==='error'){await page.evaluate(()=>window.__mode='ready');await dialog.getByRole('button',{name:'Kiểm tra lại',exact:true}).click();await dialog.getByRole('button',{name:'Bật thông báo',exact:true}).waitFor();}
    if(name==='unconfigured'&&process.env.BEN_PUSH_SCREENSHOT)await page.screenshot({path:process.env.BEN_PUSH_SCREENSHOT});
    await context.close();

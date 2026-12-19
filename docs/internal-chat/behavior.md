@@ -35,6 +35,19 @@ Apply both chat migrations before starting this version. Do not roll back to a p
 
 The history-aware membership and storage contract supersedes the earlier array-membership details above: see [history-storage.md](history-storage.md). New/re-added members default to their latest join boundary, administrators may explicitly grant full history, recipient snapshots remain stable, and draft storage uses durable cleanup/recovery verification.
 
+## Installed mobile entry and initial loading
+
+The installed app retains its Ben manifest identity and `/admin/` scope. The
+existing `/admin/ben` entry forwards accounts with TASK_VIEW to the canonical
+Personal Work chat roster, preserving validated chat/message deep links. Other
+accounts retain their existing Ben entry; this does not grant Work access. The
+canonical Work page also links the protected manifest with browser credentials.
+
+Loading, bootstrap errors, retry, session expiry and a genuinely empty roster
+belong in the conversation navigation itself. They must remain visible while the
+mobile thread is hidden. Successful retry clears the error without requiring the
+user to open a conversation. Never infer an empty dataset from a failed request.
+
 ## Local Ben preview
 
 The browser fixture labels Ben as simulated and offers shared/private-result/requester-denied scenarios. It does not run a model or mutate business data. The additive `20261218150000_chat_ben_mentions` migration and PostgreSQL worker integration must be verified before rollout; the current local task does not authorize deployment.

@@ -297,10 +297,10 @@ export function createChatStore(userId: string) {
           `${endpoint}?conversationId=${encodeURIComponent(id)}${query}`,
         );
         if(state.bootstrap&&(!state.bootstrap.conversations.some(c=>c.id===id)||revision!==state.bootstrap.conversations.find(c=>c.id===id)?.accessRevision))return;
-        const windowed=boundedMessageWindow(uniqueMessages([
+        const windowed=page.items.length ? boundedMessageWindow(uniqueMessages([
           ...(state.messages[id] || []),
           ...page.items,
-        ]),older);
+        ]),older) : {items: state.messages[id] || existing, trimmed: false};
         const items=windowed.items;
         for (const m of page.items) {
           for (const ref of m.references)
@@ -371,6 +371,14 @@ export function createChatStore(userId: string) {
         timer = setTimeout(() => void tick(), visible ? 3000 : 20000);
     }
   }
+  const pushVisibility=(event:MessageEvent)=>{
+    if(event.data?.type!=="CHAT_PUSH_VISIBILITY"||!event.ports?.[0])return;
+    const room=currentChatConversation(state.bootstrap?.conversations,state.selected);
+    const active=Boolean(!disposed&&document.visibilityState==="visible"&&document.hasFocus()&&room?.id===event.data.conversationId&&Array.from(document.querySelectorAll<HTMLElement>("[data-message-id]")).some(element=>{if(element.dataset.messageId!==event.data.messageId||!element.getClientRects().length)return false;const box=element.getBoundingClientRect(),scroller=element.parentElement?.getBoundingClientRect();return box.top>=Math.max(0,scroller?.top||0)&&box.bottom<=Math.min(window.innerHeight,scroller?.bottom||window.innerHeight);}));
+    event.ports[0].postMessage({active});
+    if(!active&&!disposed)void refreshBootstrap().catch(()=>{});
+  };
+  if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",pushVisibility);
   const wake = () => {
     if (document.visibilityState === "visible") {
       if (timer) clearTimeout(timer);
@@ -559,7 +567,8 @@ export function createChatStore(userId: string) {
           },
         });
         broadcast();
-        await Promise.allSettled([loadMessages(id), refreshBootstrap()]);
+        // The POST is authoritative. Reconciliation must not lock the composer.
+        void Promise.allSettled([loadMessages(id), refreshBootstrap()]);
       } catch (e) {
         const error =
           e instanceof Error ? e.message : "Chưa gửi được tin nhắn.";
@@ -658,6 +667,9 @@ export function createChatStore(userId: string) {
                 ),
               },
             });
+          if(bootstrap?.conversations.some(c=>c.id===id&&result.sequence===c.latestSequence)&&typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+            void navigator.serviceWorker.getRegistration("/admin/ben").then(reg=>reg?.getNotifications({tag:`chat:${userId}:${id}`})).then(rows=>rows?.forEach(row=>row.close())).catch(()=>{});
+          }
           broadcast();
         } finally {
           reading.delete(key);
@@ -704,12 +716,12 @@ export function createChatStore(userId: string) {
           ref.id
       );
     },
-    async upload(id: string, file: File) {
+    async upload(id: string, file: File, uploadId = crypto.randomUUID()) {
       if (file.size > 10 * 1024 * 1024)
         throw new ChatRequestError("Tệp đính kèm tối đa 10 MB.", 413);
       const form = new FormData();
       form.set("file", file);
-      form.set("uploadId", crypto.randomUUID());
+      form.set("uploadId", uploadId);
       const attachment = await request<ChatAttachment>(
         `${endpoint}/files?conversationId=${encodeURIComponent(id)}`,
         { method: "POST", body: form },
@@ -736,6 +748,7 @@ export function createChatStore(userId: string) {
     },
     dispose() {
       disposed = true;
+      if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.removeEventListener("message",pushVisibility);
       if (timer) clearTimeout(timer);
       if (draftTimer) clearTimeout(draftTimer);
       for (const c of controllers) c.abort();

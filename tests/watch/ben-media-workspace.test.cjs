@@ -17,9 +17,9 @@ test('filter inputs are bounded; edit links retain exact binding and list contex
   const row={id:'watch',productId:'product/a',bindingId:'binding&1',stage:'MEDIA_PROCESSING',targetType:'WATCH'};
   const url=new URL(shared.mediaRowHref(row,back,true),'https://example.invalid');
   assert.equal(url.pathname,'/admin/watches/product%2Fa/edit');assert.equal(url.searchParams.get('workspaceBindingId'),'binding&1');assert.equal(url.searchParams.get('returnTo'),back);assert.equal(url.searchParams.get('source'),'ben-media');
-  assert.equal(shared.mediaRowHref(row,back,false),'/admin/watches/product%2Fa');
+  const readOnly=new URL(shared.mediaRowHref(row,back,false),'https://example.invalid');assert.equal(readOnly.pathname,'/admin/watches/product%2Fa');assert.equal(readOnly.searchParams.get('returnTo'),back);
   assert.equal(shared.mediaRowHref({...row,productId:null},back,true),null);
-  assert.equal(shared.mediaRowHref({...row,targetType:'MEDIA_POST'},back,true),'/admin/media-posts/watch');
+  const post=new URL(shared.mediaRowHref({...row,targetType:'MEDIA_POST'},back,true),'https://example.invalid');assert.equal(post.pathname,'/admin/media-posts/watch');assert.equal(post.searchParams.get('returnTo'),back);
 });
 test('projection search is parameterized and runs before totals and pagination',async()=>{
   const source=fs.readFileSync('src/domains/projection/server/media-operation-board.projection.ts','utf8');

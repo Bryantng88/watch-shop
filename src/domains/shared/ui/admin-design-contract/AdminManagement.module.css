@@ -99,3 +99,6 @@
 .row.customerColumns { align-items: center; }
 
 :global(html[data-admin-appearance="dark"]) :is(.row,.checkRow) { border-bottom-color: transparent; }
+
+.mobileHiddenHeading {display:contents;}
+@media(max-width:760px){.mobileHiddenHeading{display:none;}}

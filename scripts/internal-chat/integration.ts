@@ -147,7 +147,7 @@ async function main() {
     where: { userId: b.id, type: "INTERNAL_CHAT_MENTION" },
   });
   assert.equal(
-    (note.metadata as { route: string }).route.startsWith("/admin/ben?chat="),
+    (note.metadata as { route: string }).route.startsWith("/admin/personal-work?chat="),
     true,
   );
   assert.equal(
@@ -368,7 +368,12 @@ async function main() {
     await assert.rejects(removeChatFile(uploaded.id, b));
     await chat.sendChat({ ...input(direct), attachmentIds: [uploaded.id] }, a);
     const downloaded = await readChatFile(uploaded.id, b);
-    assert.deepEqual(Buffer.from(downloaded.stored.bytes), bytes);
+    const normalized = await sharp(downloaded.stored.bytes).metadata();
+    assert.equal(downloaded.row.mimeType,"image/webp");
+    assert.equal(normalized.format,"webp");
+    assert.equal(normalized.exif,undefined);
+    assert.equal(normalized.width,32);
+    assert.equal(normalized.height,32);
     await assert.rejects(readChatFile(uploaded.id, observer));
     await assert.rejects(removeChatFile(uploaded.id, a));
     const discard = await uploadChatFile(direct, a, {

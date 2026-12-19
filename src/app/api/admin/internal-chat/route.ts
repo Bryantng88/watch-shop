@@ -1,3 +1,4 @@
+import { chatReferenceDetail } from "@/domains/internal-chat/server/chat-reference-detail.service";
 import { chatHistoryItems } from "@/domains/internal-chat/server/chat-history.service";
 import { chatStorageOverview } from "@/domains/internal-chat/server/chat-storage.service";
 import { prisma } from "@/server/db/client";
@@ -15,6 +16,7 @@ export async function GET(request:NextRequest){try{
   if(p.has("groupAudit"))return NextResponse.json(await chatGroupAudit(chatId.parse(p.get("groupAudit")),actor),{headers:chatHeaders});
   if(p.has("history"))return NextResponse.json(await chatHistoryItems(chatId.parse(p.get("conversationId")),actor,z.enum(["search","files","references"]).parse(p.get("history")),z.string().max(120).parse(p.get("q")||""),p.has("cursor")?chatId.parse(p.get("cursor")):undefined),{headers:chatHeaders});
   if(p.has("notifications"))return NextResponse.json(await chatNotifications(actor),{headers:chatHeaders});
+  if(p.has("referenceDetail"))return NextResponse.json(await chatReferenceDetail(prisma,chatReferenceInput.parse({type:p.get("referenceDetail"),id:p.get("referenceId")}),actor),{headers:chatHeaders});
   if(p.has("referenceType"))return NextResponse.json(await chatReferenceLookup(chatReferenceInput.parse({type:p.get("referenceType"),id:p.get("referenceId")}),actor),{headers:chatHeaders});
   if(!p.has("conversationId"))return NextResponse.json(await chatBootstrap(actor),{headers:chatHeaders});
   const id=chatId.parse(p.get("conversationId"));

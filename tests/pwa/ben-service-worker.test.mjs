@@ -32,9 +32,9 @@ test('successful navigation and HTTP auth failures are returned without caching 
  }
 });
 
-test('Ben requests its protected manifest with browser credentials', () => {
- const page=readFileSync('src/app/(admin)/admin/ben/page.tsx','utf8');
- assert.match(page, /<link rel="manifest" href="\/ben\.webmanifest" crossOrigin="use-credentials"/);
+test('canonical Ben destination requests its protected manifest with browser credentials', () => {
+ const work=readFileSync('src/app/(admin)/admin/personal-work/page.tsx','utf8');
+ assert.match(work, /<link rel="manifest" href="\/ben\.webmanifest" crossOrigin="use-credentials"/);
 });
 
 test('Ben push ignores malformed payload and opens only a validated internal destination', async () => {

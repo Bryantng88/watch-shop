@@ -1,4 +1,6 @@
 "use client";
+import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
 import VendorReportReview from "../../ui/vendor-portal/VendorReportReview";
@@ -18,9 +20,6 @@ import {
 import {
   ADMIN_UI,
   ADMIN_DOMAIN_TONE,
-  AdminPageCanvas,
-  AdminPageHeader,
-  AdminFlatToolbar,
 } from "@/domains/shared/ui/admin-design-contract";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { getTechnicalIssueOperationStage } from "../../server/shared/technical-issue-stage.policy";
@@ -463,7 +462,8 @@ export default function TechnicianWorkspace({
     );
   }
   return (
-    <AdminPageCanvas className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
+    <MobileBusinessPage className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
+      {fromBen ? <MobileChatReturn/> : <>
       <Link
         href={fromBen ? "/admin/ben" : "/admin/dashboard"}
         className={`inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
@@ -471,9 +471,10 @@ export default function TechnicianWorkspace({
         <ArrowLeft className="h-3.5 w-3.5" />
         {fromBen ? "Ben" : "Admin"}
       </Link>
-      <AdminPageHeader
+      </>}
+      <MobileBusinessHeader
         title="Phiếu kỹ thuật"
-        meta={
+        summary={
           <span className="text-xs text-slate-500">
             <strong className="text-slate-900">{data.counts.active}</strong>{" "}
             đang mở ·{" "}
@@ -482,7 +483,7 @@ export default function TechnicianWorkspace({
           </span>
         }
       />
-      <AdminFlatToolbar>
+      <MobileBusinessToolbar>
         <form
           role="search"
           onSubmit={(event) => {
@@ -506,6 +507,8 @@ export default function TechnicianWorkspace({
           >
             <Search className="h-4 w-4" />
           </AdminButton>
+
+        </form>
           <select
             aria-label="Trạng thái phiếu"
             disabled={pending}
@@ -519,8 +522,7 @@ export default function TechnicianWorkspace({
               </option>
             ))}
           </select>
-        </form>
-      </AdminFlatToolbar>
+      </MobileBusinessToolbar>
       <div className="flex items-center justify-between text-xs text-slate-500">
         <p>
           {data.total} phiếu · {technicianViewLabels[data.view]}
@@ -664,6 +666,6 @@ export default function TechnicianWorkspace({
           }}
         />
       )}
-    </AdminPageCanvas>
+    </MobileBusinessPage>
   );
 }

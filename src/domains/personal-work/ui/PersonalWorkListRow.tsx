@@ -1,4 +1,5 @@
 "use client";
+import { AdminListDateTime } from "@/domains/shared/ui/admin-design-contract/AdminListDateTime";
 import { AdminOverdueIcon } from "@/domains/shared/ui/admin-design-contract/AdminOverdueIcon";
 import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
@@ -6,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, CalendarDays, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -24,9 +25,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   onOpen: () => void; onComplete: () => void;
 }) {
   const presentation=workRowPresentation(item);
-  const created=new Date(item.createdAt||""),validCreated=!Number.isNaN(created.getTime());
-  const createdLabel=validCreated?new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",...(created.getFullYear()!==now.getFullYear()?{year:"numeric"}:{}),timeZone:"Asia/Ho_Chi_Minh"}).format(created):"—";
-  const createdFull=validCreated?"Ngày tạo: "+new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(created):"Chưa rõ ngày tạo";
   const continuous=isContinuousWork(item.workType);
   const event = isPersonalEvent(item.workType), timed = personalEventTiming(item).timed;
   const update = personalWorkUpdateLabel(item, now);
@@ -54,7 +52,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
       </div>
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
-        <span className={styles.created} title={createdFull}><CalendarDays aria-hidden="true" className="h-3 w-3" />Tạo {createdLabel}</span>
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
@@ -68,6 +65,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         <span data-work-code title={code} className={styles.code}>{code}</span>
         {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
       </div>
+    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Ngày tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
     </div>
 
     {popup === "schedule" && <PersonalWorkFloatingPanel anchor={scheduleTrigger.current} onClose={closePopup} label={`Lịch ${code}`} className={styles.popup}><p className="font-medium text-slate-800">{late ? "Quá hạn" : event ? "Lịch sự kiện" : "Lịch công việc"}</p><p>{scheduleLabel}</p>{item.scheduledEndAt && <p>Kết thúc: {new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(item.scheduledEndAt))}</p>}{item.estimatedDays > 1 && <p>Thời lượng: {item.estimatedDays} ngày</p>}</PersonalWorkFloatingPanel>}

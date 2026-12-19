@@ -17,7 +17,7 @@ export async function queueChatNotifications(
   },
 ) {
   if (!input.recipients.length) return;
-  const route = `/admin/ben?chat=${encodeURIComponent(input.conversationId)}&chatMessage=${encodeURIComponent(input.messageId)}`;
+  const route = `/admin/personal-work?chat=${encodeURIComponent(input.conversationId)}&chatMessage=${encodeURIComponent(input.messageId)}`;
   const rows = input.recipients.map((recipient) => ({
     dedupeKey: `chat:${input.messageId}:${recipient.userId}`,
     userId: recipient.userId,

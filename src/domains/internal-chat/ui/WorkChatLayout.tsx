@@ -1,22 +1,32 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
+import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
+import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 export function WorkChatLayout({
   userId,
   disabled = false,
+  canViewWork = true,
   children,
 }: {
   userId: string;
   disabled?: boolean;
+  canViewWork?: boolean;
   children: ReactNode;
 }) {
   const assistant = useInternalChatAssistant();
+  const business=useMobileBusiness();
+  const [mobileThread,setMobileThread]=useState(false);
+  const [retrying,setRetrying]=useState(false);
+  const workspace=useRef<HTMLDivElement>(null);
   const [workVisible,setWorkVisible] = useState(true);
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
@@ -25,7 +35,7 @@ export function WorkChatLayout({
     [mobile, setMobile] = useState(false),
     { store, state } = useInternalChat(
       userId,
-      !disabled && (!mobile || mobileChat),
+      !disabled && !mobile,
     );
   const params = useSearchParams(),
     handled = useRef("");
@@ -37,12 +47,36 @@ export function WorkChatLayout({
     return () => media.removeEventListener("change", update);
   }, []);
   useEffect(() => {
+    const element = workspace.current;
+    if (!element) return;
+    const frame = element.closest("main");
+    const measure = () => {
+      const viewport = window.visualViewport;
+      const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
+      const top = Math.max(0, element.getBoundingClientRect().top);
+      const tabs = mobile && !(mobileChat && mobileThread) ? 64 : 0;
+      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs - (mobile ? 0 : 16))}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    if (frame) observer.observe(frame);
+    measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [mobile, mobileChat, mobileThread]);
+  useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
+  useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
+  useEffect(() => {
     const id = params.get("chat"),
       message = params.get("chatMessage"),
       key = `${id}:${message}`;
     if (!id || handled.current === key || !state.bootstrap) return;
     handled.current = key;
-    setMobileChat(true);
+    setMobileChat(true);setMobileThread(true);
     void (message ? store.around(id, message) : store.select(id)).catch(
       () => undefined,
     );
@@ -59,7 +93,7 @@ export function WorkChatLayout({
           assistantConversationId?: string;
         }>
       ).detail;
-      setMobileChat(true);
+      setMobileChat(true);setMobileThread(true);
       const target =
         event.type === "open-local-ai-assistant" || detail?.room === "ben"
           ? "ben"
@@ -90,52 +124,44 @@ export function WorkChatLayout({
     state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
   return (
     <>
-      <div className={styles.mobileTabs}>
-        <AdminButton
-          variant="quiet"
-          type="button"
-          aria-pressed={!mobileChat}
-          onClick={() => setMobileChat(false)}
-        >
-          Công việc
-        </AdminButton>
-        <AdminButton
-          variant="quiet"
-          type="button"
-          aria-pressed={mobileChat}
-          onClick={() => setMobileChat(true)}
-        >
-          Chat nội bộ{unread > 0 ? ` · ${unread}` : ""}
-        </AdminButton>
-      </div>
+      <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>
       <div
+        ref={workspace}
         className={styles.workLayout}
-        data-work-visible={workVisible}
+        style={ADMIN_CHAT_SURFACE_STYLE}
+        data-work-visible={canViewWork&&workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}
+        data-mobile-thread={mobileThread}
       >
         <aside
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <h2>Trao đổi</h2>
+          <h2>Trao đổi</h2><header className={`${styles.mobileRosterHeader} ${surfaces.header}`}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</header>
+          <div className={styles.rosterStatus}>
+            {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
+          </div>
           <div ref={setNavigationTarget} />
         </aside>
         <div className={styles.workPanel}>
           <InternalChatPanel
             userId={userId}
-            active={!mobile || mobileChat}
+            active={!mobile || (mobileChat&&mobileThread)}
             navigationTarget={navigationTarget}
-            workVisible={mobile ? !mobileChat : workVisible}
-            onToggleWork={()=>mobile?setMobileChat(false):setWorkVisible(value=>!value)}
+            onOpenConversation={()=>setMobileThread(true)}
+            onBack={mobile?()=>setMobileThread(false):undefined}
+            mobileNavigation={mobile}
+            workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
+            onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
             assistant={assistant?.(
-              (!mobile || mobileChat) && state.selected === "ben",
+              (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben",
             )}
           />
         </div>
-        <div className={styles.workList} aria-label="Khu vực công việc">
+        {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">
           {children}
-        </div>
+        </div>}
       </div>
     </>
   );
