@@ -12,3 +12,8 @@ export function workRowPresentation(item: Pick<PersonalWorkItem,"title"|"mediaWo
     kind:label==="Xử lý đơn hàng"?"Đơn hàng":label==="Xử lý media"?"Media":label,
     watchCount:count};
 }
+
+/** Batch work has no representative object. Preserve individual checklist thumbnails. */
+export function workRowObject(item: Pick<PersonalWorkItem,"mediaWork"|"targets">) {
+  return !item.mediaWork && item.targets.length === 1 ? item.targets[0] : undefined;
+}

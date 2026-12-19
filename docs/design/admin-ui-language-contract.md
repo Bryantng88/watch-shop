@@ -1,5 +1,10 @@
 # Admin UI language contract — v2
 
+Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe
+[vendor-reconciliation-detail.md](vendor-reconciliation-detail.md): giữ tổng thu/chi ở cấp
+chứng từ, giá từng chiếc lấy từ dòng giao dịch và trạng thái receipt thực; dùng chung
+table, dialog, thumbnail, badge và footer, không tạo công nợ giả cho từng watch.
+
 Trạng thái: chuẩn đích cho UI admin mới và các phần được hiện đại hóa.
 Cập nhật: 2026-11-19. Phạm vi: toàn bộ admin, gồm danh sách, báo cáo,
 trang chi tiết, form, modal, popover và drawer. Không áp dụng hình thức admin
@@ -2003,6 +2008,10 @@ Remove the leading complete/reopen control from task rows and open the existing 
 Place a 7px noninteractive status dot immediately after the task title, with an accessible text label. DONE uses static emerald; unfinished overdue work uses static rose; other open work uses a steady amber core with a soft outer ring that expands and fades over 2s. Reserve space for the ring inside the title so truncation does not clip it. Existing scheduledEndAt/dueAt overdue calculation stays authoritative. Cancelled work, events and continuous work keep their separate presentation. Keep the ring static with prefers-reduced-motion. The orange dot means Đang mở, not a newly invented in-progress business state.
 
 
+### Personal Work creation date column (2026-12-17)
+
+Show creation time in a quiet 92px trailing column using `AdminListDateTime` and the product timezone. Align the header and values; use metadata typography and semantic muted colors, without extra cards or decorative icons. Work panes narrower than 520px move the timestamp below row metadata with a visible Ngày tạo label and hide the column header. Display the actual `createdAt`; missing values use the shared placeholder rather than substituting due/update time. Preserve work identity, schedule/progress controls, opening detail and current newest-first ordering.
+
 ### Personal Work list order (2026-12-17)
 
 Always show newly created work first: sort by `createdAt` descending with a stable ID tie-break across all list views and scopes. Due dates, continuous-work type and edits to an older item do not promote that item. Use the same comparator before server cursor pagination and for client-side list reconciliation; never sort only the loaded page. Legacy rows without a valid creation timestamp may fall back to their update timestamp. Filtering, day buckets, counts, permissions and calendar schedule semantics stay unchanged.
@@ -2412,7 +2421,7 @@ completion, shipment portals, Operations column variants, NCC reporting and the
 technical classify/start/complete flow against actual UI with synthetic ports.
 
 ### Chat-first work workspace (2026-12-18)
-The full Work workspace uses a narrow conversation navigation rail (Chung, Riêng, Ben), the larger chat pane on its left, and a smaller Work pane on its right. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show one pane at a time, defaulting to chat, and keep conversation navigation horizontal. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
+The full Work workspace uses one conversation rail for the named group and direct conversations, the larger chat pane on its left, and a smaller Work pane on its right. Ben is invoked with @Ben inside the source conversation. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show the conversation roster first, then a separate thread with Back; use the shared bottom navigation described below. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
 
 ### Chat: inline @ references
 
@@ -2479,3 +2488,9 @@ action and clear unsupported/iOS install/permission states. Do not auto-prompt.
 Only an open mobile thread polls message content quickly; the roster and business
 lists keep the slower badge refresh. Real-device push delivery and keyboard/camera
 behavior still require Android/iOS verification before claiming device coverage.
+### Work row identity and creation date contrast (2026-12-17)
+Creation dates use the shared AdminListDateTime primary tone (12px, normal weight), matching title contrast in both appearances. The default shared timestamp remains muted elsewhere. Media work containers never use a first-watch thumbnail, even with one watch; watch images belong to individual checklist entries. Other work rows may show an object thumbnail only when exactly one explicit target identifies the work. Multiple targets must not be reduced to an arbitrary representative image.
+
+## Thanh toán tại chứng từ gốc
+
+Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).

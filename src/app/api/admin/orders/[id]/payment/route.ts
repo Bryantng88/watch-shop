@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
     completePaymentApplication,
     createPaymentApplication,
@@ -40,9 +40,15 @@ export async function POST(
         const access = await authorizePaymentOwner("ORDER", "CREATE");
         if (!access.ok) return NextResponse.json({ error: "Forbidden" }, { status: access.status });
 
+        if (body.markPaidNow) {
+            const update = await authorizePaymentOwner("ORDER", "UPDATE");
+            if (!update.ok) return NextResponse.json({ error: "Forbidden" }, { status: update.status });
+        }
         const result = await createPaymentApplication({
             ownerType: "ORDER",
             ownerId: id,
+            actorUserId: access.user.id,
+            deferConsumers: work => after(work),
             amount: body.amount == null ? null : Number(body.amount),
             method: body.method ?? null,
             purpose: body.purpose ?? null,

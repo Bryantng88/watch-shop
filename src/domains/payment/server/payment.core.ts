@@ -5,6 +5,7 @@ import {
   PaymentPurpose,
   PaymentStatus,
   PaymentType,
+  Prisma,
 } from "@prisma/client";
 
 import { prisma } from "@/server/db/client";
@@ -435,12 +436,14 @@ export async function createPayment(input: CreatePaymentInput) {
         where: { id: payment.id },
         data: { status: PaymentStatus.PAID, paidAt: new Date(), updatedAt: new Date() },
       });
-      await recomputePaymentOwnerRollupTx(tx, exposure.ownerType, exposure.ownerId);
+      const summary = await recomputePaymentOwnerRollupTx(tx, exposure.ownerType, exposure.ownerId);
+      await syncPaymentOwnerBusinessStateTx(tx, exposure.ownerType, exposure.ownerId, summary);
     }
 
+    const committed = input.markPaidNow && !serviceOwner ? await tx.payment.findUniqueOrThrow({ where: { id: payment.id } }) : payment;
     const commandResult = toPlain({
-      ...payment,
-      ...resolvePaymentOwner(payment),
+      ...committed,
+      ...resolvePaymentOwner(committed),
     });
     const event = await recordBusinessEvent(tx, {
       eventKey: "payment.created",
@@ -459,13 +462,16 @@ export async function createPayment(input: CreatePaymentInput) {
         sourceId: `${commandResult.id}:payment.created`,
       },
     }, { deferConsumers: input.deferConsumers });
-    return {
-      ...commandResult,
-      events: [{ projectionDeliveryKey: event.projectionDeliveryKey }],
-    };
-  });
+    const events = [event];
+    if (input.markPaidNow && !serviceOwner) events.push(await recordBusinessEvent(tx, {
+      eventKey: "payment.paid", targetType: "PAYMENT", targetId: commandResult.id,
+      actorUserId: input.actorUserId ?? null,
+      payload: { ownerType: commandResult.ownerType, ownerId: commandResult.ownerId, status: "PAID", direction: commandResult.direction, amount: commandResult.amount, currency: commandResult.currency, method: commandResult.method, occurredAt: committed.paidAt, sourceId: `${commandResult.id}:payment.paid` },
+    }, { deferConsumers: input.deferConsumers }));
+    return { ...commandResult, events: events.map(event => ({ projectionDeliveryKey: event.projectionDeliveryKey })) };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   if (!input.deferConsumers) {
-    await processBusinessEventOperation(payment.events[0].projectionDeliveryKey);
+    for (const event of payment.events) await processBusinessEventOperation(event.projectionDeliveryKey);
   }
   return payment;
 }
@@ -638,6 +644,8 @@ export async function splitPayment(input: {
 
 export async function completePayment(input: {
   paymentId: string;
+  expectedAmount?: number;
+  expectedUpdatedAt?: string | Date;
   paidAt?: Date | string | null;
   method?: string | null;
   reference?: string | null;
@@ -658,17 +666,24 @@ export async function completePayment(input: {
         technical_issue_id: true,
         shipment_id: true,
         status: true,
+        amount: true,
+        updatedAt: true,
       },
     });
 
     if (!payment) throw new Error("Payment không tồn tại.");
+    if ((input.expectedAmount !== undefined && (!Number.isFinite(input.expectedAmount) || !payment.amount.equals(input.expectedAmount))) || (input.expectedUpdatedAt !== undefined && payment.updatedAt.getTime() !== new Date(input.expectedUpdatedAt).getTime())) throw new Error("Số tiền hoặc phiếu thanh toán đã thay đổi. Vui lòng tải lại và kiểm tra trước khi xác nhận.");
     if(payment.acquisition_id){await guardConsignmentPaymentTx(tx,payment.acquisition_id);const latest=await tx.payment.findUnique({where:{id:payment.id},select:{status:true}});if(latest&&latest.status!==payment.status)throw new Error("Payment vừa thay đổi. Vui lòng tải lại.");}
-    if (payment.status === PaymentStatus.PAID) throw new Error("Payment này đã hoàn tất.");
+    if (payment.status === PaymentStatus.PAID || payment.status === PaymentStatus.COLLECTED) throw new Error("Payment này đã hoàn tất.");
     if (["CANCELED", "CANCELLED"].includes(String(payment.status))) {
       throw new Error("Không thể hoàn tất payment đã hủy.");
     }
 
     const owner = resolvePaymentOwnerOrStandalone(payment);
+    if (owner.ownerType === "ORDER" || owner.ownerType === "ACQUISITION") {
+      const seed = await getPaymentOwnerSeedTx(tx, owner.ownerType, owner.ownerId);
+      if (["DRAFT", "CANCELED", "CANCELLED", "RETURNING", "RETURNED"].includes(seed.status)) throw new Error("Không thể thanh toán chứng từ nháp, đã hủy hoặc đang trả hàng.");
+    }
     const updatedPayment = await tx.payment.update({
       where: { id: payment.id },
       data: {
@@ -740,7 +755,7 @@ export async function completePayment(input: {
         projectionDeliveryKey: event.projectionDeliveryKey,
       })),
     };
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   if (!input.deferConsumers) {
     for (const event of result.events) {
       await processBusinessEventOperation(event.projectionDeliveryKey);

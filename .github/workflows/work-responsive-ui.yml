@@ -11,6 +11,7 @@ on:
       - 'scripts/smoke-work-responsive-ui.cjs'
       - 'scripts/check-work-modal-feedback.cjs'
       - 'scripts/check-work-list-pagination.cjs'
+      - 'scripts/check-work-created-date-ui.cjs'
       - 'src/domains/personal-work/shared/work-list-query*'
       - 'src/domains/personal-work/server/work-list-page.ts'
       - 'scripts/check-work-checklist-mobile.cjs'
@@ -66,6 +67,7 @@ jobs:
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright WORK_RESPONSIVE_CSS=/tmp/work-responsive.css node scripts/smoke-work-responsive-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright WORK_RESPONSIVE_CSS=/tmp/work-responsive.css node scripts/smoke-admin-view-tabs.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-list-pagination.cjs
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-created-date-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-modal-feedback.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-mobile.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-actions.cjs

@@ -1,6 +1,7 @@
 "use client";
 import { ADMIN_DETAIL as detail } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
 
+import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
 import { CreditCard } from "lucide-react";
 import { fmtMoney, orderTotal, SectionCard, toNumber, type OrderDetailData } from "./shared";
 
@@ -22,7 +23,7 @@ export default function OrderFinancialPanel({ data }: { data: OrderDetailData })
   const remaining = Math.max(total - paid, 0);
 
   return (
-    <SectionCard id="order-payment" icon={<CreditCard className="h-5 w-5" />} title="Thanh toán" subtitle="Tổng tiền và khoản đã nhận">
+    <SectionCard id="order-payment" icon={<CreditCard className="h-5 w-5" />} title="Thanh toán" subtitle="Tổng tiền và khoản đã nhận" actions={<SourcePayments type="ORDER" id={data.id} label="Xử lý thu tiền" />}>
       <div className="space-y-4">
         <div className="space-y-3">
           <Row label="Tạm tính" value={fmtMoney(total, currency)} />

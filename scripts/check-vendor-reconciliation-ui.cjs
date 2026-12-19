@@ -68,6 +68,9 @@ const { chromium } = require(
             title: "Đồng hồ minh hoạ có mua và bán",
             sku: "DEMO-001",
             quantity: 1,
+            unitPrice: 500000,
+            lineTotal: 500000,
+            currency: "VND",
           },
           {
             id: "i2",
@@ -75,6 +78,9 @@ const { chromium } = require(
             title: "Seiko mẫu",
             sku: "SEI-001",
             quantity: 1,
+            unitPrice: 500000,
+            lineTotal: 500000,
+            currency: "VND",
           },
         ],
         watchCount: 2,
@@ -113,11 +119,14 @@ const { chromium } = require(
         title: "Đồng hồ minh hoạ có mua và bán",
         sku: "DEMO-001",
         quantity: 1,
+        unitPrice: 500000,
+        lineTotal: 500000,
+        currency: "VND",
       },
     ],
     watchCount: 1,
   });
-  const thumbnail = await fs.readFile(path.join(root,"public/temp_watch.jpg"));
+  const thumbnail = await fs.readFile(path.join(root, "public/temp_watch.jpg"));
   let status = 200,
     hold = false,
     requests = [],
@@ -152,6 +161,42 @@ const { chromium } = require(
           status === 200
             ? {
                 ...base,
+                ...(url.searchParams.has("documentId")
+                  ? {
+                      items: base.items.filter(
+                        (row) => row.id === url.searchParams.get("documentId"),
+                      ),
+                      detail: {
+                        paymentTotal: 2,
+                        paymentPage: 1,
+                        paymentPageSize: 20,
+                        payments: [
+                          {
+                            id: "receipt-paid",
+                            reference: "PT-001",
+                            amount: 300000,
+                            currency: "VND",
+                            status: "PAID",
+                            method: "BANK_TRANSFER",
+                            paidAt: "2026-12-12T04:00:00Z",
+                            createdAt: "2026-12-11T04:00:00Z",
+                            counted: true,
+                          },
+                          {
+                            id: "receipt-open",
+                            reference: "PT-002",
+                            amount: 700000,
+                            currency: "VND",
+                            status: "UNPAID",
+                            method: "CASH",
+                            paidAt: null,
+                            createdAt: "2026-12-11T04:00:00Z",
+                            counted: false,
+                          },
+                        ],
+                      },
+                    }
+                  : {}),
                 query: {
                   page: Number(url.searchParams.get("page")),
                   view: url.searchParams.get("view"),
@@ -194,7 +239,17 @@ const { chromium } = require(
         '</style><div id="root"></div><script src="/bundle.js"></script>',
     );
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) =>
+    server.listen(
+      Number(process.env.VENDOR_RECONCILIATION_PREVIEW_PORT || 0),
+      "127.0.0.1",
+      r,
+    ),
+  );
+  if (process.env.VENDOR_RECONCILIATION_PREVIEW_PORT) {
+    console.log("Preview http://127.0.0.1:" + server.address().port);
+    return;
+  }
   let browser;
   try {
     browser = await chromium.launch({
@@ -248,6 +303,48 @@ const { chromium } = require(
         path: path.join(shots, "vendor-reconciliation-" + width + ".png"),
         fullPage: true,
       });
+      await page
+        .getByRole("button", { name: "Đối chiếu PN-001", exact: true })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByText("PT-001", { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole("dialog")
+          .getByText("Chưa ghi nhận", { exact: true })
+          .count(),
+        1,
+      );
+      await page
+        .getByRole("dialog")
+        .getByText("Đã tính vào số thanh toán", { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole("dialog")
+          .getByTitle("Chưa thanh toán", { exact: true })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: /Xác nhận|Hoàn tất/ })
+          .count(),
+        0,
+      );
+      await page.screenshot({
+        path: path.join(
+          shots,
+          "vendor-reconciliation-detail-" + width + ".png",
+        ),
+        fullPage: true,
+      });
+      await page
+        .getByRole("button", { name: "Đóng hộp thoại", exact: true })
+        .click();
     }
     await page
       .getByLabel("Loại giao dịch", { exact: true })
