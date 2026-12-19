@@ -13,9 +13,22 @@ self.addEventListener("fetch", (event) => {
 function workNotificationRoute(value) {
   if (typeof value !== "string" || value.length > 1024 || /[\\\u0000-\u0020\u007f]/.test(value)) return "/admin/ben";
   if (value === "/admin/ben") return value;
+  if (/^\/admin\/ben\?[^#]*$/.test(value)) {
+    const params = new URL(value, self.location.origin).searchParams;
+    if ([...params.keys()].some(key => !["chat","chatMessage"].includes(key)) || ["chat","chatMessage"].some(key=>params.getAll(key).length>1)) return "/admin/ben";
+    const chat=params.get("chat"), message=params.get("chatMessage");
+    if (!chat || !/^[\w-]{1,128}$/.test(chat) || (params.has("chatMessage") && (!message || !/^[\w-]{1,128}$/.test(message)))) return "/admin/ben";
+    return "/admin/ben?chat="+encodeURIComponent(chat)+(message?"&chatMessage="+encodeURIComponent(message):"");
+  }
   if (/^\/admin\/personal-work(?:\?[^#]*)?$/.test(value)) {
     const url = new URL(value, self.location.origin);
     const params = url.searchParams;
+    if(params.has("chat")){
+      if([...params.keys()].some(key=>!["chat","chatMessage"].includes(key))||["chat","chatMessage"].some(key=>params.getAll(key).length>1))return "/admin/ben";
+      const chat=params.get("chat"),message=params.get("chatMessage");
+      if(!chat||!/^[\w-]{1,128}$/.test(chat)||(params.has("chatMessage")&&(!message||!/^[\w-]{1,128}$/.test(message))))return "/admin/ben";
+      return "/admin/personal-work?chat="+encodeURIComponent(chat)+(message?"&chatMessage="+encodeURIComponent(message):"");
+    }
     if ([...params.keys()].some(key => !["view","item","entry"].includes(key)) || ["view","item","entry"].some(key=>params.getAll(key).length>1) || (params.has("view") && params.get("view") !== "list")) return "/admin/ben";
     const id = params.get("item");
     if (params.has("item") && (!id || !/^[\w-]{1,160}$/.test(id))) return "/admin/ben";
@@ -44,13 +57,23 @@ function pushText(value,limit){return typeof value==="string"?Array.from(value.r
 self.addEventListener("push", event => {
   let payload = {};
   try { const data = event.data?.json(); if (data && typeof data === "object" && !Array.isArray(data)) payload = data; } catch {}
-  const labels = { SYSTEM_STOREFRONT: "Có cập nhật tình trạng website", ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
+  const labels = { INTERNAL_CHAT: "Có tin nhắn nội bộ mới", SYSTEM_STOREFRONT: "Có cập nhật tình trạng website", ASSIGNED: "Bạn được giao một công việc mới", SHARED: "Có công việc được chia sẻ với bạn", CHANGED: "Lịch công việc đã thay đổi", UPDATED: "Công việc có cập nhật mới", CANCELLED: "Có công việc đã hủy", RESTORED: "Có công việc được mở lại", REMINDER: "Bạn có lịch công việc hoặc sự kiện cần nhắc" };
   const label = Object.prototype.hasOwnProperty.call(labels, payload.kind) ? labels[payload.kind] : undefined;
   const isWork = payload.type === "assignment" || payload.type === "work" || Boolean(label);
   event.waitUntil(pushChain=pushChain.catch(()=>{}).then(async()=>{
   const p=payload.presentation;
   const detailed=payload.type==="work"&&label&&p?.version===1&&typeof p.title==="string"&&typeof p.body==="string";
-  const group=detailed&&payload.kind==="UPDATED"&&typeof payload.group==="string"&&/^work-update:[\w-]+:[\w-]+:(?:full|[\w-]+)$/.test(payload.group)?payload.group:null;
+  const chatGroup=detailed&&payload.kind==="INTERNAL_CHAT"&&typeof payload.group==="string"&&/^chat:[\w-]+:[\w-]+$/.test(payload.group)?payload.group:null;
+  const group=chatGroup||(detailed&&payload.kind==="UPDATED"&&typeof payload.group==="string"&&/^work-update:[\w-]+:[\w-]+:(?:full|[\w-]+)$/.test(payload.group)?payload.group:null);
+  if(chatGroup&&typeof MessageChannel!=="undefined"){
+    const route=new URL(workNotificationRoute(payload.route),self.location.origin),room=route.searchParams.get("chat"),message=route.searchParams.get("chatMessage");
+    const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true}).catch(()=>[]);
+    const visible=windows.filter(client=>client.visibilityState==="visible"&&client.focused);
+    for(const client of visible){
+      const active=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.active===true);};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(false);}});
+      if(active)return;
+    }
+  }
   let body=detailed?pushText(p.body,220):label||"Bạn có công việc mới";
   const key=pushText(payload.tag,250),actor=detailed?pushText(p.actor,40):"";
   let grouped={at:Date.now(),count:1,keys:[key],actors:actor?[actor]:[]};
@@ -60,13 +83,14 @@ self.addEventListener("push", event => {
       if(previous.keys.includes(key))return;
       const actors=[...new Set([...previous.actors,actor].filter(Boolean))].slice(-3).map(a=>pushText(a,40));
       grouped={at:Date.now(),count:Math.min(99,(Number(previous.count)||1)+1),keys:[...previous.keys,key].slice(-20),actors};
-      body=`${actors.slice(0,2).join(" và ")||"Công việc"} có ${grouped.count} cập nhật mới`;
+      body=chatGroup?`${grouped.count} tin nhắn mới · ${body}`:`${actors.slice(0,2).join(" và ")||"Công việc"} có ${grouped.count} cập nhật mới`;
     }
   }
   await self.registration.showNotification(detailed?"Ben · "+pushText(p.title,110):"Ben", {
     body,
     icon: "/ben/icon-192.png", badge: "/ben/icon-192.png",
     tag: group||key||"ben-assignment",
+    ...(chatGroup?{renotify:false}:{}),
     data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },
   });
   }));
@@ -95,3 +119,4 @@ self.addEventListener("notificationclick", event => {
     if (opened) { try { await opened.focus(); } catch {} }
   })());
 });
+

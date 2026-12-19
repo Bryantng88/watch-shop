@@ -2,7 +2,7 @@
 export type SourceRule={prefixes?:readonly string[];suffixes?:readonly string[];types?:readonly string[];targets?:readonly string[];fields?:readonly string[];task?:boolean};
 export type SourceRow={type:string;priority?:string;metadata?:unknown;taskId?:string|null};
 export const SYSTEM_SOURCE:SourceRule={prefixes:["SYSTEM_","JOB_","BEN_PERMISSION_"]};
-export const ACTIVITY_SOURCE:SourceRule={prefixes:["WORK_","TASK_","task.","SUBTASK_","BEN_","PERSONAL_","SALES_CODEX_"],fields:["taskItemId"],task:true};
+export const ACTIVITY_SOURCE:SourceRule={prefixes:["INTERNAL_CHAT_","WORK_","TASK_","task.","SUBTASK_","BEN_","PERSONAL_","SALES_CODEX_"],fields:["taskItemId"],task:true};
 export const GROUP_RULES=[
  {value:"payments",label:"Thanh toán",rule:{prefixes:["PAYMENT_","payment."],targets:["PAYMENT"],fields:["paymentId"]}},
  {value:"orders",label:"Đơn hàng",rule:{prefixes:["ORDER_","order.","SHIPMENT_","shipment."],targets:["ORDER","SHIPMENT"],fields:["orderId","shipmentId"]}},

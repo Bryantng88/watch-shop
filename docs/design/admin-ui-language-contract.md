@@ -2410,3 +2410,72 @@ been converted. The boundary audit remains the compatibility guard for the rest.
 The shared-table CI additionally exercises selection/draft identity, payment
 completion, shipment portals, Operations column variants, NCC reporting and the
 technical classify/start/complete flow against actual UI with synthetic ports.
+
+### Chat-first work workspace (2026-12-18)
+The full Work workspace uses a narrow conversation navigation rail (Chung, Riêng, Ben), the larger chat pane on its left, and a smaller Work pane on its right. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show one pane at a time, defaulting to chat, and keep conversation navigation horizontal. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
+
+### Chat: inline @ references
+
+The chat composer uses one @ entry for people, Ben and business references.
+@watch, @order, @task and @service open an inline, searchable list of the
+corresponding domain, with a bounded recent list before a query is entered.
+Selecting a result adds a removable reference chip and replaces only its active
+trigger, preserving surrounding draft text. Arrow keys and Enter select; Escape
+returns to composition. @Ben keeps its existing invocation and authority rules.
+Reference lists and lookup remain authorized on the server; selection grants no
+access. Sending contains only the reference type and ID, never search metadata.
+
+### Chat media on mobile
+
+The composer offers a direct rear-camera capture control and a multi-select
+photo/file control; pasting clipboard images uses the same queue. A selection
+shows local thumbnails immediately, optimizes images with the existing Work
+Media browser helper, then uploads sequentially through the private chat Media
+adapter. Up to four attachments and 10 MB per input file remain the limits.
+Nothing is sent until Send. A failed upload remains visible with retry/remove;
+retry reuses its upload ID. Pending queues are in-memory, scoped by authenticated
+chat store and conversation, and shared by the Work pane and dock. No image bytes
+are persisted in browser storage.
+
+Images use Work Media's server normalization (orientation, bounded dimensions,
+WebP, EXIF/GPS removal) and the existing MediaStorage service. Chat reads remain
+private and membership-aware; this does not publish images into product galleries
+or infer a business attachment from an @ reference. Existing retention remains
+seven days for ready unsent drafts and 24 hours for unfinished uploads. Sent
+attachments are not automatically deleted; a sent-file retention period and
+explicit promotion to another business record require a separate agreed policy.
+
+### Mobile conversation navigation
+
+At widths up to 760px the Work chat workspace starts with a full-height vertical
+conversation list, showing the group alongside direct conversations. Opening a
+row shows a separate thread with a Back button; returning preserves its draft.
+Do not render the roster as a horizontal strip above an open mobile conversation.
+The shared bottom navigation contains Tin nhắn, Công việc, Đồng hồ, Kỹ thuật and Media (business entries follow the existing Ben permissions), and is hidden
+inside a thread to keep the composer available. Deep links and explicit Ben
+results open the requested thread directly. A hidden thread never marks messages
+read. Desktop keeps its existing panes. The shared AdminManagementPage optional
+hideHeadingOnMobile variant allows a workspace to own its mobile screen heading
+without duplicating the page title; it is opt-in and used by Personal Work only.
+
+### Mobile business entry and chat notifications
+
+Mobile business navigation is shared by the Work chat workspace and the existing
+Ben watch, technical and media lists. Keep 44px touch targets, safe-area padding,
+semantic appearance tokens and space beneath scrollable content. Business detail
+links preserve their list returnTo; a mobile return action takes the user back to
+the last conversation remembered for that signed-in shell. Desktop remains intact.
+No new permission is granted by a visible entry or a return URL.
+
+Chat push links open Personal Work at the exact conversation/message. Group OS
+notifications per recipient/conversation, deduplicate message keys, and avoid
+re-alerting for each replacement. Suppress a push only when a focused visible
+client confirms that exact message is visibly inside the current thread; otherwise
+show it. Closing a grouped notification requires successful reading through the
+latest known sequence. Chat previews do not mark a message read on hover. Existing
+membership, history boundaries, mute and server authorization remain authoritative.
+Use the existing Ben service worker/subscription flow, with an explicit enable
+action and clear unsupported/iOS install/permission states. Do not auto-prompt.
+Only an open mobile thread polls message content quickly; the roster and business
+lists keep the slower badge refresh. Real-device push delivery and keyboard/camera
+behavior still require Android/iOS verification before claiming device coverage.

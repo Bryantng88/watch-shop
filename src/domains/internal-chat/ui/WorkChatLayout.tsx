@@ -1,0 +1,141 @@
+"use client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
+import { useSearchParams } from "next/navigation";
+import { useInternalChatAssistant } from "./InternalChatAssistantContext";
+import { InternalChatPanel } from "./InternalChatPanel";
+import { useInternalChat } from "./chat-store";
+import styles from "./InternalChat.module.css";
+
+export function WorkChatLayout({
+  userId,
+  disabled = false,
+  children,
+}: {
+  userId: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const assistant = useInternalChatAssistant();
+  const business=useMobileBusiness();
+  const [mobileThread,setMobileThread]=useState(false);
+  const workspace=useRef<HTMLDivElement>(null);
+  const [workVisible,setWorkVisible] = useState(true);
+  const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
+    null,
+  );
+  const [mobileChat, setMobileChat] = useState(true),
+    [mobile, setMobile] = useState(false),
+    { store, state } = useInternalChat(
+      userId,
+      !disabled && !mobile,
+    );
+  const params = useSearchParams(),
+    handled = useRef("");
+  useEffect(() => {
+    const media = matchMedia("(max-width:760px)"),
+      update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(()=>{
+    if(!mobile)return;
+    const measure=()=>{const element=workspace.current;if(!element)return;const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;const top=Math.max(0,element.getBoundingClientRect().top);const tabs=mobileChat&&mobileThread?0:64; element.style.setProperty("--chat-mobile-height",`${Math.max(240,bottom-top-tabs)}px`);};
+    measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);
+    return()=>{window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
+  },[mobile,mobileChat,mobileThread]);
+  useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
+  useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
+  useEffect(() => {
+    const id = params.get("chat"),
+      message = params.get("chatMessage"),
+      key = `${id}:${message}`;
+    if (!id || handled.current === key || !state.bootstrap) return;
+    handled.current = key;
+    setMobileChat(true);setMobileThread(true);
+    void (message ? store.around(id, message) : store.select(id)).catch(
+      () => undefined,
+    );
+  }, [params, state.bootstrap, store]);
+  useEffect(() => {
+    if (disabled) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const open = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          room?: string;
+          conversationId?: string;
+          prompt?: string;
+          assistantConversationId?: string;
+        }>
+      ).detail;
+      setMobileChat(true);setMobileThread(true);
+      const target =
+        event.type === "open-local-ai-assistant" || detail?.room === "ben"
+          ? "ben"
+          : detail?.conversationId;
+      if (target) void store.select(target).catch(() => undefined);
+      if(detail?.assistantConversationId)timer=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
+      if (detail?.prompt)
+        timer = setTimeout(
+          () =>
+            window.dispatchEvent(
+              new CustomEvent("ben-compose-request", {
+                detail: { prompt: detail.prompt },
+              }),
+            ),
+          0,
+        );
+    };
+    window.addEventListener("open-internal-chat", open);
+    window.addEventListener("open-local-ai-assistant", open);
+    return () => {
+      window.removeEventListener("open-internal-chat", open);
+      window.removeEventListener("open-local-ai-assistant", open);
+      if (timer) clearTimeout(timer);
+    };
+  }, [disabled, store]);
+  if (disabled) return <>{children}</>;
+  const unread =
+    state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
+  return (
+    <>
+      <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>
+      <div
+        ref={workspace}
+        className={styles.workLayout}
+        data-work-visible={workVisible}
+        data-chat-workspace
+        data-mobile-chat={mobileChat}
+        data-mobile-thread={mobileThread}
+      >
+        <aside
+          className={styles.workspaceNavigation}
+          aria-label="Menu hội thoại"
+        >
+          <h2>Trao đổi</h2><div className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</div>
+          <div ref={setNavigationTarget} />
+        </aside>
+        <div className={styles.workPanel}>
+          <InternalChatPanel
+            userId={userId}
+            active={!mobile || (mobileChat&&mobileThread)}
+            navigationTarget={navigationTarget}
+            onOpenConversation={()=>setMobileThread(true)}
+            onBack={mobile?()=>setMobileThread(false):undefined}
+            mobileNavigation={mobile}
+            workVisible={mobile ? !mobileChat : workVisible}
+            onToggleWork={()=>mobile?setMobileChat(false):setWorkVisible(value=>!value)}
+            assistant={assistant?.(
+              (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben",
+            )}
+          />
+        </div>
+        <div className={styles.workList} aria-label="Khu vực công việc">
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}

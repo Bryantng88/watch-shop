@@ -40,3 +40,13 @@
  .shortcuts { margin-bottom: 8px; }
  .composer textarea { font-size: 16px; }
 }
+
+/* Shared conversation host owns the window; preserve Ben's command/review flows. */
+.embedded {position:relative!important;inset:auto!important;min-height:0;height:100%;width:100%;max-width:none;border:0;border-radius:0;box-shadow:none;flex:1;}
+.embeddedHeader {padding:12px 0 9px!important;min-height:0!important;border-bottom:1px solid var(--ben-line);}
+.embeddedHeader > div:first-child img {width:25px;height:25px;}
+.embeddedHeader h2 {font-size:12px;}.embeddedHeader p {font-size:10px;}
+.embedded .tabs {margin:7px 0 0;}.embedded .tabs > :is(button,a) {min-height:34px;font-size:10px;padding:6px 5px;}
+.embedded .scroll {padding:14px 0 18px;}.embedded .footer {padding:9px 0 0;background:transparent;}
+.embedded .composer textarea {font-size:12px;min-height:44px;}.embedded .shortcuts {gap:6px;margin-bottom:8px;}.embedded .shortcuts :is(button,a) {font-size:10px;}
+@media(max-width:639px){.embedded .composer textarea{font-size:16px;}.embeddedHeader{padding-top:11px!important;}.embedded .tabs > :is(button,a){min-height:40px;font-size:11px;}}

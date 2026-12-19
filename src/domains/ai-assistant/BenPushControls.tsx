@@ -10,7 +10,7 @@ const labels:Record<PushState,string> = {
   checking:"Đang kiểm tra…",off:"Chưa bật",on:"Đã bật trên thiết bị này",blocked:"Trình duyệt đang chặn",unconfigured:"Chưa sẵn sàng",unsupported:"Thiết bị chưa hỗ trợ",install:"Cài Ben trước",worker:"Đang chuẩn bị",error:"Chưa kiểm tra được",
 };
 const descriptions:Partial<Record<PushState,string>> = {
-  off:"Nhận thông báo khi có việc được giao hoặc đến giờ nhắc.",
+  off:"Nhận tin nhắn, lượt nhắc đến bạn và cập nhật công việc trên thiết bị này.",
   blocked:"Cho phép thông báo cho trang Ben trong cài đặt trình duyệt, rồi kiểm tra lại.",
   unconfigured:"Thông báo chưa được bật trên hệ thống. Cần quản trị viên cấu hình.",
   unsupported:"Trình duyệt này chưa hỗ trợ thông báo cho Ben. Thử mở bằng Chrome hoặc Safari mới nhất qua HTTPS.",
@@ -23,7 +23,7 @@ async function updateSubscription(body: unknown) {
   if (!response.ok) throw new Error("Ben chưa lưu được cài đặt thông báo.");
   return response.json();
 }
-export default function BenPushControls() {
+export default function BenPushControls({label="Thông báo Ben"}:{label?:string}={}) {
   const [open,setOpen]=useState(false),[state,setState]=useState<PushState>("checking");
   const [key,setKey]=useState<string>(),[subscription,setSubscription]=useState<PushSubscription|null>(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -96,7 +96,7 @@ export default function BenPushControls() {
     finally{setBusy(false);}
   }
   return <div ref={root} className="relative self-center">
-    <AdminButton iconOnly variant="secondary" ref={trigger} type="button" aria-label="Thông báo Ben" title="Thông báo Ben" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
+    <AdminButton iconOnly variant="secondary" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
       {state==="on"?<BellRing size={19}/>:<Bell size={19}/>}
       <span aria-hidden="true" className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${state==="on"?"bg-emerald-500":state==="off"?"bg-slate-300":"bg-amber-500"}`}/>
     </AdminButton>

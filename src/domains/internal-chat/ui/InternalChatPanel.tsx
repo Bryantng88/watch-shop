@@ -1,0 +1,1291 @@
+"use client";
+import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
+import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
+import { ChatStoragePanel } from "./ChatStoragePanel";
+import { ChatGroupEditor } from "./ChatGroupEditor";
+import { ChatReferencePicker } from "./ChatReferencePicker";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  Camera,
+  ArrowLeft,
+  ArrowUpRight,
+  AtSign,
+  Bell,
+  BellOff,
+  Info,
+  HardDrive,
+  MoreHorizontal,
+  PanelRight,
+  ClipboardList,
+  FileText,
+  ImagePlus,
+  MessageCircle,
+  Paperclip,
+  Reply,
+  Search,
+  Send,
+  Sparkles,
+  Users,
+  Watch,
+  X,
+} from "lucide-react";
+import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
+import { AdminUserAvatarStack } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
+import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import type {
+  ChatMessage,
+  ChatPerson,
+  ChatReceipt,
+  ChatReferenceInput,
+} from "../shared/chat.types";
+import { emptyChatDraft } from "../shared/chat.types";
+import { currentChatConversation, useInternalChat } from "./chat-store";
+import styles from "./InternalChat.module.css";
+
+const NO_MESSAGES: ChatMessage[] = [];
+function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <AdminButton
+      variant="contextual"
+      density="compact"
+      type="button"
+      {...props}
+    />
+  );
+}
+function Avatar({
+  person,
+}: {
+  person: { name: string; avatarUrl?: string | null } | null;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  return (
+    <span className={styles.avatar} role="img" aria-label={person?.name || "Thành viên đã rời hệ thống"} title={person?.name || "Thành viên đã rời hệ thống"}>
+      {person?.avatarUrl && failedUrl !== person.avatarUrl ? (
+        <Image
+          src={person.avatarUrl}
+          onError={() => setFailedUrl(person.avatarUrl || null)}
+          alt=""
+          width={26}
+          height={26}
+          unoptimized
+        />
+      ) : (
+        person?.name?.slice(0, 1) || "?"
+      )}
+    </span>
+  );
+}
+const icons = {
+  WORK: ClipboardList,
+  WATCH: Watch,
+  ORDER: FileText,
+  SERVICE: ClipboardList,
+};
+const kindNames = {
+  WORK: "Công việc",
+  WATCH: "Đồng hồ",
+  ORDER: "Đơn hàng",
+  SERVICE: "Phiếu dịch vụ",
+};
+function time(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(value));
+}
+function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <dialog
+      ref={ref}
+      className={styles.modal}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      aria-label={title}
+    >
+      <div className={styles.modalHeader}>
+        <h2>{title}</h2>
+        <Button
+          className={styles.iconButton}
+          aria-label="Đóng cửa sổ"
+          onClick={onClose}
+        >
+          <X />
+        </Button>
+      </div>
+      {children}
+    </dialog>,
+    document.body,
+  );
+}
+export function openInternalBen(prompt?: string) {
+  window.dispatchEvent(
+    new CustomEvent("open-internal-chat", { detail: { room: "ben", prompt } }),
+  );
+}
+type NotificationItem = {
+  id: string;
+  title: string;
+  body: string;
+  conversationId: string;
+  messageId: string;
+  createdAt: string | null;
+};
+type ModalState =
+  | { kind: "history"; section?:"search"|"files"|"references" }
+  | { kind: "storage" }
+  | { kind: "group" }
+  | { kind: "people" }
+  | { kind: "receipts"; message: ChatMessage }
+  | { kind: "notifications" }
+  | { kind: "reference" };
+export function InternalChatPanel({
+  userId,
+  active = true,
+  mode = "work",
+  assistant,
+  onRequestBen = openInternalBen,
+  navigationTarget,
+  workVisible,
+  onToggleWork,
+  onOpenConversation,
+  onBack,
+  mobileNavigation=false,
+}: {
+  userId: string;
+  active?: boolean;
+  mode?: "work" | "dock";
+  assistant?: ReactNode;
+  onRequestBen?: (prompt?: string) => void;
+  navigationTarget?: HTMLElement | null;
+  workVisible?: boolean;
+  onToggleWork?: () => void;
+  onOpenConversation?: () => void;
+  onBack?: () => void;
+  mobileNavigation?: boolean;
+}) {
+  const { store, state } = useInternalChat(userId, active),
+    conversation = currentChatConversation(
+      state.bootstrap?.conversations,
+      state.selected,
+    ),
+    id = conversation?.id || "";
+  const [inbox, setInbox] = useState(false),
+    [query, setQuery] = useState(""),
+    [unreadBoundaries,setUnreadBoundaries]=useState<Record<string,string>>({}),
+    [picker, setPicker] = useState<"people" | "ben" | ChatReferenceInput["type"] | null>(null),
+    [modal, setModal] = useState<ModalState | null>(null),
+    [receipts, setReceipts] = useState<ChatReceipt[] | null>(null),
+    [notifications, setNotifications] = useState<NotificationItem[] | null>(
+      null,
+    ),
+    [localErrors, setLocalErrors] = useState<Record<string, string>>({}),
+    [modalError, setModalError] = useState(""),
+    [uploading, setUploading] = useState<Record<string, boolean>>({}),
+    [busy, setBusy] = useState(false),
+    [jump, setJump] = useState<string | null>(null);
+  const accessFingerprint=useRef("");
+  const scroller = useRef<HTMLDivElement>(null),
+    textarea = useRef<HTMLTextAreaElement>(null),
+    mediaComposer = useRef<ChatMediaHandle>(null),
+    atBottom = useRef(true),
+    lastConversation = useRef(""),
+    lastRead = useRef({ id: "", message: "", at: 0 }),
+    readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    marking = useRef(false);
+  const messages = state.messages[id] || NO_MESSAGES,
+    draft = state.drafts[id] || emptyChatDraft(),
+    people = state.bootstrap?.people || [],
+    sending = Boolean(state.sending[id]),
+    ben = state.selected === "ben";
+  const groups = state.bootstrap?.conversations.filter(c => c.kind === "COMMON") || [];
+  const inboxPeople = Array.from(
+    new Map(
+      [
+        ...people,
+        ...(state.bootstrap?.conversations.flatMap((c) =>
+          c.kind === "DIRECT" && c.other ? [c.other] : [],
+        ) || []),
+      ].map((person) => [person.id, person]),
+    ).values(),
+  );
+  const eligiblePeople =
+    conversation?.kind === "DIRECT"
+      ? inboxPeople.filter(
+          (p) => p.id === userId || p.id === conversation.other?.id,
+        )
+      : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
+  useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);if(id)setUnreadBoundaries(current=>({...current,[id]:conversation?.lastReadSequence||"0"}));}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
+  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(unreadBoundaries[id]||conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
+  const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
+    const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
+    return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
+  });
+  const error = localErrors[id] || state.errors[id] || state.error;
+  const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
+    if (id) store.updateDraft(id, patch);
+  };
+  const fail = (target: string, error: unknown) =>
+    setLocalErrors((current) => ({
+      ...current,
+      [target]:
+        error instanceof Error ? error.message : "Chưa thực hiện được yêu cầu.",
+    }));
+  const select = async (target: string) => {
+    setInbox(false);
+    setPicker(null);
+    setQuery("");
+    try {
+      await store.select(target);
+      onOpenConversation?.();
+    } catch (error) {
+      fail(target, error);
+    }
+  };
+  useLayoutEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    if (lastConversation.current !== id) {
+      lastConversation.current = id;
+      atBottom.current = true;
+      root.scrollTop = root.scrollHeight;
+    } else if (atBottom.current && !state.historyMode[id])
+      root.scrollTop = root.scrollHeight;
+  }, [id, messages.length, state.historyMode]);
+  useLayoutEffect(() => {
+    if (!jump || !scroller.current) return;
+    const node = Array.from(
+      scroller.current.querySelectorAll<HTMLElement>("[data-message-id]"),
+    ).find((n) => n.dataset.messageId === jump);
+    if (!node) return;
+    const root = scroller.current;
+    root.scrollTop = node.offsetTop - root.offsetTop - root.clientHeight / 2;
+    node.classList.add(styles.highlight);
+    const timer = setTimeout(() => {
+      node.classList.remove(styles.highlight);
+      setJump(null);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [jump, messages]);
+  useEffect(() => {
+    const root = scroller.current;
+    if (
+      !root ||
+      !id ||
+      !active ||
+      inbox ||
+      ben ||
+      modal ||
+      (mode === "work" && state.dockOpen)
+    )
+      return;
+    const scan = () => {
+      if (readTimer.current) clearTimeout(readTimer.current);
+      if (
+        document.visibilityState !== "visible" ||
+        !document.hasFocus() ||
+        marking.current
+      )
+        return;
+      if (
+        Array.from(
+          document.querySelectorAll('dialog[open],[aria-modal="true"]'),
+        ).some((el) => !el.contains(root))
+      )
+        return;
+      const box = root.getBoundingClientRect();
+      let target: HTMLElement | undefined;
+      for (const el of Array.from(
+        root.querySelectorAll<HTMLElement>("[data-message-sequence]"),
+      )) {
+        const r = el.getBoundingClientRect();
+        if (
+          r.bottom <= Math.min(box.bottom, window.innerHeight) + 3 &&
+          r.bottom > Math.max(box.top, 0) + 4 &&
+          el.dataset.messageSequence !== "0"
+        )
+          target = el;
+      }
+      const message = target?.dataset.messageId;
+      if (
+        !message ||
+        (lastRead.current.id === id &&
+          lastRead.current.message === message &&
+          Date.now() - lastRead.current.at < 30000)
+      )
+        return;
+      if (readTimer.current) clearTimeout(readTimer.current);
+      readTimer.current = setTimeout(() => {
+        if (document.visibilityState !== "visible" || !document.hasFocus())
+          return;
+        const current = target?.getBoundingClientRect(),
+          clip = root.getBoundingClientRect();
+        if (
+          !current ||
+          current.bottom > Math.min(clip.bottom, window.innerHeight) + 3 ||
+          current.bottom <= Math.max(clip.top, 0) + 4
+        )
+          return;
+        marking.current = true;
+        void store
+          .markRead(id, message)
+          .then(() => {
+            lastRead.current = { id, message, at: Date.now() };
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            marking.current = false;
+          });
+      }, 250);
+    };
+    const observer = new IntersectionObserver(scan, {
+      root,
+      threshold: [0, 0.5, 1],
+    });
+    root
+      .querySelectorAll("[data-message-id]")
+      .forEach((node) => observer.observe(node));
+    root.addEventListener("scroll", scan, { passive: true });
+    window.addEventListener("focus", scan);
+    document.addEventListener("visibilitychange", scan);
+    const timer = setInterval(scan, 15000);
+    scan();
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("scroll", scan);
+      window.removeEventListener("focus", scan);
+      document.removeEventListener("visibilitychange", scan);
+      clearInterval(timer);
+      if (readTimer.current) clearTimeout(readTimer.current);
+    };
+  }, [active, id, inbox, ben, modal, messages, state.dockOpen, mode, store]);
+  useEffect(() => {
+    if (modal?.kind !== "receipts" || !id) return;
+    let live = true;
+    const load = () =>
+      store
+        .receipts(id, modal.message.id)
+        .then((rows) => {
+          if (live) {
+            setReceipts(rows);
+            setModalError("");
+          }
+        })
+        .catch((error) => {
+          if (live)
+            setModalError(
+              error instanceof Error
+                ? error.message
+                : "Chưa tải được trạng thái đọc.",
+            );
+        });
+    setReceipts(null);
+    void load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 5000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [modal, id, store]);
+  useEffect(() => {
+    if (modal?.kind !== "notifications") return;
+    let live = true;
+    setNotifications(null);
+    void store
+      .notifications()
+      .then((rows) => {
+        if (live) setNotifications(rows);
+      })
+      .catch((error) => {
+        if (live)
+          setModalError(
+            error instanceof Error ? error.message : "Chưa tải được thông báo.",
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [modal, store]);
+  const showModal = (next: ModalState) => {
+    setModalError("");
+    setModal(next);
+    setPicker(null);
+  };
+  const referenceToken = useRef<{start:number;end:number;value:string}|null>(null);
+  const [referenceQuery,setReferenceQuery] = useState("");
+  const chooseReferenceKind = (kind:ChatReferenceInput["type"]) => {setModalError("");setReferenceQuery("");setPicker(kind);};
+  const insertMention = (person: ChatPerson | "ben") => {
+    const current = store.draft(id),
+      name = person === "ben" ? "Ben" : person.name;
+    store.updateDraft(id, {
+      body:
+        current.body.replace(/(?:^|\s)@$/, "") +
+        (current.body &&
+        !current.body.endsWith(" ") &&
+        !current.body.endsWith("@")
+          ? " "
+          : "") +
+        `@${name} `,
+      mentions:
+        person === "ben"
+          ? current.mentions
+          : [...new Set([...current.mentions, person.id])],
+    });
+    setPicker(null);
+    textarea.current?.focus();
+  };
+  const send = async () => {
+    if (!id || sending || uploading[id]) return;
+    setLocalErrors((current) => ({ ...current, [id]: "" }));
+    setPicker(null);
+    atBottom.current = true;
+    try {
+      await store.send(id);
+    } catch (error) {
+      fail(id, error);
+    }
+  };
+  async function addReference(ref: ChatReferenceInput) {
+    if (!id || busy) return;
+    setBusy(true);
+    setModalError("");
+    try {
+      const target = id,
+        resolved = await store.reference(ref),
+        current = store.draft(target);
+      if (current.references.length >= 5)
+        throw new Error("Mỗi tin nhắn tối đa 5 nghiệp vụ.");
+      if (
+        !current.references.some((r) => r.type === ref.type && r.id === ref.id)
+      )
+        store.updateDraft(target, { references: [...current.references, { type: ref.type, id: ref.id }] });
+      if (!resolved.available) throw new Error("Nghiệp vụ không còn khả dụng.");
+
+      const token = referenceToken.current;
+      const latest = store.draft(target);
+      if(token && latest.body.slice(token.start,token.end) === token.value) store.updateDraft(target,{body:latest.body.slice(0,token.start)+latest.body.slice(token.end)});
+      referenceToken.current=null;
+      setModal(null);setPicker(null);requestAnimationFrame(()=>textarea.current?.focus());
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : "Chưa gắn được nghiệp vụ.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function referenceNavigate(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      mode === "work" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      event.button === 0
+    )
+      window.dispatchEvent(
+        new CustomEvent("open-internal-chat", {
+          detail: { conversationId: id },
+        }),
+      );
+  }
+  const renderText = (message: ChatMessage) => {
+    const names = people
+      .filter((p) => message.mentionedUserIds.includes(p.id))
+      .map((p) => p.name)
+      .concat(/@Ben/.test(message.body) ? ["Ben"] : [])
+      .sort((a, b) => b.length - a.length);
+    if (!names.length) return message.body;
+    const escaped = names.map((name) =>
+      name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    );
+    const pattern = new RegExp(
+      `(@(?:${escaped.join("| ").replace(/\| /g, "|")}))`,
+      "g",
+    );
+    return message.body.split(pattern).map((part, index) =>
+      part.startsWith("@") && names.includes(part.slice(1)) ? (
+        <span className={styles.mention} key={index}>
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+  };
+  async function selectPerson(personId: string) {
+    if (busy) return;
+    setBusy(true);setInbox(false);setPicker(null);
+    try {
+      const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
+      if(chat) await store.select(chat.id); else await store.direct(personId);
+      onOpenConversation?.();
+    } catch(error){fail(id,error);} finally {setBusy(false);}
+  }
+  const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
+    <div className={styles.navPeople}>
+    {groups.map(group=>{
+      const members=people.filter(person=>group.memberIds?.includes(person.id));
+      return <div className={styles.groupConversation} key={group.id}>
+        <div className={styles.groupRow}>
+          <Button className={styles.conversationRow} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size={mobileNavigation?"sm":"xs"}/></span></span>
+            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
+            {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
+          </Button>
+          <span className={styles.groupMenu}><AdminRowActionMenu label={`Tùy chọn nhóm ${group.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<MoreHorizontal size={16}/>} actions={[
+            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
+            {key:"mute",label:group.muted?"Bật thông báo":"Tắt thông báo",icon:group.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(group.id,!group.muted).catch(error=>fail(group.id,error));}},
+            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
+          ]}/></span>
+        </div>
+      </div>;
+    })}
+    {sortedPeople.map(person=>{
+      const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
+      return <Button className={styles.conversationRow} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+    })}
+
+    </div>
+  </nav>);
+  const panelHidden = !active; // Visibility is supplied by both hosts; hidden panels never mark messages read.
+  return (
+    <section
+      className={`${styles.root} ${navigationTarget ? styles.workspaceChat : ""}`}
+      aria-label="Chat nội bộ"
+      hidden={panelHidden}
+    >
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          <MessageCircle />
+          Chat nội bộ
+        </div>
+      </div>
+      {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
+
+      {assistant && (
+        <div className={styles.assistantSlot} hidden={!ben || inbox}>
+          {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
+          {assistant}
+        </div>
+      )}
+      {inbox ? (
+        <div className={styles.inbox} aria-label="Danh sách tin nhắn riêng">
+          <label className={styles.search}>
+            <Search />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm người để nhắn riêng…"
+              aria-label="Tìm người để nhắn riêng"
+            />
+          </label>
+          {inboxPeople
+            .filter(
+              (p) =>
+                p.id !== userId &&
+                p.name
+                  .toLocaleLowerCase("vi")
+                  .includes(query.toLocaleLowerCase("vi")),
+            )
+            .map((person) => {
+              const chat = state.bootstrap?.conversations.find(
+                (c) => c.kind === "DIRECT" && c.other?.id === person.id,
+              );
+              return (
+                <Button
+                  className={styles.personRow}
+                  key={person.id}
+                  aria-label={`Nhắn riêng với ${person.name}`}
+                  onClick={() => {
+                    setBusy(true);
+                    void (
+                      chat ? store.select(chat.id) : store.direct(person.id)
+                    )
+                      .then(() => {
+                        setInbox(false);
+                        setQuery("");
+                      })
+                      .catch((error) => fail(id, error))
+                      .finally(() => setBusy(false));
+                  }}
+                  disabled={busy}
+                >
+                  <Avatar person={person} />
+                  <span className={styles.personCopy}>
+                    <span className={styles.personTop}>
+                      <b>{person.name}</b>
+                      {chat?.lastMessage && (
+                        <time>{time(chat.lastMessage.createdAt)}</time>
+                      )}
+                    </span>
+                    <p>
+                      {!person.active
+                        ? "Ngừng hoạt động · Chỉ xem lịch sử"
+                        : chat?.lastMessage?.body || "Bắt đầu trao đổi riêng"}
+                    </p>
+                  </span>
+                  {Boolean(chat?.unreadCount) && (
+                    <small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>
+                  )}
+                </Button>
+              );
+            })}
+          <p className={styles.hint}>
+            Chọn một thành viên để bắt đầu hoặc tiếp tục nhắn riêng.
+          </p>
+          {!state.bootstrap && !state.error && (
+            <p className={styles.empty}>Đang tải nhân sự…</p>
+          )}
+        </div>
+      ) : ben ? (
+        assistant ? null : (
+          <div className={styles.assistantSlot}>
+            <div className={styles.benContinue}>
+              <Sparkles />
+              <p>
+                Tiếp tục cuộc trò chuyện riêng với Ben trong hộp hội thoại
+                chung.
+              </p>
+              <Button className={styles.primary} onClick={() => onRequestBen()}>
+                Mở Ben
+              </Button>
+            </div>
+          </div>
+        )
+      ) : !id ? <p className={styles.empty}>Chọn một người ở danh sách để bắt đầu trao đổi.</p> : (
+        <div className={styles.frame}>
+          <div className={styles.thread}>
+            <div className={styles.roomHeader}>
+              {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
+              {!navigationTarget && conversation?.kind === "DIRECT" && (
+                <Button
+                  className={styles.iconButton}
+                  aria-label="Về danh sách tin nhắn riêng"
+                  onClick={() => setInbox(true)}
+                >
+                  <ArrowLeft />
+                </Button>
+              )}
+              <Button
+                className={styles.roomIdentity}
+                onClick={() => showModal({ kind: "people" })}
+              >
+                <span className={styles.roomIcon}>
+                  {conversation?.kind === "DIRECT" ? (
+                    <Avatar person={conversation.other} />
+                  ) : (
+                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining={false} size="xs"/></span>
+                  )}
+                </span>
+                <span className={styles.identityText}>
+                  <b>{conversation?.name || "Chọn hội thoại"}</b>
+                  <small>
+                    {conversation?.kind === "DIRECT"
+                      ? "Tin nhắn riêng · Chỉ hai người trong hội thoại"
+                      : `${eligiblePeople.length} thành viên`}
+                  </small>
+                </span>
+              </Button>
+              {id&&<Button className={styles.iconButton} aria-label="Tìm trong hội thoại" title="Tìm tin nhắn, tệp và nghiệp vụ" onClick={()=>showModal({kind:"history"})}><Search/></Button>}
+              {onToggleWork ? <Button className={styles.iconButton} aria-label={workVisible?"Ẩn công việc":"Hiển thị công việc"} aria-pressed={Boolean(workVisible)} title={workVisible?"Ẩn công việc":"Hiển thị công việc"} onClick={onToggleWork}><PanelRight/></Button> : id ? <Button className={styles.iconButton} aria-label={conversation?.muted?"Bật thông báo cuộc hội thoại":"Tắt thông báo cuộc hội thoại"} onClick={()=>void store.mute(id,!conversation?.muted).catch(error=>fail(id,error))}>{conversation?.muted?<BellOff/>:<Bell/>}</Button> : null}
+            </div>
+            <div
+              ref={scroller}
+              className={styles.messages}
+              onScroll={() => {
+                const root = scroller.current;
+                if (root)
+                  atBottom.current =
+                    root.scrollHeight - root.scrollTop - root.clientHeight < 70;
+              }}
+            >
+              {state.hasOlder[id] && (
+                <Button
+                  className={styles.older}
+                  disabled={state.loading[id]}
+                  onClick={() => {
+                    const root = scroller.current,
+                      before = root?.scrollHeight || 0;
+                    void store
+                      .older(id)
+                      .then(() =>
+                        requestAnimationFrame(() => {
+                          if (root)
+                            root.scrollTop += root.scrollHeight - before;
+                        }),
+                      )
+                      .catch((error) => fail(id, error));
+                  }}
+                >
+                  Xem tin nhắn cũ hơn
+                </Button>
+              )}
+              {messages.map((message,index) => (
+                <Fragment key={message.id}>
+                {(index===0||new Date(messages[index-1].createdAt).toDateString()!==new Date(message.createdAt).toDateString())&&<div className={styles.dateMarker}>{new Date(message.createdAt).toDateString()===new Date().toDateString()?"Hôm nay":new Date(message.createdAt).toLocaleDateString("vi-VN")}</div>}
+                {message.id===firstUnread&&<div className={styles.unreadMarker}>Tin nhắn chưa đọc</div>}
+                <article
+                  key={message.id}
+                  className={styles.message}
+                  data-own={message.sender?.id === userId || undefined}
+                  data-grouped={index>0&&messages[index-1].sender?.id===message.sender?.id&&new Date(message.createdAt).getTime()-new Date(messages[index-1].createdAt).getTime()<5*60000&&new Date(message.createdAt).toDateString()===new Date(messages[index-1].createdAt).toDateString()&&message.id!==firstUnread||undefined}
+                  aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
+                  data-message-id={message.id}
+                  data-message-sequence={message.sequence}
+                  tabIndex={-1}
+                >
+                  {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
+                  <div className={styles.messageBody}>
+                    <div className={styles.messageMeta}>
+                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
+                      {!message.pending && !message.error && (
+                        <Button
+                          className={styles.replyButton}
+                          aria-label={`Trả lời tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
+                          onClick={() => {
+                            mutateDraft({
+                              replyTo: {
+                                id: message.id,
+                                body: message.body.slice(0, 300),
+                                senderName:
+                                  message.ben?"Ben":message.sender?.name || "Thành viên",
+                              },
+                            });
+                            textarea.current?.focus();
+                          }}
+                        >
+                          <Reply />
+                        </Button>
+                      )}
+                    </div>
+                    {message.replyTo && (
+                      <div className={styles.quote}>
+                        <b>{message.replyTo.senderName}</b>
+                        <p>{message.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
+                      </div>
+                    )}
+                    <div className={styles.body}>{renderText(message)}</div>
+                    {message.references.length > 0 && (
+                      <div className={styles.references}>
+                        {message.references.map((ref) => {
+                          const Icon = icons[ref.type];
+                          const content = (
+                            <>
+                              <span className={styles.referenceIcon}>
+                                <Icon />
+                              </span>
+                              <span className={styles.referenceCopy}>
+                                <b>{ref.title}</b>
+                                <small>{kindNames[ref.type]}</small>
+                              </span>
+                              <ArrowUpRight />
+                            </>
+                          );
+                          return ref.available && ref.href ? (
+                            <Link
+                              key={ref.type + ref.id}
+                              href={ref.href}
+                              onClick={referenceNavigate}
+                              className={styles.reference}
+                              aria-label={`Mở ${kindNames[ref.type].toLowerCase()} ${ref.title}`}
+                            >
+                              {content}
+                            </Link>
+                          ) : (
+                            <span
+                              key={ref.type + ref.id}
+                              className={styles.reference}
+                              aria-disabled="true"
+                            >
+                              {content}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {message.attachments.map((file) =>
+                      file.mimeType.startsWith("image/") ? (
+                        <a
+                          className={styles.photo}
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          key={file.id}
+                          aria-label={`Tải ${file.name}`}
+                        >
+                          <Image
+                            src={`${file.url}?inline=1`}
+                            loading="lazy"
+                            alt={file.name}
+                            width={220}
+                            height={200}
+                            unoptimized
+                          />
+                        </a>
+                      ) : (
+                        <a
+                          className={styles.attachment}
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          key={file.id}
+                        >
+                          <Paperclip />
+                          {file.name}
+                        </a>
+                      ),
+                    )}
+                    {message.error ? (
+                      <div className={styles.failure}>
+                        {message.error}
+                        {message.sender?.id === userId && (
+                          <Button
+                            onClick={() => void send()}
+                            disabled={sending}
+                          >
+                            Thử gửi lại
+                          </Button>
+                        )}
+                      </div>
+                    ) : message.pending ? (
+                      <span className={styles.receipt}>Đang gửi…</span>
+                    ) : null}
+                    {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:"ben",assistantConversationId:message.ben!.privateConversationId}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                  </div>
+                </article>
+                </Fragment>
+              ))}
+              {!messages.length && (
+                <p className={styles.empty}>
+                  {state.loading[id] || !state.bootstrap
+                    ? "Đang tải hội thoại…"
+                    : "Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}
+                </p>
+              )}
+            </div>
+            {state.historyMode[id] && (
+              <Button
+                className={styles.historyButton}
+                onClick={() => {
+                  atBottom.current = true;
+                  void store.latest(id).catch((error) => fail(id, error));
+                }}
+              >
+                Về tin nhắn mới nhất
+              </Button>
+            )}
+            <div className={styles.composerArea}>
+              {error && (
+                <div role="alert" className={styles.error}>
+                  {error}
+                  <Button
+                    onClick={() => {
+                      setLocalErrors((current) => ({ ...current, [id]: "" }));
+                      void store
+                        .refresh()
+                        .then(() => store.select(id || "common"))
+                        .catch((error) => fail(id, error));
+                    }}
+                  >
+                    Thử lại
+                  </Button>
+                </div>
+              )}
+              {picker && (
+                <div className={styles.picker}>
+                  <div className={styles.pickerHead}>
+                    {picker === "people"
+                      ? "Nhắc người hoặc gắn nghiệp vụ"
+                      : picker === "ben" ? "Nhờ Ben hỗ trợ riêng" : kindNames[picker]}
+                    <Button
+                      className={styles.iconButton}
+                      onClick={() => setPicker(null)}
+                      aria-label="Đóng gợi ý"
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                  {picker === "people" ? (
+                    <>
+                      <div className={styles.referenceKinds}>
+                        {(["WATCH","ORDER","WORK","SERVICE"] as const).map(kind=><Button key={kind} className={styles.pickerRow} onClick={()=>chooseReferenceKind(kind)}>{kindNames[kind]}<small>@{({WATCH:"watch",ORDER:"order",WORK:"task",SERVICE:"service"})[kind]}</small></Button>)}
+                      </div>
+                      <div className={styles.infoTabs}><Button onClick={()=>showModal({kind:"history",section:"files"})}>Tệp đã chia sẻ</Button><Button onClick={()=>showModal({kind:"history",section:"references"})}>Nghiệp vụ đã gắn</Button></div>
+              {eligiblePeople.map((person) => (
+                        <Button
+                          className={styles.pickerRow}
+                          key={person.id}
+                          onClick={() => insertMention(person)}
+                        >
+                          <Avatar person={person} />
+                          {person.name}
+                          {person.id === userId && <small>Bạn</small>}
+                        </Button>
+                      ))}
+                      <Button
+                        className={styles.pickerRow}
+                        onClick={() => insertMention("ben")}
+                      >
+                        <Sparkles />
+                        Ben<small>Trả lời ngay tại hội thoại này</small>
+                      </Button>
+                    </>
+                  ) : picker !== "ben" ? (
+                    <ChatReferencePicker key={picker} kind={picker} initialQuery={referenceQuery} search={store.searchReferences} busy={busy} onSelect={addReference} onDismiss={()=>{setPicker(null);textarea.current?.focus();}} />
+                  ) : (
+                    <>
+                      <Button
+                        className={styles.pickerRow}
+                        onClick={() =>
+                          onRequestBen("Tóm tắt các công việc của tôi hôm nay")
+                        }
+                      >
+                        Tóm tắt công việc hôm nay
+                      </Button>
+                      <Button
+                        className={styles.pickerRow}
+                        onClick={() =>
+                          onRequestBen(
+                            draft.body || "Giúp tôi chuẩn bị một đầu việc mới",
+                          )
+                        }
+                      >
+                        Chuẩn bị yêu cầu với Ben
+                      </Button>
+                    </>
+                  )}
+                  {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
+                </div>
+              )}
+              <div className={styles.composer}>
+                {draft.replyTo && (
+                  <div className={`${styles.quote} ${styles.composeQuote}`}>
+                    <b>Trả lời {draft.replyTo.senderName}</b>
+                    <p>{draft.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
+                    <Button
+                      className={styles.iconButton}
+                      aria-label="Bỏ trả lời"
+                      onClick={() => mutateDraft({ replyTo: null })}
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                )}
+                {(draft.references.length > 0 ||
+                  draft.attachments.length > 0) && (
+                  <div className={styles.draftChips}>
+                    {draft.references.map((ref) => (
+                      <span
+                        className={styles.draftChip}
+                        key={ref.type + ref.id}
+                      >
+                        <span>{store.referenceLabel(ref)}</span>
+                        <Button
+                          aria-label={`Bỏ ${kindNames[ref.type]}`}
+                          onClick={() =>
+                            mutateDraft({
+                              references: draft.references.filter(
+                                (r) => r.type !== ref.type || r.id !== ref.id,
+                              ),
+                            })
+                          }
+                        >
+                          <X />
+                        </Button>
+                      </span>
+                    ))}
+                    {draft.attachments.map((file) => (
+                      <span className={`${styles.draftChip} ${file.mimeType.startsWith("image/")?styles.draftPhoto:""}`} key={file.id}>
+                        {file.mimeType.startsWith("image/")?<Image src={file.url} alt={file.name} width={80} height={80} unoptimized/>:<Paperclip />}
+                        <span>{file.name}</span>
+                        <Button
+                          aria-label={`Bỏ tệp ${file.name}`}
+                          onClick={() =>
+                            void store
+                              .removeFile(id, file.id)
+                              .catch((error) => fail(id, error))
+                          }
+                        >
+                          <X />
+                        </Button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
+                <textarea
+                  onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
+                  ref={textarea}
+                  aria-label="Nội dung tin nhắn"
+                  title="Enter để gửi · Shift + Enter để xuống dòng"
+                  value={draft.body}
+                  maxLength={8000}
+                  rows={1}
+                  disabled={
+                    !id ||
+                    sending ||
+                    state.expired ||
+                    (conversation?.kind === "DIRECT" &&
+                      !conversation.other?.active)
+                  }
+                  placeholder={
+                    conversation?.kind === "DIRECT"
+                      ? `Nhắn riêng cho ${conversation.name}…`
+                      : `Nhắn vào ${conversation?.name || "Vintic"}, @nhắc một người…`
+                  }
+                  onChange={(e) => {
+                    mutateDraft({ body: e.target.value });
+                    const before=e.target.value.slice(0,e.target.selectionStart);
+                    const token=/(?:^|\s)(@(watch|order|task|service)\b([^@\n]*))$/i.exec(before);
+                    if(token) {
+                      referenceToken.current={start:before.length-token[1].length,end:before.length,value:token[1]};
+                      setReferenceQuery(token[3].trim());
+                      setPicker(({watch:"WATCH",order:"ORDER",task:"WORK",service:"SERVICE"} as const)[token[2].toLowerCase() as "watch"|"order"|"task"|"service"]);
+                    } else if (/(?:^|\s)@$/.test(before)) {referenceToken.current={start:before.length-1,end:before.length,value:"@"};setPicker("people");}
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      void send();
+                    }
+                    if (e.key === "Escape") {
+                      setPicker(null);
+                      e.stopPropagation();
+                    }
+                  }}
+                />
+                <div className={styles.composeBottom}>
+                  <div className={styles.tools}>
+                    <Button
+                      className={styles.iconButton}
+                      disabled={!id || sending}
+                      aria-label="Nhắc người hoặc gắn nghiệp vụ"
+                      title="Người, Ben, @watch, @order, @task"
+                      onClick={() =>
+                        {referenceToken.current=null;setPicker(picker === "people" ? null : "people");}
+                      }
+                    >
+                      <AtSign />
+                    </Button>
+                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
+                    <Button
+                      className={styles.iconButton}
+                      disabled={
+                        !id ||
+                        sending ||
+                        uploading[id] ||
+                        draft.attachments.length >= 4
+                      }
+                      aria-label="Đính kèm tệp"
+                      title="Ảnh, PDF, DOCX, XLSX · Tối đa 10 MB"
+                      onClick={() => mediaComposer.current?.choose()}
+                    >
+                      <ImagePlus />
+                    </Button>
+                    <Button
+                      className={styles.iconButton}
+                      aria-label="Tag Ben"
+                      title="Nhờ Ben hỗ trợ"
+                      onClick={()=>insertMention("ben")}
+                    >
+                      <Sparkles />
+                    </Button>
+                  </div>
+                  <Button
+                    className={styles.send}
+                    aria-label="Gửi tin nhắn"
+                    disabled={
+                      !id ||
+                      sending ||
+                      uploading[id] ||
+                      state.expired ||
+                      (conversation?.kind === "DIRECT" &&
+                        !conversation.other?.active) ||
+                      (!draft.body.trim() &&
+                        !draft.references.length &&
+                        !draft.attachments.length)
+                    }
+                    onClick={() => void send()}
+                  >
+                    <Send />
+                  </Button>
+                </div>
+              </div>
+              {uploading[id] && (
+                <div className={styles.footer} role="status">Hoàn tất tải ảnh/tệp trước khi gửi.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {inbox && error && (
+        <div role="alert" className={styles.error}>
+          {error}
+        </div>
+      )}
+      {modal && (
+        <Modal
+          title={
+            modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
+              ? conversation?.kind === "DIRECT"
+                ? "Thông tin hội thoại"
+                : `Thành viên ${conversation?.name || "nhóm"}`
+              : modal.kind === "receipts"
+                ? "Ai đã xem tin nhắn?"
+                : modal.kind === "notifications"
+                  ? "Thông báo & nhắc đến bạn"
+                  : "Gắn nghiệp vụ"
+          }
+          onClose={() => setModal(null)}
+        >
+          {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
+          {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
+          {modal.kind === "group" && state.bootstrap?.managedGroup && <ChatGroupEditor group={state.bootstrap.managedGroup} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(state.bootstrap!.managedGroup!.id)} onSaved={()=>setModal(null)}/> }
+          {modal.kind === "people" && (
+            <>
+              {eligiblePeople.map((person) => (
+                <div className={styles.readPerson} key={person.id}>
+                  <Avatar person={person} />
+                  <div>
+                    <b>
+                      {person.name}
+                      {person.id === userId ? " · Bạn" : ""}
+                    </b>
+                    <small>Thành viên nội bộ</small>
+                  </div>
+                  {person.id !== userId && (
+                    <Button
+                      className={styles.primary}
+                      onClick={() => {
+                        setModal(null);
+                        void store
+                          .direct(person.id)
+                          .then(() => setInbox(false))
+                          .catch((error) => fail(id, error));
+                      }}
+                    >
+                      Nhắn riêng
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <p className={styles.hint}>
+                Chỉ admin được đổi tên nhóm và thêm hoặc bỏ thành viên.
+              </p>
+            </>
+          )}
+          {modal.kind === "receipts" && (
+            <>
+              <p className={styles.hint}>Đã gửi lúc <time dateTime={modal.message.createdAt}>{time(modal.message.createdAt)}</time></p>
+              <div className={styles.quote}>
+                <b>{modal.message.ben?"Ben":modal.message.sender?.name || "Thành viên"}</b>
+                <p>{modal.message.body || "Tệp hoặc nghiệp vụ"}</p>
+              </div>
+              {receipts === null ? (
+                <p className={styles.hint}>Đang tải trạng thái đọc…</p>
+              ) : (
+                <>
+                  {receipts.map((r) => (
+                    <div
+                      className={styles.readPerson}
+                      data-seen={r.seen || undefined}
+                      key={r.person.id}
+                    >
+                      <Avatar person={r.person} />
+                      <div>
+                        <b>{r.person.name}</b>
+                        <small>
+                          {r.person.active ? "Người nhận lúc gửi" : "Ngừng hoạt động"}
+                        </small>
+                      </div>
+                      <span>{r.seen ? "Đã xem" : "Chưa xem"}</span>
+                    </div>
+                  ))}
+                  {receipts.length === 0 && (
+                    <p className={styles.hint}>{modal.message.recipientSnapshotKnown===false?"Tin cũ chưa có danh sách người nhận được ghi tại thời điểm gửi.":"Không có người nhận khác tại thời điểm gửi."}</p>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {modal.kind === "notifications" && (
+            <>
+              {notifications === null ? (
+                <p className={styles.hint}>Đang tải thông báo…</p>
+              ) : notifications.length ? (
+                notifications.map((n) => (
+                  <Button
+                    key={n.id}
+                    className={styles.notification}
+                    onClick={() => {
+                      setModal(null);
+                      setInbox(false);
+                      void store
+                        .around(n.conversationId, n.messageId)
+                        .then(() => setJump(n.messageId))
+                        .catch((error) => fail(id, error));
+                    }}
+                  >
+                    <b>{n.title}</b>
+                    <p>{n.body}</p>
+                    <small>
+                      {n.createdAt ? time(n.createdAt) : ""} · Mở tin nhắn
+                    </small>
+                  </Button>
+                ))
+              ) : (
+                <p className={styles.hint}>Bạn đã xem hết thông báo chat.</p>
+              )}
+            </>
+          )}
+          {modal.kind === "reference" && (
+            <ChatReferencePicker search={store.searchReferences} busy={busy} onSelect={addReference} />
+          )}
+          {modalError && (
+            <p role="alert" className={styles.error}>
+              {modalError}
+            </p>
+          )}
+        </Modal>
+      )}
+    </section>
+  );
+}
