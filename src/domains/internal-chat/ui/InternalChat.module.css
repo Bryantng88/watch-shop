@@ -1264,3 +1264,8 @@
 @media(max-width:760px){
   .workLayout[data-chat-workspace] .workPanel > .workspaceChat {flex:1 1 0%;width:100%;min-width:0;}
 }
+
+.messageActionList {display:flex;flex-direction:column;gap:4px;}
+.messageActionList > button {min-height:44px;padding:12px;text-align:left;justify-content:flex-start;}
+.messageBody[role=button] {cursor:pointer;}
+.messageBody[role=button]:focus-visible {outline:2px solid var(--chat-blue);outline-offset:3px;}

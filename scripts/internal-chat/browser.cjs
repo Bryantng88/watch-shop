@@ -390,9 +390,10 @@ new Function("require", "exports", require("typescript").transpileModule(
     await dock.locator("article").first().hover();
     assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
     await dock
-      .getByRole("button", { name: "Chi tiết tin nhắn của Long" })
+      .getByRole("button", { name: "Thao tác tin nhắn của Long" })
       .first()
       .click();
+    await page.getByRole("button",{name:"Xem chi tiết",exact:true}).click();
     await page
       .getByRole("dialog", { name: "Ai đã xem tin nhắn?" })
       .getByText("Chưa xem", { exact: true })
@@ -464,7 +465,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     const original = rows["room-direct"].find(message => message.sender?.id === "long");
     await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().hover();
-    await dock.getByRole("button",{name:"Trả lời tin nhắn của Long",exact:true}).first().click();
+    await dock.getByRole("button",{name:"Thao tác tin nhắn của Long",exact:true}).first().click();
+    await page.getByRole("button",{name:"Trả lời",exact:true}).click();
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});

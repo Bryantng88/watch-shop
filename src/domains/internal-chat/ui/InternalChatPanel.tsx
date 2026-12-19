@@ -32,7 +32,6 @@ import {
   ImagePlus,
   MessageCircle,
   Paperclip,
-  Reply,
   Search,
   Send,
   Sparkles,
@@ -159,6 +158,7 @@ type ModalState =
   | { kind: "storage" }
   | { kind: "group" }
   | { kind: "people" }
+  | { kind: "actions"; message: ChatMessage }
   | { kind: "receipts"; message: ChatMessage }
   | { kind: "notifications" }
   | { kind: "reference" };
@@ -761,29 +761,21 @@ export function InternalChatPanel({
                   tabIndex={-1}
                 >
                   {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
-                  <div className={styles.messageBody}>
-                    <div className={styles.messageMeta}>
-                      {!message.pending && !message.error && <Button className={styles.messageInfo} aria-label={`Chi tiết tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`} onClick={()=>showModal({kind:"receipts",message})}><Info/></Button>}
-                      {!message.pending && !message.error && (
-                        <Button
-                          className={styles.replyButton}
-                          aria-label={`Trả lời tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
-                          onClick={() => {
-                            mutateDraft({
-                              replyTo: {
-                                id: message.id,
-                                body: message.body.slice(0, 300),
-                                senderName:
-                                  message.ben?"Ben":message.sender?.name || "Thành viên",
-                              },
-                            });
-                            textarea.current?.focus();
-                          }}
-                        >
-                          <Reply />
-                        </Button>
-                      )}
-                    </div>
+                  <div className={styles.messageBody}
+                    role={!message.pending&&!message.error?"button":undefined}
+                    tabIndex={!message.pending&&!message.error?0:undefined}
+                    aria-label={!message.pending&&!message.error?`Thao tác tin nhắn của ${message.ben?"Ben":message.sender?.name||"thành viên"}`:undefined}
+                    aria-haspopup={!message.pending&&!message.error?"dialog":undefined}
+                    onClick={event=>{
+                      if(message.pending||message.error||(event.target as HTMLElement).closest("a,button,input"))return;
+                      if(window.getSelection()?.toString())return;
+                      showModal({kind:"actions",message});
+                    }}
+                    onKeyDown={event=>{
+                      if(event.target!==event.currentTarget||message.pending||message.error)return;
+                      if(event.key==="Enter"||event.key===" "){event.preventDefault();showModal({kind:"actions",message});}
+                    }}
+                  >
                     {message.replyTo && (
                       <div className={styles.quote}>
                         <b>{message.replyTo.senderName}</b>
@@ -1156,7 +1148,7 @@ export function InternalChatPanel({
       {modal && (
         <Modal
           title={
-            modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
+            modal.kind === "actions" ? "Thao tác tin nhắn" : modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
                 ? "Thông tin hội thoại"
                 : `Thành viên ${conversation?.name || "nhóm"}`
@@ -1168,6 +1160,14 @@ export function InternalChatPanel({
           }
           onClose={() => setModal(null)}
         >
+          {modal.kind === "actions" && <div className={styles.messageActionList}>
+            {!state.expired && !(conversation?.kind==="DIRECT"&&!conversation.other?.active) && <Button onClick={()=>{
+              mutateDraft({replyTo:{id:modal.message.id,body:modal.message.body.slice(0,300),senderName:modal.message.ben?"Ben":modal.message.sender?.name||"Thành viên"}});
+              setModal(null);requestAnimationFrame(()=>textarea.current?.focus());
+            }}>Trả lời</Button>}
+            {Boolean(modal.message.body)&&<Button onClick={()=>{void navigator.clipboard.writeText(modal.message.body).then(()=>setModal(null)).catch(()=>setModalError("Chưa sao chép được. Bạn có thể chọn nội dung để sao chép."));}}>Sao chép nội dung</Button>}
+            <Button onClick={()=>showModal({kind:"receipts",message:modal.message})}>Xem chi tiết</Button>
+          </div>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
           {modal.kind === "group" && state.bootstrap?.managedGroup && <ChatGroupEditor group={state.bootstrap.managedGroup} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(state.bootstrap!.managedGroup!.id)} onSaved={()=>setModal(null)}/> }
