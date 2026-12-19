@@ -68,14 +68,14 @@ export function AdminUserAvatarStack({
   max?: number;
   showRemaining?: boolean;
   size?: AvatarSize;
-  layout?: "inline" | "cluster";
+  layout?: "inline" | "compact" | "cluster";
 }) {
   const visible = users.slice(0, layout === "cluster" ? Math.min(max,2) : max);
   const remaining = Math.max(0, users.length - visible.length);
   const summary = users.map(adminUserLabel).join(", ");
 
   return (
-    <span className={layout === "cluster" ? "relative block h-14 w-14 shrink-0" : "inline-flex items-center -space-x-1"} title={summary} aria-label={`Chia sẻ với ${summary}`}>
+    <span className={layout === "cluster" ? "relative block h-14 w-14 shrink-0" : layout === "compact" ? "inline-flex items-center -space-x-3" : "inline-flex items-center -space-x-1"} title={summary} aria-label={`Chia sẻ với ${summary}`}>
       {visible.map((user, index) => (
         <AdminUserAvatar
           key={`${user.email || user.name || "user"}-${index}`}
