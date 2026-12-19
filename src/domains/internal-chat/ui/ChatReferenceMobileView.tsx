@@ -33,7 +33,8 @@ export function ChatReferenceMobileView({reference,onClose}:{reference:ChatRefer
       {data&&<>
         <section className={styles.identity}>{image&&<span className={styles.image}><AdminAvatarImage src={image} fallback="Ảnh"/></span>}<h1>{data.reference.title}</h1></section>
         <dl className={styles.facts}>{data.facts.map(fact=><div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
-        {data.items.length>0&&<section className={styles.items}><h2>{reference.type==="WORK"?"Đầu việc":"Sản phẩm & dịch vụ"}</h2><ul>{data.items.map((item,index)=><li key={index}><span>{item.done===undefined?null:item.done?"✓ ":"○ "}{item.title}</span>{item.detail&&<small>{item.detail}</small>}</li>)}</ul>{data.items.length===20&&<p>Đang hiển thị tối đa 20 mục.</p>}</section>}
+        {!!data.images?.length&&<section className={styles.items}><h2>{reference.type==="WORK"?"Ảnh đính kèm":"Hình ảnh"}</h2><div className={styles.gallery}>{data.images.map((image,index)=><a key={image.url} href={resolveMediaPreviewSrc(image.url)||undefined} target="_blank" rel="noopener noreferrer" aria-label={`Mở ảnh ${index+1}: ${image.label}`}><AdminAvatarImage src={resolveMediaPreviewSrc(image.url)||""} fallback="Ảnh"/></a>)}</div></section>}
+        {data.items.length>0&&<section className={styles.items}><h2>{reference.type==="WORK"?"Đầu việc":"Sản phẩm & dịch vụ"}</h2><ul>{data.items.map((item,index)=><li key={index}>{item.imageUrl&&<span className={styles.itemImage}><AdminAvatarImage src={resolveMediaPreviewSrc(item.imageUrl)||""} fallback="Ảnh"/></span>}<div><span>{item.done===undefined?null:item.done?"✓ ":"○ "}{item.title}</span>{item.detail&&<small>{item.detail}</small>}</div></li>)}</ul>{data.items.length===20&&<p>Đang hiển thị tối đa 20 mục.</p>}</section>}
       </>}
     </main>
   </dialog>,document.body);
