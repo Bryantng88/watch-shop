@@ -6,7 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const root=path.resolve(__dirname,'..'),built=await buildFixture();
  const css=(await require('postcss')([require('tailwindcss')({...require(path.join(root,'tailwind.config.js')),content:[path.join(root,'src/**/*.{ts,tsx}')],corePlugins:{preflight:true}})]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css+'\n'+built.css;
  const server=http.createServer((req,res)=>{res.setHeader('content-type','text/html; charset=utf-8');res.end(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}body{margin:0}</style><div id="root"></div><script>${built.js.replace(/<\/script/gi,'<\\/script')}</script>`)});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -41,7 +41,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  await nav.getByRole('button',{name:'Tất cả 88',exact:true}).click();
  await nav.getByRole('button',{name:'Đã xong 8',exact:true}).click();
  await page.waitForTimeout(600);assert.equal(await page.locator('[data-work-row]').count(),8);
- await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Công việc",exact:true}).first().click();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.setViewportSize({width:390,height:844});await page.getByRole("link",{name:"Công việc",exact:true}).first().click();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.ok(await list.evaluate(el=>el.clientHeight<=window.innerHeight));
  for(const width of [390,320]){
   await page.setViewportSize({width,height:844});await page.goto(origin+'/?view=list&pagination=1');await page.waitForFunction(()=>document.querySelectorAll('[data-work-row]').length===30);
@@ -51,7 +51,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  }
  // Preloaded rows paint without any initial page action, even if that action fails.
  await page.addInitScript(()=>{window.__pageFail=true;window.__pageDelay=700;});
- await page.goto(origin+'/?full=1&pagination=1&preloaded=1');if(page.viewportSize().width<=760)await page.getByRole('button',{name:'Công việc',exact:true}).first().click();await page.waitForFunction(()=>document.querySelectorAll('[data-work-row]').length===30);await page.waitForTimeout(150);
+ await page.goto(origin+'/?full=1&pagination=1&preloaded=1');if(page.viewportSize().width<=760)await page.getByRole('link',{name:'Công việc',exact:true}).first().click();await page.waitForFunction(()=>document.querySelectorAll('[data-work-row]').length===30);await page.waitForTimeout(150);
  assert.equal(await page.evaluate(()=>(window.__actions||[]).filter(x=>x.name==='loadPersonalWorkPageAction').length),0);
  assert.equal(await page.getByText(/^Đang tải (thêm )?công việc…$/).count(),0);
  await page.locator('[data-work-row]').first().getByRole('button',{name:/^Mở CV/}).click();await page.getByRole('dialog').waitFor();await page.waitForTimeout(100);
