@@ -615,6 +615,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).isVisible(),false,"mobile opens the roster, not an auto-selected thread");
       assert.equal(await roster.getByRole("button",{name:/^Tùy chọn nhóm/}).count(),0,"group options are absent from the conversation list");
       assert.ok(!(await roster.innerText()).includes("Nhắn riêng"),"people without message previews have no redundant private-chat subtitle");
+      assert.match(await roster.getByRole("button",{name:groupName,exact:true}).innerText(),/\+\d+/,"group stack shows remaining member count");
       await roster.getByRole("button",{name:groupName,exact:true}).click();
       const composer=mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
       assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");

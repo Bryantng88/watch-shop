@@ -1327,3 +1327,5 @@
   .workspaceChat .composer > :not(textarea):not(button):not(.composeBottom) {grid-column:1/-1;}
   .workspaceChat .composer textarea::placeholder {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 }
+
+.roomIdentity .roomIcon {width:auto;min-width:44px;}
