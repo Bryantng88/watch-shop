@@ -1,6 +1,7 @@
 'use client';
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState } from 'react';
+import styles from './BenPwaRuntime.module.css';
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -10,8 +11,7 @@ export default function BenPwaRuntime() {
   const [offline, setOffline] = useState(false),
     [installed, setInstalled] = useState(true),
     [help, setHelp] = useState(false);
-  const [installable, setInstallable] = useState(false),
-    [installing, setInstalling] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [workerError, setWorkerError] = useState(false),
     [updateReady, setUpdateReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -30,11 +30,9 @@ export default function BenPwaRuntime() {
     const beforeInstall = (event: Event) => {
       event.preventDefault();
       prompt.current = event as InstallEvent;
-      setInstallable(true);
     };
     const didInstall = () => {
       prompt.current = null;
-      setInstallable(false);
       setInstalled(true);
       setHelp(false);
     };
@@ -121,7 +119,6 @@ export default function BenPwaRuntime() {
       return;
     }
     prompt.current = null;
-    setInstallable(false);
     setInstalling(true);
     try {
       await event.prompt();
@@ -136,8 +133,9 @@ export default function BenPwaRuntime() {
   if (installed && !offline && !workerError && !updateReady) return null;
   return (
     <section
-      aria-label="Cài đặt và kết nối Ben"
-      className="mx-3 shrink-0 px-1 text-xs text-slate-600 sm:mx-4 sm:mb-2 sm:rounded-xl sm:border sm:border-blue-100 sm:bg-white sm:px-3 sm:py-1"
+      aria-label="Cài ứng dụng và kết nối"
+      className={styles.notice}
+      data-expanded={help || offline || workerError || updateReady}
     >
       {offline && (
         <p role="status" className="py-2 text-amber-800">
@@ -154,9 +152,7 @@ export default function BenPwaRuntime() {
         >
           {installing
             ? 'Đang mở cài đặt…'
-            : installable
-              ? 'Cài Ben trên thiết bị'
-              : 'Cài Ben'}
+            : 'Cài ứng dụng'}
         </AdminButton>
       )}
       {help && !installed && (
@@ -164,6 +160,7 @@ export default function BenPwaRuntime() {
           iPhone/iPad: mở Ben bằng Safari → Chia sẻ → Thêm vào Màn hình chính.
           Android: mở bằng Chrome → menu ⋮ → Cài đặt ứng dụng hoặc Thêm vào màn
           hình chính.
+          <AdminButton variant="quiet" density="compact" onClick={() => setHelp(false)}>Đóng hướng dẫn</AdminButton>
         </p>
       )}
       {workerError && (

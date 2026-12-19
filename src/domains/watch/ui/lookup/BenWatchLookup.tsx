@@ -1,10 +1,11 @@
 "use client";
+import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X, ChevronRight } from "lucide-react";
-import { AdminButton, AdminPageCanvas, AdminPageHeader, AdminFlatToolbar, AdminListFooter } from "@/domains/shared/ui/admin-design-contract";
+import { AdminButton, AdminListFooter } from "@/domains/shared/ui/admin-design-contract";
 import { AdminListThumbnail } from "@/domains/shared/ui/admin-design-contract/AdminListThumbnail";
 import { WatchQuickPreviewTrigger } from "@/domains/shared/ui/work-object/WatchQuickPreviewTrigger";
 import { benWatchHref, type BenWatchList, type BenWatchSearch } from "../../shared/ben-watch-lookup";
@@ -28,10 +29,10 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     remember();
     startTransition(() => router.push(benWatchHref({ ...data, q: q.trim().slice(0, 120), page: 1, ...patch })));
   }
-  return <AdminPageCanvas className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
+  return <MobileBusinessPage className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
     <MobileChatReturn/>
-    <AdminPageHeader title="Đồng hồ" description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
-    <AdminFlatToolbar>
+    <MobileBusinessHeader title="Đồng hồ" summary={`${data.total.toLocaleString("vi-VN")} đồng hồ`} description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
+    <MobileBusinessToolbar>
       <form role="search" aria-label="Tra cứu đồng hồ" onSubmit={event => { event.preventDefault(); navigate({}); }} className="flex min-w-0 items-center gap-1">
         <input type="search" value={q} maxLength={120} aria-label="Tìm tên, SKU hoặc mã phiếu nhập" placeholder="Tên, SKU, mã phiếu nhập…" onChange={event => setQ(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
         {q && <AdminButton iconOnly variant="quiet" type="button" aria-label="Xóa tìm kiếm" disabled={pending} onClick={() => { setQ(""); navigate({ q: "" }); }}><X size={18} /></AdminButton>}
@@ -45,7 +46,7 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
           <option value="ALL">Mọi tình trạng</option><option value="READY">Chưa bán</option><option value="HOLD">Giữ hàng</option><option value="SOLD">Đã bán</option>
         </select>
       </div>
-    </AdminFlatToolbar>
+    </MobileBusinessToolbar>
     {pending && <p role="status" className="text-xs text-slate-500">Đang tải đồng hồ…</p>}
     <div aria-busy={pending} className={pending ? "opacity-60" : undefined}>
       {!data.items.length && <p className="py-8 text-sm text-slate-500">{data.q ? "Không tìm thấy đồng hồ phù hợp. Thử tên, SKU hoặc mã nhập khác." : "Chưa có đồng hồ ở bộ lọc này."}</p>}
@@ -62,5 +63,5 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     </div>
     <AdminListFooter total={data.total} unit="đồng hồ" page={data.page} totalPages={data.totalPages} pending={pending}
       onPrevious={() => navigate({ page: data.page - 1 })} onNext={() => navigate({ page: data.page + 1 })} />
-  </AdminPageCanvas>;
+  </MobileBusinessPage>;
 }

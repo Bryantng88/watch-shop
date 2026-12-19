@@ -2494,3 +2494,17 @@ Creation dates use the shared AdminListDateTime primary tone (12px, normal weigh
 ## Thanh toán tại chứng từ gốc
 
 Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Payment domain. Hiển thị rõ mã chứng từ và tổng tiền toàn phiếu; xác nhận đã thu/chi bằng số tiền cụ thể trước khi ghi. Dùng shared dialog, bảng và badge; không biến nút thành card. Đơn chưa hoàn tất cho sửa giá chốt sản phẩm bằng form gọn, giữ draft khi lỗi và tải lại khi version thay đổi. Chi tiết nghiệp vụ: [source-payments-and-order-prices.md](source-payments-and-order-prices.md).
+
+
+### Mobile business workspace navigation
+
+Các trang gốc Công việc, Đồng hồ, Kỹ thuật và Media dùng chung
+`MobileBusinessHeader`, `MobileBusinessToolbar` và `MobileBusinessViews` trong
+`shared/ui/navigation/MobileBusinessWorkspace`. Trên màn hình tối đa 760px:
+header dùng title 20/28, summary 12/18; control có vùng bấm tối thiểu 44px;
+ô tìm kiếm nằm một hàng riêng, bộ lọc nằm phía dưới; tab trạng thái cuộn ngang
+thay vì xuống nhiều hàng. Màu lấy từ foundation và hỗ trợ Light/Midnight.
+Menu dưới là điều hướng giữa các nghiệp vụ, không thêm link “Về tin nhắn”
+ở trang danh sách. Nút quay lại trong chi tiết/hội thoại vẫn giữ khi cần quay
+về danh sách. Component chung chỉ chuẩn hóa trình bày; query, trạng thái,
+phân quyền và hành động vẫn thuộc domain sở hữu.

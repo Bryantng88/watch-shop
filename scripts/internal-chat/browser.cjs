@@ -16,7 +16,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const root = path.resolve(__dirname, "../..");
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1></WorkChatLayout></InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
+      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
       resolveDir: root,
       loader: "tsx",
     },
@@ -169,8 +169,9 @@ new Function("require", "exports", require("typescript").transpileModule(
       return res.end(js);
     }
     if(process.env.CHAT_PREVIEW_PORT && url.pathname === "/mobile") {
-      res.setHeader("Content-Type","text/html;charset=utf-8");
-      return res.end(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat · Preview điện thoại</title><style>*{box-sizing:border-box}body{margin:0;background:#e8edf3;font:14px Arial;color:#334155}header{text-align:center;padding:16px}main{display:flex;justify-content:center;padding:0 12px 24px}.phone{width:390px;height:844px;flex:none;border:1px solid #cbd5e1;border-radius:20px;overflow:hidden;background:white;box-shadow:0 8px 32px #0f172a18}iframe{display:block;width:100%;height:100%;border:0}@media(max-width:420px){main{padding:0}.phone{width:100%;height:calc(100dvh - 50px);border:0;border-radius:0}}</style><header>Preview điện thoại · 390 × 844 · Dữ liệu mẫu</header><main><div class="phone"><iframe title="Giao diện chat trên điện thoại" src="/?full=1&appearance=simple&phone=1"></iframe></div></main></html>`);
+      // Remote phone viewers block nested frames. Render the responsive fixture directly.
+      res.writeHead(302,{Location:"/?full=1&appearance=simple&phone=1"});
+      return res.end();
     }
     if (process.env.CHAT_PREVIEW_PORT && !url.pathname.startsWith("/api/")) {
       if(url.searchParams.has("ben"))benScenario=url.searchParams.get("ben");
@@ -178,6 +179,10 @@ new Function("require", "exports", require("typescript").transpileModule(
       return res.end(
         `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss}${businessFixture?.css||""} body{margin:0}*{box-sizing:border-box}${(url.searchParams.has("phone")||url.pathname.startsWith("/admin/"))?"body > nav,body > div:not(#root){display:none!important}":""}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance=(new URLSearchParams(location.search).get("appearance")==="simple"||location.pathname.startsWith("/admin/"))?"simple":"dark";</script><script src="${["/admin/ben/watches","/admin/ben/media","/admin/services/technician"].includes(url.pathname)?"/business.js":"/app.js"}"></script>`,
       );
+    }
+    if (url.searchParams.has("shell")) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
     }
     if (!url.pathname.startsWith("/api/")) {
       res.setHeader("Content-Type", "text/html");
@@ -526,6 +531,22 @@ new Function("require", "exports", require("typescript").transpileModule(
     await unavailableRoster.getByRole("button",{name:groupName,exact:true}).waitFor();
     assert.equal(await unavailableRoster.getByRole("alert").count(),0,"successful retry clears the roster error without opening a hidden thread");
     await unavailable.close();
+    for (const viewport of [{width:1440,height:900},{width:1024,height:600},{width:390,height:844}]) {
+      const shell=await browser.newPage({viewport});
+      await shell.goto("http://127.0.0.1:"+server.address().port+"/?shell=1");
+      await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).waitFor();
+      assert.ok(await shell.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),"install prompt and workspace must not create document scrolling");
+      await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).click();
+      await shell.getByRole("button",{name:"Đóng hướng dẫn",exact:true}).waitFor();
+      assert.ok(await shell.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),"expanded install help must not push the shell down");
+      await shell.getByRole("button",{name:"Đóng hướng dẫn",exact:true}).click();
+      if(viewport.width>760){
+        const list=shell.getByRole("list",{name:"Danh sách kiểm tra cuộn"});
+        const overflow=await list.evaluate(el=>({inner:getComputedStyle(el).overflowY,owner:getComputedStyle(el.parentElement.parentElement).overflowY,scroll:el.parentElement.parentElement.scrollHeight>el.parentElement.parentElement.clientHeight}));
+        assert.equal(overflow.inner,"visible");assert.equal(overflow.owner,"auto");assert.ok(overflow.scroll,"long work list owns one scroll region");
+      }
+      await shell.close();
+    }
     const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
     await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));
     await emptyRoster.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
@@ -537,9 +558,17 @@ new Function("require", "exports", require("typescript").transpileModule(
       const roster=mobile.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
       await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
       assert.equal(await mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).isVisible(),false,"mobile opens the roster, not an auto-selected thread");
+      assert.equal(await roster.getByRole("button",{name:/^Tùy chọn nhóm/}).count(),0,"group options are absent from the conversation list");
+      assert.ok(!(await roster.innerText()).includes("Nhắn riêng"),"people without message previews have no redundant private-chat subtitle");
       await roster.getByRole("button",{name:groupName,exact:true}).click();
       const composer=mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
-      await composer.waitFor();await composer.fill("Nháp giữ khi quay lại");
+      assert.equal(await mobile.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0,"mobile thread uses business navigation instead of a duplicate work toggle");
+      assert.equal(await mobile.getByRole("button",{name:/^(Bật|Tắt) thông báo cuộc hội thoại$/}).count(),0,"do not replace the removed toggle with another header action");
+      await composer.waitFor();
+      await mobile.getByRole("button",{name:"Tùy chọn nhóm "+groupName,exact:true}).click();
+      await mobile.getByRole("menuitem",{name:"Quản lý nhóm",exact:true}).waitFor();
+      await mobile.keyboard.press("Escape");
+      await composer.fill("Nháp giữ khi quay lại");
       assert.equal(await roster.isVisible(),false,"thread uses its own screen");
       await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
       await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
