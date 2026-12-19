@@ -704,12 +704,12 @@ export function createChatStore(userId: string) {
           ref.id
       );
     },
-    async upload(id: string, file: File) {
+    async upload(id: string, file: File, uploadId = crypto.randomUUID()) {
       if (file.size > 10 * 1024 * 1024)
         throw new ChatRequestError("Tệp đính kèm tối đa 10 MB.", 413);
       const form = new FormData();
       form.set("file", file);
-      form.set("uploadId", crypto.randomUUID());
+      form.set("uploadId", uploadId);
       const attachment = await request<ChatAttachment>(
         `${endpoint}/files?conversationId=${encodeURIComponent(id)}`,
         { method: "POST", body: form },

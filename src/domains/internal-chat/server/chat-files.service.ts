@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
+import { prepareWorkImage } from "@/domains/work-media/server/work-image-processing";
 import { prisma } from "@/server/db/client";
 import { mediaStorage } from "@/domains/media/storage";
 import { prepareWorkDocument } from "@/domains/work-media/server/work-document-processing";
@@ -24,7 +25,7 @@ async function verify(bytes: Uint8Array, mime: string, name: string) {
         webp: "image/webp",
       }[meta.format as "jpeg" | "png" | "webp"];
       if (actual !== mime || !meta.width || !meta.height) throw Error();
-      return { bytes, mime };
+      return { bytes: await prepareWorkImage(bytes,mime), mime: "image/webp" };
     } catch {
       throw new ChatError("Ảnh không hợp lệ hoặc quá lớn.");
     }

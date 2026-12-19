@@ -1,4 +1,5 @@
 "use client";
+import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
 import { ChatStoragePanel } from "./ChatStoragePanel";
 import { ChatGroupEditor } from "./ChatGroupEditor";
@@ -17,6 +18,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  Camera,
   ArrowLeft,
   ArrowUpRight,
   AtSign,
@@ -211,7 +213,7 @@ export function InternalChatPanel({
   const accessFingerprint=useRef("");
   const scroller = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
-    fileInput = useRef<HTMLInputElement>(null),
+    mediaComposer = useRef<ChatMediaHandle>(null),
     atBottom = useRef(true),
     lastConversation = useRef(""),
     lastRead = useRef({ id: "", message: "", at: 0 }),
@@ -460,7 +462,7 @@ export function InternalChatPanel({
     textarea.current?.focus();
   };
   const send = async () => {
-    if (!id || sending) return;
+    if (!id || sending || uploading[id]) return;
     setLocalErrors((current) => ({ ...current, [id]: "" }));
     setPicker(null);
     atBottom.current = true;
@@ -470,19 +472,6 @@ export function InternalChatPanel({
       fail(id, error);
     }
   };
-  async function upload(file: File) {
-    const target = id;
-    if (!target) return;
-    setUploading((current) => ({ ...current, [target]: true }));
-    setLocalErrors((current) => ({ ...current, [target]: "" }));
-    try {
-      await store.upload(target, file);
-    } catch (error) {
-      fail(target, error);
-    } finally {
-      setUploading((current) => ({ ...current, [target]: false }));
-    }
-  }
   async function addReference(ref: ChatReferenceInput) {
     if (!id || busy) return;
     setBusy(true);
@@ -1030,8 +1019,8 @@ export function InternalChatPanel({
                       </span>
                     ))}
                     {draft.attachments.map((file) => (
-                      <span className={styles.draftChip} key={file.id}>
-                        <Paperclip />
+                      <span className={`${styles.draftChip} ${file.mimeType.startsWith("image/")?styles.draftPhoto:""}`} key={file.id}>
+                        {file.mimeType.startsWith("image/")?<Image src={file.url} alt={file.name} width={80} height={80} unoptimized/>:<Paperclip />}
                         <span>{file.name}</span>
                         <Button
                           aria-label={`Bỏ tệp ${file.name}`}
@@ -1047,7 +1036,9 @@ export function InternalChatPanel({
                     ))}
                   </div>
                 )}
+                <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
                 <textarea
+                  onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
                   aria-label="Nội dung tin nhắn"
                   title="Enter để gửi · Shift + Enter để xuống dòng"
@@ -1104,6 +1095,7 @@ export function InternalChatPanel({
                     >
                       <AtSign />
                     </Button>
+                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
                     <Button
                       className={styles.iconButton}
                       disabled={
@@ -1114,7 +1106,7 @@ export function InternalChatPanel({
                       }
                       aria-label="Đính kèm tệp"
                       title="Ảnh, PDF, DOCX, XLSX · Tối đa 10 MB"
-                      onClick={() => fileInput.current?.click()}
+                      onClick={() => mediaComposer.current?.choose()}
                     >
                       <ImagePlus />
                     </Button>
@@ -1148,7 +1140,7 @@ export function InternalChatPanel({
                 </div>
               </div>
               {uploading[id] && (
-                <div className={styles.footer} role="status">Đang tải tệp…</div>
+                <div className={styles.footer} role="status">Hoàn tất tải ảnh/tệp trước khi gửi.</div>
               )}
             </div>
           </div>
@@ -1159,17 +1151,6 @@ export function InternalChatPanel({
           {error}
         </div>
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void upload(file);
-        }}
-      />
       {modal && (
         <Modal
           title={

@@ -152,6 +152,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       lastMessage: rows[id].length ? {body:rows[id].at(-1).body,senderName:rows[id].at(-1).sender?.name||"Thành viên",createdAt:rows[id].at(-1).createdAt}:null,
     })),
   });
+  const mediaFiles=new Map(),mediaBytes=new Map();let failedUpload=false;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
@@ -171,6 +172,20 @@ new Function("require", "exports", require("typescript").transpileModule(
       return res.end(
         '<!doctype html><html data-admin-appearance="dark"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#141c26;color:#f1f5f9;font:13px Arial;padding:25px}*{box-sizing:border-box}button{font:inherit}</style><div id="app"></div><script src="/app.js"></script>',
       );
+    }
+    if(url.pathname.includes("/internal-chat/files")) {
+      if(req.method==="POST") {
+        const chunks=[];for await(const chunk of req)chunks.push(chunk);
+        const form=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
+        const file=form.get("file"),id=form.get("uploadId");
+        if(file.name==="phone.png")await new Promise(resolve=>setTimeout(resolve,200));
+        if(file.name.includes("retry")&&!failedUpload){failedUpload=true;res.statusCode=503;return res.end(JSON.stringify({error:"Mạng tạm ngắt. Thử tải lại."}));}
+        const attachment={id,name:file.name,mimeType:file.type,size:file.size,url:"/api/admin/internal-chat/files/"+id};mediaFiles.set(id,attachment);mediaBytes.set(id,Buffer.from(await file.arrayBuffer()));
+        return res.end(JSON.stringify(attachment));
+      }
+      const id=url.pathname.split("/").at(-1);
+      if(req.method==="DELETE"){mediaFiles.delete(id);mediaBytes.delete(id);return res.end(JSON.stringify({ok:true}));}
+      const file=mediaFiles.get(id);if(!file){res.statusCode=404;return res.end();}res.setHeader("Content-Type",file.mimeType);return res.end(mediaBytes.get(id));
     }
     if (req.method === "POST") {
       let raw = "";
@@ -194,7 +209,7 @@ new Function("require", "exports", require("typescript").transpileModule(
             mentionedUserIds: body.input.mentions,
             references: [],
             replyTo: source ? {id:source.id,body:source.body.slice(0,300),senderName:source.sender?.name || "Thành viên"} : null,
-            attachments: [],
+            attachments: body.input.attachmentIds.map(id=>mediaFiles.get(id)),
           };
           rows[body.input.conversationId].push(m);
           if(/(^|\s)@Ben(?=$|[\s,:])/i.test(m.body)) {
@@ -434,6 +449,24 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page.evaluate(()=>window.chatStore.select("room-common"));
     await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
     await response.locator("p").getByText(original.body,{exact:true}).waitFor();
+    const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHz8AAAAASUVORK5CYII=","base64");
+    assert.equal(await dock.getByLabel("Chụp ảnh bằng camera",{exact:true}).getAttribute("capture"),"environment");
+    await dock.getByLabel("Chọn ảnh hoặc tệp",{exact:true}).setInputFiles([{name:"phone.png",mimeType:"image/png",buffer:png},{name:"retry.png",mimeType:"image/png",buffer:png}]);
+    await page.evaluate(()=>window.chatStore.select("room-common"));
+    await page.evaluate(()=>window.chatStore.select("room-direct"));
+    await dock.getByRole("button",{name:"Bỏ tệp phone.png",exact:true}).waitFor();
+    await dock.getByRole("button",{name:"Thử tải lại retry.png",exact:true}).waitFor();
+    assert.equal(await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).isDisabled(),true,"failed image cannot be silently omitted from Send");
+    assert.equal(await work.getByRole("button",{name:"Gửi tin nhắn",exact:true}).isDisabled(),true,"upload blocking is shared between Work and dock");
+    await dock.getByRole("button",{name:"Thử tải lại retry.png",exact:true}).click();
+    await dock.getByRole("button",{name:"Bỏ tệp retry.png",exact:true}).waitFor();
+    assert.equal(await dock.getByLabel("Ảnh và tệp đang chuẩn bị").count(),0);
+    assert.equal(await dock.getByRole("img",{name:"phone.png",exact:true}).count(),1,"uploaded images remain visible before send");
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).evaluate((el,b64)=>{const raw=atob(b64),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),data=new DataTransfer();data.items.add(new File([bytes],"pasted.png",{type:"image/png"}));el.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));},png.toString("base64"));
+    await dock.getByRole("button",{name:"Bỏ tệp pasted.png",exact:true}).waitFor();
+    await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
+    await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Ảnh đã gửi");
+    assert.equal(sent.at(-1).attachmentIds.length,3,"multi-select and pasted files are sent only after explicit Send");
     for (const width of [320, 390, 760, 1024, 1540]) {
       await page.setViewportSize({ width, height: 850 });
       await page.waitForTimeout(100);

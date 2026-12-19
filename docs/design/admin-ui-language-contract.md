@@ -2424,3 +2424,23 @@ trigger, preserving surrounding draft text. Arrow keys and Enter select; Escape
 returns to composition. @Ben keeps its existing invocation and authority rules.
 Reference lists and lookup remain authorized on the server; selection grants no
 access. Sending contains only the reference type and ID, never search metadata.
+
+### Chat media on mobile
+
+The composer offers a direct rear-camera capture control and a multi-select
+photo/file control; pasting clipboard images uses the same queue. A selection
+shows local thumbnails immediately, optimizes images with the existing Work
+Media browser helper, then uploads sequentially through the private chat Media
+adapter. Up to four attachments and 10 MB per input file remain the limits.
+Nothing is sent until Send. A failed upload remains visible with retry/remove;
+retry reuses its upload ID. Pending queues are in-memory, scoped by authenticated
+chat store and conversation, and shared by the Work pane and dock. No image bytes
+are persisted in browser storage.
+
+Images use Work Media's server normalization (orientation, bounded dimensions,
+WebP, EXIF/GPS removal) and the existing MediaStorage service. Chat reads remain
+private and membership-aware; this does not publish images into product galleries
+or infer a business attachment from an @ reference. Existing retention remains
+seven days for ready unsent drafts and 24 hours for unfinished uploads. Sent
+attachments are not automatically deleted; a sent-file retention period and
+explicit promotion to another business record require a separate agreed policy.

@@ -1198,3 +1198,14 @@
 .picker .referenceResults {gap:4px;max-height:216px;}
 .picker .referenceResult {min-height:44px;padding:8px 12px;border-radius:8px;}
 .picker .hint:empty {display:none;}
+
+.mediaQueue {display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;}
+.mediaPending {position:relative;flex:0 0 104px;min-height:88px;border-radius:8px;overflow:hidden;background:var(--chat-hover);padding:4px;}
+.mediaPending img {width:100%;height:72px;object-fit:cover;border-radius:6px;}
+.mediaProgress {display:block;font-size:11px;line-height:16px;overflow-wrap:anywhere;padding:4px;}
+.mediaRetry {display:flex;justify-content:space-between;}
+.draftPhoto {position:relative;display:inline-flex;flex-direction:column;max-width:104px;padding:4px;}
+.draftPhoto img {width:88px;height:80px;object-fit:cover;border-radius:6px;}
+.draftPhoto > span {max-width:88px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.draftPhoto > button {position:absolute;right:4px;top:4px;min-width:28px;min-height:28px;border-radius:50%;background:var(--chat-bg);justify-content:center;}
+@media(pointer:coarse){.composeBottom .iconButton{min-width:44px;min-height:44px;}.composeBottom{gap:8px;}.draftPhoto > button{min-width:32px;min-height:32px;}}
