@@ -19,6 +19,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Camera,
+  Loader2,
   Copy,
   Reply,
   ArrowLeft,
@@ -212,6 +213,7 @@ export function InternalChatPanel({
     [modalError, setModalError] = useState(""),
     [uploading, setUploading] = useState<Record<string, boolean>>({}),
     [busy, setBusy] = useState(false),
+    [opening, setOpening] = useState<string|null>(null),
     [jump, setJump] = useState<string | null>(null);
   const accessFingerprint=useRef("");
   const scroller = useRef<HTMLDivElement>(null),
@@ -260,7 +262,10 @@ export function InternalChatPanel({
       [target]:
         error instanceof Error ? error.message : "Chưa thực hiện được yêu cầu.",
     }));
+  const openingRequest = useRef(false);
   const select = async (target: string) => {
+    if(openingRequest.current)return;
+    openingRequest.current=true;setOpening(target);
     setInbox(false);
     setPicker(null);
     setQuery("");
@@ -269,7 +274,7 @@ export function InternalChatPanel({
       onOpenConversation?.();
     } catch (error) {
       fail(target, error);
-    }
+    } finally {openingRequest.current=false;setOpening(null);}
   };
   useLayoutEffect(() => {
     const root = scroller.current;
@@ -544,13 +549,14 @@ export function InternalChatPanel({
     );
   };
   async function selectPerson(personId: string) {
-    if (busy) return;
+    if (busy||openingRequest.current) return;
+    openingRequest.current=true;setOpening("person:"+personId);
     setBusy(true);setInbox(false);setPicker(null);
     try {
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat) await store.select(chat.id); else await store.direct(personId);
       onOpenConversation?.();
-    } catch(error){fail(id,error);} finally {setBusy(false);}
+    } catch(error){fail(id,error);} finally {setBusy(false);openingRequest.current=false;setOpening(null);}
   }
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     <div className={styles.navPeople}>
@@ -558,9 +564,10 @@ export function InternalChatPanel({
       const members=people.filter(person=>group.memberIds?.includes(person.id));
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
-          <Button className={styles.conversationRow} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
-            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size={mobileNavigation?"sm":"xs"}/></span></span>
+          <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size={mobileNavigation?"lg":"xs"} layout={mobileNavigation?"cluster":"inline"}/></span></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
+            {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
             {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
           </Button>
 
@@ -569,7 +576,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>

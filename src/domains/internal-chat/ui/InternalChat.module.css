@@ -1297,3 +1297,16 @@
 @media(max-width:760px){:global(html):has(.workLayout[data-chat-workspace]) {scrollbar-gutter:auto;}}
 
 @media(max-width:760px){.mobileRosterHeader,.workspaceChat .roomHeader {background-image:var(--admin-chat-header-gradient);}}
+
+.openingSpinner {width:16px;height:16px;flex:none;animation:chatOpeningSpin .8s linear infinite;color:var(--chat-blue);}
+@keyframes chatOpeningSpin {to {transform:rotate(360deg);}}
+@media(max-width:760px){
+ .workspaceNavigation .conversationRow {min-height:72px;padding:8px;transition:background-color 150ms ease;-webkit-tap-highlight-color:transparent;}
+ .workspaceNavigation .navAvatar {width:56px;min-width:56px;height:56px;}
+ .workspaceNavigation .conversationRow .avatar {width:56px;height:56px;font-size:18px;}
+ .workspaceNavigation .conversationRow:active,
+ .workspaceNavigation .conversationRow[data-opening=true],
+ .workspaceNavigation .conversationRow:focus-visible {background:var(--chat-hover);color:var(--chat-text);}
+ .workspaceNavigation .conversationRow:disabled {opacity:1;}
+}
+@media(prefers-reduced-motion:reduce){.workspaceNavigation .conversationRow{transition:none;}.openingSpinner{animation:none;}}
