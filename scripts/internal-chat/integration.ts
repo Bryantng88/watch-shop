@@ -147,7 +147,7 @@ async function main() {
     where: { userId: b.id, type: "INTERNAL_CHAT_MENTION" },
   });
   assert.equal(
-    (note.metadata as { route: string }).route.startsWith("/admin/ben?chat="),
+    (note.metadata as { route: string }).route.startsWith("/admin/personal-work?chat="),
     true,
   );
   assert.equal(
