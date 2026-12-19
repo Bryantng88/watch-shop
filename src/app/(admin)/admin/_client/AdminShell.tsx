@@ -78,7 +78,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
                 />
                 </div>
 
-                <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${hasSoftCanvas ? "bg-slate-50" : "bg-white"} ${isTechnicianWorkspace ? "w-full" : ADMIN_WORKSPACE_FRAME}`} style={isTechnicianWorkspace ? undefined : ADMIN_WORKSPACE_FRAME_STYLE}>
+                <main className={`min-h-0 min-w-0 flex-1 ${isWorkWorkspace ? "overflow-hidden" : "overflow-y-auto"} ${hasSoftCanvas ? "bg-slate-50" : "bg-white"} ${isTechnicianWorkspace ? "w-full" : ADMIN_WORKSPACE_FRAME}`} style={isTechnicianWorkspace ? undefined : ADMIN_WORKSPACE_FRAME_STYLE}>
                     {mobileBusiness&&!isTechnicianWorkspace&&<div className="min-[761px]:hidden"><MobileChatReturn/></div>}
                     <InternalChatAssistantContext.Provider value={active => (assistantSimulation || assistantLive) ? <BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} embedded visible={active}/> : <p>Trợ lý Ben chưa được bật.</p>}>{children}</InternalChatAssistantContext.Provider>
                 </main>

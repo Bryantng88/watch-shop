@@ -115,7 +115,7 @@ const fs = require('node:fs/promises'),
       e.userChoice = Promise.resolve({ outcome: 'dismissed' });
       window.dispatchEvent(e);
     });
-    await page.getByRole('button', { name: 'Cài Ben trên thiết bị' }).click();
+    await page.getByRole('button', { name: 'Cài ứng dụng' }).click();
     assert.equal(await page.evaluate(() => window.installCalls), 1);
     await page.getByText('iPhone/iPad:', { exact: false }).waitFor();
     await context.setOffline(true);

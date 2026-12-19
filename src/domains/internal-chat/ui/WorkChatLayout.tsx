@@ -42,12 +42,28 @@ export function WorkChatLayout({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  useEffect(()=>{
-    if(!mobile)return;
-    const measure=()=>{const element=workspace.current;if(!element)return;const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;const top=Math.max(0,element.getBoundingClientRect().top);const tabs=mobileChat&&mobileThread?0:64; element.style.setProperty("--chat-mobile-height",`${Math.max(240,bottom-top-tabs)}px`);};
-    measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);
-    return()=>{window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
-  },[mobile,mobileChat,mobileThread]);
+  useEffect(() => {
+    const element = workspace.current;
+    if (!element) return;
+    const frame = element.closest("main");
+    const measure = () => {
+      const viewport = window.visualViewport;
+      const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
+      const top = Math.max(0, element.getBoundingClientRect().top);
+      const tabs = mobile && !(mobileChat && mobileThread) ? 64 : 0;
+      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs - (mobile ? 0 : 16))}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    if (frame) observer.observe(frame);
+    measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [mobile, mobileChat, mobileThread]);
   useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
@@ -117,7 +133,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <h2>Trao đổi</h2><div className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</div>
+          <h2>Trao đổi</h2><header className={styles.mobileRosterHeader}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</header>
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>
