@@ -1,5 +1,6 @@
 "use client";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
+import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
 import { ChatStoragePanel } from "./ChatStoragePanel";
 import { ChatGroupEditor } from "./ChatGroupEditor";
@@ -53,6 +54,7 @@ import type {
   ChatPerson,
   ChatReceipt,
   ChatReferenceInput,
+  ChatReference,
 } from "../shared/chat.types";
 import { emptyChatDraft } from "../shared/chat.types";
 import { currentChatConversation, useInternalChat } from "./chat-store";
@@ -201,6 +203,7 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
@@ -519,7 +522,8 @@ export function InternalChatPanel({
       setBusy(false);
     }
   }
-  function referenceNavigate(event: MouseEvent<HTMLAnchorElement>) {
+  function referenceNavigate(event: MouseEvent<HTMLAnchorElement>, reference:ChatReference) {
+    if(window.matchMedia("(max-width:760px)").matches&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&event.button===0){event.preventDefault();setMobileReference(reference);return;}
     if (
       mode === "work" &&
       !event.metaKey &&
@@ -825,7 +829,7 @@ export function InternalChatPanel({
                             <Link
                               key={ref.type + ref.id}
                               href={ref.href}
-                              onClick={referenceNavigate}
+                              onClick={event=>referenceNavigate(event,ref)}
                               className={styles.reference}
                               aria-label={`Mở ${kindNames[ref.type].toLowerCase()} ${ref.title}`}
                             >
@@ -1169,6 +1173,7 @@ export function InternalChatPanel({
           {error}
         </div>
       )}
+      {mobileReference&&<ChatReferenceMobileView reference={mobileReference} onClose={()=>setMobileReference(null)}/>}
       {modal && (
         <Modal
           actionSheet={modal.kind === "actions"}

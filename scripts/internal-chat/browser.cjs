@@ -129,6 +129,12 @@ new Function("require", "exports", require("typescript").transpileModule(
   }
   if(process.env.CHAT_PREVIEW_PORT) people.push({id:"an",name:"An",avatarUrl:null,active:true},{id:"dat",name:"Đạt",avatarUrl:null,active:true});
   if(process.env.CHAT_PREVIEW_PORT)people.push({id:"minh",name:"Minh",avatarUrl:null,active:true});
+  if(process.env.CHAT_PREVIEW_PORT)rows["room-common"][0].references=[
+    {type:"WATCH",id:"watch-seiko",title:"Seiko Alba Tank",href:"/admin/watches/watch-seiko",available:true},
+    {type:"ORDER",id:"order-seiko",title:"Đơn hàng Seiko",href:"/admin/orders/order-seiko",available:true},
+    {type:"WORK",id:"work-seiko",title:"Kiểm tra Seiko",href:"/admin/personal-work?item=work-seiko",available:true},
+    {type:"SERVICE",id:"service-seiko",title:"Vệ sinh Seiko",href:"/admin/services/service-seiko",available:true},
+  ];
   const privatePeople=new Map([["room-direct","vi"]]);
   if(process.env.CHAT_PREVIEW_PORT)rows["room-direct"].push({id:"private-preview",sequence:"1",conversationId:"room-direct",sender:people[1],requestId:"private-preview",body:"Mình đã nhận ảnh đồng hồ, sẽ kiểm tra trong hôm nay.",createdAt:new Date(Date.now()-20*60000).toISOString(),mentionedUserIds:[],references:[],attachments:[],replyTo:null});
   let benScenario="shared";
@@ -256,6 +262,11 @@ new Function("require", "exports", require("typescript").transpileModule(
       { type: "ORDER", id: "order-seiko", title: "Nguyễn An · Seiko", code: "DH-20261218-001", href: "/admin/orders/order-seiko", available: true },
       { type: "SERVICE", id: "service-seiko", title: "Vệ sinh Seiko Alba Tank", code: "SR-20261218-001", href: "/admin/services/service-seiko", available: true },
     ];
+    if(url.searchParams.has("referenceDetail")){
+      const reference=references.find(r=>r.type===url.searchParams.get("referenceDetail")&&r.id===url.searchParams.get("referenceId"));
+      if(!reference){res.statusCode=404;return res.end(JSON.stringify({error:"Nghiệp vụ không khả dụng."}));}
+      return res.end(JSON.stringify({reference,facts:[{label:"Trạng thái",value:"Đang xử lý"},{label:"Mã tham chiếu",value:reference.code}],items:[{title:"Thông tin mẫu dành riêng cho điện thoại",detail:"Giữ cuộc trò chuyện ở phía sau"}]}));
+    }
     if (url.searchParams.has("referenceSearch")) {
       const q = url.searchParams.get("referenceSearch").toLowerCase();
       return res.end(JSON.stringify(references.filter(r => (!url.searchParams.has("referenceKind") || r.type === url.searchParams.get("referenceKind")) && (r.title + " " + r.code).toLowerCase().includes(q))));
@@ -560,6 +571,34 @@ new Function("require", "exports", require("typescript").transpileModule(
       assert.equal(await chatOnly.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0);
       await chatOnly.close();
     }
+    const phoneDetail=await browser.newPage({viewport:{width:390,height:844}});
+    const linkedRefs=[
+      {type:"WATCH",id:"watch-seiko",title:"Seiko Alba Tank",href:"/admin/watches/watch-seiko",available:true},
+      {type:"ORDER",id:"order-seiko",title:"Đơn hàng Seiko",href:"/admin/orders/order-seiko",available:true},
+      {type:"WORK",id:"work-seiko",title:"Kiểm tra Seiko",href:"/admin/personal-work?item=work-seiko",available:true},
+      {type:"SERVICE",id:"service-seiko",title:"Vệ sinh Seiko",href:"/admin/services/service-seiko",available:true},
+    ];
+    await phoneDetail.route("**/api/admin/internal-chat?**",async route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.has("conversationId")&&!url.searchParams.has("receipts")){
+        const response=await route.fetch(),page=await response.json();
+        if(page.items?.length)page.items[0].references=linkedRefs;
+        return route.fulfill({response,json:page});
+      }
+      return route.continue();
+    });
+    await phoneDetail.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    await phoneDetail.getByRole("navigation",{name:"Danh sách hội thoại",exact:true}).getByRole("button",{name:groupName,exact:true}).click();
+    const detailDraft=phoneDetail.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});await detailDraft.fill("Giữ bản nháp khi xem nghiệp vụ");
+    for(const reference of linkedRefs){
+      await phoneDetail.locator(`a[href="${reference.href}"]`).first().click();
+      const detail=phoneDetail.getByRole("dialog");await detail.getByText("Thông tin mẫu dành riêng cho điện thoại",{exact:true}).waitFor();
+      const box=await detail.boundingBox();assert.equal(box.width,390);assert.equal(box.height,844);
+      assert.ok((await phoneDetail.url()).endsWith("/?full=1"),"opening a business reference does not navigate to desktop");
+      await detail.getByRole("button",{name:"Quay lại cuộc trò chuyện",exact:true}).click();
+      assert.equal(await detailDraft.inputValue(),"Giữ bản nháp khi xem nghiệp vụ");
+    }
+    await phoneDetail.close();
     const feedback=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     let allowOpen;const heldOpen=new Promise(resolve=>allowOpen=resolve);
     await feedback.route("**/api/admin/internal-chat?**",async route=>{
