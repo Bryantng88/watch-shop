@@ -182,7 +182,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     }
     if (url.searchParams.has("shell")) {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
+      return res.end('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:13px Arial}#shell{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#topbar{height:64px;flex:none}main{min-height:0;flex:1;overflow:hidden}#app{padding:16px} @media(max-width:760px){#topbar{display:none}#app{padding:0}}</style><div id="shell"><header id="topbar">Admin</header><main><div id="app"></div></main></div><script src="/app.js"></script>');
     }
     if (!url.pathname.startsWith("/api/")) {
       res.setHeader("Content-Type", "text/html");

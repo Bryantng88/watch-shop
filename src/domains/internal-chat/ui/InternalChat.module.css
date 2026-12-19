@@ -1276,3 +1276,22 @@
  .mobileRosterHeader {margin-bottom:8px;border-radius:0;}
  .mobileRosterTitle,.workspaceChat .roomHeader .mobileBack,.workspaceChat .roomHeader .iconButton {color:var(--chat-text);}
 }
+
+/* Edge-to-edge mobile chrome; content retains its reading gutter. */
+@media(max-width:760px){
+ .workLayout[data-chat-workspace] .workspaceNavigation {padding:0;}
+ .mobileRosterHeader {margin:0 0 8px;padding:8px 16px;}
+ .workspaceNavigation .conversationNav {padding:0 16px;box-sizing:border-box;}
+ .rosterStatus:not(:empty) {padding:0 16px;}
+ .workspaceChat .roomHeader {padding:8px 12px;}
+ .mobileRosterHeader,.workspaceChat .roomHeader {background:var(--admin-chat-header-surface);color:var(--admin-chat-header-text);}
+ .workLayout[data-chat-workspace] .workspaceNavigation .mobileRosterTitle,
+ .workspaceChat .roomHeader .mobileBack,.workspaceChat .roomHeader .iconButton,
+ .workspaceChat .roomHeader .roomIdentity,.workspaceChat .roomOptions button {color:var(--admin-chat-header-text);}
+ .workspaceChat .roomHeader .identityText small {color:inherit;opacity:.85;}
+ .workspaceChat .messages {padding-inline:16px;}
+ .workspaceChat .composerArea {padding:12px 16px 8px;}
+ .workLayout[data-chat-workspace] .workList {padding:12px 16px 16px;}
+}
+
+@media(max-width:760px){:global(html):has(.workLayout[data-chat-workspace]) {scrollbar-gutter:auto;}}

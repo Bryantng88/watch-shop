@@ -1,4 +1,4 @@
-.root {position:relative;align-self:center;color:var(--admin-color-text,#18283c);}
+.root {position:relative;align-self:center;color:inherit;}
 .trigger {position:relative;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;}
 .dot {position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--admin-color-muted,#64748b);}
 .dot[data-state=on] {background:var(--admin-color-success,#10b981);}
@@ -12,3 +12,5 @@
 .switch {display:inline-flex;align-items:center;width:36px;height:22px;padding:3px;border-radius:20px;background:var(--admin-color-muted,#64748b);flex:none;}
 .switch::after {content:"";width:16px;height:16px;background:#fff;border-radius:50%;}
 .switch[data-on=true] {background:var(--admin-color-link,#2563eb);justify-content:flex-end;}
+
+.trigger.trigger {color:inherit;}

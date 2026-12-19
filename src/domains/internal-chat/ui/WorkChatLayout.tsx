@@ -8,6 +8,7 @@ import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
+import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 export function WorkChatLayout({
@@ -127,6 +128,7 @@ export function WorkChatLayout({
       <div
         ref={workspace}
         className={styles.workLayout}
+        style={ADMIN_CHAT_SURFACE_STYLE}
         data-work-visible={canViewWork&&workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}

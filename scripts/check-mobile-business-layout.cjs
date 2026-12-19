@@ -33,6 +33,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if(width===390){await fs.mkdir(path.join(root,'.generated'),{recursive:true});await page.screenshot({path:path.join(root,'.generated','mobile-business-'+title+'.png')});}
    }
+   await page.goto(origin+'/admin/personal-work?full=1');
+   const inboxHeader=page.getByRole('heading',{name:'Tin nhắn',exact:true}).locator('..');
+   const headerBox=await inboxHeader.boundingBox();
+   assert.ok(Math.abs(headerBox.x)<1&&Math.abs(headerBox.width-width)<1,'inbox header reaches both mobile screen edges: '+JSON.stringify({width,headerBox,parents:await inboxHeader.evaluate(el=>{const a=[];for(let n=el;n;n=n.parentElement)a.push({tag:n.tagName,cls:n.className,x:n.getBoundingClientRect().x,width:n.getBoundingClientRect().width,padding:getComputedStyle(n).padding});return a;})}));
+   assert.equal(await inboxHeader.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 99, 235)','header uses the system primary blue');
+   assert.equal(await inboxHeader.getByRole('heading').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
    await page.goto(origin+'/admin/personal-work?full=1&section=work');
    const heading=page.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');

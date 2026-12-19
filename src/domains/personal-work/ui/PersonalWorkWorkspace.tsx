@@ -10,6 +10,7 @@ import {
   type WorkListView,
 } from "./PersonalWorkListToolbar";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import chatSurfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
 import styles from "./PersonalWorkList.module.css";
 
@@ -56,7 +57,7 @@ export function PersonalWorkWorkspace({
       </AdminPageCanvas>
     );
   return (
-    <AdminManagementPage title="Quản lý công việc" className={mobileBusinessPageClassName} hideHeadingOnMobile>
+    <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
         <MobileBusinessHeader title="Công việc" compact summary={summary} actions={primaryAction}/>
         <MobileBusinessToolbar plain><div className={styles.workspaceWorkTools}>{tools}</div></MobileBusinessToolbar>

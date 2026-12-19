@@ -1,5 +1,5 @@
 /* Shared mobile conversation chrome and contextual action-sheet recipe. */
-.header {--admin-chat-header-surface:color-mix(in srgb,var(--admin-color-link,#2563eb) 24%,var(--admin-color-canvas,#fff));}
+@media(max-width:760px){.page.page {padding:0!important;height:100dvh;min-height:0;overflow:hidden;}.page.page > * {margin-block:0!important;}.header {background:var(--admin-chat-header-surface);color:var(--admin-chat-header-text);}}
 .sheet {padding:16px;border-radius:20px;width:min(420px,calc(100vw - 24px));}
 .sheet::before {content:"";display:block;width:32px;height:4px;margin:0 auto 12px;border-radius:4px;background:var(--admin-color-divider,#dce4ee);}
 @media(max-width:760px){.sheet {position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));}}
@@ -10,3 +10,8 @@
 .grid > button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:88px;padding:12px 4px;border:0;border-radius:12px;background:transparent;color:var(--admin-color-text,#18283c);font-size:13px;line-height:18px;}
 .grid > button:hover,.grid > button:focus-visible {background:var(--admin-color-focusSurface,#edf3fb);}
 .grid > button svg {width:24px;height:24px;color:var(--admin-color-actionAccent,#7c3aed);stroke-width:1.8;}
+
+@media(max-width:760px){
+ .header [data-admin-button="quiet"] {color:var(--admin-chat-header-text)!important;background:transparent!important;}
+ .header [data-admin-button="quiet"]:hover {background:rgb(255 255 255 / 12%)!important;}
+}
