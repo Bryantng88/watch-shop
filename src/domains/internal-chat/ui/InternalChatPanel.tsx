@@ -19,6 +19,8 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Camera,
+  Copy,
+  Reply,
   ArrowLeft,
   ArrowUpRight,
   AtSign,
@@ -53,6 +55,7 @@ import type {
 import { emptyChatDraft } from "../shared/chat.types";
 import { currentChatConversation, useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
+import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 const NO_MESSAGES: ChatMessage[] = [];
 function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -103,7 +106,9 @@ function Modal({
   title,
   onClose,
   children,
+  actionSheet = false,
 }: {
+  actionSheet?: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
@@ -118,7 +123,8 @@ function Modal({
   return createPortal(
     <dialog
       ref={ref}
-      className={styles.modal}
+      className={`${styles.modal} ${actionSheet ? surfaces.sheet : ""}`}
+      onClick={event=>{if(event.target===event.currentTarget)onClose();}}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -676,7 +682,7 @@ export function InternalChatPanel({
       ) : !id ? <p className={styles.empty}>Chọn một người ở danh sách để bắt đầu trao đổi.</p> : (
         <div className={styles.frame}>
           <div className={styles.thread}>
-            <div className={styles.roomHeader}>
+            <div className={`${styles.roomHeader} ${surfaces.header}`}>
               {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
               {!navigationTarget && conversation?.kind === "DIRECT" && (
                 <Button
@@ -1147,6 +1153,7 @@ export function InternalChatPanel({
       )}
       {modal && (
         <Modal
+          actionSheet={modal.kind === "actions"}
           title={
             modal.kind === "actions" ? "Thao tác tin nhắn" : modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
@@ -1160,14 +1167,16 @@ export function InternalChatPanel({
           }
           onClose={() => setModal(null)}
         >
-          {modal.kind === "actions" && <div className={styles.messageActionList}>
+          {modal.kind === "actions" && <>
+          <div className={surfaces.preview}><b>{modal.message.ben?"Ben":modal.message.sender?.name||"Thành viên"}</b><p>{modal.message.body||"Ảnh, tệp hoặc nghiệp vụ đã chia sẻ"}</p></div>
+          <div className={surfaces.grid}>
             {!state.expired && !(conversation?.kind==="DIRECT"&&!conversation.other?.active) && <Button onClick={()=>{
               mutateDraft({replyTo:{id:modal.message.id,body:modal.message.body.slice(0,300),senderName:modal.message.ben?"Ben":modal.message.sender?.name||"Thành viên"}});
               setModal(null);requestAnimationFrame(()=>textarea.current?.focus());
-            }}>Trả lời</Button>}
-            {Boolean(modal.message.body)&&<Button onClick={()=>{void navigator.clipboard.writeText(modal.message.body).then(()=>setModal(null)).catch(()=>setModalError("Chưa sao chép được. Bạn có thể chọn nội dung để sao chép."));}}>Sao chép nội dung</Button>}
-            <Button onClick={()=>showModal({kind:"receipts",message:modal.message})}>Xem chi tiết</Button>
-          </div>}
+            }}><Reply aria-hidden="true"/><span>Trả lời</span></Button>}
+            {Boolean(modal.message.body)&&<Button onClick={()=>{void navigator.clipboard.writeText(modal.message.body).then(()=>setModal(null)).catch(()=>setModalError("Chưa sao chép được. Bạn có thể chọn nội dung để sao chép."));}}><Copy aria-hidden="true"/><span>Sao chép nội dung</span></Button>}
+            <Button onClick={()=>showModal({kind:"receipts",message:modal.message})}><Info aria-hidden="true"/><span>Xem chi tiết</span></Button>
+          </div></>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
           {modal.kind === "group" && state.bootstrap?.managedGroup && <ChatGroupEditor group={state.bootstrap.managedGroup} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(state.bootstrap!.managedGroup!.id)} onSaved={()=>setModal(null)}/> }

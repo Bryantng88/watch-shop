@@ -1269,3 +1269,10 @@
 .messageActionList > button {min-height:44px;padding:12px;text-align:left;justify-content:flex-start;}
 .messageBody[role=button] {cursor:pointer;}
 .messageBody[role=button]:focus-visible {outline:2px solid var(--chat-blue);outline-offset:3px;}
+
+/* Mobile chat uses the system accent as a quiet, tinted navigation surface. */
+@media(max-width:760px){
+ .mobileRosterHeader,.workspaceChat .roomHeader {background:var(--admin-chat-header-surface,var(--chat-surface));border-bottom-color:transparent;}
+ .mobileRosterHeader {margin-bottom:8px;border-radius:0;}
+ .mobileRosterTitle,.workspaceChat .roomHeader .mobileBack,.workspaceChat .roomHeader .iconButton {color:var(--chat-text);}
+}
