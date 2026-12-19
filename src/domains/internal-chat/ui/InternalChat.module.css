@@ -1330,6 +1330,5 @@
 
 .roomIdentity .roomIcon {width:auto;min-width:44px;}
 
-@media(max-width:760px){.workspaceNavigation .groupAvatar {width:72px;min-width:72px;justify-content:flex-start;}}
 
 .workspaceChat .roomIdentity .roomIcon {height:auto;background:transparent;border-radius:0;color:inherit;}

@@ -33,6 +33,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // The fixture schedules work within its Vietnam day. At midnight there may be
+  // no overdue work in Today, so test overdue feedback at a deterministic hour.
+  const fixtureDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+  await page.clock.install({time:new Date(fixtureDay+'T18:00:00+07:00')});
   for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});await page.goto(origin+'/?view=list&item=item-23');const dialog=page.getByRole('dialog');await dialog.waitFor();assert.equal(await dialog.getByLabel('Ngày bắt đầu',{exact:true}).isVisible(),false);assert.equal(await dialog.getByLabel('Nhóm công việc',{exact:true}).isVisible(),false);assert.equal(await dialog.getByRole('textbox',{name:'Việc cần làm',exact:true}).count(),0);assert.equal(await dialog.getByLabel(/^Nội dung cập nhật/).count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
   const initialDialog=page.getByRole('dialog');assert.equal(await initialDialog.getByRole('combobox',{name:'Cập nhật cho',exact:true}).count(),0);
   await initialDialog.getByRole('button',{name:'Đầu việc 1',exact:true}).click();

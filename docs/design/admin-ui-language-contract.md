@@ -2498,6 +2498,15 @@ Chi tiết đơn, phiếu nhập và Watch mở cùng hộp thu/chi của Paymen
 
 ### Mobile business workspace navigation
 
+Mobile chat reference details use a single photo viewer, not a repeated identity
+thumbnail plus the same gallery image. One photo appears once; multiple photos
+use a selectable thumbnail strip and an in-place zoom view. Identity, status/code,
+public sale amount and small domain-specific fact sections precede bounded line
+items. Unknown fields stay absent. Product cost/minimum prices do not enter this
+read projection. The full desktop business form is never mounted for this view.
+Conversation avatars reuse `AdminUserAvatarStack`'s compact horizontal variant
+within the same 56px mobile identity slot as a person, preserving title alignment.
+
 Các trang gốc Công việc, Đồng hồ, Kỹ thuật và Media dùng chung
 `MobileBusinessHeader`, `MobileBusinessToolbar` và `MobileBusinessViews` trong
 `shared/ui/navigation/MobileBusinessWorkspace`. Trên màn hình tối đa 760px:

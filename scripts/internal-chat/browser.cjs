@@ -164,6 +164,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname==="/fixture-watch.jpg"){res.setHeader("content-type","image/jpeg");return res.end(require("node:fs").readFileSync(process.env.CHAT_PREVIEW_IMAGE_PATH||path.join(root,"public/temp_watch.jpg")));}
     if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
     if(url.pathname==="/api/media/sign"){
       if(url.searchParams.get("key")!=="avatars/long.png"){res.statusCode=404;return res.end();}
@@ -265,7 +266,10 @@ new Function("require", "exports", require("typescript").transpileModule(
     if(url.searchParams.has("referenceDetail")){
       const reference=references.find(r=>r.type===url.searchParams.get("referenceDetail")&&r.id===url.searchParams.get("referenceId"));
       if(!reference){res.statusCode=404;return res.end(JSON.stringify({error:"Nghiệp vụ không khả dụng."}));}
-      return res.end(JSON.stringify({reference,facts:[{label:"Trạng thái",value:"Đang xử lý"},{label:"Mã tham chiếu",value:reference.code}],items:[{title:"Thông tin mẫu dành riêng cho điện thoại",detail:"Giữ cuộc trò chuyện ở phía sau"}]}));
+      const watch=reference.type==="WATCH";
+      if(reference.type==="ORDER")return res.end(JSON.stringify({reference:{...reference,title:"Đơn hàng Nguyễn An"},code:reference.code,status:"Đang xử lý",amount:{label:"Tiền hàng",value:"4.800.000 ₫"},facts:[{label:"Khách hàng",value:"Nguyễn An"},{label:"Thanh toán",value:"Chưa thanh toán"},{label:"Ngày tạo",value:"20/12/2026 · 08:30"}],items:[{title:"Seiko type 2 mặt xanh",detail:"1 × 4.800.000 ₫",imageUrl:"/fixture-watch.jpg"}]}));
+      if(reference.type==="WORK")return res.end(JSON.stringify({reference,code:reference.code,status:"Đang làm",facts:[{label:"Người xử lý",value:"Đạt"},{label:"Tiến độ",value:"33%"},{label:"Hạn hoàn thành",value:"20/12/2026 · 17:00"}],images:[{url:"/fixture-watch.jpg",label:"Ảnh kiểm tra đồng hồ"}],items:[{title:"Kiểm tra tình trạng máy",done:true},{title:"Chụp ảnh kiểm tra trước khi giao",done:false},{title:"Xác nhận và bàn giao",done:false}]}));
+      return res.end(JSON.stringify({reference:watch?{...reference,title:"Seiko type 2 mặt xanh"}:reference,code:reference.code,status:"Đang làm kỹ thuật",amount:watch?{label:"Giá bán",value:"4.800.000 ₫"}:undefined,imageUrl:watch?"/fixture-watch.jpg":undefined,images:watch?[{url:"/fixture-watch.jpg",label:"Đồng hồ mẫu"}]:undefined,facts:[{label:"Thương hiệu",value:"Seiko"},{label:"Người xử lý",value:"Đạt"}],sections:watch?[{title:"Thông số đồng hồ",facts:[{label:"Bộ máy",value:"Quartz"},{label:"Reference",value:"7430"},{label:"Kích thước",value:"28 mm"},{label:"Mặt số",value:"Xanh"}]},{title:"Tình trạng vận hành",facts:[{label:"Kỹ thuật",value:"Đang làm kỹ thuật"},{label:"Kho",value:"Còn hàng"}]}]:[],items:watch?[]:[{title:"Thông tin mẫu dành riêng cho điện thoại",detail:"Giữ cuộc trò chuyện ở phía sau",imageUrl:reference.type==="ORDER"?"/fixture-watch.jpg":undefined}]}));
     }
     if (url.searchParams.has("referenceSearch")) {
       const q = url.searchParams.get("referenceSearch").toLowerCase();
@@ -592,7 +596,17 @@ new Function("require", "exports", require("typescript").transpileModule(
     const detailDraft=phoneDetail.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});await detailDraft.fill("Giữ bản nháp khi xem nghiệp vụ");
     for(const reference of linkedRefs){
       await phoneDetail.locator(`a[href="${reference.href}"]`).first().click();
-      const detail=phoneDetail.getByRole("dialog");await detail.getByText("Thông tin mẫu dành riêng cho điện thoại",{exact:true}).waitFor();
+      const detail=phoneDetail.getByRole("dialog");
+      if(reference.type==="WATCH"){
+        await detail.getByRole("heading",{name:"Thông số đồng hồ",exact:true}).waitFor();
+        assert.equal(await detail.getByRole("button",{name:/^Chọn ảnh/}).count(),0,"one photo is not repeated in a gallery");
+        assert.equal(await detail.locator("img").count(),1,"single product image renders once");
+        const hero=detail.getByRole("button",{name:"Phóng to ảnh 1",exact:true});assert.ok((await hero.boundingBox()).height>=210);
+        await hero.click();await detail.getByRole("region",{name:"Ảnh phóng lớn",exact:true}).waitFor();
+        await detail.getByRole("button",{name:"Đóng ảnh phóng lớn",exact:true}).click();
+        await detail.getByRole("heading",{name:"Thông số đồng hồ",exact:true}).waitFor();
+      }else await detail.getByRole("heading",{level:1}).waitFor();
+      if(reference.type==="WORK")assert.ok((await detail.getByRole("button",{name:"Phóng to ảnh 1",exact:true}).boundingBox()).y>(await detail.getByRole("heading",{name:"Đầu việc",exact:true}).boundingBox()).y,"work checklist appears before its attachments");
       const box=await detail.boundingBox();assert.equal(box.width,390);assert.equal(box.height,844);
       assert.ok((await phoneDetail.url()).endsWith("/?full=1"),"opening a business reference does not navigate to desktop");
       await detail.getByRole("button",{name:"Quay lại cuộc trò chuyện",exact:true}).click();
@@ -611,6 +625,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     await peer.waitFor();
     assert.equal((await peer.getByRole("img",{name:"Vi",exact:true}).first().boundingBox()).height,56,"mobile peer avatar is larger");
     assert.ok((await peer.boundingBox()).height<=76,"larger avatars do not create taller rows");
+    const groupTitle=feedback.getByRole("navigation",{name:"Danh sách hội thoại",exact:true}).getByRole("button",{name:groupName,exact:true}).locator("b");
+    assert.equal((await groupTitle.boundingBox()).x,(await peer.locator("b").boundingBox()).x,"group and peer names align on the same title column");
     const idle=await peer.evaluate(el=>getComputedStyle(el).backgroundColor);
     const peerBox=await peer.boundingBox();await feedback.mouse.move(peerBox.x+peerBox.width/2,peerBox.y+peerBox.height/2);await feedback.mouse.down();
     await feedback.waitForFunction(idle=>{const row=document.querySelector('[aria-label="Nhắn riêng với Vi"]');return getComputedStyle(row).backgroundColor!==idle;},idle);
