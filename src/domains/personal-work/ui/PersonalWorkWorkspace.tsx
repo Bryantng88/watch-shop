@@ -56,7 +56,7 @@ export function PersonalWorkWorkspace({
       </AdminPageCanvas>
     );
   return (
-    <AdminManagementPage title="Quản lý công việc">
+    <AdminManagementPage title="Quản lý công việc" hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
         <header className={styles.workspaceWorkHeader}>
           <div>

@@ -1209,3 +1209,35 @@
 .draftPhoto > span {max-width:88px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .draftPhoto > button {position:absolute;right:4px;top:4px;min-width:28px;min-height:28px;border-radius:50%;background:var(--chat-bg);justify-content:center;}
 @media(pointer:coarse){.composeBottom .iconButton{min-width:44px;min-height:44px;}.composeBottom{gap:8px;}.draftPhoto > button{min-width:32px;min-height:32px;}}
+
+.mobileRosterTitle,.mobileBack {display:none;}
+@media(max-width:760px){
+  .mobileTabs {position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:space-around;gap:0;margin:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--admin-color-canvas,#fff);border-top:1px solid var(--admin-color-divider,#e2e8f0);border-bottom:0;}
+  .mobileTabs button {display:flex;flex:1;flex-direction:column;gap:4px;align-items:center;justify-content:center;min-height:44px;padding:4px 12px;border:0!important;font-size:12px;color:var(--admin-color-muted,#64748b);}
+  .mobileTabs button[aria-pressed=true] {color:var(--admin-color-link,#2563eb);}
+  .mobileTabs button > span {display:flex;align-items:center;gap:6px;}
+  .mobileTabs[data-mobile-thread=true] {display:none;}
+  .workLayout[data-chat-workspace] {height:var(--chat-mobile-height,calc(100dvh - 170px));min-height:240px;overflow:hidden;}
+  .workLayout[data-chat-workspace] .workspaceNavigation {height:100%;overflow:auto;padding:0;}
+  .workLayout[data-chat-workspace] .workspaceNavigation h2.mobileRosterTitle {display:block;margin:0;padding:12px 0 16px;font-size:20px;}
+  .workspaceNavigation .conversationNav,.workspaceNavigation .navPeople {display:flex;flex-direction:column;overflow:visible;width:100%;gap:0;margin:0;}
+  .workspaceNavigation .conversationRow {width:100%;min-height:76px;padding:12px 8px;gap:12px;border-radius:8px;flex:none;}
+  .workspaceNavigation .navAvatar {width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;}
+  .workspaceNavigation .conversationRow .avatar {width:44px;height:44px;font-size:14px;}
+  .workspaceNavigation .navCopy {gap:6px;max-width:none;}
+  .workspaceNavigation .navTop b {font-size:15px;line-height:20px;}
+  .workspaceNavigation .navTop time {font-size:11px;flex:none;}
+  .workspaceNavigation .navCopy > small {font-size:13px;line-height:18px;}
+  .workspaceNavigation .groupMenu {top:32px;}
+  .workspaceNavigation .groupRow > .conversationRow {padding-right:36px;}
+  .workLayout[data-chat-workspace][data-mobile-thread=false] .workPanel {display:none;}
+  .workLayout[data-chat-workspace][data-mobile-thread=true] .workspaceNavigation {display:none;}
+  .workLayout[data-chat-workspace][data-mobile-chat=true][data-mobile-thread=true] .workPanel {display:flex;height:100%;min-height:0;padding:0;}
+  .workLayout[data-chat-workspace][data-mobile-chat=false] .workPanel {display:none;}
+  .workLayout[data-chat-workspace][data-mobile-chat=false] .workList {height:100%;overflow:auto;padding-bottom:16px;}
+  .mobileBack {display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:44px;padding:8px;border:0;background:transparent;color:var(--chat-text);}
+  .workspaceChat .roomHeader {flex:none;gap:8px;min-height:56px;}
+  .workspaceChat .composer textarea {font-size:16px;}
+}
+
+@media(max-width:760px){.workspaceNavigation .conversationRow[aria-pressed=true]{background:transparent;color:var(--chat-text);}}

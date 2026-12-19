@@ -2444,3 +2444,16 @@ or infer a business attachment from an @ reference. Existing retention remains
 seven days for ready unsent drafts and 24 hours for unfinished uploads. Sent
 attachments are not automatically deleted; a sent-file retention period and
 explicit promotion to another business record require a separate agreed policy.
+
+### Mobile conversation navigation
+
+At widths up to 760px the Work chat workspace starts with a full-height vertical
+conversation list, showing the group alongside direct conversations. Opening a
+row shows a separate thread with a Back button; returning preserves its draft.
+Do not render the roster as a horizontal strip above an open mobile conversation.
+The bottom navigation switches between Tin nhắn and Công việc, and is hidden
+inside a thread to keep the composer available. Deep links and explicit Ben
+results open the requested thread directly. A hidden thread never marks messages
+read. Desktop keeps its existing panes. The shared AdminManagementPage optional
+hideHeadingOnMobile variant allows a workspace to own its mobile screen heading
+without duplicating the page title; it is opt-in and used by Personal Work only.

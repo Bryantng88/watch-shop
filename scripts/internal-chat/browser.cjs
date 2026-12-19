@@ -160,11 +160,15 @@ new Function("require", "exports", require("typescript").transpileModule(
       res.setHeader("Content-Type", "text/javascript");
       return res.end(js);
     }
+    if(process.env.CHAT_PREVIEW_PORT && url.pathname === "/mobile") {
+      res.setHeader("Content-Type","text/html;charset=utf-8");
+      return res.end(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat · Preview điện thoại</title><style>*{box-sizing:border-box}body{margin:0;background:#e8edf3;font:14px Arial;color:#334155}header{text-align:center;padding:16px}main{display:flex;justify-content:center;padding:0 12px 24px}.phone{width:390px;height:844px;flex:none;border:1px solid #cbd5e1;border-radius:20px;overflow:hidden;background:white;box-shadow:0 8px 32px #0f172a18}iframe{display:block;width:100%;height:100%;border:0}@media(max-width:420px){main{padding:0}.phone{width:100%;height:calc(100dvh - 50px);border:0;border-radius:0}}</style><header>Preview điện thoại · 390 × 844 · Dữ liệu mẫu</header><main><div class="phone"><iframe title="Giao diện chat trên điện thoại" src="/?full=1&appearance=simple&phone=1"></iframe></div></main></html>`);
+    }
     if (process.env.CHAT_PREVIEW_PORT && !url.pathname.startsWith("/api/")) {
       if(url.searchParams.has("ben"))benScenario=url.searchParams.get("ben");
       res.setHeader("Content-Type", "text/html;charset=utf-8");
       return res.end(
-        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance="dark";</script><script src="/app.js"></script>`,
+        `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${previewCss} body{margin:0}*{box-sizing:border-box}${url.searchParams.has("phone")?"body > nav,body > div:not(#root){display:none!important}":""}</style><nav style="padding:8px 24px;font:12px Arial;display:flex;gap:16px;background:var(--admin-color-softSurface)">Preview · dữ liệu mẫu · Ben mô phỏng <button onclick="document.documentElement.dataset.adminAppearance='dark'">Midnight</button><button onclick="document.documentElement.dataset.adminAppearance='simple'">Light</button></nav><div style="padding:6px 24px;font:12px Arial;color:var(--admin-color-muted)">Thử @Ben trong nhóm hoặc chat riêng · <a href="?full=1&ben=shared">Cùng quyền</a> · <a href="?full=1&ben=private">Có người thiếu quyền xem</a> · <a href="?full=1&ben=denied">Người gọi thiếu quyền</a></div><div id="root"></div><script>document.documentElement.dataset.adminAppearance=new URLSearchParams(location.search).get("appearance")==="simple"?"simple":"dark";</script><script src="/app.js"></script>`,
       );
     }
     if (!url.pathname.startsWith("/api/")) {
@@ -488,6 +492,32 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page.screenshot({
       path: path.join(root, ".generated/chat-simple.png"),
     });
+    await page.close();
+    for(const width of [320,390]) {
+      const mobile=await browser.newPage({viewport:{width,height:844}});
+      await mobile.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+      const roster=mobile.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.equal(await mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).isVisible(),false,"mobile opens the roster, not an auto-selected thread");
+      await roster.getByRole("button",{name:groupName,exact:true}).click();
+      const composer=mobile.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+      await composer.waitFor();await composer.fill("Nháp giữ khi quay lại");
+      assert.equal(await roster.isVisible(),false,"thread uses its own screen");
+      await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.equal(await composer.isVisible(),false);
+      await roster.getByRole("button",{name:groupName,exact:true}).click();
+      assert.equal(await composer.inputValue(),"Nháp giữ khi quay lại");
+      const box=await composer.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=844,"composer fits inside the mobile viewport");
+      await mobile.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
+      await mobile.getByRole("button",{name:"Công việc",exact:true}).click();
+      await mobile.getByRole("heading",{name:"Công việc hôm nay",exact:true}).waitFor();
+      await mobile.getByRole("button",{name:/^Tin nhắn/}).click();
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await mobile.screenshot({path:path.join(root,`.generated/chat-mobile-roster-${width}.png`)});
+      await mobile.close();
+    }
     assert.deepEqual(errors, []);
     console.log(
       "PASS shared Work/Ben chat, drafts, DMs, idempotent retry, receipts, Ben slot, 5 widths, Simple/Midnight; read requests:",

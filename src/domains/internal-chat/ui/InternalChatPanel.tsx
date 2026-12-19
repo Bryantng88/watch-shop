@@ -180,6 +180,9 @@ export function InternalChatPanel({
   navigationTarget,
   workVisible,
   onToggleWork,
+  onOpenConversation,
+  onBack,
+  mobileNavigation=false,
 }: {
   userId: string;
   active?: boolean;
@@ -189,6 +192,9 @@ export function InternalChatPanel({
   navigationTarget?: HTMLElement | null;
   workVisible?: boolean;
   onToggleWork?: () => void;
+  onOpenConversation?: () => void;
+  onBack?: () => void;
+  mobileNavigation?: boolean;
 }) {
   const { store, state } = useInternalChat(userId, active),
     conversation = currentChatConversation(
@@ -263,6 +269,7 @@ export function InternalChatPanel({
     setQuery("");
     try {
       await store.select(target);
+      onOpenConversation?.();
     } catch (error) {
       fail(target, error);
     }
@@ -545,6 +552,7 @@ export function InternalChatPanel({
     try {
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat) await store.select(chat.id); else await store.direct(personId);
+      onOpenConversation?.();
     } catch(error){fail(id,error);} finally {setBusy(false);}
   }
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
@@ -554,8 +562,8 @@ export function InternalChatPanel({
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
           <Button className={styles.conversationRow} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
-            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size="xs"/></span></span>
-            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining={false} size={mobileNavigation?"sm":"xs"}/></span></span>
+            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
             {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
           </Button>
           <span className={styles.groupMenu}><AdminRowActionMenu label={`Tùy chọn nhóm ${group.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<MoreHorizontal size={16}/>} actions={[
@@ -590,6 +598,7 @@ export function InternalChatPanel({
 
       {assistant && (
         <div className={styles.assistantSlot} hidden={!ben || inbox}>
+          {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
           {assistant}
         </div>
       )}
@@ -681,6 +690,7 @@ export function InternalChatPanel({
         <div className={styles.frame}>
           <div className={styles.thread}>
             <div className={styles.roomHeader}>
+              {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
               {!navigationTarget && conversation?.kind === "DIRECT" && (
                 <Button
                   className={styles.iconButton}
