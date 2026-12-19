@@ -42,12 +42,28 @@ export function WorkChatLayout({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  useEffect(()=>{
-    if(!mobile)return;
-    const measure=()=>{const element=workspace.current;if(!element)return;const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;const top=Math.max(0,element.getBoundingClientRect().top);const tabs=mobileChat&&mobileThread?0:64; element.style.setProperty("--chat-mobile-height",`${Math.max(240,bottom-top-tabs)}px`);};
-    measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);
-    return()=>{window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
-  },[mobile,mobileChat,mobileThread]);
+  useEffect(() => {
+    const element = workspace.current;
+    if (!element) return;
+    const frame = element.closest("main");
+    const measure = () => {
+      const viewport = window.visualViewport;
+      const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
+      const top = Math.max(0, element.getBoundingClientRect().top);
+      const tabs = mobile && !(mobileChat && mobileThread) ? 64 : 0;
+      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs - (mobile ? 0 : 16))}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    if (frame) observer.observe(frame);
+    measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [mobile, mobileChat, mobileThread]);
   useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {

@@ -1,0 +1,4 @@
+.notice { position:fixed; z-index:40; bottom:12px; left:12px; max-width:min(360px,calc(100vw - 24px)); border:1px solid var(--admin-color-controlBorder,#dce4ee); border-radius:10px; background:var(--admin-color-canvas,#fff); color:var(--admin-color-text,#18283c); padding:4px 8px; font-size:12px; line-height:1.6; box-shadow:0 4px 16px #0002; }
+.notice[data-expanded=true] {padding:12px;}
+.notice p {margin:0;}
+@media(max-width:760px) { .notice {bottom:calc(76px + env(safe-area-inset-bottom));} }

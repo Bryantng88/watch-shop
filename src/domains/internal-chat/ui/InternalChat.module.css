@@ -1064,7 +1064,7 @@
 }
 
 /* Chat-first workspace; keep the global dock presentation independent. */
-.workLayout[data-chat-workspace] {--chat-bg:var(--admin-color-canvas,#fff);--chat-surface:var(--admin-color-softSurface,#f6f8fb);--chat-hover:var(--admin-color-focusSurface,#edf3fb);--chat-line:var(--admin-color-divider,#dce4ee);--chat-text:var(--admin-color-text,#18283c);--chat-muted:var(--admin-color-muted,#6b7b8f);--chat-blue:var(--admin-color-link,#3478ca);grid-template-columns:156px minmax(0,1.4fr) minmax(350px,1fr);gap:0;align-items:stretch;height:calc(100dvh - 116px);min-height:520px;}
+.workLayout[data-chat-workspace] {--chat-bg:var(--admin-color-canvas,#fff);--chat-surface:var(--admin-color-softSurface,#f6f8fb);--chat-hover:var(--admin-color-focusSurface,#edf3fb);--chat-line:var(--admin-color-divider,#dce4ee);--chat-text:var(--admin-color-text,#18283c);--chat-muted:var(--admin-color-muted,#6b7b8f);--chat-blue:var(--admin-color-link,#3478ca);grid-template-columns:156px minmax(0,1.4fr) minmax(350px,1fr);gap:0;align-items:stretch;height:var(--chat-workspace-height,calc(100dvh - 116px));min-height:0;overflow:hidden;}
 .workspaceNavigation {min-width:0;padding:8px 16px 0 0;border-right:1px solid var(--chat-line);}
 .workspaceNavigation h2 {font-size:16px;font-weight:600;margin:0 0 24px;color:var(--chat-text);}
 .workspaceNavigation .tabs {display:flex;flex-direction:column;gap:4px;border:0;}
@@ -1217,7 +1217,7 @@
   .mobileTabs button[aria-pressed=true] {color:var(--admin-color-link,#2563eb);}
   .mobileTabs button > span {display:flex;align-items:center;gap:6px;}
   .mobileTabs[data-mobile-thread=true] {display:none;}
-  .workLayout[data-chat-workspace] {height:var(--chat-mobile-height,calc(100dvh - 170px));min-height:240px;overflow:hidden;}
+  .workLayout[data-chat-workspace] {height:var(--chat-workspace-height,calc(100dvh - 64px));min-height:0;overflow:hidden;}
   .workLayout[data-chat-workspace] .workspaceNavigation {height:100%;overflow:auto;padding:0;}
   .workLayout[data-chat-workspace] .workspaceNavigation h2.mobileRosterTitle {display:block;margin:0;padding:12px 0 16px;font-size:20px;}
   .workspaceNavigation .conversationNav,.workspaceNavigation .navPeople {display:flex;flex-direction:column;overflow:visible;width:100%;gap:0;margin:0;}
