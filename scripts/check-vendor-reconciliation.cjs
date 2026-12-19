@@ -73,6 +73,12 @@ async function load(file, ports = {}) {
  ('consign','v1','CONSIGNMENT','KG-OUT','POSTED',120,'VND','{"version":1,"direction":"OUT","status":"SOLD"}');
  INSERT INTO "Payment" (amount,currency,status,direction,type,acquisition_id,vendor_id) VALUES (500,'VND','PAID','OUT','ACQUISITION','paid','v1');
  `);
+    await pg.exec(`ALTER TABLE "AcquisitionItem" ADD COLUMN "unitCost" numeric, ADD COLUMN currency text;
+      ALTER TABLE "OrderItem" ADD COLUMN "unitPriceAgreed" numeric, ADD COLUMN subtotal numeric;
+      ALTER TABLE "Payment" ADD COLUMN id text, ADD COLUMN "refNo" text, ADD COLUMN method text, ADD COLUMN "createdAt" timestamptz DEFAULT now();
+      UPDATE "Payment" SET id=amount::text||currency||COALESCE(vendor_id,'none'),"refNo"='PM-fixture',method='CASH';
+      UPDATE "AcquisitionItem" SET "unitCost"=1000,currency='VND' WHERE id='i';
+      UPDATE "OrderItem" SET "unitPriceAgreed"=2000,subtotal=2000;`);
     // Forward migration checks with explicit link and duplicate/FK protection.
     await pg.exec(
       `INSERT INTO "VendorTechnicalAccount" VALUES ('existing-tech')`,
@@ -125,6 +131,67 @@ async function load(file, ports = {}) {
       repo.vendorReconciliationRepo(db, "v1", "c1", { ...q, ...patch });
     const all = await read({});
     assert.equal(all.total, 8);
+    assert.equal(
+      Number(all.items.find((row) => row.id === "a").watches[0].unitPrice),
+      1000,
+    );
+    assert.equal(
+      Number(all.items.find((row) => row.id === "o").watches[0].lineTotal),
+      2000,
+    );
+    const exact = await read({ documentKind: "ACQUISITION", documentId: "a" });
+    assert.equal(exact.total, 1);
+    assert.equal(
+      (await read({ documentKind: "ACQUISITION", documentId: "other" })).total,
+      0,
+    );
+    const history = await repo.vendorReconciliationReceiptsRepo(
+      db,
+      "v1",
+      exact.items[0],
+    );
+    assert.equal(history.paymentTotal, 3);
+    const beyond = await repo.vendorReconciliationReceiptsRepo(
+      db,
+      "v1",
+      exact.items[0],
+      99,
+    );
+    assert.equal(beyond.paymentTotal, 3);
+    assert.equal(beyond.payments.length, 0);
+    assert.equal(
+      history.payments
+        .filter((p) => p.counted)
+        .reduce((sum, p) => sum + Number(p.amount), 0),
+      300,
+    );
+    assert(history.payments.some((p) => p.currency === "USD" && !p.counted));
+    assert.equal(
+      shared.reconciliationQuery.safeParse({ from: "2026-02-30" }).success,
+      false,
+    );
+    assert.equal(
+      shared.reconciliationQuery.safeParse({ documentId: "a" }).success,
+      false,
+    );
+    assert.equal(
+      shared.reconciliationQuery.safeParse({
+        from: "2026-12-31",
+        to: "2026-01-01",
+      }).success,
+      false,
+    );
+    assert.equal((await read({ from: "2099-01-01" })).total, 0);
+    await pg.exec(
+      `UPDATE "Acquisition" SET "acquiredAt"='2026-12-18T16:59:59Z' WHERE id='a';UPDATE "Acquisition" SET "acquiredAt"='2026-12-18T17:00:00Z' WHERE id='u'`,
+    );
+    const day = await read({ from: "2026-12-18", to: "2026-12-18" });
+    assert(day.items.some((row) => row.id === "a"));
+    assert(!day.items.some((row) => row.id === "u"));
+    await pg.exec(
+      `UPDATE "Acquisition" SET "acquiredAt"=now() WHERE id IN ('a','u')`,
+    );
+
     assert.equal(
       all.items.find((row) => row.id === "a").action,
       "BUY_FROM_VENDOR",
