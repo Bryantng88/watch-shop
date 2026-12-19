@@ -37,8 +37,8 @@ export function ChatReferenceMobileView({reference,onClose}:{reference:ChatRefer
   const back=()=>zoom?setZoom(false):onClose();
   const photoGallery=active&&(<section className={styles.gallery} aria-label={reference.type==="WORK"?"Ảnh đính kèm":"Hình ảnh"}>
           {reference.type==="WORK"&&<h2>Ảnh đính kèm</h2>}
-          <button className={styles.hero} onClick={()=>setZoom(true)} aria-label={`Phóng to ảnh ${selected+1}`}><AdminAvatarImage src={active.url} alt={active.label} fallback={<ImageIcon/>}/><span className={styles.zoomHint}><ZoomIn size={16}/>{photos.length>1?`${selected+1} / ${photos.length}`:"Xem ảnh"}</span></button>
-          {photos.length>1&&<div className={styles.thumbnails}>{photos.map((photo,index)=><button key={photo.url} aria-label={`Chọn ảnh ${index+1}`} aria-pressed={selected===index} onClick={()=>setSelected(index)}><AdminAvatarImage src={photo.url} fallback={<ImageIcon/>}/></button>)}</div>}
+          <AdminButton type="button" variant="quiet" className={styles.hero} onClick={()=>setZoom(true)} aria-label={`Phóng to ảnh ${selected+1}`}><AdminAvatarImage src={active.url} alt={active.label} fallback={<ImageIcon/>}/><span className={styles.zoomHint}><ZoomIn size={16}/>{photos.length>1?`${selected+1} / ${photos.length}`:"Xem ảnh"}</span></AdminButton>
+          {photos.length>1&&<div className={styles.thumbnails}>{photos.map((photo,index)=><AdminButton type="button" variant="quiet" key={photo.url} aria-label={`Chọn ảnh ${index+1}`} aria-pressed={selected===index} onClick={()=>setSelected(index)}><AdminAvatarImage src={photo.url} fallback={<ImageIcon/>}/></AdminButton>)}</div>}
         </section>);
   return createPortal(<dialog ref={dialog} className={styles.view} style={ADMIN_CHAT_SURFACE_STYLE} aria-label={`Xem ${names[reference.type].toLowerCase()} trên điện thoại`} onCancel={event=>{event.preventDefault();back();}}>
     <header className={styles.header}><AdminButton variant="quiet" iconOnly aria-label={zoom?"Đóng ảnh phóng lớn":"Quay lại cuộc trò chuyện"} onClick={back}><ArrowLeft/></AdminButton><strong>{zoom?`Ảnh ${selected+1} / ${photos.length}`:names[reference.type]}</strong></header>
