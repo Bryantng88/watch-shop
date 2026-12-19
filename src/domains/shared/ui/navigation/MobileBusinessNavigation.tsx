@@ -11,7 +11,7 @@ export function MobileBusinessProvider({permissions,admin,children,pushControls}
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export const useMobileBusiness=()=>useContext(Context);
-export function MobileChatReturn({className=""}:{className?:string}){const context=useMobileBusiness();return <><Link href={context.returnHref} className={`${styles.returnLink} ${className}`}><ArrowLeft size={18}/>Về tin nhắn</Link><Link href="/admin/ben" className={`${styles.desktopReturn} ${className}`}><ArrowLeft size={14}/>Ben</Link></>;}
+export function MobileChatReturn({className=""}:{className?:string}){return <Link href="/admin/ben" className={`${styles.desktopReturn} ${className}`}><ArrowLeft size={14}/>Ben</Link>;}
 export function MobileBusinessNavigation({active,unread=0,onMessages,onWork,hidden=false}:{active:"messages"|"work"|MobileBusinessKey;unread?:number;onMessages?:()=>void;onWork?:()=>void;hidden?:boolean}){
   const {allowed}=useMobileBusiness();const icons={watches:Watch,technical:Wrench,media:Images};
   const base=(key:"messages"|"work",label:string,Icon:typeof Watch,onClick:(()=>void)|undefined)=><Link key={key} href={key==="messages"?"/admin/personal-work":"/admin/personal-work?section=work"} aria-current={active===key?"page":undefined} onClick={event=>{if(onClick){event.preventDefault();onClick();}}}><Icon size={20}/><span>{label}</span>{key==="messages"&&unread>0&&<small>{unread>99?"99+":unread}</small>}</Link>;
