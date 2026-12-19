@@ -26,7 +26,6 @@ import {
   BellOff,
   Info,
   HardDrive,
-  MoreHorizontal,
   PanelRight,
   ClipboardList,
   FileText,
@@ -558,17 +557,13 @@ export function InternalChatPanel({
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage?.body||`${members.length} thành viên`}</small></span>
             {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
           </Button>
-          <span className={styles.groupMenu}><AdminRowActionMenu label={`Tùy chọn nhóm ${group.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<MoreHorizontal size={16}/>} actions={[
-            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
-            {key:"mute",label:group.muted?"Bật thông báo":"Tắt thông báo",icon:group.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(group.id,!group.muted).catch(error=>fail(group.id,error));}},
-            ...(state.bootstrap?.managedGroup?.id===group.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
-          ]}/></span>
+
         </div>
       </div>;
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span><small>{chat?.lastMessage?.body||(!person.active?"Chỉ xem lịch sử":"Nhắn riêng")}</small></span>{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>
@@ -707,11 +702,16 @@ export function InternalChatPanel({
                   <b>{conversation?.name || "Chọn hội thoại"}</b>
                   <small>
                     {conversation?.kind === "DIRECT"
-                      ? "Tin nhắn riêng · Chỉ hai người trong hội thoại"
+                      ? conversation.other?.active ? "" : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
                   </small>
                 </span>
               </Button>
+              {conversation?.kind === "COMMON" && (<span className={styles.roomOptions}><AdminRowActionMenu label={`Tùy chọn nhóm ${conversation.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<Info size={20}/>} actions={[
+            ...(state.bootstrap?.managedGroup?.id===conversation.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
+            {key:"mute",label:conversation.muted?"Bật thông báo":"Tắt thông báo",icon:conversation.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(conversation.id,!conversation.muted).catch(error=>fail(conversation.id,error));}},
+            ...(state.bootstrap?.managedGroup?.id===conversation.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
+          ]}/></span>)}
               {id&&<Button className={styles.iconButton} aria-label="Tìm trong hội thoại" title="Tìm tin nhắn, tệp và nghiệp vụ" onClick={()=>showModal({kind:"history"})}><Search/></Button>}
               {!mobileNavigation && (onToggleWork ? <Button className={styles.iconButton} aria-label={workVisible?"Ẩn công việc":"Hiển thị công việc"} aria-pressed={Boolean(workVisible)} title={workVisible?"Ẩn công việc":"Hiển thị công việc"} onClick={onToggleWork}><PanelRight/></Button> : id ? <Button className={styles.iconButton} aria-label={conversation?.muted?"Bật thông báo cuộc hội thoại":"Tắt thông báo cuộc hội thoại"} onClick={()=>void store.mute(id,!conversation?.muted).catch(error=>fail(id,error))}>{conversation?.muted?<BellOff/>:<Bell/>}</Button> : null)}
             </div>
