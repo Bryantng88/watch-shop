@@ -16,7 +16,7 @@ new Function("require", "exports", require("typescript").transpileModule(
   const root = path.resolve(__dirname, "../..");
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long"><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
+      contents: `import React from 'react';import {createRoot} from 'react-dom/client';import BenPwaRuntime from './src/domains/ai-assistant/BenPwaRuntime';import workStyles from './src/domains/personal-work/ui/PersonalWorkList.module.css';import {InternalChatAssistantContext} from './src/domains/internal-chat/ui/InternalChatAssistantContext';import {WorkChatLayout} from './src/domains/internal-chat/ui/WorkChatLayout';import {InternalChatDock} from './src/domains/internal-chat/ui/InternalChatDock';import {ADMIN_DARK_COLORS} from './src/domains/shared/ui/admin-design-contract/admin-ui.foundation';import {sharedChatStore} from './src/domains/internal-chat/ui/chat-store';for(const [k,v] of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);window.chatStore=sharedChatStore('long');createRoot(document.getElementById('app')).render(<><InternalChatAssistantContext.Provider value={active=><section hidden={!active}>Ben trong khu vực chat công việc</section>}><WorkChatLayout userId="long" canViewWork={!location.search.includes("chatOnly=1")}><h1>Công việc hôm nay</h1>{location.search.includes("shell=1")&&<div className={workStyles.workspaceWorkBody}><section className={workStyles.pane}><div role="list" aria-label="Danh sách kiểm tra cuộn" className={workStyles.listViewport}>{Array.from({length:60},(_,i)=><div key={i} style={{height:50}}>Công việc {i+1}</div>)}</div></section></div>}</WorkChatLayout>{location.search.includes("shell=1")&&<BenPwaRuntime/>}</InternalChatAssistantContext.Provider><InternalChatDock userId="long" live assistant={active=><section hidden={!active}>Ben hiện có · Giữ các thao tác duyệt nghiệp vụ</section>}/></>);`,
       resolveDir: root,
       loader: "tsx",
     },
@@ -548,6 +548,17 @@ new Function("require", "exports", require("typescript").transpileModule(
         assert.equal(overflow.inner,"visible");assert.equal(overflow.owner,"auto");assert.ok(overflow.scroll,"long work list owns one scroll region");
       }
       await shell.close();
+    }
+    for(const width of [390,1280]) {
+      const chatOnly=await browser.newPage({viewport:{width,height:844}});
+      await chatOnly.goto("http://127.0.0.1:"+server.address().port+"/?full=1&chatOnly=1");
+      const roster=chatOnly.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+      await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
+      if(width<=760)await roster.getByRole("button",{name:groupName,exact:true}).click();
+      await chatOnly.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
+      assert.equal(await chatOnly.getByLabel("Khu vực công việc",{exact:true}).count(),0,"chat-only staff never mounts the Work pane");
+      assert.equal(await chatOnly.getByRole("button",{name:/^(Ẩn|Hiển thị) công việc$/}).count(),0);
+      await chatOnly.close();
     }
     const emptyRoster=await browser.newPage({viewport:{width:320,height:844}});
     await emptyRoster.route("**/api/admin/internal-chat",route=>route.fulfill({contentType:"application/json",body:JSON.stringify({userId:"long",people:[people[0]],conversations:[],managedGroup:null})}));

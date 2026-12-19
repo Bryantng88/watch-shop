@@ -13,10 +13,12 @@ import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface
 export function WorkChatLayout({
   userId,
   disabled = false,
+  canViewWork = true,
   children,
 }: {
   userId: string;
   disabled?: boolean;
+  canViewWork?: boolean;
   children: ReactNode;
 }) {
   const assistant = useInternalChatAssistant();
@@ -65,7 +67,7 @@ export function WorkChatLayout({
       window.visualViewport?.removeEventListener("resize", measure);
     };
   }, [mobile, mobileChat, mobileThread]);
-  useEffect(()=>{if(params.get("section")==="work")setMobileChat(false);},[params]);
+  useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
     const id = params.get("chat"),
@@ -125,7 +127,7 @@ export function WorkChatLayout({
       <div
         ref={workspace}
         className={styles.workLayout}
-        data-work-visible={workVisible}
+        data-work-visible={canViewWork&&workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}
         data-mobile-thread={mobileThread}
@@ -148,16 +150,16 @@ export function WorkChatLayout({
             onOpenConversation={()=>setMobileThread(true)}
             onBack={mobile?()=>setMobileThread(false):undefined}
             mobileNavigation={mobile}
-            workVisible={mobile ? !mobileChat : workVisible}
-            onToggleWork={()=>mobile?setMobileChat(false):setWorkVisible(value=>!value)}
+            workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
+            onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
             assistant={assistant?.(
               (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben",
             )}
           />
         </div>
-        <div className={styles.workList} aria-label="Khu vực công việc">
+        {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">
           {children}
-        </div>
+        </div>}
       </div>
     </>
   );
