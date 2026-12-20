@@ -763,7 +763,6 @@ export function InternalChatPanel({
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
-                  {conversation?.kind==="COMMON"&&message.sender?.id!==userId&&!sameChatBurst(messages[index-1],message,firstUnread)&&<span className={styles.senderLabel}>{message.ben?"Ben":message.sender?chatPersonLabel(message.sender):"Thành viên"}</span>}
                   {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
                   <div className={styles.messageBody}
                     role={!message.pending&&!message.error?"button":undefined}
@@ -780,6 +779,7 @@ export function InternalChatPanel({
                       if(event.key==="Enter"||event.key===" "){event.preventDefault();showModal({kind:"actions",message});}
                     }}
                   >
+                    {conversation?.kind==="COMMON"&&message.sender?.id!==userId&&!sameChatBurst(messages[index-1],message,firstUnread)&&<span className={styles.senderLabel}>{message.ben?"Ben":message.sender?chatPersonLabel(message.sender):"Thành viên"}</span>}
                     {message.replyTo && (
                       <div className={styles.quote}>
                         <b>{message.replyTo.senderName}</b>
