@@ -536,7 +536,7 @@ export function InternalChatPanel({
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {mobileNavigation&&headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
-    <Button className={styles.conversationRow} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
+    <Button className={styles.conversationRow} data-unread={Boolean(vaultRoom?.unreadCount)} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
       <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>
       <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b>{vaultRoom?.lastMessage&&<time dateTime={vaultRoom.lastMessage.createdAt}>{chatPreviewTime(vaultRoom.lastMessage.createdAt)}</time>}</span><small>{vaultRoom?.lastMessage?.body||"Ghi chú, ảnh, tệp và @Ben"}</small></span>
       {Boolean(vaultRoom?.unreadCount)&&<small className={styles.unreadBadge}>{vaultRoom?.unreadCount}</small>}
