@@ -74,6 +74,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs

@@ -1,3 +1,4 @@
+import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
 import { createHash } from "node:crypto";
 import type { InternalChatConversation } from "@prisma/client";
 import { prisma } from "@/server/db/client";
@@ -22,10 +23,12 @@ export async function drainChatBenInvocations(limit=5) {
    const source=request.source;
    const room=await assertChatConversation(prisma,source.conversationId,actorFor(request.requesterId));
    if(source.senderId!==request.requesterId||source.sequence<=room.visibleAfterSequence||(room.kind==="COMMON"&&room.activeMembership?.id!==request.requesterMembershipId))throw new AssistantError("Nguồn yêu cầu không còn được phép.",403);
-   const command=benMentionCommand(source.body);
+   const continuation=isPersonalVaultConversation(room)&&Boolean(request.assistantConversationId);
+   if(continuation&&!await prisma.customerAssistantConversation.findFirst({where:{id:request.assistantConversationId!,ownerId:request.requesterId},select:{id:true}}))throw new AssistantError("Phiên Ben không thuộc người gọi.",403);
+   const command=benMentionCommand(source.body)??(continuation?source.body:null);
    if(command===null)throw new AssistantError("Nguồn yêu cầu không hợp lệ.",403);
    // No private assistant history, chat history or another member's attachments are silently copied.
-   const result=await sendAssistant(request.requesterId,{requestKey:request.id,text:command||"Bạn hỏi mình muốn Ben hỗ trợ việc gì nhé.",screenPath:null});
+   const result=await sendAssistant(request.requesterId,{...(continuation?{id:request.assistantConversationId!}:{}),requestKey:request.id,text:command||"Bạn hỏi mình muốn Ben hỗ trợ việc gì nhé.",screenPath:null});
    await prisma.internalChatBenInvocation.updateMany({where:{id:request.id,status:"PENDING"},data:{assistantConversationId:result.id,status:"STARTED",errorCode:null}});
   } catch(error) {
    const permanent=(error instanceof AssistantError||error instanceof ChatError)&&[400,401,403,404].includes(error.status);
@@ -86,7 +89,7 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
 
 /** Check the exact membership period, not just membership after a later rejoin. */
 export async function assertChatBenRunAccess(assistantId:string) {
- const request=await prisma.internalChatBenInvocation.findUnique({where:{assistantConversationId:assistantId},include:{source:true}});
+ const request=await prisma.internalChatBenInvocation.findFirst({where:{assistantConversationId:assistantId},orderBy:{source:{sequence:"desc"}},include:{source:true}});
  if(!request)return;
  if(request.status==="CANCELLED")throw new AssistantError("Yêu cầu hội thoại đã hết hiệu lực.",403);
  const room=await assertChatConversation(prisma,request.source.conversationId,actorFor(request.requesterId));

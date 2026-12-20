@@ -1,3 +1,4 @@
+import {waitingVaultBenConversation} from "./vault-ben-continuation";
 import {ensurePersonalVaultConversation} from "./personal-vault.service";
 import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
 import { benMentionCommand } from "../shared/ben-mention";
@@ -344,6 +345,8 @@ export async function sendChat(
         return { id: previous.id, sequence: String(previous.sequence) };
       }
       const privateVault=isPersonalVaultConversation(conversation);
+      const continuationId=privateVault&&input.body.trim()?await waitingVaultBenConversation(tx,conversation.id,actor.id):null;
+      if(continuationId&&(benCommand??input.body).length>4000)throw new ChatError("Câu trả lời cho Ben tối đa 4.000 ký tự.");
       if(privateVault&&(input.references.length||input.mentions.length))throw new ChatError("Kho riêng chỉ nhận ảnh, tệp và @Ben; không gắn nghiệp vụ hay nhắc người khác.");
       const resolved = await Promise.all(
         input.references.map((ref) => resolveChatReference(tx, ref, actor)),
@@ -423,7 +426,7 @@ export async function sendChat(
           replyToId: input.replyToId || null,
         },
       });
-      if(benCommand!==null)await tx.internalChatBenInvocation.create({data:{sourceMessageId:message.id,requesterId:actor.id,requesterMembershipId:conversation.activeMembership?.id||null}});
+      if(benCommand!==null||continuationId)await tx.internalChatBenInvocation.create({data:{sourceMessageId:message.id,requesterId:actor.id,requesterMembershipId:conversation.activeMembership?.id||null,...(continuationId?{assistantConversationId:continuationId}:{})}});
       await tx.internalChatRecipient.createMany({data:participants.filter(p=>p.id!==actor.id).map(p=>({messageId:message.id,userId:p.id,nameSnapshot:p.name||"Thành viên"}))});
       if (attachments.length)
         await tx.internalChatAttachment.updateMany({

@@ -4452,7 +4452,7 @@ model InternalChatBenInvocation {
   source InternalChatMessage @relation("ChatBenSource",fields:[sourceMessageId],references:[id],onDelete:Cascade)
   requesterId String
   requesterMembershipId String?
-  assistantConversationId String? @unique
+  assistantConversationId String?
   assistantReplyId String?
   replyPermissions String[] @default([])
   privateOnly Boolean @default(true)
@@ -4464,5 +4464,6 @@ model InternalChatBenInvocation {
   errorCode String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([assistantConversationId])
   @@index([status,nextAttemptAt])
 }
