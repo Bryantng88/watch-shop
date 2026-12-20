@@ -35,7 +35,14 @@ export async function updateLastLogin(userId: string) {
 export async function findUserById(id: string) {
     return prisma.user.findUnique({
         where: { id },
-        include: {
+        // This projection enters unstable_cache: keep it JSON-safe and exclude storage quotas/passwords.
+        select: {
+            id: true,
+            email: true,
+            username: true,
+            name: true,
+            avatarUrl: true,
+            isActive: true,
             vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, reconciliationEnabled: true, vendor: { select: { isActive: true, role: true, businessRoles: true } } } },
             roles: {
                 include: {

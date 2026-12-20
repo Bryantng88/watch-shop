@@ -23,6 +23,7 @@ on:
       - 'prisma/**'
       - 'scripts/check-vendor-technical*'
       - 'scripts/check-vendor-profile*'
+      - 'scripts/check-auth-cache-user.cjs'
       - 'scripts/check-vendor-reconciliation*'
       - 'scripts/check-technical-cases*'
       - 'scripts/check-vendor-role*'
@@ -58,6 +59,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate --generator client
+      - run: node scripts/check-auth-cache-user.cjs
       - run: node scripts/vendor-technical-migration-base.cjs
       - run: npx prisma db push --schema .generated/vendor-migration-base.prisma --skip-generate
       - run: npx prisma db execute --file prisma/migrations/20261207110000_vendor_technical_portal/migration.sql --schema prisma/schema.prisma
