@@ -215,7 +215,11 @@ if (require.main === module) (async () => {
     const phone = await touch.newPage(); await phone.goto(origin + '/?entryEditor=1');
     await phone.locator('[data-work-row="shared"]').getByRole('button',{name:/^Mở CV-40:/}).waitFor();
     assert.equal(await phone.getByRole('button', { name: 'Đánh dấu hoàn thành CV-40' }).count(),0);
-    await phone.locator('[data-work-row="item-31"]').getByRole('button', { name: /^Có cập nhật:/ }).tap();
+    const updateHint=phone.locator('[data-work-row="item-31"]').getByRole('button', { name: /^Có cập nhật:/ });
+    // Touch focus must not open the tooltip before click toggles it.
+    await updateHint.evaluate(el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.focus();});
+    assert.equal(await phone.getByRole('tooltip').count(),0,'pointer focus waits for the activation click');
+    await updateHint.tap();
     await phone.getByRole('tooltip').waitFor(); await phone.touchscreen.tap(phone.viewportSize().width-2,2); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
     await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: /^Chia sẻ CV-23:/ }).tap();
     const recipients = phone.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true });
