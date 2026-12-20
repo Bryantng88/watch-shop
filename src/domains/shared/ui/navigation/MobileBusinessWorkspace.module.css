@@ -6,7 +6,7 @@
 .description {margin:0;font-size:14px;line-height:20px;color:var(--admin-color-muted,#64748b);}
 .shortcut{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:6px;padding:4px 6px;background:transparent;cursor:pointer;white-space:nowrap;min-height:32px;touch-action:manipulation;}
 .shortcut:hover,.shortcut[aria-pressed=true]{background:var(--admin-color-focusSurface,#edf3fb);color:var(--admin-color-link,#2563eb);}.shortcut:focus-visible{outline:2px solid currentColor;outline-offset:1px;}.shortcut:disabled{opacity:.6;cursor:wait;}
-@media(max-width:760px){.summary{opacity:1!important;gap:2px!important;}.shortcut{min-height:44px;padding:8px;border-radius:8px;background:#ffffff12;color:inherit;}.shortcut:hover,.shortcut[aria-pressed=true]{background:#ffffff30;color:inherit;}.shortcut:active{background:#ffffff45;}}
+@media(max-width:760px){.summary{opacity:1!important;gap:2px!important;}.header .shortcut.shortcut{min-height:44px;padding:0 2px!important;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:inherit;font-weight:400;}.header .shortcut.shortcut:hover,.header .shortcut.shortcut:active,.header .shortcut.shortcut[aria-pressed=true]{background:transparent!important;color:inherit;}.header .shortcut.shortcut[aria-pressed=true]{text-decoration:underline;text-decoration-color:rgb(255 255 255 / 45%);text-underline-offset:3px;}}
 .actions {display:flex;align-items:center;gap:8px;flex:none;}
 .views {display:flex;gap:4px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--admin-color-divider,#e2e8f0);}
 .views button {font-size:11px!important;gap:6px!important;padding:5px 7px!important;min-height:28px!important;}
