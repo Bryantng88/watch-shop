@@ -51,3 +51,5 @@
 }
 
 @media(max-width:760px){.header[data-compact]{margin-top:-12px!important;}.summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}}
+
+@media(min-width:761px){.header[data-compact]{padding-top:16px;}}

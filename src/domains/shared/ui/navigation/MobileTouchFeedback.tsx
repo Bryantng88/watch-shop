@@ -9,13 +9,13 @@ export function MobileTouchFeedback(){
  const sequence=useRef(0);
  useEffect(()=>{
   let press:{row:HTMLElement;x:number;y:number;pointer:number}|null=null;
-  const clear=()=>{press?.row.removeAttribute("data-mobile-pressed");press=null;};
+  const clear=()=>{press?.row.removeAttribute("data-mobile-pressed");press?.row.classList.remove(styles.pressed);press=null;};
   const down=(event:PointerEvent)=>{
    clear();if(!event.isPrimary||event.button!==0||!matchMedia("(max-width:760px)").matches)return;
    const target=event.target instanceof Element?event.target:null;
    if(target?.closest("input,textarea,select,[disabled],[aria-disabled=true]"))return;
    const row=target?.closest<HTMLElement>('[data-mobile-row],[data-work-row],[data-technician-row],[data-admin-rows] a,[data-admin-rows] button');
-   if(!row)return;press={row,x:event.clientX,y:event.clientY,pointer:event.pointerId};row.setAttribute("data-mobile-pressed","true");
+   if(!row)return;press={row,x:event.clientX,y:event.clientY,pointer:event.pointerId};row.setAttribute("data-mobile-pressed","true");row.classList.add(styles.pressed);
   };
   const move=(event:PointerEvent)=>{if(press&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>10)clear();};
   const up=(event:PointerEvent)=>{

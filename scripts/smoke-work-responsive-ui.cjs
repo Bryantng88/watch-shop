@@ -177,7 +177,7 @@ if (require.main === module) (async () => {
     await page.getByRole('region',{name:'Chat nội bộ',exact:true}).waitFor();
     const leftHeading = await page.getByRole('complementary', { name: 'Menu hội thoại' }).getByRole('heading').boundingBox();
     const contentHeading = await page.getByRole('heading', { name: 'Công việc', exact: true }).boundingBox();
-    assert.ok(Math.abs(leftHeading.y - contentHeading.y) <= 8, 'Pane headings align');
+    assert.ok(Math.abs(leftHeading.y - contentHeading.y) <= 8, 'Pane headings align: '+JSON.stringify({leftHeading,contentHeading}));
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-desktop.png'), fullPage: true });
     const chatWidth = (await page.getByRole('region',{name:'Chat nội bộ',exact:true}).boundingBox()).width;
     const listWidth = (await page.getByRole('list', { name: 'Công việc', exact: true }).boundingBox()).width;
