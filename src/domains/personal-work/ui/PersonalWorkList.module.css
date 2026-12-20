@@ -113,18 +113,20 @@
  .rowThumbnail{display:none;}
  .body{display:block;min-width:0;}
  .headline{align-items:flex-start;}
- .headline .title{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:6px;line-height:21px;font-size:14px;}
- .titleText{display:-webkit-box;max-width:100%;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;}
- .title .tag{flex-shrink:0;max-width:85px;margin:2px 0 0;line-height:16px;vertical-align:1px;}
- .title [role=img]{flex-shrink:0;margin:5px 2px 0;}
- .meta{gap:2px 8px;min-height:24px;margin-top:4px;font-size:11px;line-height:18px;}
+ .headline .title{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:start;column-gap:10px;line-height:21px;font-size:14px;}
+ .titleText{grid-column:2;grid-row:1;display:-webkit-box;max-width:100%;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;}
+ .title .tag{grid-column:1;grid-row:1;width:64px;max-width:64px;margin:1px 0 0;padding:2px 5px;text-align:center;line-height:16px;font-size:10px;font-weight:500;border-radius:5px;overflow:hidden;text-overflow:ellipsis;}
+ .title [role=img]{grid-column:3;grid-row:1;margin:5px 2px 0;}
+ .meta{gap:2px 8px;min-height:24px;margin-top:4px;padding-left:74px;font-size:11px;line-height:18px;}
  .meta .schedule{font-size:11px;min-height:28px;}
  .meta .progress{margin-left:auto;gap:5px;font-size:10px;}
  .meta .track{width:30px;height:3px;}
  .meta .code{font-size:10px;max-width:none;}
- .createdAt{display:flex;align-items:baseline;gap:5px;margin-top:3px;text-align:left;font-size:11px;line-height:16px;}
+ .createdAt{display:flex;align-items:baseline;gap:5px;margin-top:3px;padding-left:74px;text-align:left;font-size:11px;line-height:16px;}
  .createdLabel{display:inline;}
  .createdAt time{display:inline-flex;flex-wrap:wrap;gap:5px;font-size:11px;color:inherit;}
  .createdAt time>span{display:inline;}
  .listViewport{padding-right:0;}
 }
+
+@media(max-width:760px){.title:not(:has(.tag)){grid-template-columns:minmax(0,1fr) auto;}.title:not(:has(.tag)) .titleText{grid-column:1;}.row:not(:has(.title .tag)) .meta,.row:not(:has(.title .tag)) .createdAt{padding-left:0;}}

@@ -538,7 +538,7 @@ export default function TechnicianWorkspace({
         role="list"
         aria-label="Danh sách phiếu kỹ thuật"
         aria-busy={pending}
-        className="divide-y divide-slate-100"
+        className="min-[761px]:divide-y min-[761px]:divide-slate-100"
       >
         <div aria-hidden="true" className="hidden grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_112px_96px_116px_16px] items-center gap-3 py-3 text-xs font-medium text-slate-500 lg:grid">
           <span />
