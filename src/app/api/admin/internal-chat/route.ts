@@ -1,3 +1,4 @@
+import { getMobileNavigationCounts } from "@/domains/admin-home/application/mobile-navigation-counts.query";
 import { chatReferenceDetail } from "@/domains/internal-chat/server/chat-reference-detail.service";
 import {approveVaultTransfer,getVaultTransferReview} from "@/domains/internal-chat/server/vault-transfer.service";
 import { chatHistoryItems } from "@/domains/internal-chat/server/chat-history.service";
@@ -12,6 +13,7 @@ import { boundedChatBody, chatFailure, chatHeaders, chatHttpActor, checkChatOrig
 export const runtime="nodejs";
 export async function GET(request:NextRequest){try{
   const actor=await chatHttpActor(),p=request.nextUrl.searchParams;
+  if(p.get("navigationCounts")==="1")return NextResponse.json(await getMobileNavigationCounts(actor),{headers:chatHeaders});
   if(p.has("vaultTransfer"))return NextResponse.json(await getVaultTransferReview(chatId.parse(p.get("vaultTransfer")),actor),{headers:chatHeaders});
   if(p.has("referenceSearch"))return NextResponse.json(await chatReferenceSearch(z.string().trim().max(120).parse(p.get("referenceSearch")),actor,p.has("referenceKind")?z.enum(["WATCH","ORDER","WORK","SERVICE"]).parse(p.get("referenceKind")):undefined),{headers:chatHeaders});
   if(p.has("storage"))return NextResponse.json(await chatStorageOverview(prisma,actor),{headers:chatHeaders});

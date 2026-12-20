@@ -1,5 +1,17 @@
 # Ben internal-chat ingress
 
+## Mobile navigation badge transport
+
+Mobile clients request the badge summary through
+`GET /api/admin/internal-chat?navigationCounts=1` on their current origin.
+This reuses the already permitted exact chat path on the Ben host rather than
+requiring another ingress opening for `/api/admin/mobile-navigation`.
+Authentication and each source's permission/record scope remain server-side;
+the query only returns counts and never creates a chat room or message.
+The older standalone summary route remains an authenticated adapter for admin
+compatibility. Browser acceptance denies other API paths to reproduce the
+restricted Ben ingress. No proxy configuration change is needed for this fix.
+
 On 2026-12-19 the owner reproduced the mobile bootstrap failure on Ben while
 admin worked with the same account. Read-only inspection found no internal-chat
 locations in the live Ben proxy. GET /api/admin/internal-chat returned proxy 404
