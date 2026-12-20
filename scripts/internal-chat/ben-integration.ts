@@ -28,17 +28,37 @@ async function main(){
  page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.ok(!JSON.stringify(page).includes("PRIVATE_ONLY_FOLLOWUP"));
  assert.ok(!(await prisma.internalChatMessage.findUniqueOrThrow({where:{id:job.replyMessageId!}})).body.includes("ANSWER_FIRST"),"chat persists only the inert summary");
  const dm=await openDirectChat(member.id,caller),privateSend=await sendChat({...command,conversationId:dm.id,requestId:randomUUID(),body:"@Ben Riêng ở đây"},caller);await drainChatBenInvocations();const privateJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:privateSend.id}});const privateClaim=await assistantWorker("claim",{});const privateRun=privateClaim.run as {id:string;leaseToken:string};await assistantWorker("finish",{id:privateRun.id,leaseToken:privateRun.leaseToken,reply:"DIRECT_ONLY"});await publishChatBenReplies();assert.ok((await chatMessages(dm.id,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.equal(privateJob.requesterMembershipId,null);
+ // A vault clarification resumes the same owned Ben session without another mention.
+ const vault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!.id;
+ const imageId=randomUUID(),media=await prisma.mediaObject.create({data:{bucket:"isolated-test",storageKey:"vault-clarification/"+imageId}});
+ await prisma.personalVaultFile.create({data:{id:imageId,userId:caller.id,mediaObjectId:media.id,name:"watch.webp",mimeType:"image/webp",sizeBytes:8,checksum:"fixture",ready:true}});
+ await prisma.internalChatAttachment.create({data:{id:imageId,conversationId:vault,uploaderId:caller.id,fileKey:"chat-clarification/"+imageId,checksum:"fixture",ready:true,name:"watch.webp",mimeType:"image/webp",size:8}});
+ const first=await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Đưa ảnh lên Inline",attachmentIds:[imageId]},caller);
+ await drainChatBenInvocations();const firstJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:first.id}});
+ const firstClaim=await assistantWorker("claim",{}),firstRun=firstClaim.run as {id:string;leaseToken:string;text:string};assert.equal(firstRun.id,firstJob.assistantConversationId);
+ await assistantWorker("finish",{id:firstRun.id,leaseToken:firstRun.leaseToken,reply:"Bạn muốn Nam, Nữ hay Unisex?"});await publishChatBenReplies();
+ const answer={...command,conversationId:vault,requestId:randomUUID(),body:"Nam"};
+ const [second,secondRetry]=await Promise.all([sendChat(answer,caller),sendChat(answer,caller)]);assert.equal(second.id,secondRetry.id);
+ const secondJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:second.id}});assert.equal(secondJob.assistantConversationId,firstRun.id);
+ await assert.rejects(sendChat({...answer,requestId:randomUUID(),body:"Tin tiếp theo khi Ben chưa xử lý"},caller),error=>error.status===409);
+ await drainChatBenInvocations();const secondClaim=await assistantWorker("claim",{}),secondRun=secondClaim.run as {id:string;leaseToken:string;text:string};assert.equal(secondRun.id,firstRun.id);
+ const followContext=JSON.parse(secondRun.text);assert.equal(followContext.currentUserMessage.text,"Nam");assert.ok(secondRun.text.includes("Đưa ảnh lên Inline"));assert.ok(secondRun.text.includes("Bạn muốn Nam, Nữ hay Unisex?"));assert.ok(followContext.vaultAttachments.files.some((file:{id:string})=>file.id===imageId),"original photo survives the clarification");
+ await assistantWorker("finish",{id:secondRun.id,leaseToken:secondRun.leaseToken,reply:"Đã nhận nhóm Nam"});await publishChatBenReplies();
+ const vaultPage=await chatMessages(vault,caller);assert.ok(vaultPage.items.some(m=>m.body==="Bạn muốn Nam, Nữ hay Unisex?"));assert.ok(vaultPage.items.some(m=>m.body==="Đã nhận nhóm Nam"));
+ await assert.rejects(chatMessages(vault,member));assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:second.id}}),1);
+ // Plain text remains an ordinary message outside the owner's vault.
+ const plain=await sendChat({...command,requestId:randomUUID(),body:"Nam"},caller);assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:plain.id}}),0);
  const revokeSend=await sendChat({...command,requestId:randomUUID()},caller);await drainChatBenInvocations();const revokeJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:revokeSend.id}});const pendingRun=await assistantWorker("claim",{});const running=pendingRun.run as {id:string;leaseToken:string};
  const current=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:current.name,memberIds:[member.id,admin.id],version:current.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));await drainChatBenInvocations();assert.equal((await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:revokeJob.id}})).status,"CANCELLED");await assert.rejects(assistantWorker("finish",{id:running.id,leaseToken:running.leaseToken,reply:"LATE_RESULT"}));
  const removed=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:removed.name,memberIds:[caller.id,member.id,admin.id],historyByUser:{[caller.id]:"FULL"},version:removed.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="LATE_RESULT"));
- const vault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!;
- const vaultInput={...command,conversationId:vault.id,requestId:randomUUID(),body:"Hello directly from my vault"};
+ const directVault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!;
+ const vaultInput={...command,conversationId:directVault.id,requestId:randomUUID(),body:"Hello directly from my vault"};
  const vaultSend=await sendChat(vaultInput,caller);await sendChat(vaultInput,caller);
  assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:vaultSend.id}}),1);
  await drainChatBenInvocations();const vaultJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:vaultSend.id}});assert.equal(vaultJob.status,"STARTED");
  const vaultClaim=await assistantWorker("claim",{});const vaultRun=vaultClaim.run as {id:string;leaseToken:string;text:string};assert.equal(vaultRun.id,vaultJob.assistantConversationId);assert.ok(vaultRun.text.includes(vaultInput.body));
  await assistantWorker("finish",{id:vaultRun.id,leaseToken:vaultRun.leaseToken,reply:"VAULT_DIRECT_REPLY"});await publishChatBenReplies();
- assert.ok((await chatMessages(vault.id,caller)).items.some(m=>m.body==="VAULT_DIRECT_REPLY"));await assert.rejects(chatMessages(vault.id,member));
+ assert.ok((await chatMessages(directVault.id,caller)).items.some(m=>m.body==="VAULT_DIRECT_REPLY"));await assert.rejects(chatMessages(directVault.id,member));
  console.log("PASS PostgreSQL Ben: concurrent retry, exact source room, caller authority, private follow-up isolation, owned result, revoked membership/lease, direct vault dispatch and no replay on full-history rejoin");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

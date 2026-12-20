@@ -36,7 +36,7 @@ export function WorkChatLayout({
     [mobile, setMobile] = useState(false),
     { store, state } = useInternalChat(
       userId,
-      !disabled && !mobile,
+      !disabled,
     );
   const params = useSearchParams(),
     handled = useRef("");

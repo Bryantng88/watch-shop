@@ -7,6 +7,7 @@ on:
       - "src/domains/personal-work/ui/**"
       - "src/domains/notification/**"
       - "src/app/api/admin/internal-chat/**"
+      - "src/app/api/admin/mobile-navigation/**"
       - "src/app/(admin)/admin/_client/AdminShell.tsx"
       - "src/app/(admin)/admin/ben/page.tsx"
       - "src/app/(admin)/admin/personal-work/page.tsx"
@@ -73,6 +74,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -98,6 +100,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/mobile-badges.cjs
           node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs
           node scripts/mobile-business-chrome.browser.cjs

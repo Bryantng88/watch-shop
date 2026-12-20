@@ -1183,7 +1183,7 @@
   font-variant-numeric:tabular-nums;
 }
 .conversationRow[data-unread=true] .navTop b {font-weight:700;color:var(--chat-text);}
-.conversationRow[data-unread=true] .navCopy > small {color:var(--chat-text);font-weight:500;}
+.conversationRow[data-unread=true] .navCopy > small {color:var(--chat-text);font-weight:700;}
 .groupRow > .conversationRow {padding-right:8px;}
 
 .referenceKinds {border-bottom:1px solid var(--chat-line);padding-bottom:8px;margin-bottom:8px;}

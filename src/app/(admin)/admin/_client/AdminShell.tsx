@@ -11,7 +11,7 @@ import { ADMIN_WORKSPACE_FRAME, ADMIN_WORKSPACE_FRAME_STYLE } from "@/domains/sh
 import type {BenEnvironment} from "@/domains/ai-assistant/environment";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import {type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import AdminTopbar from "./AdminTopBar";
 import { AdminTopNavigation } from "./AdmidSideBar";
 import { AdminNavigationHistoryProvider } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
@@ -37,7 +37,9 @@ type AdminShellProps = {
 };
 
 function BusinessNavigation({userId,active}:{userId:string;active:NonNullable<ReturnType<typeof mobileBusinessSection>>}){
- const {state}=useInternalChat(userId,false);
+ const [mobile,setMobile]=useState(false);
+ useEffect(()=>{const query=matchMedia("(max-width:760px)"),update=()=>setMobile(query.matches);update();query.addEventListener("change",update);return()=>query.removeEventListener("change",update);},[]);
+ const {state}=useInternalChat(userId,mobile);
  return <MobileBusinessNavigation active={active} unread={state.bootstrap?.conversations.reduce((sum,c)=>sum+c.unreadCount,0)||0}/>;
 }
 export default function AdminShell({ user, children, assistantSimulation = false, assistantLive = false, assistantEnvironment, assistantImageSearch = false }: AdminShellProps) {

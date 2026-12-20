@@ -214,7 +214,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    const expired=await tx.customerAssistantConversation.findMany({where:{status:"RUNNING",leaseExpiresAt:{lt:new Date()},state:{path:["messages"],array_contains:[]}},take:20});for(const r of expired)await tx.customerAssistantConversation.update({where:{id:r.id},data:{status:r.approvedAt?"APPLIED":"FAILED",errorCode:"LEASE_EXPIRED",leaseToken:null,state:json(withoutImage(state(r)))}});
    const row=await tx.customerAssistantConversation.findFirst({where:{status:"QUEUED",state:{path:["messages"],array_contains:[]}},orderBy:{updatedAt:"asc"}});if(!row)return {run:null};
    let actor:Awaited<ReturnType<typeof assistantActor>>;try{actor=await assistantActor(tx,row.ownerId);}catch{await tx.customerAssistantConversation.update({where:{id:row.id},data:{status:row.approvedAt?"APPLIED":"FAILED",errorCode:"REQUESTER_UNAUTHORIZED",state:json(withoutImage(state(row)))}});return {run:null};}
-   const sharedInvocation=await tx.internalChatBenInvocation.findUnique({where:{assistantConversationId:row.id},select:{id:true}});
+   const sharedInvocation=await tx.internalChatBenInvocation.findFirst({where:{assistantConversationId:row.id},select:{id:true}});
    const currentState=state(row);
    if(currentState.personalWorkDraft?.updates&&!await readablePersonalUpdates(tx,currentState.personalWorkDraft.updates,actor))delete currentState.personalWorkDraft;
    const pendingOrderServices=await readableOrderServices(tx,currentState.orderServicesDraft,actor);
@@ -1024,7 +1024,7 @@ function hasCurrentTextApproval(s:State,row:CustomerAssistantConversation,kind:R
 export async function describeSharedAssistantReply(db:DB,conversationId:string,ownerId:string) {
  const row=await db.customerAssistantConversation.findFirst({where:{id:conversationId,ownerId}});
  if(!row)return {assistantReplyId:null,replyPermissions:[],privateOnly:true};
- const snapshot=state(row),reply=snapshot.messages.find(m=>m.role==="assistant"),entries=evidence(row);
+ const snapshot=state(row),reply=snapshot.messages.filter(m=>m.role==="assistant").at(-1),entries=evidence(row);
  const privateOnly=!reply||!Array.isArray(reply.requiredPermissions)||Boolean(reply.repositoryAccess||snapshot.codeDraft||snapshot.codeJob||snapshot.permissionRequest||snapshot.orderDraft||snapshot.customerRequest||snapshot.personalWorkDraft||snapshot.personalWorkUpdateDraft||snapshot.orderServicesDraft||snapshot.mediaPostDraft||accountQuestion(snapshot.messages.find(m=>m.role==="user")?.text||""))||entries.some(e=>e.request.tool.startsWith("repository.")||!Object.hasOwn(LOOKUP_PERMISSIONS,e.request.tool));
  return {assistantReplyId:reply?.id||null,privateOnly,replyPermissions:[...new Set([...(reply?.requiredPermissions||[]),...entries.flatMap(e=>LOOKUP_PERMISSIONS[e.request.tool]||[])])]};
 }
