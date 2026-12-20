@@ -70,7 +70,7 @@ export function WorkChatLayout({
     };
   }, [mobile, mobileChat, mobileThread]);
   useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
-  useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
+  useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben"&&state.selected!=="ben-review")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
     const id = params.get("chat"),
       message = params.get("chatMessage"),
@@ -98,19 +98,16 @@ export function WorkChatLayout({
       const target =
         event.type === "open-local-ai-assistant" || detail?.room === "ben"
           ? "ben"
-          : detail?.conversationId;
+          : detail?.room === "ben-review" ? "ben-review" : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
-      if(detail?.assistantConversationId)timer=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
-      if (detail?.prompt)
-        timer = setTimeout(
-          () =>
-            window.dispatchEvent(
-              new CustomEvent("ben-compose-request", {
-                detail: { prompt: detail.prompt },
-              }),
-            ),
-          0,
-        );
+      if(detail?.room==="ben-review"&&detail.assistantConversationId)timer=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
+      if (detail?.prompt) {
+        const prompt = detail.prompt;
+        void store.select("ben").then(() => {
+          const id = store.getSnapshot().selected;
+          store.updateDraft(id, {body: /^@Ben\b/i.test(prompt) ? prompt : "@Ben " + prompt});
+        }).catch(() => undefined);
+      }
     };
     window.addEventListener("open-internal-chat", open);
     window.addEventListener("open-local-ai-assistant", open);
@@ -157,7 +154,7 @@ export function WorkChatLayout({
             workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
             onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
             assistant={assistant?.(
-              (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben",
+              (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben-review",
             )}
           />
         </div>

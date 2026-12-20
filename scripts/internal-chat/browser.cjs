@@ -357,7 +357,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert(widths[0] > widths[1], "chat owns the larger pane");
     assert.equal(await navigation.getByRole("button", { name: "Ben", exact: true }).count(),0,"Ben is activated through mentions, not a person in the roster");
     assert.equal(await navigation.getByRole("textbox").count(),0,"no people search in the conversation roster");
-    await page.evaluate(()=>window.chatStore.select("ben"));
+    await page.evaluate(()=>window.chatStore.select("ben-review"));
     await page.getByText("Ben trong khu vực chat công việc").waitFor();
     assert.equal(
       await page
@@ -432,7 +432,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     await page
       .getByRole("button", { name: "Đóng cửa sổ", exact: true })
       .click();
-    await page.evaluate(()=>window.chatStore.select("ben"));
+    await page.evaluate(()=>window.chatStore.select("ben-review"));
     await dock
       .getByText("Ben hiện có · Giữ các thao tác duyệt nghiệp vụ")
       .waitFor();
@@ -487,11 +487,13 @@ new Function("require", "exports", require("typescript").transpileModule(
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@Ben xem giúp CV-85");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).waitFor();
+    assert.equal(await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).locator("img[alt=Ben]").getAttribute("src"),"/ben/avatar.jpg");
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"one mention creates one reply in its source group");
     await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("@Ben giúp mình kiểm tra");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).waitFor();
+    assert.equal(await dock.getByRole("article",{name:"Tin nhắn của Ben",exact:true}).locator("img[alt=Ben]").getAttribute("src"),"/ben/avatar.jpg");
     assert.equal(rows["room-direct"].filter(m=>m.ben).length,1,"direct mention stays in the direct thread");
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     const original = rows["room-direct"].find(message => message.sender?.id === "long");

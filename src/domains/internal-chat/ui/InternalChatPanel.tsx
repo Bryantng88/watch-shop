@@ -197,7 +197,7 @@ export function InternalChatPanel({
     draft = state.drafts[id] || emptyChatDraft(),
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
-    ben = state.selected === "ben";
+    ben = state.selected === "ben-review";
   useLayoutEffect(() => {
     const input = textarea.current;
     if (!input) return;
@@ -738,14 +738,14 @@ export function InternalChatPanel({
                 <article
                   key={message.id}
                   className={styles.message}
-                  data-own={message.sender?.id === userId || undefined}
+                  data-own={!message.ben && message.sender?.id === userId || undefined}
                   data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
                   aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
-                  {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
+                  {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:<Avatar person={message.sender} />}
                   <div className={styles.messageBody}
                     role={!message.pending&&!message.error?"button":undefined}
                     tabIndex={!message.pending&&!message.error?0:undefined}
@@ -854,7 +854,7 @@ export function InternalChatPanel({
                     ) : message.pending ? (
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
-                    {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:"ben",assistantConversationId:message.ben!.privateConversationId}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                   </div>
                   {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time></span>}
