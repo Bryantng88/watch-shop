@@ -1,4 +1,5 @@
 "use client";
+import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
 
 
@@ -677,12 +678,12 @@ export function BusinessEntityPreviewModal({
             onClick={onClose}
         >
             <div
-                className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10 ${
+                className={`${ADMIN_PANEL.businessScreen} flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10 ${
                     preview?.type === "TECHNICAL_ISSUE" ? "max-w-4xl" : "max-w-3xl"
                 }`}
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="flex min-h-14 items-center justify-between border-b border-slate-200 px-5 py-3">
+                <div className={`${ADMIN_PANEL.businessHeader} flex min-h-14 items-center justify-between px-5 py-3`}>
                     <div className="flex min-w-0 items-center gap-2">
                         <h2 className="text-lg font-semibold leading-7 text-slate-900">Xem nhanh <span className="font-normal text-slate-500">· {preview ? typeLabel(preview.type) : "Đang tải"}</span></h2>
                     </div>
@@ -696,7 +697,7 @@ export function BusinessEntityPreviewModal({
                     </AdminButton>
                 </div>
 
-                <div className="overflow-y-auto px-5 py-4">
+                <div className={`${ADMIN_PANEL.businessBody} overflow-y-auto px-5 py-4`}>
                     {loading && !preview ? (
                         <div className="flex h-40 items-center justify-center text-slate-500">
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

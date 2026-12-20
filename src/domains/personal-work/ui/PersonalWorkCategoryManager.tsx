@@ -1,4 +1,6 @@
 "use client";
+import type {CSSProperties} from "react";
+import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState, useTransition } from "react";
@@ -162,9 +164,10 @@ export function PersonalWorkCategoryManager({
         role="dialog"
         aria-modal="true"
         aria-labelledby="category-manager-title"
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10"
+        style={{"--admin-panel-max-width":"448px"} as CSSProperties}
+        className={`${ADMIN_PANEL.surface} flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-950/10`}
       >
-        <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
+        <header className={ADMIN_PANEL.header}>
           <h2
             id="category-manager-title"
             className="text-base font-semibold text-slate-950"

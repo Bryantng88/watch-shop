@@ -39,6 +39,7 @@ export type ChatMessage = {
   error?: string;
 };
 export type ChatConversation = {
+  isVault?: boolean;
   accessRevision?: string;
   historyPolicy?: "FULL"|"FROM_JOIN";
   memberIds?: string[];

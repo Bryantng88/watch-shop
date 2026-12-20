@@ -24,6 +24,7 @@ export function WorkChatLayout({
 }) {
   const assistant = useInternalChatAssistant();
   const business=useMobileBusiness();
+  const [headerActionsTarget,setHeaderActionsTarget]=useState<HTMLDivElement|null>(null);
   const [mobileThread,setMobileThread]=useState(false);
   const [retrying,setRetrying]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
@@ -138,7 +139,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <h2>Trao đổi</h2><header className={`${styles.mobileRosterHeader} ${surfaces.header}`}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2>{business.pushControls}</header>
+          <h2>Trao đổi</h2><header className={`${styles.mobileRosterHeader} ${surfaces.header}`}><h2 className={styles.mobileRosterTitle}>Tin nhắn</h2><div className={styles.rosterHeaderActions}><div ref={setHeaderActionsTarget}/>{business.pushControls}</div></header>
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>
@@ -149,6 +150,7 @@ export function WorkChatLayout({
             userId={userId}
             active={!mobile || (mobileChat&&mobileThread)}
             navigationTarget={navigationTarget}
+            headerActionsTarget={headerActionsTarget}
             onOpenConversation={()=>setMobileThread(true)}
             onBack={mobile?()=>setMobileThread(false):undefined}
             mobileNavigation={mobile}

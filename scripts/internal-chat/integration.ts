@@ -89,6 +89,22 @@ async function main() {
     common,
     bootB.conversations.find((c) => c.kind === "COMMON")!.id,
   );
+  const vaultA=bootA.conversations.find(c=>c.isVault)!;
+  const vaultB=bootB.conversations.find(c=>c.isVault)!;
+  assert.ok(vaultA&&vaultB&&vaultA.id!==vaultB.id,"each staff account owns a distinct private vault thread");
+  assert.equal((await chat.chatBootstrap(a)).conversations.find(c=>c.isVault)!.id,vaultA.id,"vault creation is idempotent");
+  await assert.rejects(chat.chatMessages(vaultA.id,b));
+  await assert.rejects(chat.chatMessages(vaultA.id,observer),"admin management does not grant private-vault access");
+  assert.equal(bootB.conversations.some(c=>c.id===vaultA.id),false);
+  const vaultNote=input(vaultA.id,"Ghi chú riêng");
+  const savedVaultNote=await chat.sendChat(vaultNote,a);
+  assert.equal((await chat.sendChat(vaultNote,a)).id,savedVaultNote.id,"vault notes preserve send idempotency");
+  assert.ok((await chat.chatMessages(vaultA.id,a)).items.some(m=>m.body==="Ghi chú riêng"));
+  await assert.rejects(chat.sendChat({...input(vaultA.id),mentions:[b.id]},a));
+  await assert.rejects(chat.sendChat({...input(vaultA.id),references:[{type:"WATCH",id:"not-a-watch"}]},a));
+  const vaultBen=await chat.sendChat(input(vaultA.id,"@Ben Tóm tắt ghi chú này"),a);
+  assert.ok(await prisma.internalChatBenInvocation.findUnique({where:{sourceMessageId:vaultBen.id}}),"@Ben enters the existing durable dispatch queue");
+  await assert.rejects(prisma.internalChatConversation.create({data:{key:"VAULT:"+observer.id,kind:"DIRECT",createdByUserId:a.id,firstUserId:observer.id,secondUserId:observer.id}}),"database identity binds creator and vault owner");
   const pairs = await Promise.all(
     Array.from({ length: 6 }, (_, i) =>
       chat.openDirectChat(i % 2 ? a.id : b.id, i % 2 ? b : a),
@@ -364,6 +380,12 @@ async function main() {
       mimeType: "image/png",
       bytes,
     };
+    const vaultFile=await uploadChatFile(vaultA.id,a,{...file,id:randomUUID()});
+    const vaultFileMessage=await chat.sendChat({...input(vaultA.id,"@Ben Xem ảnh này"),attachmentIds:[vaultFile.id]},a);
+    assert.ok((await chat.chatMessages(vaultA.id,a)).items.find(m=>m.id===vaultFileMessage.id)?.attachments.some(f=>f.id===vaultFile.id));
+    assert.ok(await prisma.personalVaultFile.findFirst({where:{id:vaultFile.id,userId:a.id,ready:true}}),"chat uploads remain in the durable personal vault");
+    await assert.rejects(readChatFile(vaultFile.id,b));
+    await assert.rejects(readChatFile(vaultFile.id,observer));
     const uploaded = await uploadChatFile(direct, a, file);
     assert.equal((await uploadChatFile(direct, a, file)).id, uploaded.id);
     await assert.rejects(

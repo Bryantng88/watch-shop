@@ -12,6 +12,9 @@ on:
       - "src/app/(admin)/admin/personal-work/page.tsx"
       - "src/domains/shared/ui/navigation/mobile-business-routes*"
       - "src/domains/shared/ui/navigation/MobileBusiness*"
+      - "src/domains/shared/ui/admin-design-contract/AdminPanel*"
+      - "src/domains/shared/ui/admin-design-contract/AdminContentDialog.tsx"
+      - "src/domains/shared/ui/business/BusinessEntityPreview.tsx"
       - "scripts/check-mobile-business-layout.cjs"
       - "scripts/mobile-business-chrome.browser.cjs"
       - "src/domains/watch/ui/lookup/BenWatchLookup.tsx"
@@ -69,6 +72,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218120000_chat_history_and_storage/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -82,6 +86,7 @@ jobs:
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/reference-detail.cjs
+      - run: node --import tsx --test src/domains/internal-chat/shared/personal-vault-conversation.test.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
       - name: Lint changed chat and integration surfaces
         run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
@@ -92,6 +97,8 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
+          node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs
           node scripts/mobile-business-chrome.browser.cjs
       - uses: actions/upload-artifact@v4

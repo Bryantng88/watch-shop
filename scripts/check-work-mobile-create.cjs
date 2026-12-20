@@ -35,7 +35,15 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   const scheduleTrigger=form.getByRole('button',{name:/^Lịch thực hiện:/});
   await scheduleTrigger.click();const schedule=page.getByRole('group',{name:'Lịch thực hiện',exact:true});await schedule.waitFor();
-  const bounds=await schedule.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width,'schedule editor fits viewport');assert.ok(bounds.y>=0&&bounds.y+bounds.height<=page.viewportSize().height,'schedule fits short viewport vertically');await assertFits();
+  const scheduleSurface=width<=760?page.getByRole('dialog',{name:'Lịch thực hiện',exact:true}):schedule;
+  await scheduleSurface.waitFor();
+  await scheduleSurface.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
+  const bounds=await scheduleSurface.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width,'schedule editor fits viewport');assert.ok(bounds.y>=0&&bounds.y+bounds.height<=page.viewportSize().height,'schedule fits short viewport vertically');await assertFits();
+  if(width<=760){
+   assert.ok(await schedule.evaluate(el=>['auto','scroll'].includes(getComputedStyle(el.parentElement).overflowY)),'shared schedule body scrolls vertically');
+   const done=schedule.getByRole('button',{name:'Xong',exact:true});await done.scrollIntoViewIfNeeded();const doneBounds=await done.boundingBox();
+   assert.ok(doneBounds.y>=bounds.y&&doneBounds.y+doneBounds.height<=bounds.y+bounds.height,'schedule confirmation remains reachable inside the visible sheet');
+  }
   await page.keyboard.press('Escape');assert.equal(await schedule.count(),0);assert.ok(await form.isVisible(),'Escape closes schedule without collapsing create');
   await scheduleTrigger.click();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date(Date.now()+86400000).toLocaleDateString('en-CA'));
   await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('DAY');assert.equal(await schedule.getByLabel('Giờ bắt đầu',{exact:true}).count(),0);

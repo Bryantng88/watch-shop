@@ -22,3 +22,6 @@ export * from "./AdminTextAction";
 
 export * from "./AdminDataTable";
 export * from "./AdminFormSection";
+
+export { AdminPanel, ADMIN_PANEL } from "./AdminPanel";
+export type { AdminPanelProps } from "./AdminPanel";

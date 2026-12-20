@@ -1,3 +1,5 @@
+import {ensurePersonalVaultConversation} from "./personal-vault.service";
+import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
 import { benMentionCommand } from "../shared/ben-mention";
 import { projectChatBenReplies } from "./chat-ben.service";
 import { ensureCommonChat } from "./chat-group.service";
@@ -64,6 +66,7 @@ export const chatPerson = (user: {
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   await assertChatStaff(prisma, actor);
   const common = await ensureCommonChat();
+  await ensurePersonalVaultConversation(actor);
   const rights=await chatGroupRights(prisma,actor);
   const manageable=rights.canCreate?await prisma.internalChatConversation.findMany({where:{kind:"COMMON",...(rights.admin?{}:{createdByUserId:actor.id})},include:{memberships:{where:{leftAt:null}}},orderBy:{createdAt:"desc"},take:500}):[];
   const conversations = await prisma.internalChatConversation.findMany({
@@ -129,11 +132,12 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
       const message = c.messages[0]?.sequence > historyFloor(c,actor.id) ? c.messages[0] : undefined;
       return {
         id: c.id,
+        isVault: isPersonalVaultConversation(c),
         kind: c.kind,
         memberIds: c.kind === "COMMON" ? c.memberships.map(m=>m.userId) : undefined,
         accessRevision: c.kind === "DIRECT" ? "direct" : `${c.memberships.find(m=>m.userId===actor.id)!.id}:${historyFloor(c,actor.id)}`,
         historyPolicy: c.kind === "DIRECT" ? "FULL" : c.memberships.find(m=>m.userId===actor.id)!.historyPolicy as "FULL"|"FROM_JOIN",
-        name: c.kind === "COMMON" ? c.name || "Vintic" : other?.name || "Thành viên",
+        name: isPersonalVaultConversation(c) ? "Kho riêng" : c.kind === "COMMON" ? c.name || "Vintic" : other?.name || "Thành viên",
         other: other
           ? {
               ...chatPerson(other),
@@ -339,6 +343,8 @@ export async function sendChat(
           throw new ChatError("Mã gửi đã được sử dụng cho nội dung khác.", 409);
         return { id: previous.id, sequence: String(previous.sequence) };
       }
+      const privateVault=isPersonalVaultConversation(conversation);
+      if(privateVault&&(input.references.length||input.mentions.length))throw new ChatError("Kho riêng chỉ nhận ảnh, tệp và @Ben; không gắn nghiệp vụ hay nhắc người khác.");
       const resolved = await Promise.all(
         input.references.map((ref) => resolveChatReference(tx, ref, actor)),
       );
@@ -365,7 +371,7 @@ export async function sendChat(
                   u.id === conversation.firstUserId ||
                   u.id === conversation.secondUserId,
               );
-      if (conversation.kind === "DIRECT" && participants.length !== 2)
+      if (conversation.kind === "DIRECT" && participants.length !== (privateVault?1:2))
         throw new ChatError(
           "Người nhận hiện không còn hoạt động. Cuộc hội thoại chỉ được xem.",
           409,

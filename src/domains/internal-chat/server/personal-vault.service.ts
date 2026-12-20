@@ -1,3 +1,4 @@
+import {personalVaultConversationKey} from "../shared/personal-vault-conversation";
 import {createHash} from "node:crypto";
 import {prisma} from "@/server/db/client";
 import {reserveVaultMedia,writeVaultMedia,finishVaultMedia,readVaultMedia} from "@/domains/media/application/private-vault-media";
@@ -45,4 +46,12 @@ export async function readPersonalVaultFile(actor:ChatActor,id:string) {
  const file=await prisma.personalVaultFile.findFirst({where:{id,userId:actor.id,ready:true}});
  if(!file)throw new ChatError("Không tìm thấy tệp trong Kho riêng.",404);
  return {file,stored:await readVaultMedia(actor.id,file.id)};
+}
+
+/** One durable owner-only message stream, reused across all chat hosts. */
+export async function ensurePersonalVaultConversation(actor:ChatActor){
+ await assertChatStaff(prisma,actor);
+ const key=personalVaultConversationKey(actor.id);
+ try{return await prisma.internalChatConversation.upsert({where:{key},update:{},create:{key,kind:"DIRECT",name:"Kho riêng",createdByUserId:actor.id,firstUserId:actor.id,secondUserId:actor.id}});}
+ catch(error){if((error as {code?:string}).code!=="P2002")throw error;return prisma.internalChatConversation.findUniqueOrThrow({where:{key}});}
 }

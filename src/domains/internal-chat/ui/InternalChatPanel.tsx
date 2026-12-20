@@ -1,4 +1,5 @@
 "use client";
+import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
 import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
@@ -30,6 +31,7 @@ import {
   Reply,
   ArrowLeft,
   ArrowUpRight,
+  ChevronRight,
   AtSign,
   Bell,
   BellOff,
@@ -102,49 +104,8 @@ const kindNames = {
   SERVICE: "Phiếu dịch vụ",
 };
 const time=chatFullTime;
-function Modal({
-  title,
-  onClose,
-  children,
-  actionSheet = false,
-}: {
-  actionSheet?: boolean;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <dialog
-      ref={ref}
-      className={`${styles.modal} ${actionSheet ? surfaces.sheet : ""}`}
-      onClick={event=>{if(event.target===event.currentTarget)onClose();}}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      aria-label={title}
-    >
-      <div className={styles.modalHeader}>
-        <h2>{title}</h2>
-        <Button
-          className={styles.iconButton}
-          aria-label="Đóng cửa sổ"
-          onClick={onClose}
-        >
-          <X />
-        </Button>
-      </div>
-      {children}
-    </dialog>,
-    document.body,
-  );
+function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
+  return <AdminPanel title={title} onClose={onClose} busy={busy} dismissOnBackdrop closeLabel="Đóng cửa sổ"><div className={styles.panelContent} data-action-sheet={actionSheet||undefined}>{children}</div></AdminPanel>;
 }
 export function openInternalBen(prompt?: string) {
   window.dispatchEvent(
@@ -163,9 +124,9 @@ type ModalState =
   | { kind: "history"; section?:"search"|"files"|"references" }
   | { kind: "storage" }
   | { kind: "group"; groupId?:string }
+  | { kind:"vaultInfo" }
   | { kind:"createGroup" }
   | { kind:"groups" }
-  | { kind:"vault" }
   | { kind: "people" }
   | { kind: "actions"; message: ChatMessage }
   | { kind: "receipts"; message: ChatMessage }
@@ -178,6 +139,7 @@ export function InternalChatPanel({
   assistant,
   onRequestBen = openInternalBen,
   navigationTarget,
+  headerActionsTarget,
   workVisible,
   onToggleWork,
   onOpenConversation,
@@ -190,6 +152,7 @@ export function InternalChatPanel({
   assistant?: ReactNode;
   onRequestBen?: (prompt?: string) => void;
   navigationTarget?: HTMLElement | null;
+  headerActionsTarget?: HTMLElement | null;
   workVisible?: boolean;
   onToggleWork?: () => void;
   onOpenConversation?: () => void;
@@ -202,6 +165,8 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [modalBusy,setModalBusy]=useState(false);
+  const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
@@ -564,18 +529,23 @@ export function InternalChatPanel({
       else await store.direct(personId,{onSelected:()=>onOpenConversation?.(),isCurrent:()=>request===openingRequest.current});
     }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
+  const rosterTools = (<div className={styles.rosterTools}>
+      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+    </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
-    <div className={styles.vaultActions}>
-      <AdminButton variant="quiet" density="compact" onClick={()=>showModal({kind:"vault"})}><HardDrive/>Kho riêng</AdminButton>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
-    </div>
+    {mobileNavigation&&headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
+    <Button className={styles.conversationRow} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
+      <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>
+      <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b>{vaultRoom?.lastMessage&&<time dateTime={vaultRoom.lastMessage.createdAt}>{chatPreviewTime(vaultRoom.lastMessage.createdAt)}</time>}</span><small>{vaultRoom?.lastMessage?.body||"Ghi chú, ảnh, tệp và @Ben"}</small></span>
+      {Boolean(vaultRoom?.unreadCount)&&<small className={styles.unreadBadge}>{vaultRoom?.unreadCount}</small>}
+    </Button>
     {groups.map(group=>{
       const members=people.filter(person=>group.memberIds?.includes(person.id));
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
-          <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+          <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
             <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time dateTime={group.lastMessage.createdAt} title={time(group.lastMessage.createdAt)}>{chatPreviewTime(group.lastMessage.createdAt)}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
@@ -587,7 +557,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>
@@ -608,7 +578,7 @@ export function InternalChatPanel({
       {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
 
       {assistant && (
-        <div className={styles.assistantSlot} hidden={!ben || inbox}>
+        <div className={styles.assistantSlot} hidden={!ben || inbox || vault}>
           {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
           {assistant}
         </div>
@@ -703,19 +673,19 @@ export function InternalChatPanel({
               )}
               <Button
                 className={styles.roomIdentity}
-                onClick={() => showModal({ kind: "people" })}
+                onClick={() => showModal({ kind: vault?"vaultInfo":"people" })}
               >
                 <span className={styles.roomIcon}>
-                  {conversation?.kind === "DIRECT" ? (
+                  {vault?<Image src="/ben/avatar.jpg" alt="" width={40} height={40} className={styles.vaultAvatar}/>:conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
                     <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="sm"/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
-                  <b>{conversation?.name || "Chọn hội thoại"}{conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
+                  <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
                   <small>
-                    {conversation?.kind === "DIRECT"
+                    {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
                       ? conversation.other?.active ? "" : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
                   </small>
@@ -726,6 +696,7 @@ export function InternalChatPanel({
             {key:"mute",label:conversation.muted?"Bật thông báo":"Tắt thông báo",icon:conversation.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(conversation.id,!conversation.muted).catch(error=>fail(conversation.id,error));}},
             ...(state.bootstrap?.managedGroup?.id===conversation.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
           ]}/></span>)}
+              {vault&&<Button className={styles.iconButton} aria-label="Thông tin Kho riêng" onClick={()=>showModal({kind:"vaultInfo"})}><Info/></Button>}
               {id&&<Button className={styles.iconButton} aria-label="Tìm trong hội thoại" title="Tìm tin nhắn, tệp và nghiệp vụ" onClick={()=>showModal({kind:"history"})}><Search/></Button>}
               {!mobileNavigation && (onToggleWork ? <Button className={styles.iconButton} aria-label={workVisible?"Ẩn công việc":"Hiển thị công việc"} aria-pressed={Boolean(workVisible)} title={workVisible?"Ẩn công việc":"Hiển thị công việc"} onClick={onToggleWork}><PanelRight/></Button> : id ? <Button className={styles.iconButton} aria-label={conversation?.muted?"Bật thông báo cuộc hội thoại":"Tắt thông báo cuộc hội thoại"} onClick={()=>void store.mute(id,!conversation?.muted).catch(error=>fail(id,error))}>{conversation?.muted?<BellOff/>:<Bell/>}</Button> : null)}
             </div>
@@ -890,7 +861,7 @@ export function InternalChatPanel({
                 </article>
                 </Fragment>
               ))}
-              {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>Chưa có tin nhắn. Bắt đầu trao đổi tại đây.</p>)}
+              {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Lưu ghi chú, ảnh hoặc tệp. Gõ @Ben khi cần hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
             {state.historyMode[id] && (
               <Button
@@ -920,11 +891,11 @@ export function InternalChatPanel({
                   </Button>
                 </div>
               )}
-              {picker && (
+              {picker && (!vault||picker==="people") && (
                 <div className={styles.picker}>
                   <div className={styles.pickerHead}>
                     {picker === "people"
-                      ? "Nhắc người hoặc gắn nghiệp vụ"
+                      ? vault?"Nhắc Ben":"Nhắc người hoặc gắn nghiệp vụ"
                       : picker === "ben" ? "Nhờ Ben hỗ trợ riêng" : kindNames[picker]}
                     <Button
                       className={styles.iconButton}
@@ -936,11 +907,11 @@ export function InternalChatPanel({
                   </div>
                   {picker === "people" ? (
                     <>
-                      <div className={styles.referenceKinds}>
+                      {!vault&&<div className={styles.referenceKinds}>
                         {(["WATCH","ORDER","WORK","SERVICE"] as const).map(kind=><Button key={kind} className={styles.pickerRow} onClick={()=>chooseReferenceKind(kind)}>{kindNames[kind]}<small>@{({WATCH:"watch",ORDER:"order",WORK:"task",SERVICE:"service"})[kind]}</small></Button>)}
-                      </div>
-                      <div className={styles.infoTabs}><Button onClick={()=>showModal({kind:"history",section:"files"})}>Tệp đã chia sẻ</Button><Button onClick={()=>showModal({kind:"history",section:"references"})}>Nghiệp vụ đã gắn</Button></div>
-              {eligiblePeople.map((person) => (
+                      </div>}
+                      <div className={styles.infoTabs}><Button onClick={()=>showModal({kind:"history",section:"files"})}>Tệp đã chia sẻ</Button>{!vault&&<Button onClick={()=>showModal({kind:"history",section:"references"})}>Nghiệp vụ đã gắn</Button>}</div>
+              {(vault?[]:eligiblePeople).map((person) => (
                         <Button
                           className={styles.pickerRow}
                           key={person.id}
@@ -1060,7 +1031,7 @@ export function InternalChatPanel({
                       !conversation.other?.active)
                   }
                   placeholder={
-                    conversation?.kind === "DIRECT"
+                    vault?"Ghi chú riêng, @Ben để hỗ trợ…":conversation?.kind === "DIRECT"
                       ? `Nhắn riêng cho ${conversation.name}…`
                       : `Nhắn vào ${conversation?.name || "Vintic"}, @nhắc một người…`
                   }
@@ -1068,7 +1039,7 @@ export function InternalChatPanel({
                     mutateDraft({ body: e.target.value });
                     const before=e.target.value.slice(0,e.target.selectionStart);
                     const token=/(?:^|\s)(@(watch|order|task|service)\b([^@\n]*))$/i.exec(before);
-                    if(token) {
+                    if(token&&!vault) {
                       referenceToken.current={start:before.length-token[1].length,end:before.length,value:token[1]};
                       setReferenceQuery(token[3].trim());
                       setPicker(({watch:"WATCH",order:"ORDER",task:"WORK",service:"SERVICE"} as const)[token[2].toLowerCase() as "watch"|"order"|"task"|"service"]);
@@ -1094,8 +1065,8 @@ export function InternalChatPanel({
                     <Button
                       className={styles.iconButton}
                       disabled={!id || sending}
-                      aria-label="Nhắc người hoặc gắn nghiệp vụ"
-                      title="Người, Ben, @watch, @order, @task"
+                      aria-label={vault?"Nhắc Ben":"Nhắc người hoặc gắn nghiệp vụ"}
+                      title={vault?"Nhờ Ben hỗ trợ ảnh hoặc tài liệu":"Người, Ben, @watch, @order, @task"}
                       onClick={() =>
                         {referenceToken.current=null;setPicker(picker === "people" ? null : "people");}
                       }
@@ -1161,9 +1132,10 @@ export function InternalChatPanel({
       {mobileReference&&<ChatReferenceMobileView reference={mobileReference} onClose={()=>setMobileReference(null)}/>}
       {modal && (
         <Modal
+          busy={modalBusy}
           actionSheet={modal.kind === "actions"}
           title={
-            modal.kind==="vault"?"Kho riêng":modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
+            modal.kind==="vaultInfo"?"Thông tin Kho riêng":modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
             modal.kind === "actions" ? "Thao tác tin nhắn" : modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
                 ? "Thông tin hội thoại"
@@ -1188,10 +1160,10 @@ export function InternalChatPanel({
           </div></>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
-          {modal.kind==="vault"&&<PersonalVaultPanel/>}
-          {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
-          {modal.kind==="groups"&&(state.bootstrap?.managedGroups||[]).map(group=><Button key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}>{group.name} · {group.memberIds.length} thành viên</Button>)}
-          {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
+          {modal.kind==="vaultInfo"&&<PersonalVaultPanel/>}
+          {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate onBusyChange={setModalBusy} people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
+          {modal.kind==="groups"&&<div className={ADMIN_PANEL.list}>{(state.bootstrap?.managedGroups||[]).map(group=><Button className={ADMIN_PANEL.listRow} key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}><Users aria-hidden="true"/><span><b>{group.name}</b><small>{group.memberIds.length} thành viên</small></span><ChevronRight aria-hidden="true"/></Button>)}</div>}
+          {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor onBusyChange={setModalBusy} key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
           {modal.kind === "people" && (
             <>
               {eligiblePeople.map((person) => (
