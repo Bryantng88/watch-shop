@@ -105,15 +105,12 @@
   .createdAt time { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 }
 
-/* Mobile work rows share the same thumbnail and text rhythm as business lists. */
+/* Mobile work lists prioritize text and keep business metadata aligned. */
 .rowThumbnail{display:flex;flex:none;}
-.rowThumbnail:not([data-object]){display:none;}
 @media(max-width:760px){
  .columns{display:none;}
  .workspaceWorkBody .row,.row{align-items:flex-start;gap:12px;padding:14px 0;}
- .rowThumbnail,.rowThumbnail:not([data-object]){display:flex;flex:0 0 48px;width:48px;height:48px;margin-top:2px;}
- .rowThumbnail>span{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:var(--admin-color-softSurface,#f6f8fb);color:var(--admin-color-muted,#64748b);}
- .rowThumbnail>span>svg{width:20px;height:20px;stroke-width:1.6;}
+ .rowThumbnail{display:none;}
  .body{display:block;min-width:0;}
  .headline{align-items:flex-start;}
  .headline .title{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:6px;line-height:21px;font-size:14px;}

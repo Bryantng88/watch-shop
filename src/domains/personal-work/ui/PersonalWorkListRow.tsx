@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, Repeat2, Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -42,7 +42,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
-    {<div className={styles.rowThumbnail} data-object={!!rowObject||undefined}>{rowObject?<WorkObjectThumbnail object={rowObject}/>:<span aria-hidden="true">{event?<CalendarDays/>:continuous?<Repeat2/>:<ClipboardList/>}</span>}</div>}
+    {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}

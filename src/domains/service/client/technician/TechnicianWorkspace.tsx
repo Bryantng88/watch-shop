@@ -523,7 +523,7 @@ export default function TechnicianWorkspace({
             ))}
           </select>
       </MobileBusinessToolbar>
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="hidden min-[761px]:flex items-center justify-between text-xs text-slate-500">
         <p>
           {data.total} phiếu · {technicianViewLabels[data.view]}
         </p>
