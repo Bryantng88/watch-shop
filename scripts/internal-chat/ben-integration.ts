@@ -53,6 +53,14 @@ async function main(){
  const revokeSend=await sendChat({...command,requestId:randomUUID()},caller);await drainChatBenInvocations();const revokeJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:revokeSend.id}});const pendingRun=await assistantWorker("claim",{});const running=pendingRun.run as {id:string;leaseToken:string};
  const current=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:current.name,memberIds:[member.id,admin.id],version:current.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));await drainChatBenInvocations();assert.equal((await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:revokeJob.id}})).status,"CANCELLED");await assert.rejects(assistantWorker("finish",{id:running.id,leaseToken:running.leaseToken,reply:"LATE_RESULT"}));
  const removed=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:removed.name,memberIds:[caller.id,member.id,admin.id],historyByUser:{[caller.id]:"FULL"},version:removed.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="LATE_RESULT"));
- console.log("PASS PostgreSQL Ben: concurrent retry, exact source room, caller authority, private follow-up isolation, owned result, revoked membership/lease and no replay on full-history rejoin");
+ const directVault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!;
+ const vaultInput={...command,conversationId:directVault.id,requestId:randomUUID(),body:"Hello directly from my vault"};
+ const vaultSend=await sendChat(vaultInput,caller);await sendChat(vaultInput,caller);
+ assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:vaultSend.id}}),1);
+ await drainChatBenInvocations();const vaultJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:vaultSend.id}});assert.equal(vaultJob.status,"STARTED");
+ const vaultClaim=await assistantWorker("claim",{});const vaultRun=vaultClaim.run as {id:string;leaseToken:string;text:string};assert.equal(vaultRun.id,vaultJob.assistantConversationId);assert.ok(vaultRun.text.includes(vaultInput.body));
+ await assistantWorker("finish",{id:vaultRun.id,leaseToken:vaultRun.leaseToken,reply:"VAULT_DIRECT_REPLY"});await publishChatBenReplies();
+ assert.ok((await chatMessages(directVault.id,caller)).items.some(m=>m.body==="VAULT_DIRECT_REPLY"));await assert.rejects(chatMessages(directVault.id,member));
+ console.log("PASS PostgreSQL Ben: concurrent retry, exact source room, caller authority, private follow-up isolation, owned result, revoked membership/lease, direct vault dispatch and no replay on full-history rejoin");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

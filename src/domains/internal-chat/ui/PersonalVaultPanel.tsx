@@ -5,7 +5,7 @@ import {Camera,Upload,FileText} from "lucide-react";
 import {AdminButton,AdminAnchorAction} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import styles from "./InternalChat.module.css";
 type VaultFile={id:string;name:string;mimeType:string;size:number;ready:boolean;createdAt:string;url:string};
-type Overview={quotaBytes:number;usedBytes:number;total:number;items:VaultFile[];nextCursor:string|null};
+type Overview={manageStorageHref?:string;quotaBytes:number;usedBytes:number;total:number;items:VaultFile[];nextCursor:string|null};
 const size=(bytes:number)=>new Intl.NumberFormat("vi-VN",{maximumFractionDigits:1}).format(bytes/1048576)+" MB";
 async function request<T>(url:string,init?:RequestInit):Promise<T>{const response=await fetch(url,{...init,cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Chưa tải được Kho riêng.");return data;}
 export function PersonalVaultPanel(){
@@ -20,7 +20,8 @@ export function PersonalVaultPanel(){
  }
  return <div className={styles.vaultPanel}>
  <p className={styles.hint}>Chỉ bạn xem được tệp trong Kho riêng. Tệp không tự xóa theo thời gian.</p>
- {data&&<><strong>{size(data.usedBytes)} / {size(data.quotaBytes)}</strong><progress aria-label="Dung lượng đã sử dụng" value={data.usedBytes} max={Math.max(data.quotaBytes,1)}/><small className={styles.hint}>{data.total} tệp · {data.quotaBytes===0?"Nhờ Admin cấp dung lượng để upload.":"Dung lượng do Admin quản lý."}</small></>}
+ {data&&<><strong>{size(data.usedBytes)} / {size(data.quotaBytes)}</strong><progress aria-label="Dung lượng đã sử dụng" value={data.usedBytes} max={Math.max(data.quotaBytes,1)}/><small className={styles.hint}>{data.total} tệp · {data.quotaBytes===0?(data.manageStorageHref?"Bạn chưa cấp dung lượng cho tài khoản này.":"Nhờ Admin cấp dung lượng để upload."):"Dung lượng do Admin quản lý."}</small></>}
+ {data?.manageStorageHref&&<AdminAnchorAction variant="quiet" href={data.manageStorageHref}>Cấp / đổi dung lượng Kho riêng</AdminAnchorAction>}
  <div className={styles.vaultActions}><AdminButton disabled={busy||!data?.quotaBytes} onClick={()=>camera.current?.click()}><Camera/>Chụp ảnh</AdminButton><AdminButton disabled={busy||!data?.quotaBytes} onClick={()=>{resumeId.current=undefined;input.current?.click();}}><Upload/>{busy?"Đang tải lên…":"Thêm ảnh / tệp"}</AdminButton></div>
  <input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className={styles.hiddenFileInput} hidden onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void upload(file);}}/>
  <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx" className={styles.hiddenFileInput} hidden onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void upload(file,resumeId.current);resumeId.current=undefined;}}/>

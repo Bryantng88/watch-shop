@@ -6,13 +6,13 @@ import {assertChatStaff,ChatError,type ChatActor} from "./chat-access";
 import {verifyChatFile} from "@/domains/internal-chat/server/chat-file-validation";
 const dto=(file:{id:string;name:string;mimeType:string;sizeBytes:number;ready:boolean;createdAt:Date})=>({id:file.id,name:file.name,mimeType:file.mimeType,size:file.sizeBytes,ready:file.ready,createdAt:file.createdAt.toISOString(),url:`/api/admin/internal-chat/vault/${file.id}`});
 export async function personalVaultOverview(actor:ChatActor,cursor?:string) {
- await assertChatStaff(prisma,actor);
+ const staff=await assertChatStaff(prisma,actor);
  const [user,usage,files]=await Promise.all([
   prisma.user.findUniqueOrThrow({where:{id:actor.id},select:{personalStorageQuotaBytes:true}}),
   prisma.personalVaultFile.aggregate({where:{userId:actor.id},_sum:{sizeBytes:true},_count:true}),
   prisma.personalVaultFile.findMany({where:{userId:actor.id,},orderBy:[{createdAt:"desc"},{id:"desc"}],...(cursor?{cursor:{id:cursor},skip:1}:{}),take:51})
  ]);
- return {quotaBytes:Number(user.personalStorageQuotaBytes),usedBytes:usage._sum.sizeBytes||0,total:usage._count,items:files.slice(0,50).map(dto),nextCursor:files.length>50?files[49].id:null,retention:"NO_EXPIRY" as const};
+ return {quotaBytes:Number(user.personalStorageQuotaBytes),usedBytes:usage._sum.sizeBytes||0,total:usage._count,items:files.slice(0,50).map(dto),nextCursor:files.length>50?files[49].id:null,retention:"NO_EXPIRY" as const,...(staff.roles.some(role=>role.name==="ADMIN")?{manageStorageHref:`/admin/users?q=${encodeURIComponent(actor.id)}`}:{})};
 }
 export async function uploadPersonalVaultFile(actor:ChatActor,input:{id:string;name:string;mimeType:string;bytes:Uint8Array},prepared?:Awaited<ReturnType<typeof verifyChatFile>>) {
  await assertChatStaff(prisma,actor);

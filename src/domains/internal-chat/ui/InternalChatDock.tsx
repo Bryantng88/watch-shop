@@ -133,7 +133,7 @@ export function InternalChatDock({
         const prompt = detail.prompt;
         void store.select("ben").then(() => {
           const id = store.getSnapshot().selected;
-          store.updateDraft(id, {body: /^@Ben\b/i.test(prompt) ? prompt : "@Ben " + prompt});
+          store.updateDraft(id, {body: prompt});
         }).catch(() => undefined);
       }
     };

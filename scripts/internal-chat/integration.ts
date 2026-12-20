@@ -99,11 +99,16 @@ async function main() {
   const vaultNote=input(vaultA.id,"Ghi chú riêng");
   const savedVaultNote=await chat.sendChat(vaultNote,a);
   assert.equal((await chat.sendChat(vaultNote,a)).id,savedVaultNote.id,"vault notes preserve send idempotency");
+  assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:savedVaultNote.id}}),1,"plain vault message queues Ben exactly once across retries");
   assert.ok((await chat.chatMessages(vaultA.id,a)).items.some(m=>m.body==="Ghi chú riêng"));
   await assert.rejects(chat.sendChat({...input(vaultA.id),mentions:[b.id]},a));
   await assert.rejects(chat.sendChat({...input(vaultA.id),references:[{type:"WATCH",id:"not-a-watch"}]},a));
+  await assert.rejects(chat.sendChat(input(vaultA.id,"Busy turn"),a),error=>(error as {status:number}).status===409,"a second vault turn waits for the pending reply");
+  // This transport-only suite does not run the worker; finish each isolated fixture before the next send case.
+  await prisma.internalChatBenInvocation.updateMany({where:{sourceMessageId:savedVaultNote.id},data:{status:"CANCELLED"}});
   const vaultBen=await chat.sendChat(input(vaultA.id,"@Ben Tóm tắt ghi chú này"),a);
   assert.ok(await prisma.internalChatBenInvocation.findUnique({where:{sourceMessageId:vaultBen.id}}),"@Ben enters the existing durable dispatch queue");
+  await prisma.internalChatBenInvocation.updateMany({where:{sourceMessageId:vaultBen.id},data:{status:"CANCELLED"}});
   await assert.rejects(prisma.internalChatConversation.create({data:{key:"VAULT:"+observer.id,kind:"DIRECT",createdByUserId:a.id,firstUserId:observer.id,secondUserId:observer.id}}),"database identity binds creator and vault owner");
   const pairs = await Promise.all(
     Array.from({ length: 6 }, (_, i) =>
