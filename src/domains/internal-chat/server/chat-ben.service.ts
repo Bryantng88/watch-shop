@@ -5,7 +5,8 @@ import { sendAssistant, cancelAssistant, sharedAssistantReply, describeSharedAss
 import { AssistantError, customerAssistantReady } from "@/domains/ai-assistant/server/access";
 import { ChatError, assertChatConversation, chatRoster, participantCanRead, type ChatActor } from "./chat-access";
 import { queueChatNotifications } from "./chat-notifications";
-import { benMentionCommand, BEN_PRIVATE_REPLY, BEN_READY_REPLY } from "../shared/ben-mention";
+import { benChatCommand, BEN_PRIVATE_REPLY, BEN_READY_REPLY } from "../shared/ben-mention";
+import { isPersonalVaultConversation } from "../shared/personal-vault-conversation";
 import type { ChatMessage } from "../shared/chat.types";
 import {drainVaultTransfers,vaultTransferReview} from "./vault-transfer.service";
 const actorFor=(id:string):ChatActor=>({id,roles:[],permissions:[]});
@@ -22,7 +23,7 @@ export async function drainChatBenInvocations(limit=5) {
    const source=request.source;
    const room=await assertChatConversation(prisma,source.conversationId,actorFor(request.requesterId));
    if(source.senderId!==request.requesterId||source.sequence<=room.visibleAfterSequence||(room.kind==="COMMON"&&room.activeMembership?.id!==request.requesterMembershipId))throw new AssistantError("Nguồn yêu cầu không còn được phép.",403);
-   const command=benMentionCommand(source.body);
+   const command=benChatCommand(source.body,isPersonalVaultConversation(room));
    if(command===null)throw new AssistantError("Nguồn yêu cầu không hợp lệ.",403);
    // No private assistant history, chat history or another member's attachments are silently copied.
    const result=await sendAssistant(request.requesterId,{requestKey:request.id,text:command||"Bạn hỏi mình muốn Ben hỗ trợ việc gì nhé.",screenPath:null});
@@ -49,7 +50,7 @@ export async function publishChatBenReplies(limit=10) {
    try{room=await assertChatConversation(tx,source.conversationId,actorFor(request.requesterId));if(source.senderId!==request.requesterId||source.sequence<=room.visibleAfterSequence)throw Error("revoked");}
    catch{await tx.internalChatBenInvocation.update({where:{id:request.id},data:{status:"CANCELLED",errorCode:"SOURCE_ACCESS_REVOKED"}});return;}
    const failed=current.status==="FAILED"||assistant?.status==="FAILED"||assistant?.status==="CANCELLED";
-   const body=failed?"Ben chưa hoàn tất yêu cầu này. Bạn có thể tag @Ben để thử lại.":BEN_READY_REPLY;
+   const body=failed?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":BEN_READY_REPLY;
    const binding=!failed&&current.assistantConversationId?await describeSharedAssistantReply(tx,current.assistantConversationId,request.requesterId):{assistantReplyId:null,replyPermissions:[],privateOnly:true};
    const reply=await tx.internalChatMessage.create({data:{conversationId:room.id,senderId:null,requestId:"ben:"+request.id,requestHash:createHash("sha256").update(request.id).digest("hex"),body,replyToId:source.id,recipientSnapshotKnown:true}});
    const people=(await chatRoster(tx)).filter(person=>participantCanRead(room,person.id));
@@ -79,7 +80,7 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
    const transfer=viewer.id===request.requesterId?vaultTransferReview(request.id,request.vaultTransfer):null;
    if(!unchanged)text=null;
    if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
-  result.set(request.replyMessageId,{body:request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể tag @Ben để thử lại.":text||BEN_PRIVATE_REPLY,ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!text,...(viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
+  result.set(request.replyMessageId,{body:request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":text||BEN_PRIVATE_REPLY,ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!text,...(viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
  }
  return result;
 }

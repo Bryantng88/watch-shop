@@ -861,7 +861,7 @@ export function InternalChatPanel({
                 </article>
                 </Fragment>
               ))}
-              {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Lưu ghi chú, ảnh hoặc tệp. Gõ @Ben khi cần hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
+              {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
             {state.historyMode[id] && (
               <Button
@@ -1031,7 +1031,7 @@ export function InternalChatPanel({
                       !conversation.other?.active)
                   }
                   placeholder={
-                    vault?"Ghi chú riêng, @Ben để hỗ trợ…":conversation?.kind === "DIRECT"
+                    vault?"Nhắn Ben hoặc gửi ảnh, tệp…":conversation?.kind === "DIRECT"
                       ? `Nhắn riêng cho ${conversation.name}…`
                       : `Nhắn vào ${conversation?.name || "Vintic"}, @nhắc một người…`
                   }
@@ -1062,7 +1062,7 @@ export function InternalChatPanel({
                 />
                 <div className={styles.composeBottom}>
                   <div className={styles.tools}>
-                    <Button
+                    {!vault&&<Button
                       className={styles.iconButton}
                       disabled={!id || sending}
                       aria-label={vault?"Nhắc Ben":"Nhắc người hoặc gắn nghiệp vụ"}
@@ -1072,7 +1072,7 @@ export function InternalChatPanel({
                       }
                     >
                       <AtSign />
-                    </Button>
+                    </Button>}
                     <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
                     <Button
                       className={styles.iconButton}
@@ -1088,14 +1088,14 @@ export function InternalChatPanel({
                     >
                       <ImagePlus />
                     </Button>
-                    <Button
+                    {!vault&&<Button
                       className={styles.iconButton}
                       aria-label="Tag Ben"
                       title="Nhờ Ben hỗ trợ"
                       onClick={()=>insertMention("ben")}
                     >
                       <Sparkles />
-                    </Button>
+                    </Button>}
                   </div>
                   <Button
                     className={styles.send}

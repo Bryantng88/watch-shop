@@ -1,6 +1,6 @@
 import {ensurePersonalVaultConversation} from "./personal-vault.service";
 import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
-import { benMentionCommand } from "../shared/ben-mention";
+import { benChatCommand } from "../shared/ben-mention";
 import { projectChatBenReplies } from "./chat-ben.service";
 import { ensureCommonChat } from "./chat-group.service";
 import { chatGroupRights } from "./chat-group-access";
@@ -306,8 +306,6 @@ export async function sendChat(
   actor: ChatActor,
 ) {
   const input = sendChatInput.parse(raw);
-  const benCommand=benMentionCommand(input.body);
-  if(benCommand!==null&&benCommand.length>4000)throw new ChatError("Câu lệnh cho Ben tối đa 4.000 ký tự.");
   const normalized = {
     ...input,
     mentions: [...new Set(input.mentions)].sort(),
@@ -344,7 +342,9 @@ export async function sendChat(
         return { id: previous.id, sequence: String(previous.sequence) };
       }
       const privateVault=isPersonalVaultConversation(conversation);
-      if(privateVault&&(input.references.length||input.mentions.length))throw new ChatError("Kho riêng chỉ nhận ảnh, tệp và @Ben; không gắn nghiệp vụ hay nhắc người khác.");
+      const benCommand=benChatCommand(input.body,privateVault);
+      if(benCommand!==null&&benCommand.length>4000)throw new ChatError("Câu lệnh cho Ben tối đa 4.000 ký tự.");
+      if(privateVault&&(input.references.length||input.mentions.length))throw new ChatError("Kho riêng chỉ dành cho bạn và Ben; không gắn nghiệp vụ hay nhắc người khác.");
       const resolved = await Promise.all(
         input.references.map((ref) => resolveChatReference(tx, ref, actor)),
       );
