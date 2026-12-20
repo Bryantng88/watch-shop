@@ -259,6 +259,10 @@ export function createChatStore(userId: string) {
         const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
         emit({ bootstrap, error: "", messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
         if(revoked.size) { for(const id of revoked){cursor.delete(id);pending.delete(id);draftTimes.delete(id);} references.clear(); saveDrafts(); }
+        if (state.selected === "ben") {
+          const vault = bootstrap.conversations.find(c => c.isVault);
+          if (vault) emit({selected:vault.id});
+        }
         if (state.selected === "common") {
           const common = bootstrap.conversations.find(
             (c) => c.kind === "COMMON",
@@ -278,7 +282,7 @@ export function createChatStore(userId: string) {
     return booting;
   }
   async function loadMessages(id: string, older = false) {
-    if (!id || id === "ben" || id === "common" || state.expired) return;
+    if (!id || id === "ben" || id === "ben-review" || id === "common" || state.expired) return;
     const key = id + ":" + (older ? "older" : "newer");
     if (loading.has(key)) return loading.get(key);
     const work = (async () => {
@@ -358,7 +362,7 @@ export function createChatStore(userId: string) {
           await refreshBootstrap();
         if (
           visible &&
-          state.selected !== "ben" &&
+          state.selected !== "ben-review" &&
           !state.historyMode[state.selected]
         )
           await loadMessages(state.selected);
@@ -448,11 +452,17 @@ export function createChatStore(userId: string) {
     },
     async select(id: string) {
       selectionIntent++;
+      if (id === "ben") {
+        if (!state.bootstrap) await refreshBootstrap();
+        const vault = state.bootstrap?.conversations.find(c => c.isVault);
+        if (!vault) throw new Error("Chưa mở được Kho riêng. Vui lòng thử lại.");
+        id = vault.id;
+      }
       const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
       const keep=(key:string)=>key===id||retained.includes(key)||Boolean(state.sending[key]);
       for(const key of Object.keys(state.messages))if(!keep(key))cursor.delete(key);
       emit({ selected: id, error: "", messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
-      if (id !== "ben" && !state.historyMode[id]) await loadMessages(id);
+      if (id !== "ben-review" && !state.historyMode[id]) await loadMessages(id);
     },
     draft(id: string) {
       return state.drafts[id] || emptyChatDraft();

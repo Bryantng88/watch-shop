@@ -126,18 +126,15 @@ export function InternalChatDock({
         }>
       ).detail;
       setWindow(true);
-      const target = detail?.room === "ben" ? "ben" : detail?.conversationId;
+      const target = detail?.room === "ben" ? "ben" : detail?.room === "ben-review" ? "ben-review" : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
-      if(detail?.assistantConversationId&&!document.querySelector("[data-chat-workspace]"))pendingPrompt=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
+      if(detail?.room==="ben-review"&&detail.assistantConversationId&&!document.querySelector("[data-chat-workspace]"))pendingPrompt=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
       if (detail?.prompt) {
         const prompt = detail.prompt;
-        pendingPrompt = setTimeout(
-          () =>
-            window.dispatchEvent(
-              new CustomEvent("ben-compose-request", { detail: { prompt } }),
-            ),
-          0,
-        );
+        void store.select("ben").then(() => {
+          const id = store.getSnapshot().selected;
+          store.updateDraft(id, {body: /^@Ben\b/i.test(prompt) ? prompt : "@Ben " + prompt});
+        }).catch(() => undefined);
       }
     };
     const openAssistant = () =>
@@ -255,7 +252,7 @@ export function InternalChatDock({
             userId={userId}
             active={open}
             mode="dock"
-            assistant={assistant(open && state.selected === "ben")}
+            assistant={assistant(open && state.selected === "ben-review")}
           />
         </div>
       </aside>
