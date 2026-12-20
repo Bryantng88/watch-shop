@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { CalendarDays, ClipboardList, Repeat2, Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -42,7 +42,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
-    {rowObject&&<WorkObjectThumbnail object={rowObject}/>}
+    {<div className={styles.rowThumbnail} data-object={!!rowObject||undefined}>{rowObject?<WorkObjectThumbnail object={rowObject}/>:<span aria-hidden="true">{event?<CalendarDays/>:continuous?<Repeat2/>:<ClipboardList/>}</span>}</div>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
@@ -65,7 +65,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         <span data-work-code title={code} className={styles.code}>{code}</span>
         {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
       </div>
-    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Ngày tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
+    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
     </div>
 
     {popup === "schedule" && <PersonalWorkFloatingPanel anchor={scheduleTrigger.current} onClose={closePopup} label={`Lịch ${code}`} className={styles.popup}><p className="font-medium text-slate-800">{late ? "Quá hạn" : event ? "Lịch sự kiện" : "Lịch công việc"}</p><p>{scheduleLabel}</p>{item.scheduledEndAt && <p>Kết thúc: {new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(item.scheduledEndAt))}</p>}{item.estimatedDays > 1 && <p>Thời lượng: {item.estimatedDays} ngày</p>}</PersonalWorkFloatingPanel>}
