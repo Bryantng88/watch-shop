@@ -1,4 +1,5 @@
 "use client";
+import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
 import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
@@ -97,15 +98,7 @@ const kindNames = {
   ORDER: "Đơn hàng",
   SERVICE: "Phiếu dịch vụ",
 };
-function time(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date(value));
-}
+const time=chatFullTime;
 function Modal({
   title,
   onClose,
@@ -264,6 +257,8 @@ export function InternalChatPanel({
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
   });
+  const openingPerson=opening?.startsWith("person:")?inboxPeople.find(person=>person.id===opening.slice(7)):undefined;
+  const openingOther=Boolean(openingPerson&&(conversation?.kind!=="DIRECT"||conversation.other?.id!==openingPerson.id));
   const error = localErrors[id] || state.errors[id] || state.error;
   const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
     if (id) store.updateDraft(id, patch);
@@ -274,19 +269,12 @@ export function InternalChatPanel({
       [target]:
         error instanceof Error ? error.message : "Chưa thực hiện được yêu cầu.",
     }));
-  const openingRequest = useRef(false);
-  const select = async (target: string) => {
-    if(openingRequest.current)return;
-    openingRequest.current=true;setOpening(target);
-    setInbox(false);
-    setPicker(null);
-    setQuery("");
-    try {
-      await store.select(target);
-      onOpenConversation?.();
-    } catch (error) {
-      fail(target, error);
-    } finally {openingRequest.current=false;setOpening(null);}
+  const openingRequest = useRef(0);
+  useEffect(()=>()=>{openingRequest.current++;},[]);
+  const select=async(target:string)=>{
+    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");
+    const loading=store.select(target);onOpenConversation?.();
+    try{await loading;}catch(error){if(request===openingRequest.current)fail(target,error);}finally{if(request===openingRequest.current)setOpening(null);}
   };
   useLayoutEffect(() => {
     const root = scroller.current;
@@ -322,6 +310,7 @@ export function InternalChatPanel({
       inbox ||
       ben ||
       modal ||
+      openingOther ||
       (mode === "work" && state.dockOpen)
     )
       return;
@@ -404,7 +393,7 @@ export function InternalChatPanel({
       clearInterval(timer);
       if (readTimer.current) clearTimeout(readTimer.current);
     };
-  }, [active, id, inbox, ben, modal, messages, state.dockOpen, mode, store]);
+  }, [active, id, inbox, ben, modal, messages, state.dockOpen, mode, store, openingOther]);
   useEffect(() => {
     if (modal?.kind !== "receipts" || !id) return;
     let live = true;
@@ -561,15 +550,13 @@ export function InternalChatPanel({
       ),
     );
   };
-  async function selectPerson(personId: string) {
-    if (busy||openingRequest.current) return;
-    openingRequest.current=true;setOpening("person:"+personId);
-    setBusy(true);setInbox(false);setPicker(null);
-    try {
+  async function selectPerson(personId:string){
+    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);
+    try{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
-      if(chat) await store.select(chat.id); else await store.direct(personId);
-      onOpenConversation?.();
-    } catch(error){fail(id,error);} finally {setBusy(false);openingRequest.current=false;setOpening(null);}
+      if(chat){const loading=store.select(chat.id);onOpenConversation?.();await loading;}
+      else await store.direct(personId,{onSelected:()=>onOpenConversation?.(),isCurrent:()=>request===openingRequest.current});
+    }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     <div className={styles.navPeople}>
@@ -579,7 +566,7 @@ export function InternalChatPanel({
         <div className={styles.groupRow}>
           <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
             <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
-            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(group.lastMessage.createdAt))}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
+            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time dateTime={group.lastMessage.createdAt} title={time(group.lastMessage.createdAt)}>{chatPreviewTime(group.lastMessage.createdAt)}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
             {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
           </Button>
@@ -589,7 +576,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b>{person.name}</b>{chat?.lastMessage&&<time>{new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(chat.lastMessage.createdAt))}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>
@@ -643,26 +630,15 @@ export function InternalChatPanel({
                   className={styles.personRow}
                   key={person.id}
                   aria-label={`Nhắn riêng với ${person.name}`}
-                  onClick={() => {
-                    setBusy(true);
-                    void (
-                      chat ? store.select(chat.id) : store.direct(person.id)
-                    )
-                      .then(() => {
-                        setInbox(false);
-                        setQuery("");
-                      })
-                      .catch((error) => fail(id, error))
-                      .finally(() => setBusy(false));
-                  }}
+                  onClick={()=>void selectPerson(person.id)}
                   disabled={busy}
                 >
                   <Avatar person={person} />
                   <span className={styles.personCopy}>
                     <span className={styles.personTop}>
-                      <b>{person.name}</b>
+                      <b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>
                       {chat?.lastMessage && (
-                        <time>{time(chat.lastMessage.createdAt)}</time>
+                        <time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>
                       )}
                     </span>
                     <p>
@@ -700,8 +676,9 @@ export function InternalChatPanel({
           </div>
         )
       ) : !id ? <p className={styles.empty}>Chọn một người ở danh sách để bắt đầu trao đổi.</p> : (
-        <div className={styles.frame}>
-          <div className={styles.thread}>
+        <div className={styles.frame} aria-busy={openingOther||undefined}>
+          {openingOther&&openingPerson&&<div className={styles.openingConversation} role="status"><Avatar person={openingPerson}/><b>{chatPersonLabel(openingPerson)}</b><span>Đang mở hội thoại…</span><Button onClick={()=>{openingRequest.current++;setOpening(null);}}>Quay lại</Button></div>}
+          <div className={styles.thread} inert={openingOther||undefined} aria-hidden={openingOther||undefined}>
             <div className={`${styles.roomHeader} ${surfaces.header}`}>
               {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
               {!navigationTarget && conversation?.kind === "DIRECT" && (
@@ -725,7 +702,7 @@ export function InternalChatPanel({
                   )}
                 </span>
                 <span className={styles.identityText}>
-                  <b>{conversation?.name || "Chọn hội thoại"}</b>
+                  <b>{conversation?.name || "Chọn hội thoại"}{conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
                   <small>
                     {conversation?.kind === "DIRECT"
                       ? conversation.other?.active ? "" : "Chỉ xem lịch sử"
@@ -774,18 +751,19 @@ export function InternalChatPanel({
               )}
               {messages.map((message,index) => (
                 <Fragment key={message.id}>
-                {(index===0||new Date(messages[index-1].createdAt).toDateString()!==new Date(message.createdAt).toDateString())&&<div className={styles.dateMarker}>{new Date(message.createdAt).toDateString()===new Date().toDateString()?"Hôm nay":new Date(message.createdAt).toLocaleDateString("vi-VN")}</div>}
+                {(index===0||chatDay(messages[index-1].createdAt)!==chatDay(message.createdAt))&&<div className={styles.dateMarker}>{chatDate(message.createdAt)}</div>}
                 {message.id===firstUnread&&<div className={styles.unreadMarker}>Tin nhắn chưa đọc</div>}
                 <article
                   key={message.id}
                   className={styles.message}
                   data-own={message.sender?.id === userId || undefined}
-                  data-grouped={index>0&&messages[index-1].sender?.id===message.sender?.id&&new Date(message.createdAt).getTime()-new Date(messages[index-1].createdAt).getTime()<5*60000&&new Date(message.createdAt).toDateString()===new Date(messages[index-1].createdAt).toDateString()&&message.id!==firstUnread||undefined}
+                  data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
                   aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
+                  {conversation?.kind==="COMMON"&&message.sender?.id!==userId&&!sameChatBurst(messages[index-1],message,firstUnread)&&<span className={styles.senderLabel}>{message.ben?"Ben":message.sender?chatPersonLabel(message.sender):"Thành viên"}</span>}
                   {message.ben?<span className={`${styles.avatar} ${styles.benAvatar}`} role="img" aria-label="Ben"><Sparkles size={15}/></span>:<Avatar person={message.sender} />}
                   <div className={styles.messageBody}
                     role={!message.pending&&!message.error?"button":undefined}
@@ -896,16 +874,11 @@ export function InternalChatPanel({
                     ) : null}
                     {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:"ben",assistantConversationId:message.ben!.privateConversationId}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                   </div>
+                  {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time></span>}
                 </article>
                 </Fragment>
               ))}
-              {!messages.length && (
-                <p className={styles.empty}>
-                  {state.loading[id] || !state.bootstrap
-                    ? "Đang tải hội thoại…"
-                    : "Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}
-                </p>
-              )}
+              {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>Chưa có tin nhắn. Bắt đầu trao đổi tại đây.</p>)}
             </div>
             {state.historyMode[id] && (
               <Button
@@ -1313,3 +1286,4 @@ export function InternalChatPanel({
     </section>
   );
 }
+

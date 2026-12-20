@@ -1332,3 +1332,29 @@
 
 
 .workspaceChat .roomIdentity .roomIcon {height:auto;background:transparent;border-radius:0;color:inherit;}
+
+
+/* Read identity and time without repeating metadata on every bubble. */
+.personPosition{font-size:.8em;font-weight:400;opacity:.8;}
+.message{flex-wrap:wrap;row-gap:0;column-gap:8px;}
+.senderLabel,.bubbleStamp{flex:0 0 100%;box-sizing:border-box;padding-left:36px;color:var(--chat-muted);font-size:11px;line-height:16px;}
+.senderLabel{margin-bottom:4px;}
+.bubbleStamp{margin-top:4px;font-size:10px;}
+.message[data-own=true] .bubbleStamp{text-align:right;padding-left:0;padding-right:36px;}
+.message[data-grouped=true]{margin-top:-4px;}
+.dateMarker{font-size:11px;line-height:18px;margin:20px 0 14px;}
+.conversationRow[data-opening=true]{background:var(--chat-hover);}
+@media(max-width:760px){.workspaceNavigation .conversationRow[data-opening=true]{background:var(--chat-hover);}.workLayout[data-mobile-thread=true] .workPanel{animation:chatThreadEnter 160ms ease-out;}}
+@keyframes chatThreadEnter{from{opacity:.45;transform:translateX(8px);}to{opacity:1;transform:none;}}
+@media(prefers-reduced-motion:reduce){.workLayout[data-mobile-thread=true] .workPanel{animation:none;}.conversationRow{transition:none;}}
+
+.loadingThread{display:flex;flex-direction:column;gap:12px;padding:20px 0;}
+.loadingThread i{display:block;width:55%;height:38px;border-radius:10px;background:var(--chat-surface);animation:chatLoading 1.6s ease-in-out infinite;}
+.loadingThread i:nth-of-type(2){width:35%;}.loadingThread i:nth-of-type(3){width:45%;align-self:flex-end;background:var(--chat-hover);}
+@keyframes chatLoading{50%{opacity:.5;}}
+@media(prefers-reduced-motion:reduce){.loadingThread i{animation:none;}}
+
+.openingConversation{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--chat-bg);color:var(--chat-muted);font-size:12px;}
+.openingConversation b{color:var(--chat-text);font-weight:600;}.openingConversation button{margin-top:6px;color:var(--chat-blue);}
+.roomHeader .personPosition{opacity:1;}
+.navTop time,.personTop time,.bubbleStamp,.dateMarker,.senderLabel{color:var(--admin-color-muted,#64748b);}

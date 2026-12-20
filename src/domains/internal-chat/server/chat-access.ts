@@ -19,6 +19,7 @@ export const staffWhere = {
   ],
 } satisfies Prisma.UserWhereInput;
 export const personSelect = {
+  roles: {select:{name:true}},
   id: true,
   name: true,
   avatarUrl: true,
@@ -98,3 +99,4 @@ export async function assertChatAdmin(db:DB,actor:ChatActor) {
  if(!await db.user.findFirst({where:{id:actor.id,isActive:true,roles:{some:{name:"ADMIN"}}},select:{id:true}})) throw new ChatError("Chỉ admin được quản lý nhóm và lưu trữ.",403);
  return person;
 }
+

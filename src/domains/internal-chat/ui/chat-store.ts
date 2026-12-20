@@ -91,6 +91,7 @@ const uniqueMessages = (rows: ChatMessage[]) => {
 };
 
 export function createChatStore(userId: string) {
+  let selectionIntent=0;
   let state = initial(),
     listeners = new Set<() => void>(),
     members = 0,
@@ -441,6 +442,7 @@ export function createChatStore(userId: string) {
       emit({ dockOpen: dockOwners.size > 0 });
     },
     async select(id: string) {
+      selectionIntent++;
       const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
       const keep=(key:string)=>key===id||retained.includes(key)||Boolean(state.sending[key]);
       for(const key of Object.keys(state.messages))if(!keep(key))cursor.delete(key);
@@ -460,13 +462,16 @@ export function createChatStore(userId: string) {
       });
       saveDrafts();
     },
-    async direct(personId: string) {
-      const result = await post<{ id: string }>({
-        action: "direct",
-        userId: personId,
-      });
-      await refreshBootstrap();
-      await store.select(result.id);
+    async direct(personId:string,options?:{onSelected?:()=>void;isCurrent?:()=>boolean}){
+      const intent=++selectionIntent;
+      const result=await post<{id:string}>({action:"direct",userId:personId});
+      if(intent!==selectionIntent||(options?.isCurrent&&!options.isCurrent())){void refreshBootstrap();return result.id;}
+      const bootstrap=state.bootstrap,other=bootstrap?.people.find(p=>p.id===personId);
+      if(bootstrap&&other&&!bootstrap.conversations.some(c=>c.id===result.id))emit({bootstrap:{...bootstrap,conversations:[...bootstrap.conversations,{id:result.id,kind:"DIRECT",name:other.name,other,latestSequence:"0",lastReadSequence:"0",muted:false,unreadCount:0,lastMessage:null,accessRevision:"direct"}]}});
+      const loading=store.select(result.id);
+      options?.onSelected?.();
+      void refreshBootstrap();
+      await loading;
       return result.id;
     },
     async send(id: string) {
@@ -593,6 +598,7 @@ export function createChatStore(userId: string) {
       await loadMessages(id, true);
     },
     async around(id: string, messageId: string) {
+      selectionIntent++;
       if (state.sending[id])
         throw new ChatRequestError(
           "Chờ tin nhắn gửi xong trước khi mở tin cũ.",
@@ -797,3 +803,4 @@ export function currentChatConversation(
     selected === "common" ? c.kind === "COMMON" : c.id === selected,
   );
 }
+
