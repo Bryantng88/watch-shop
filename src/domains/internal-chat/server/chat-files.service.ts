@@ -1,44 +1,15 @@
+import { verifyChatFile } from "./chat-file-validation";
+export { CHAT_FILE_MAX_BYTES } from "./chat-file-validation";
+import { uploadPersonalVaultFile } from "./personal-vault.service";
 import { createHash } from "node:crypto";
-import sharp from "sharp";
-import { prepareWorkImage } from "@/domains/work-media/server/work-image-processing";
 import { prisma } from "@/server/db/client";
 import { mediaStorage } from "@/domains/media/storage";
-import { prepareWorkDocument } from "@/domains/work-media/server/work-document-processing";
 import {
   assertChatConversation,
   assertChatStaff,
   ChatError,
   type ChatActor,
 } from "./chat-access";
-export const CHAT_FILE_MAX_BYTES = 10 * 1024 * 1024;
-async function verify(bytes: Uint8Array, mime: string, name: string) {
-  if (!bytes.length || bytes.length > CHAT_FILE_MAX_BYTES)
-    throw new ChatError("Tệp đính kèm tối đa 10 MB.", 413);
-  if (["image/jpeg", "image/png", "image/webp"].includes(mime)) {
-    try {
-      const meta = await sharp(bytes, {
-        limitInputPixels: 40000000,
-      }).metadata();
-      const actual = {
-        jpeg: "image/jpeg",
-        png: "image/png",
-        webp: "image/webp",
-      }[meta.format as "jpeg" | "png" | "webp"];
-      if (actual !== mime || !meta.width || !meta.height) throw Error();
-      return { bytes: await prepareWorkImage(bytes,mime), mime: "image/webp" };
-    } catch {
-      throw new ChatError("Ảnh không hợp lệ hoặc quá lớn.");
-    }
-  }
-  try {
-    const doc = prepareWorkDocument(bytes, mime, name);
-    return { bytes: doc.bytes, mime: doc.mimeType };
-  } catch {
-    throw new ChatError(
-      "Chọn ảnh JPEG/PNG/WebP hoặc tài liệu PDF/DOCX/XLSX tối đa 10 MB.",
-    );
-  }
-}
 const dto = (a: {
   id: string;
   name: string;
@@ -56,8 +27,10 @@ export async function uploadChatFile(
   await assertChatConversation(prisma, conversationId, actor);
   const name =
     input.name.replace(/[\x00-\x1f\x7f]/g, "").slice(0, 180) || "Tệp đính kèm";
-  const verified = await verify(input.bytes, input.mimeType, name),
+  const verified = await verifyChatFile(input.bytes, input.mimeType, name),
     checksum = createHash("sha256").update(verified.bytes).digest("hex");
+  // Reuse the verified image bytes; a phone upload is normalized only once.
+  await uploadPersonalVaultFile(actor,input,verified);
   // Existing private-work namespace rejects public signing, browsing and website copy.
   // Chat owns its own subdirectory and authorizes every read; no media bindings change.
   const key = `media/work/internal-chat/${conversationId}/${input.id}`;

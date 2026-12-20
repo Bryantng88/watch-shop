@@ -23,6 +23,8 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
                 username: true,
                 name: true,
                 isActive: true,
+                chatGroupManage:true,
+                personalStorageQuotaBytes:true,
                 createdAt: true,
                 updatedAt: true,
                 vendorTechnicalAccount: { select: { vendorId: true } },
@@ -60,6 +62,8 @@ export async function createUserRepo(data: {
     passwordHash: string;
     roleIds: string[];
     isActive: boolean;
+    chatGroupManage?:boolean;
+    personalStorageQuotaBytes?:bigint;
 }) {
     return prisma.user.create({
         data: {
@@ -68,6 +72,8 @@ export async function createUserRepo(data: {
             name: data.name,
             passwordHash: data.passwordHash,
             isActive: data.isActive,
+            chatGroupManage:data.chatGroupManage,
+            personalStorageQuotaBytes:data.personalStorageQuotaBytes,
             roles: { connect: data.roleIds.map((id) => ({ id })) },
         },
         select: {
@@ -88,11 +94,16 @@ export async function updateUserRepo(
         isActive?: boolean;
         passwordHash?: string;
         roleIds?: string[];
+        chatGroupManage?:boolean;
+        personalStorageQuotaBytes?:bigint;
     }
 ) {
     return db.user.update({
         where: { id },
+        select:{id:true,email:true,name:true},
         data: {
+            ...(data.chatGroupManage!==undefined?{chatGroupManage:data.chatGroupManage}:{}),
+            ...(data.personalStorageQuotaBytes!==undefined?{personalStorageQuotaBytes:data.personalStorageQuotaBytes}:{}),
             ...(data.email !== undefined ? { email: data.email } : {}),
             ...(data.username !== undefined ? { username: data.username } : {}),
             ...(data.name !== undefined ? { name: data.name } : {}),

@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import {ChatError} from "@/domains/internal-chat/server/chat-access";
 // app/api/admin/users/route.ts
 import { NextResponse } from "next/server";
 
@@ -12,24 +13,26 @@ export async function POST(req: Request) {
 
     try {
         const body = await req.json();
-        const user = await createAdminUser(body);
+        const user = await createAdminUser(body,auth);
 
         return NextResponse.json(user, { status: 201 });
-    } catch (err: any) {
+    } catch (err: unknown) {
+        if(err instanceof ChatError)return NextResponse.json({message:err.message},{status:err.status});
         if (err instanceof ZodError) return NextResponse.json({message:err.issues[0]?.message || "Dữ liệu không hợp lệ"},{status:400});
         console.error("CREATE_USER_ERROR:", err);
+        const errorMessage=err instanceof Error?err.message:String(err);
 
-        if (err?.message === "EMAIL_EXISTS" || err?.message === "Email đã tồn tại") {
+        if (errorMessage === "EMAIL_EXISTS" || errorMessage === "Email đã tồn tại") {
             return NextResponse.json({ message: "Email đã tồn tại" }, { status: 409 });
         }
 
-        if (err?.message === "USERNAME_EXISTS") return NextResponse.json({message:"Tên đăng nhập đã được sử dụng"},{status:409});
-        if (err?.message === "INVALID_INPUT") {
+        if (errorMessage === "USERNAME_EXISTS") return NextResponse.json({message:"Tên đăng nhập đã được sử dụng"},{status:409});
+        if (errorMessage === "INVALID_INPUT") {
             return NextResponse.json({ message: "Thiếu dữ liệu bắt buộc" }, { status: 400 });
         }
 
         return NextResponse.json(
-            { message: "Create user failed", detail: err?.message ?? String(err) },
+            { message: "Create user failed", detail: errorMessage ?? String(err) },
             { status: 500 }
         );
     }

@@ -19,6 +19,7 @@ import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/Admin
 
 type Role = { id: string; name: string; description: string | null; permissions: string[] };
 type UserItem = {
+    collaboration:{manageGroups:boolean;quotaMb:number};
     id: string;
     email: string;
     username?: string | null;
@@ -30,6 +31,7 @@ type UserItem = {
     updatedAt: string;
 };
 type EditorState = {
+    collaboration?:{manageGroups:boolean;quotaMb:number};
     id?: string;
     username: string;
     email: string;
@@ -49,6 +51,7 @@ type PageProps = {
     canCreate: boolean;
     canUpdate: boolean;
     canManageRoles: boolean;
+    canManageCollaboration:boolean;
 };
 
 function dateText(value: string) {
@@ -82,6 +85,12 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
                 <Field label={state.id ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (bắt buộc)"} type="password" required={!state.id} minLength={passwordMinimum} value={state.password} onChange={event => onChange({ password: event.target.value })} autoComplete="new-password" />
             </div>
             <label className={s.checkRow}><input type="checkbox" checked={state.isActive} onChange={event => onChange({ isActive: event.target.checked })} /><span><strong>Tài khoản hoạt động</strong><span className={s.metadata}>Cho phép đăng nhập và sử dụng hệ thống.</span></span></label>
+            {state.collaboration&&<>
+            <div className={s.editorHeading}><h3 className={s.sectionTitle}>Trao đổi & Kho riêng</h3></div>
+            <label className={s.checkRow}><input type="checkbox" checked={state.collaboration.manageGroups} onChange={e=>onChange({collaboration:{...state.collaboration!,manageGroups:e.target.checked}})}/><span><strong>Tạo và quản lý nhóm</strong><span className={s.metadata}>Chỉ quản lý nhóm người dùng này tạo. Admin quản lý tất cả nhóm.</span></span></label>
+            <Field label="Dung lượng Kho riêng (MB)" type="number" min={0} max={1048576} step={1} required value={state.collaboration.quotaMb} onChange={e=>onChange({collaboration:{...state.collaboration!,quotaMb:e.target.valueAsNumber}})}/>
+            <p className={s.metadata}>0 MB: chưa cho phép upload. Tệp đã lưu không tự xóa; giảm hạn mức chỉ chặn upload mới khi hết chỗ.</p>
+            </>}
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Vai trò truy cập</h3><span className={s.metadata}>{state.roleIds.length} vai trò · {selectedPermissions} quyền hiệu lực</span></div>
             <div className={s.checkList}>{roles.map(role => <label key={role.id} className={s.checkRow}><input type="checkbox" checked={state.roleIds.includes(role.id)} onChange={event => onChange({ roleIds: event.target.checked ? [...state.roleIds, role.id] : state.roleIds.filter(id => id !== role.id) })} /><span><strong>{role.name}</strong><span className={s.metadata}>{role.description || `${role.permissions.length} quyền`}</span></span></label>)}</div>
         </fieldset>
@@ -97,7 +106,7 @@ export default function UserListPageClient(props: PageProps) {
     const dialog = useAppDialog();
     const [editor, setEditor] = useState<EditorState | null>(() =>
         canCreate && rawSearchParams.create === "1"
-            ? { username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true }
+            ? { username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true,...(props.canManageCollaboration?{collaboration:{manageGroups:false,quotaMb:0}}:{}) }
             : null
     );
     const [busy, setBusy] = useState(false);
@@ -138,11 +147,11 @@ export default function UserListPageClient(props: PageProps) {
     }
 
     function createUser() {
-        openEditor({ username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true });
+        openEditor({ username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true,...(props.canManageCollaboration?{collaboration:{manageGroups:false,quotaMb:0}}:{}) });
     }
 
     function editUser(user: UserItem) {
-        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive });
+        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) });
     }
 
     async function saveUser() {

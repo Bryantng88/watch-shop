@@ -1,0 +1,50 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Isolated command boundary tests; no real storage or database. */
+const {buildSync}=require('esbuild'),vm=require('node:vm'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
+let quota=8n,active=true,member=true,canMedia=true,admin=false,writes=0,copies=0,reservations=0;
+const files=new Map(),invocation={id:randomUUID(),requesterId:'owner',requesterMembershipId:'period1',assistantConversationId:'assistant',status:'COMPLETED',vaultTransfer:null,source:{senderId:'owner',conversationId:'group',sequence:1n,attachments:[]}};
+const matches=(file,where)=>file&&(!where.userId||file.userId===where.userId)&&(!where.ready||file.ready)&&(!where.mimeType||file.mimeType===where.mimeType)&&(!where.id?.in||where.id.in.includes(file.id));
+let queue=Promise.resolve();
+const db={
+ user:{findFirst:async args=>active&&(!args.where.roles||admin)?{id:'owner',name:'Owner'}:null,findUniqueOrThrow:async()=>({personalStorageQuotaBytes:quota,roles:admin?[{name:'ADMIN',permissions:[]}]:[{name:'STAFF',permissions:canMedia?[{code:'MEDIA_VIEW'},{code:'PRODUCT_UPDATE'}]:[]}]} )},
+ personalVaultFile:{findUnique:async args=>files.get(args.where.id),findFirst:async args=>matches(files.get(args.where.id),args.where)?files.get(args.where.id):null,findMany:async args=>[...files.values()].filter(file=>matches(file,args.where)),aggregate:async args=>{const rows=[...files.values()].filter(file=>matches(file,args.where));return {_sum:{sizeBytes:rows.reduce((sum,file)=>sum+file.sizeBytes,0)},_count:rows.length};},create:async args=>{const file={...args.data,ready:false,createdAt:new Date()};files.set(file.id,file);return file;},update:async args=>Object.assign(files.get(args.where.id),args.data)},
+ internalChatConversation:{findUnique:async()=>({id:'group',kind:'COMMON',membershipConfigured:true,memberships:member?[{id:'period1',userId:'owner',leftAt:null,visibleAfterSequence:0n}]:[]})},
+ internalChatBenInvocation:{findUnique:async args=>(args.where.id&&args.where.id!==invocation.id)||(args.where.assistantConversationId&&args.where.assistantConversationId!=='assistant')?null:invocation,findUniqueOrThrow:async()=>invocation,findMany:async()=>invocation.vaultTransfer?.status==='APPROVED'?[invocation]:[],update:async args=>Object.assign(invocation,args.data),updateMany:async args=>{if(invocation.vaultTransfer?.status===args.where.vaultTransfer.equals)Object.assign(invocation,args.data);return {count:1};}},
+ $queryRaw:async()=>[],
+ $transaction:fn=>{const result=queue.then(()=>fn(db));queue=result.catch(()=>{});return result;},
+};
+const ports={
+ 'vault-db':{prisma:db},
+ 'vault-validation':{verifyChatFile:async bytes=>({bytes,mime:'image/webp'})},
+ 'vault-media':{reserveVaultMedia:async(_db,input)=>{reservations++;return {id:input.id};},writeVaultMedia:async()=>{writes++;return {etag:'verified'};},finishVaultMedia:async()=>{},readVaultMedia:async()=>({bytes:new Uint8Array([1])})},
+ 'vault-copy':{copyVaultToMediaSource:async()=>{copies++;}},
+};
+function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,platform:'node',format:'cjs',write:false,packages:'external',alias:{'@/server/db/client':'vault-db','@/domains/media/application/private-vault-media':'vault-media','@/domains/media/application/vault-source-transfer':'vault-copy','@/domains/internal-chat/server/chat-file-validation':'vault-validation'},external:Object.keys(ports)}).outputFiles[0].text;const port={exports:{}};vm.runInNewContext(compiled,{module:port,exports:port.exports,require:name=>ports[name]||require(name)});return port.exports;}
+(async()=>{
+ const workerRelease=require('node:fs').readFileSync('ops/deployment/Dockerfile.ben-quick-name','utf8');
+ assert.ok(workerRelease.includes('FROM ${BASE_WORKER_IMAGE}'),'release preserves the configured worker runtime');
+ for(const source of ['customer-assistant-protocol.mjs','customer-turn-schema.json'])assert.ok(workerRelease.includes('ops/codex-worker/'+source),'production worker ships '+source);
+ const vault=load('src/domains/internal-chat/server/personal-vault.service.ts'),transfer=load('src/domains/internal-chat/server/vault-transfer.service.ts'),policy=load('src/domains/internal-chat/server/user-collaboration-policy.ts');
+ const actor={id:'owner',roles:['ADMIN'],permissions:['MEDIA_VIEW','PRODUCT_UPDATE']}; // Spoofed snapshots must not grant live rights.
+ const input={id:randomUUID(),name:'photo.jpg',mimeType:'image/jpeg',bytes:new Uint8Array([1,2,3,4])};
+ await vault.uploadPersonalVaultFile(actor,input);await vault.uploadPersonalVaultFile(actor,input);
+ assert.equal(reservations,1);assert.equal(writes,1,'retry reuses the stored private object');
+ await assert.rejects(vault.uploadPersonalVaultFile({...actor,id:'another'},input),/thay đổi/);
+ const attempts=await Promise.allSettled([1,2].map(()=>vault.uploadPersonalVaultFile(actor,{...input,id:randomUUID()})));
+ assert.equal(attempts.filter(result=>result.status==='fulfilled').length,1,'reserved and stored bytes share one quota');
+ quota=0n;assert.ok(await vault.readPersonalVaultFile(actor,input.id),'lower quota does not remove old files');
+ await assert.rejects(vault.uploadPersonalVaultFile(actor,{...input,id:randomUUID()}),/chưa cấp/);
+ await assert.rejects(policy.userCollaborationChanges({manageGroups:true,quotaMb:1},actor),/Chỉ admin/);
+ admin=true;assert.equal((await policy.userCollaborationChanges({manageGroups:true,quotaMb:2},actor)).personalStorageQuotaBytes,2097152n);admin=false;
+ invocation.source.attachments=[{id:input.id,uploaderId:'owner',ready:true,deletionQueuedAt:null}];
+ const plan={sourceMessageId:invocation.id,attachmentIds:[input.id],destination:'INLINE',segment:'MEN'};
+ await assert.rejects(transfer.prepareVaultTransfer(db,'assistant','owner',randomUUID(),JSON.stringify(plan)),/đã cũ/);
+ await assert.rejects(transfer.prepareVaultTransfer(db,'assistant','owner',invocation.id,JSON.stringify({...plan,attachmentIds:[randomUUID()]})),/đính kèm/);
+ canMedia=false;await assert.rejects(transfer.prepareVaultTransfer(db,'assistant','owner',invocation.id,JSON.stringify(plan)),/chưa có quyền/);canMedia=true;
+ await transfer.prepareVaultTransfer(db,'assistant','owner',invocation.id,JSON.stringify(plan));assert.equal(copies,0,'model can prepare, never execute');
+ await assert.rejects(transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,{...actor,id:'another'}),/Không tìm thấy/);
+ await assert.rejects(transfer.approveVaultTransfer(invocation.id,randomUUID(),actor),/thay đổi/);
+ await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);member=false;await transfer.drainVaultTransfers();assert.equal(copies,0,'removed member cannot execute approved work');assert.equal(invocation.vaultTransfer.status,'FAILED');
+ member=true;await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);await transfer.drainVaultTransfers();await transfer.drainVaultTransfers();assert.equal(copies,1);assert.equal(invocation.vaultTransfer.status,'SUCCEEDED');
+ active=false;await assert.rejects(vault.personalVaultOverview(actor),/đang hoạt động/);
+ console.log('PASS private file isolation, quota reservations, retry, reduced quota, live admin settings, source-bound review, explicit approval, permission/member revocation and idempotent execution');
+})().catch(error=>{console.error(error);process.exitCode=1;});

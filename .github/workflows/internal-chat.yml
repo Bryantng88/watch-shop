@@ -43,6 +43,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://chat_test:chat_test@127.0.0.1:5432/chat_test
       DIRECT_URL: postgresql://chat_test:chat_test@127.0.0.1:5432/chat_test
+      # File integration replaces MediaStorage in memory; this is metadata only, never a real bucket.
+      S3_BUCKET: chat-fixture-no-real-storage
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +60,7 @@ jobs:
           mkdir -p .generated
           node - <<'JS'
           const fs=require('node:fs');
-          const schema=fs.readFileSync('prisma/schema.prisma','utf8').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'');
+          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles).*\n/gm,'');
           fs.writeFileSync('.generated/chat-before.prisma',schema);
           JS
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate
@@ -66,6 +68,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218110000_internal_chat_group_membership/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218120000_chat_history_and_storage/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -75,6 +78,7 @@ jobs:
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
+      - run: node scripts/internal-chat/personal-vault-policy.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/reference-detail.cjs

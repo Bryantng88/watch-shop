@@ -32,7 +32,10 @@ export const chatGroupInput = z.object({
   historyByUser: z.record(chatId, z.enum(["FROM_JOIN", "FULL"])).refine(v => Object.keys(v).length <= 500).default({}),
   version: z.number().int().nonnegative().max(2147483646),
 }).strict();
+export const createChatGroupInput=z.object({requestId:z.string().uuid(),name:z.string().trim().min(1).max(80),memberIds:z.array(chatId).max(499)}).strict();
 export const chatCommand = z.discriminatedUnion("action", [
+  z.object({action:z.literal("approveVaultTransfer"),id:chatId,reviewKey:z.string().uuid()}).strict(),
+  z.object({ action:z.literal("createGroup"), input:createChatGroupInput }).strict(),
   z.object({ action: z.literal("group"), input: chatGroupInput }).strict(),
   z.object({ action: z.literal("direct"), userId: chatId }).strict(),
   z.object({ action: z.literal("send"), input: sendChatInput }).strict(),

@@ -36,6 +36,7 @@ export default async function UsersPage({
             canCreate={isAdmin || permissionSet.has(PERMISSIONS.USER_CREATE) || permissionSet.has(PERMISSIONS.USER_MANAGE)}
             canUpdate={isAdmin || permissionSet.has(PERMISSIONS.USER_UPDATE) || permissionSet.has(PERMISSIONS.USER_MANAGE)}
             canManageRoles={isAdmin || permissionSet.has(PERMISSIONS.USER_MANAGE)}
+            canManageCollaboration={isAdmin}
         /></DirectoryWorkspace>
     );
 

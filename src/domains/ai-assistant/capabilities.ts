@@ -7,6 +7,7 @@ import type { AssistantPlan } from "./live-contract";
 
 export type AssistantAuthority = { id?:string; admin: boolean; permissions: ReadonlySet<string> };
 export const LOOKUP_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
+  "vault.transfer.prepare":["MEDIA_VIEW","PRODUCT_UPDATE"],
   "repository.info": [], "repository.history": [], "repository.tree": [], "repository.file": [], "repository.pullRequests": [],
   "navigation.open": [],
   "stock.receipts": ["WATCH_ACQUISITION_VIEW", "PRODUCT_VIEW"],
