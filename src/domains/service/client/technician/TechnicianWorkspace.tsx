@@ -411,7 +411,7 @@ export function IssueDetail({
       }}
       className={`${ADMIN_PANEL.businessScreen} fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl`}
     >
-      <div className={ADMIN_PANEL.businessHeader} data-stacked>
+      <div className={`${ADMIN_PANEL.businessHeader} sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]`} data-stacked>
         <AdminButton variant="secondary"
           type="button"
           disabled={busy}
