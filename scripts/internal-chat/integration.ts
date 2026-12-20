@@ -99,6 +99,7 @@ async function main() {
   const vaultNote=input(vaultA.id,"Ghi chú riêng");
   const savedVaultNote=await chat.sendChat(vaultNote,a);
   assert.equal((await chat.sendChat(vaultNote,a)).id,savedVaultNote.id,"vault notes preserve send idempotency");
+  assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:savedVaultNote.id}}),1,"plain vault message queues Ben exactly once across retries");
   assert.ok((await chat.chatMessages(vaultA.id,a)).items.some(m=>m.body==="Ghi chú riêng"));
   await assert.rejects(chat.sendChat({...input(vaultA.id),mentions:[b.id]},a));
   await assert.rejects(chat.sendChat({...input(vaultA.id),references:[{type:"WATCH",id:"not-a-watch"}]},a));

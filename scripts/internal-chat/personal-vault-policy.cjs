@@ -5,7 +5,7 @@ const files=new Map(),invocation={id:randomUUID(),requesterId:'owner',requesterM
 const matches=(file,where)=>file&&(!where.userId||file.userId===where.userId)&&(!where.ready||file.ready)&&(!where.mimeType||file.mimeType===where.mimeType)&&(!where.id?.in||where.id.in.includes(file.id));
 let queue=Promise.resolve();
 const db={
- user:{findFirst:async args=>active&&(!args.where.roles||admin)?{id:'owner',name:'Owner'}:null,findUniqueOrThrow:async()=>({personalStorageQuotaBytes:quota,roles:admin?[{name:'ADMIN',permissions:[]}]:[{name:'STAFF',permissions:canMedia?[{code:'MEDIA_VIEW'},{code:'PRODUCT_UPDATE'}]:[]}]} )},
+ user:{findFirst:async args=>active&&(!args.where.roles||admin)?{id:'owner',name:'Owner',roles:admin?[{name:'ADMIN'}]:[{name:'STAFF'}]}:null,findUniqueOrThrow:async()=>({personalStorageQuotaBytes:quota,roles:admin?[{name:'ADMIN',permissions:[]}]:[{name:'STAFF',permissions:canMedia?[{code:'MEDIA_VIEW'},{code:'PRODUCT_UPDATE'}]:[]}]} )},
  personalVaultFile:{findUnique:async args=>files.get(args.where.id),findFirst:async args=>matches(files.get(args.where.id),args.where)?files.get(args.where.id):null,findMany:async args=>[...files.values()].filter(file=>matches(file,args.where)),aggregate:async args=>{const rows=[...files.values()].filter(file=>matches(file,args.where));return {_sum:{sizeBytes:rows.reduce((sum,file)=>sum+file.sizeBytes,0)},_count:rows.length};},create:async args=>{const file={...args.data,ready:false,createdAt:new Date()};files.set(file.id,file);return file;},update:async args=>Object.assign(files.get(args.where.id),args.data)},
  internalChatConversation:{findUnique:async()=>({id:'group',kind:'COMMON',membershipConfigured:true,memberships:member?[{id:'period1',userId:'owner',leftAt:null,visibleAfterSequence:0n}]:[]})},
  internalChatBenInvocation:{findUnique:async args=>(args.where.id&&args.where.id!==invocation.id)||(args.where.assistantConversationId&&args.where.assistantConversationId!=='assistant')?null:invocation,findUniqueOrThrow:async()=>invocation,findMany:async()=>invocation.vaultTransfer?.status==='APPROVED'?[invocation]:[],update:async args=>Object.assign(invocation,args.data),updateMany:async args=>{if(invocation.vaultTransfer?.status===args.where.vaultTransfer.equals)Object.assign(invocation,args.data);return {count:1};}},
@@ -34,6 +34,7 @@ function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,p
  quota=0n;assert.ok(await vault.readPersonalVaultFile(actor,input.id),'lower quota does not remove old files');
  await assert.rejects(vault.uploadPersonalVaultFile(actor,{...input,id:randomUUID()}),/chưa cấp/);
  await assert.rejects(policy.userCollaborationChanges({manageGroups:true,quotaMb:1},actor),/Chỉ admin/);
+ assert.equal((await vault.personalVaultOverview(actor)).manageStorageHref,undefined);admin=true;assert.equal((await vault.personalVaultOverview(actor)).manageStorageHref,'/admin/users?q=owner');admin=false;
  admin=true;assert.equal((await policy.userCollaborationChanges({manageGroups:true,quotaMb:2},actor)).personalStorageQuotaBytes,2097152n);admin=false;
  invocation.source.attachments=[{id:input.id,uploaderId:'owner',ready:true,deletionQueuedAt:null}];
  const plan={sourceMessageId:invocation.id,attachmentIds:[input.id],destination:'INLINE',segment:'MEN'};

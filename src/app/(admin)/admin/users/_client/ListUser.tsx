@@ -67,13 +67,13 @@ function paramsFromRecord(raw: PageProps["rawSearchParams"]) {
     return params;
 }
 
-function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave, passwordMinimum = 8 }: {
+function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave, passwordMinimum = 8, focusStorage = false }: {
     state: EditorState; roles: Role[]; busy: boolean; dirty: boolean; error: string;
     onChange: (patch: Partial<EditorState>) => void; onClose: () => void; onSave: () => void;
-    passwordMinimum?: number;
+    passwordMinimum?: number; focusStorage?: boolean;
 }) {
     const editorRef = useRef<HTMLFormElement>(null);
-    useEffect(() => { editorRef.current?.scrollIntoView({ block: "nearest" }); editorRef.current?.querySelector<HTMLInputElement>("input")?.focus(); }, [state.id]);
+    useEffect(() => { editorRef.current?.scrollIntoView({ block: "nearest" }); const input=editorRef.current?.querySelector<HTMLInputElement>(focusStorage?'input[name=personalStorageQuotaMb]':"input");input?.focus();input?.scrollIntoView({block:"nearest"}); }, [state.id,focusStorage]);
     const selectedPermissions = useMemo(() => new Set(roles.filter(role => state.roleIds.includes(role.id)).flatMap(role => role.permissions)).size, [roles, state.roleIds]);
     return <form ref={editorRef} data-admin-form className={`${s.form} ${s.editor}`} aria-label={state.id ? "Chỉnh sửa người dùng" : "Tạo người dùng"} onSubmit={event => { event.preventDefault(); onSave(); }}>
         <div className={s.editorHeading}><h3 className={s.sectionTitle}>{state.id ? "Chỉnh sửa người dùng" : "Tạo người dùng"}</h3><PageEditingState dirty={dirty} saving={busy} /></div>
@@ -88,7 +88,7 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
             {state.collaboration&&<>
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Trao đổi & Kho riêng</h3></div>
             <label className={s.checkRow}><input type="checkbox" checked={state.collaboration.manageGroups} onChange={e=>onChange({collaboration:{...state.collaboration!,manageGroups:e.target.checked}})}/><span><strong>Tạo và quản lý nhóm</strong><span className={s.metadata}>Chỉ quản lý nhóm người dùng này tạo. Admin quản lý tất cả nhóm.</span></span></label>
-            <Field label="Dung lượng Kho riêng (MB)" type="number" min={0} max={1048576} step={1} required value={state.collaboration.quotaMb} onChange={e=>onChange({collaboration:{...state.collaboration!,quotaMb:e.target.valueAsNumber}})}/>
+            <Field name="personalStorageQuotaMb" label="Dung lượng Kho riêng (MB)" type="number" min={0} max={1048576} step={1} required value={state.collaboration.quotaMb} onChange={e=>onChange({collaboration:{...state.collaboration!,quotaMb:e.target.valueAsNumber}})}/>
             <p className={s.metadata}>0 MB: chưa cho phép upload. Tệp đã lưu không tự xóa; giảm hạn mức chỉ chặn upload mới khi hết chỗ.</p>
             </>}
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Vai trò truy cập</h3><span className={s.metadata}>{state.roleIds.length} vai trò · {selectedPermissions} quyền hiệu lực</span></div>
@@ -109,6 +109,7 @@ export default function UserListPageClient(props: PageProps) {
             ? { username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true,...(props.canManageCollaboration?{collaboration:{manageGroups:false,quotaMb:0}}:{}) }
             : null
     );
+    const [focusStorage,setFocusStorage]=useState(false);
     const [busy, setBusy] = useState(false);
     const [saveError, setSaveError] = useState("");
     const busyRef = useRef(false);
@@ -135,7 +136,7 @@ export default function UserListPageClient(props: PageProps) {
         document.addEventListener("click", navigate, true);
         return () => document.removeEventListener("click", navigate, true);
     }, [editor, canLeave, router]);
-    async function openEditor(value: EditorState) { if (!await canLeave()) return; initial.current = JSON.stringify(value); setSaveError(""); setEditor(value); }
+    async function openEditor(value: EditorState, storage = false) { if (!await canLeave()) return; setFocusStorage(storage); initial.current = JSON.stringify(value); setSaveError(""); setEditor(value); }
     async function closeEditor() { if (await canLeave()) setEditor(null); }
 
     const currentQuery = Array.isArray(rawSearchParams.q) ? rawSearchParams.q[0] : rawSearchParams.q;
@@ -150,8 +151,8 @@ export default function UserListPageClient(props: PageProps) {
         openEditor({ username: "", email: "", name: "", password: "", roleIds: roles[0] ? [roles[0].id] : [], isActive: true,...(props.canManageCollaboration?{collaboration:{manageGroups:false,quotaMb:0}}:{}) });
     }
 
-    function editUser(user: UserItem) {
-        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) });
+    function editUser(user: UserItem, storage = false) {
+        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) },storage);
     }
 
     async function saveUser() {
@@ -189,11 +190,11 @@ export default function UserListPageClient(props: PageProps) {
             <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
             <AdminRefreshAction onRefresh={() => router.refresh()} />
         </form>
-        {editor && <UserEditor key={editor.id || "new"} state={editor} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
+        {editor && <UserEditor key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
             <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={user.username || user.email}>{user.username || user.email}</p></div></div>
-            <div className={`${s.metadata} ${s.roleList}`}>{user.roles.length ? user.roles.map(role => <span key={role.id} title={role.name}>{role.name}</span>) : "Chưa gán vai trò"}</div>
+            <div><div className={`${s.metadata} ${s.roleList}`}>{user.roles.length ? user.roles.map(role => <span key={role.id} title={role.name}>{role.name}</span>) : "Chưa gán vai trò"}</div>{props.canManageCollaboration&&<><p className={s.metadata}>Kho riêng: {user.collaboration.quotaMb.toLocaleString("vi-VN")} MB</p>{canUpdate&&<Button aria-label={`Cấp hoặc đổi dung lượng cho ${user.name || user.email}`} onClick={()=>editUser(user,true)}>Cấp / đổi dung lượng</Button>}</>}</div>
             <div><p className={`${s.metadata} ${s.status}`} data-active={user.isActive}>{user.isActive ? "Hoạt động" : "Đã khóa"}</p><p className={s.metadata}>Cập nhật {dateText(user.updatedAt)}</p></div>
             {canUpdate && <Button className={s.rowAction} aria-label={`Sửa ${user.name || user.email}`} onClick={() => editUser(user)}>Sửa</Button>}
         </li>)}</ul> : <p className={s.metadata}>{currentQuery ? "Không tìm thấy người dùng phù hợp." : "Chưa có người dùng."}</p>}

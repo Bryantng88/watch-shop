@@ -4,6 +4,8 @@ function load(entry,extra={}){const code=buildSync({entryPoints:[entry],bundle:t
 (async()=>{
  const mention=load('src/domains/internal-chat/shared/ben-mention.ts').benMentionCommand;
  assert.equal(mention('Xin chào'),null);assert.equal(mention('email@Ben.vn'),null);assert.equal(mention('@Benny làm việc'),null);assert.equal(mention('@Ben, kiểm tra CV-85'),'kiểm tra CV-85');assert.equal(mention('Xin @ben xem giúp'),'xem giúp');assert.equal(mention('@Ben'),'');
+ const command=load('src/domains/internal-chat/shared/ben-mention.ts').benChatCommand;
+ assert.equal(command('alo',true),'alo');assert.equal(command('alo',false),null);assert.equal(command('@Ben hello',true),'hello');assert.equal(command('@Ben hello',false),'hello');assert.equal(command('',true),'');
  const api=load('src/domains/ai-assistant/server/service.ts');
  const rights=new Map([['owner',['PRODUCT_VIEW']],['member',['PRODUCT_VIEW']]]);let row={id:'assistant',ownerId:'owner',state:{messages:[{id:'source',role:'user',text:'Xem sản phẩm'},{id:'answer',role:'assistant',text:'Kết quả ban đầu',requiredPermissions:['PRODUCT_VIEW']}]},evidence:[]};
  const db={customerAssistantConversation:{findFirst:async q=>q.where.ownerId===row.ownerId?row:null},user:{findFirst:async q=>rights.has(q.where.id)?{id:q.where.id,name:q.where.id,roles:[{name:'STAFF',permissions:rights.get(q.where.id).map(code=>({code}))}]}:null},taskItem:{findMany:async()=>[]}};
