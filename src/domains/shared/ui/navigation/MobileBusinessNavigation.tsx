@@ -18,7 +18,7 @@ export function MobileBusinessProvider({permissions,admin,children,pushControls}
       if(controller)return;
       controller=new AbortController();
       const timeout=setTimeout(()=>controller?.abort(),15000);
-      void fetch("/api/admin/mobile-navigation",{cache:"no-store",credentials:"same-origin",signal:controller.signal})
+      void fetch("/api/admin/internal-chat?navigationCounts=1",{cache:"no-store",credentials:"same-origin",signal:controller.signal})
         .then(async response=>{
           if(response.status===401||response.status===403){setCounts({});return;}
           if(!response.ok)throw new Error("COUNTS_UNAVAILABLE");
