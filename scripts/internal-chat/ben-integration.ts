@@ -30,12 +30,10 @@ async function main(){
  const dm=await openDirectChat(member.id,caller),privateSend=await sendChat({...command,conversationId:dm.id,requestId:randomUUID(),body:"@Ben Riêng ở đây"},caller);await drainChatBenInvocations();const privateJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:privateSend.id}});const privateClaim=await assistantWorker("claim",{});const privateRun=privateClaim.run as {id:string;leaseToken:string};await assistantWorker("finish",{id:privateRun.id,leaseToken:privateRun.leaseToken,reply:"DIRECT_ONLY"});await publishChatBenReplies();assert.ok((await chatMessages(dm.id,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="DIRECT_ONLY"));assert.equal(privateJob.requesterMembershipId,null);
  // A vault clarification resumes the same owned Ben session without another mention.
  const vault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!.id;
- const note=await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Ghi chú chưa gọi Ben"},caller);
- assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:note.id}}),0);
  const imageId=randomUUID(),media=await prisma.mediaObject.create({data:{bucket:"isolated-test",storageKey:"vault-clarification/"+imageId}});
  await prisma.personalVaultFile.create({data:{id:imageId,userId:caller.id,mediaObjectId:media.id,name:"watch.webp",mimeType:"image/webp",sizeBytes:8,checksum:"fixture",ready:true}});
  await prisma.internalChatAttachment.create({data:{id:imageId,conversationId:vault,uploaderId:caller.id,fileKey:"chat-clarification/"+imageId,checksum:"fixture",ready:true,name:"watch.webp",mimeType:"image/webp",size:8}});
- const first=await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"@Ben Đưa ảnh lên Inline",attachmentIds:[imageId]},caller);
+ const first=await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Đưa ảnh lên Inline",attachmentIds:[imageId]},caller);
  await drainChatBenInvocations();const firstJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:first.id}});
  const firstClaim=await assistantWorker("claim",{}),firstRun=firstClaim.run as {id:string;leaseToken:string;text:string};assert.equal(firstRun.id,firstJob.assistantConversationId);
  await assistantWorker("finish",{id:firstRun.id,leaseToken:firstRun.leaseToken,reply:"Bạn muốn Nam, Nữ hay Unisex?"});await publishChatBenReplies();
