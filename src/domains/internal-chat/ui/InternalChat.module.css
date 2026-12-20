@@ -1395,6 +1395,13 @@
  .workspaceRosterHeader .rosterTools>button{width:32px;height:32px;}
  .workspaceRosterHeader .rosterTools svg{width:17px;height:17px;}
 }
+@media(min-width:761px) and (max-width:1199px){
+ .workspaceNavigation .workspaceRosterHeader{gap:0;}
+ .workspaceNavigation .workspaceRosterHeader h2{font-size:14px;}
+ .workspaceRosterHeader .rosterTools{gap:0;}
+ .workspaceRosterHeader .rosterTools>button{width:24px;}
+ .workspaceRosterHeader .rosterTools svg{width:15px;height:15px;}
+}
 @media(max-width:760px){.rosterHeaderActions .rosterTools>button{color:var(--admin-chat-header-text,#fff);}}
 
 .groupMembers{max-height:320px;gap:4px;}.groupMembers legend{font-size:13px;font-weight:500;margin-bottom:8px;}.groupMembers label{min-height:48px;padding:6px 4px;border-radius:8px;font-size:14px;color:var(--admin-color-text,#18283c);}.groupMembers label:has(input:checked){background:var(--admin-color-focusSurface,#eff6ff);}.groupMembers label>span{flex:none;}
