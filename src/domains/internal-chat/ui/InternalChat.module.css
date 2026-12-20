@@ -1336,11 +1336,16 @@
 
 /* Read identity and time without repeating metadata on every bubble. */
 .personPosition{font-size:.8em;font-weight:400;opacity:.8;}
-.message{flex-wrap:wrap;row-gap:0;column-gap:8px;}
-.senderLabel,.bubbleStamp{flex:0 0 100%;box-sizing:border-box;padding-left:36px;color:var(--chat-muted);font-size:11px;line-height:16px;}
-.senderLabel{margin-bottom:4px;}
-.bubbleStamp{margin-top:4px;font-size:10px;}
-.message[data-own=true] .bubbleStamp{text-align:right;padding-left:0;padding-right:36px;}
+.message{display:grid;grid-template-columns:26px minmax(0,1fr);width:fit-content;row-gap:0;column-gap:8px;}
+.message > .avatar{grid-column:1;grid-row:2;}
+.message > .messageBody{grid-column:2;grid-row:2;}
+.message[data-own=true]{grid-template-columns:minmax(0,1fr) 26px;}
+.message[data-own=true] > .avatar{grid-column:2;}
+.message[data-own=true] > .messageBody{grid-column:1;}
+.senderLabel,.bubbleStamp{grid-column:2;box-sizing:border-box;padding-left:0;color:var(--chat-muted);font-size:11px;line-height:16px;}
+.senderLabel{grid-row:1;margin-bottom:4px;}
+.bubbleStamp{grid-row:3;margin-top:4px;font-size:10px;}
+.message[data-own=true] .bubbleStamp{grid-column:1;text-align:right;padding:0;}
 .message[data-grouped=true]{margin-top:-4px;}
 .dateMarker{font-size:11px;line-height:18px;margin:20px 0 14px;}
 .conversationRow[data-opening=true]{background:var(--chat-hover);}
