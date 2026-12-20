@@ -23,6 +23,7 @@ import {
 import {
   assertChatConversation,
   assertChatStaff,
+  ChatError,
 } from "../../src/domains/internal-chat/server/chat-access";
 import { resolveChatReference } from "../../src/domains/internal-chat/server/chat-references";
 import { chatCommand } from "../../src/domains/internal-chat/shared/chat-input";
@@ -487,8 +488,8 @@ async function main() {
   const adminBoot = await chat.chatBootstrap(observer);
   const settings = adminBoot.managedGroup!;
   assert.ok(settings && settings.memberIds.includes(a.id));
-  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},a), /Chỉ admin/);
-  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},{...a,roles:["ADMIN"]}), /Chỉ admin/, "stale session role never grants management");
+  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},a), (error:unknown)=>error instanceof ChatError&&error.status===403);
+  await assert.rejects(updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[a.id,observer.id],version:settings.version},{...a,roles:["ADMIN"]}), (error:unknown)=>error instanceof ChatError&&error.status===403, "stale session role never grants management");
   await updateChatGroup({conversationId:common,name:"Đội Vintic",memberIds:[observer.id],version:settings.version},observer);
   assert.equal((await chat.chatBootstrap(observer)).conversations.find(c=>c.id===common)?.name,"Đội Vintic");
   assert.equal((await chat.chatBootstrap(a)).conversations.some(c=>c.id===common),false);
