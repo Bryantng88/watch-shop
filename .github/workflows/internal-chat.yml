@@ -7,6 +7,7 @@ on:
       - "src/domains/personal-work/ui/**"
       - "src/domains/notification/**"
       - "src/app/api/admin/internal-chat/**"
+      - "src/app/api/admin/mobile-navigation/**"
       - "src/app/(admin)/admin/_client/AdminShell.tsx"
       - "src/app/(admin)/admin/ben/page.tsx"
       - "src/app/(admin)/admin/personal-work/page.tsx"
@@ -98,6 +99,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/mobile-badges.cjs
           node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs
           node scripts/mobile-business-chrome.browser.cjs
