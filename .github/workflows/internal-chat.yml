@@ -92,6 +92,7 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
+          node scripts/internal-chat/vault-navigation.cjs
           node scripts/check-mobile-business-layout.cjs
           node scripts/mobile-business-chrome.browser.cjs
       - uses: actions/upload-artifact@v4

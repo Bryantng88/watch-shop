@@ -1376,3 +1376,16 @@
 
 /* Keep header glyphs legible while preserving 44px touch targets. */
 .roomHeader .iconButton svg,.roomHeader .mobileBack svg{width:21px;height:21px;}
+
+/* The private vault participates in the inbox as a conversation destination. */
+.vaultAvatar{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.vaultIdentity{display:flex;align-items:center;gap:10px;min-width:0;flex:1;}
+.vaultIdentity>.vaultAvatar{width:40px;height:40px;flex:none;}
+.vaultThreadContent{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;}
+.rosterTools{display:flex;align-items:center;justify-content:flex-end;gap:2px;padding:4px 8px;}
+.rosterTools>button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:transparent;color:inherit;border:0;border-radius:8px;}
+.rosterTools>button:focus-visible{outline:2px solid currentColor;outline-offset:-4px;}
+.rosterTools svg{width:21px;height:21px;}
+.rosterHeaderActions{display:flex;align-items:center;flex:none;gap:0;}
+.rosterHeaderActions .rosterTools{padding:0;}
+@media(max-width:760px){.rosterHeaderActions .rosterTools>button{color:var(--admin-chat-header-text,#fff);}}

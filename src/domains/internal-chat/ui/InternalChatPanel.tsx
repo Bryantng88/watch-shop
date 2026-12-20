@@ -165,7 +165,6 @@ type ModalState =
   | { kind: "group"; groupId?:string }
   | { kind:"createGroup" }
   | { kind:"groups" }
-  | { kind:"vault" }
   | { kind: "people" }
   | { kind: "actions"; message: ChatMessage }
   | { kind: "receipts"; message: ChatMessage }
@@ -178,6 +177,7 @@ export function InternalChatPanel({
   assistant,
   onRequestBen = openInternalBen,
   navigationTarget,
+  headerActionsTarget,
   workVisible,
   onToggleWork,
   onOpenConversation,
@@ -190,6 +190,7 @@ export function InternalChatPanel({
   assistant?: ReactNode;
   onRequestBen?: (prompt?: string) => void;
   navigationTarget?: HTMLElement | null;
+  headerActionsTarget?: HTMLElement | null;
   workVisible?: boolean;
   onToggleWork?: () => void;
   onOpenConversation?: () => void;
@@ -202,6 +203,9 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [vault,setVault]=useState(false);
+  useEffect(()=>setVault(false),[state.selected]);
+  useEffect(()=>{const close=()=>setVault(false);window.addEventListener("open-internal-chat",close);window.addEventListener("open-local-ai-assistant",close);return()=>{window.removeEventListener("open-internal-chat",close);window.removeEventListener("open-local-ai-assistant",close);};},[]);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
@@ -278,7 +282,7 @@ export function InternalChatPanel({
   const openingRequest = useRef(0);
   useEffect(()=>()=>{openingRequest.current++;},[]);
   const select=async(target:string)=>{
-    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");
+    const request=++openingRequest.current;setOpening(target);setVault(false);setInbox(false);setPicker(null);setQuery("");
     const loading=store.select(target);onOpenConversation?.();
     try{await loading;}catch(error){if(request===openingRequest.current)fail(target,error);}finally{if(request===openingRequest.current)setOpening(null);}
   };
@@ -314,6 +318,7 @@ export function InternalChatPanel({
       !id ||
       !active ||
       inbox ||
+      vault ||
       ben ||
       modal ||
       openingOther ||
@@ -399,7 +404,7 @@ export function InternalChatPanel({
       clearInterval(timer);
       if (readTimer.current) clearTimeout(readTimer.current);
     };
-  }, [active, id, inbox, ben, modal, messages, state.dockOpen, mode, store, openingOther]);
+  }, [active, id, inbox, vault, ben, modal, messages, state.dockOpen, mode, store, openingOther]);
   useEffect(() => {
     if (modal?.kind !== "receipts" || !id) return;
     let live = true;
@@ -557,25 +562,29 @@ export function InternalChatPanel({
     );
   };
   async function selectPerson(personId:string){
-    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);
+    const request=++openingRequest.current;setOpening("person:"+personId);setVault(false);setInbox(false);setPicker(null);
     try{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat){const loading=store.select(chat.id);onOpenConversation?.();await loading;}
       else await store.direct(personId,{onSelected:()=>onOpenConversation?.(),isCurrent:()=>request===openingRequest.current});
     }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
+  const rosterTools = (<div className={styles.rosterTools}>
+      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+    </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
-    <div className={styles.vaultActions}>
-      <AdminButton variant="quiet" density="compact" onClick={()=>showModal({kind:"vault"})}><HardDrive/>Kho riêng</AdminButton>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
-    </div>
+    {mobileNavigation&&headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
+    <Button className={styles.conversationRow} aria-label="Kho riêng" aria-pressed={vault} onClick={()=>{openingRequest.current++;setOpening(null);setInbox(false);setPicker(null);setVault(true);onOpenConversation?.();}}>
+      <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>
+      <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b></span><small>Lưu ảnh và tệp cho riêng bạn</small></span>
+    </Button>
     {groups.map(group=>{
       const members=people.filter(person=>group.memberIds?.includes(person.id));
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
-          <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
+          <Button className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
             <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time dateTime={group.lastMessage.createdAt} title={time(group.lastMessage.createdAt)}>{chatPreviewTime(group.lastMessage.createdAt)}</time>}</span><small>{group.lastMessage ? `${group.lastMessage.senderName}: ${group.lastMessage.body}` : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
@@ -587,7 +596,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage?.body||!person.active)&&<small>{chat?.lastMessage?.body||"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
     })}
 
     </div>
@@ -608,12 +617,20 @@ export function InternalChatPanel({
       {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
 
       {assistant && (
-        <div className={styles.assistantSlot} hidden={!ben || inbox}>
+        <div className={styles.assistantSlot} hidden={!ben || inbox || vault}>
           {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
           {assistant}
         </div>
       )}
-      {inbox ? (
+      {vault ? (
+        <div className={styles.thread} aria-label="Kho riêng của bạn">
+          <div className={`${styles.roomHeader} ${surfaces.header}`}>
+            {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={()=>{setVault(false);onBack();}}><ArrowLeft/></Button>}
+            <div className={styles.vaultIdentity}><Image src="/ben/avatar.jpg" alt="" width={40} height={40} className={styles.vaultAvatar}/><span className={styles.identityText}><b>Kho riêng</b><small>Chỉ mình bạn</small></span></div>
+          </div>
+          <div className={styles.vaultThreadContent}><PersonalVaultPanel/></div>
+        </div>
+      ) : inbox ? (
         <div className={styles.inbox} aria-label="Danh sách tin nhắn riêng">
           <label className={styles.search}>
             <Search />
@@ -1163,7 +1180,7 @@ export function InternalChatPanel({
         <Modal
           actionSheet={modal.kind === "actions"}
           title={
-            modal.kind==="vault"?"Kho riêng":modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
+            modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
             modal.kind === "actions" ? "Thao tác tin nhắn" : modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
                 ? "Thông tin hội thoại"
@@ -1188,7 +1205,6 @@ export function InternalChatPanel({
           </div></>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
-          {modal.kind==="vault"&&<PersonalVaultPanel/>}
           {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
           {modal.kind==="groups"&&(state.bootstrap?.managedGroups||[]).map(group=><Button key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}>{group.name} · {group.memberIds.length} thành viên</Button>)}
           {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
