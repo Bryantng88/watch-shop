@@ -6,6 +6,7 @@ import {AdminPageCanvas,AdminFlatToolbar} from "@/domains/shared/ui/admin-design
 import {ADMIN_CHAT_SURFACE_STYLE} from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import styles from "./MobileBusinessWorkspace.module.css";
 type Panel="search"|"menu"|null;
+export function MobileBusinessShortcut({children,active=false,onClick,disabled=false}:{children:ReactNode;active?:boolean;onClick:()=>void;disabled?:boolean}){return <button type="button" className={styles.shortcut} aria-pressed={active} disabled={disabled} onClick={onClick}>{children}</button>;}
 const Chrome=createContext<{panel:Panel;setPanel:(panel:Panel)=>void;id:string;searchable:boolean;active:boolean;header:RefObject<HTMLElement|null>;controls:RefObject<HTMLDivElement|null>}|null>(null);
 export function MobileBusinessChrome({children,searchable=true,active=false}:{children:ReactNode;searchable?:boolean;active?:boolean}){
  const [panel,setPanel]=useState<Panel>(null),id=useId(),header=useRef<HTMLElement>(null),controls=useRef<HTMLDivElement>(null),previous=useRef<HTMLElement|null>(null);

@@ -36,6 +36,8 @@ export default function BenPwaRuntime() {
       setInstalled(true);
       setHelp(false);
     };
+    const openInstall = () => setHelp(true);
+    window.addEventListener('ben-open-install', openInstall);
     sync();
     window.addEventListener('online', sync);
     window.addEventListener('offline', sync);
@@ -43,6 +45,7 @@ export default function BenPwaRuntime() {
     window.addEventListener('beforeinstallprompt', beforeInstall);
     window.addEventListener('appinstalled', didInstall);
     return () => {
+      window.removeEventListener('ben-open-install', openInstall);
       window.removeEventListener('online', sync);
       window.removeEventListener('offline', sync);
       display.removeEventListener('change', sync);
@@ -115,7 +118,7 @@ export default function BenPwaRuntime() {
   async function install() {
     const event = prompt.current;
     if (!event) {
-      setHelp((value) => !value);
+      setHelp(true);
       return;
     }
     prompt.current = null;
@@ -130,7 +133,7 @@ export default function BenPwaRuntime() {
       setInstalling(false);
     }
   }
-  if (installed && !offline && !workerError && !updateReady) return null;
+  if (!help && !offline && !workerError && !updateReady) return null;
   return (
     <section
       aria-label="Cài ứng dụng và kết nối"
@@ -143,7 +146,7 @@ export default function BenPwaRuntime() {
           tục.
         </p>
       )}
-      {!installed && (
+      {help && !installed && (
         <AdminButton variant="secondary"
           type="button"
           disabled={installing}

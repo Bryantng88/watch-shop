@@ -1,4 +1,5 @@
 "use client";
+import {MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
@@ -142,7 +143,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   
   const [calendarSyncFailures, setCalendarSyncFailures] = useState<Record<string, {id:string;title:string}>>({});
   const [pending, startTransition] = useTransition();
-  const [view, setView] = useState<"TODAY" | "UPCOMING" | "ALL" | "DONE" | "EVENTS" | "OVERDUE" | "CANCELLED">(listOnly ? "ALL" : "TODAY");
+  const [view, setView] = useState<WorkListQuery["view"]>(listOnly ? "ALL" : "TODAY");
   const [scope, setScope] = useState<"MINE" | "SHARED" | "ALL">("ALL");
   const [domain, setDomain] = useState<string>("ALL");
   const [quickScheduleOpen,setQuickScheduleOpen] = useState(false);
@@ -267,10 +268,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [openingDetail,setOpeningDetail] = useState<{item: PersonalWorkItem; error?: string} | null>(null);
   const detailRequest = useRef(0);
   useEffect(() => () => { ++detailRequest.current; }, []);
-  const openCount = workItems.filter((item) => !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && !["DONE","CANCELLED"].includes(item.status)).length;
-  const overdue = workItems.filter(
-    (item) => !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && !["DONE","CANCELLED"].includes(item.status) && isPastDueDate(item.scheduledEndAt || item.dueAt, now),
-  ).length;
+  const openCount = viewCounts.OPEN;
+  const overdue = viewCounts.OVERDUE;
   const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&item.status!=="CANCELLED"&&(scope!=="MINE"||item.access==="OWNER"||item.assignedToMe)&&(scope!=="SHARED"||item.access!=="OWNER")&&(domain==="ALL"||item.category.key===domain||item.workKind?.key===domain));
   
   
@@ -474,7 +473,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const mediaMergeAction = <PersonalMediaMerge items={data.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
     <PersonalWorkWorkspace userId={data.currentUserId} compact={listOnly} primaryAction={<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>} view={view} onView={setView} counts={viewCounts} summary={
-      <div className={listStyles.summary}><span><b className="font-semibold tabular-nums text-slate-800">{openCount}</b> đang mở</span>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}{overdue > 0 && <span className="text-amber-700"><b className="font-semibold tabular-nums">{overdue}</b> quá hạn</span>}</div>
+      <div className={listStyles.summary}><MobileBusinessShortcut active={view==="OPEN"} onClick={()=>setView("OPEN")}><b className="tabular-nums">{openCount}</b> đang mở</MobileBusinessShortcut>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}<MobileBusinessShortcut active={view==="OVERDUE"} onClick={()=>setView("OVERDUE")}><b className="tabular-nums">{overdue}</b> quá hạn</MobileBusinessShortcut></div>
     } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
       
       {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories.filter(category=>category.key!=="CODEX_WORK")} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}

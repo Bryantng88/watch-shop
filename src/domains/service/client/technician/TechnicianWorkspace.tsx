@@ -1,6 +1,6 @@
 "use client";
 import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
-import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
 import { VisualStatusSignal } from "@/domains/shared/ui/signals/VisualStatusSignal";
@@ -476,12 +476,7 @@ export default function TechnicianWorkspace({
       <MobileBusinessHeader
         title="Phiếu kỹ thuật"
         summary={
-          <span className="text-xs text-slate-500">
-            <strong className="text-slate-900">{data.counts.active}</strong>{" "}
-            đang mở ·{" "}
-            <strong className="text-blue-700">{data.counts.processing}</strong>{" "}
-            đang làm
-          </span>
+          <><MobileBusinessShortcut active={data.view==="ACTIVE"} disabled={pending} onClick={()=>navigate("ACTIVE")}><b>{data.counts.active}</b> đang mở</MobileBusinessShortcut><MobileBusinessShortcut active={data.view==="IN_PROGRESS"} disabled={pending} onClick={()=>navigate("IN_PROGRESS")}><b>{data.counts.processing}</b> đang làm</MobileBusinessShortcut></>
         }
       />
       <MobileBusinessToolbar>

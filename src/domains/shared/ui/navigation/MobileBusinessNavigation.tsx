@@ -4,6 +4,7 @@ import Link from "next/link";
 import {ArrowLeft,MessageCircle,ClipboardList,Watch,Wrench,Images} from "lucide-react";
 import {MOBILE_BUSINESS_TABS,type MobileBusinessKey} from "./mobile-business-routes";
 import styles from "./MobileBusinessNavigation.module.css";
+import {MobileTouchFeedback} from "./MobileTouchFeedback";
 type Counts = Partial<Record<"work"|"technical"|"media",number|null>>;
 const Context=createContext<{counts:Counts;allowed:readonly MobileBusinessKey[];returnHref:string;setConversation:(id:string)=>void;canViewWork:boolean;pushControls?:ReactNode}>({counts:{},allowed:[],canViewWork:true,returnHref:"/admin/personal-work",setConversation:()=>{}});
 export function MobileBusinessProvider({permissions,admin,children,pushControls}:{permissions:readonly string[];admin:boolean;children:ReactNode;pushControls?:ReactNode}){
@@ -32,7 +33,7 @@ export function MobileBusinessProvider({permissions,admin,children,pushControls}
     return()=>{disposed=true;clearTimeout(timer);controller?.abort();window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);mobile.removeEventListener("change",refresh);};
   },[]);
   const value=useMemo(()=>({counts,canViewWork:admin||permissions.includes("TASK_VIEW"),allowed:MOBILE_BUSINESS_TABS.filter(tab=>admin||permissions.includes(tab.permission)).map(tab=>tab.key),returnHref:conversation?"/admin/personal-work?chat="+encodeURIComponent(conversation):"/admin/personal-work",setConversation,pushControls}),[counts,permissions,admin,conversation,pushControls]);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return <Context.Provider value={value}><MobileTouchFeedback/>{children}</Context.Provider>;
 }
 export const useMobileBusiness=()=>useContext(Context);
 export function MobileChatReturn({className=""}:{className?:string}){return <Link href="/admin/ben" className={`${styles.desktopReturn} ${className}`}><ArrowLeft size={14}/>Ben</Link>;}

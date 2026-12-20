@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate --generator client
-      - run: node --import tsx --test src/domains/watch/shared/ben-watch-lookup.test.ts src/server/auth/navigation-entry-policy.test.ts
+      - run: node --import tsx --test src/domains/watch/shared/ben-watch-lookup.test.ts src/domains/watch/server/list/watch-list.query.test.ts src/server/auth/navigation-entry-policy.test.ts
       - run: npx tsc --noEmit
       - run: npx eslint src/domains/watch/shared/ben-watch-lookup.ts src/domains/watch/ui/lookup src/domains/watch/server/list/ben-watch-lookup.service.ts scripts/check-ben-watch-lookup.cjs
       - run: npm install --prefix /tmp/ben-watch-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1

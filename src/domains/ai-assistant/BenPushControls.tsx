@@ -113,6 +113,7 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
         {state==="on"&&<AdminButton variant="quiet" density="compact" type="button" disabled={busy} onClick={async()=>{setBusy(true);setNotice("");try{await updateSubscription({action:"test-push"});setNotice("Đã gửi yêu cầu thử. Kiểm tra thông báo trên thiết bị nhé.");}catch{setNotice("Chưa gửi được thông báo thử.");}finally{setBusy(false);}}} className="min-h-9 rounded-lg px-2 text-xs text-blue-700 disabled:opacity-50">Gửi thử</AdminButton>}
         {!["checking","unsupported","install","on","off"].includes(state)&&<AdminButton variant="secondary" density="compact" type="button" disabled={busy} onClick={()=>void check()} className="min-h-9 text-xs text-slate-500 disabled:opacity-50">Kiểm tra lại</AdminButton>}
       </div>
+      <AdminButton variant="quiet" density="compact" type="button" onClick={()=>{if(matchMedia("(display-mode: standalone)").matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone)){setNotice("Ứng dụng đã được cài trên thiết bị này.");return;}close();window.dispatchEvent(new Event("ben-open-install"));}}>Cài ứng dụng trên thiết bị</AdminButton>
       {notice&&<p role="status" className={styles.description}>{notice}</p>}
     </div>}
   </div>;

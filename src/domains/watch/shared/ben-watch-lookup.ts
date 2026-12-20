@@ -1,5 +1,5 @@
 import type { WatchRow } from "../ui/list/types";
-export type BenWatchSearch = { q: string; page: number; segment: "ALL" | "MEN" | "WOMEN" | "UNISEX"; status: "ALL" | "READY" | "HOLD" | "SOLD" };
+export type BenWatchSearch = { q: string; page: number; segment: "ALL" | "MEN" | "WOMEN" | "UNISEX"; status: "ALL" | "UNSOLD" | "READY" | "HOLD" | "SOLD" };
 export type BenWatchList = BenWatchSearch & {
   total: number; totalPages: number; pageSize: number; canQuickPreview: boolean;
   items: { productId: string; title: string; sku: string; imageUrl: string | null; status: string; salePrice: number | null }[];
@@ -17,7 +17,7 @@ export function benWatchSearch(params: Record<string, string | string[] | undefi
   const status = first("status");
   return { q: first("q").trim().slice(0, 120), page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 10000) : 1,
     segment: segment === "MEN" || segment === "WOMEN" || segment === "UNISEX" ? segment : "ALL",
-    status: status === "READY" || status === "HOLD" || status === "SOLD" ? status : "ALL" };
+    status: status === "UNSOLD" || status === "READY" || status === "HOLD" || status === "SOLD" ? status : "ALL" };
 }
 export function benWatchHref(input: BenWatchSearch) {
   const query = new URLSearchParams();
