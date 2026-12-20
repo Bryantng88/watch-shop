@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "src/domains/internal-chat/**"
+      - "src/domains/media/application/vault-source-transfer.ts"
       - "src/domains/ai-assistant/**"
       - "src/domains/personal-work/ui/**"
       - "src/domains/notification/**"
@@ -76,6 +77,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220210000_internal_chat_typing/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -86,6 +88,7 @@ jobs:
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/personal-vault-policy.cjs
+      - run: node scripts/internal-chat/vault-source-browse.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/reference-detail.cjs
@@ -101,6 +104,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs
           node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs

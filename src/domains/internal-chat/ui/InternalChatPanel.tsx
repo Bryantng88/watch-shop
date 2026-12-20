@@ -68,6 +68,7 @@ import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 const NO_MESSAGES: ChatMessage[] = [];
+const NO_TYPERS: import("../shared/chat.types").ChatTyping[] = [];
 function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <AdminButton
@@ -193,6 +194,9 @@ export function InternalChatPanel({
     lastRead = useRef({ id: "", message: "", at: 0 }),
     readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     marking = useRef(false);
+  const benActivity=state.benActivity[id],typers=state.typing[id]||NO_TYPERS;
+  useEffect(()=>{if(!active||!id)return;return()=>store.typing(id,false);},[id,active,store]);
+  useEffect(()=>{if(!typers.length)return;const delay=Math.max(1,Math.min(...typers.map(person=>Date.parse(person.expiresAt)))-Date.now());const expiry=setTimeout(()=>store.expireTyping(id),delay);return()=>clearTimeout(expiry);},[id,typers,store]);
   const messages = state.messages[id] || NO_MESSAGES,
     draft = state.drafts[id] || emptyChatDraft(),
     people = state.bootstrap?.people || [],
@@ -256,7 +260,7 @@ export function InternalChatPanel({
       root.scrollTop = root.scrollHeight;
     } else if (atBottom.current && !state.historyMode[id])
       root.scrollTop = root.scrollHeight;
-  }, [id, messages.length, state.historyMode]);
+  }, [id, messages.length, state.historyMode, benActivity, typers.length]);
   useLayoutEffect(() => {
     if (!jump || !scroller.current) return;
     const node = Array.from(
@@ -861,6 +865,8 @@ export function InternalChatPanel({
                 </article>
                 </Fragment>
               ))}
+              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><AdminUserAvatarStack users={typers.map(person=>({id:person.userId,name:person.name,avatarUrl:person.avatarUrl}))} size="xs" max={2} layout="compact"/><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin…</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
+              {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời…":"Ben đang chuẩn bị trả lời…"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
             {state.historyMode[id] && (
@@ -1035,7 +1041,9 @@ export function InternalChatPanel({
                       ? `Nhắn riêng cho ${conversation.name}…`
                       : `Nhắn vào ${conversation?.name || "Vintic"}, @nhắc một người…`
                   }
+                  onBlur={()=>store.typing(id,false)}
                   onChange={(e) => {
+                    if(active)store.typing(id,Boolean(e.target.value.trim()));
                     mutateDraft({ body: e.target.value });
                     const before=e.target.value.slice(0,e.target.selectionStart);
                     const token=/(?:^|\s)(@(watch|order|task|service)\b([^@\n]*))$/i.exec(before);

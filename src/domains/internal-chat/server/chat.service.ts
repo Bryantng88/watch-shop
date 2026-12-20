@@ -1,3 +1,4 @@
+import {chatTypingPeople} from "./chat-typing.service";
 import {waitingVaultBenConversation} from "./vault-ben-continuation";
 import {ensurePersonalVaultConversation} from "./personal-vault.service";
 import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
@@ -252,8 +253,14 @@ export async function chatMessages(
       if (!referenceMap.has(key))
         referenceMap.set(key, resolveChatReference(prisma, ref, actor));
     }
-  const benReplies=await projectChatBenReplies(page.map(m=>m.id),conversation,actor);
+  const [benReplies,benRequest,typing]=await Promise.all([projectChatBenReplies(page.map(m=>m.id),conversation,actor),prisma.internalChatBenInvocation.findFirst({
+    where:{requesterId:actor.id,status:{in:["PENDING","STARTED"]},source:{conversationId:id,senderId:actor.id,sequence:{gt:conversation.visibleAfterSequence}},...(conversation.kind==="COMMON"?{requesterMembershipId:conversation.activeMembership?.id||null}:{})},
+    select:{status:true,assistantConversationId:true},orderBy:{source:{sequence:"desc"}},
+  }),chatTypingPeople(conversation,actor)]);
+  const benRunning=benRequest?.assistantConversationId?await prisma.customerAssistantConversation.findFirst({where:{id:benRequest.assistantConversationId,ownerId:actor.id,status:"RUNNING"},select:{id:true}}):null;
   return {
+    typing,
+    benActivity:benRunning?"PROCESSING":benRequest?"QUEUED":null,
     readStates: states.map((s) => ({
       userId: s.userId,
       sequence: String(s.lastReadSequence),
@@ -457,6 +464,7 @@ export async function sendChat(
         groupName: conversation.name || "Vintic",
         body: input.body,
       });
+      await tx.internalChatState.updateMany({where:{conversationId:conversation.id,userId:actor.id},data:{typingUntil:null,typingSessionId:null,typingMembershipId:null}});
       return { id: message.id, sequence: String(message.sequence) };
     },
     { timeout: 30000 },

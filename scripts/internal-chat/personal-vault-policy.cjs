@@ -16,7 +16,7 @@ const ports={
  'vault-db':{prisma:db},
  'vault-validation':{verifyChatFile:async bytes=>({bytes,mime:'image/webp'})},
  'vault-media':{reserveVaultMedia:async(_db,input)=>{reservations++;return {id:input.id};},writeVaultMedia:async()=>{writes++;return {etag:'verified'};},finishVaultMedia:async()=>{},readVaultMedia:async()=>({bytes:new Uint8Array([1])})},
- 'vault-copy':{copyVaultToMediaSource:async()=>{copies++;}},
+ 'vault-copy':{copyVaultToMediaSource:async(input)=>{copies++;return {storageKey:`media/${input.segment.toLowerCase()}/${input.destination.toLowerCase()}/${input.id}-${input.fileId}.webp`};}},
 };
 function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,platform:'node',format:'cjs',write:false,packages:'external',alias:{'@/server/db/client':'vault-db','@/domains/media/application/private-vault-media':'vault-media','@/domains/media/application/vault-source-transfer':'vault-copy','@/domains/internal-chat/server/chat-file-validation':'vault-validation'},external:Object.keys(ports)}).outputFiles[0].text;const port={exports:{}};vm.runInNewContext(compiled,{module:port,exports:port.exports,require:name=>ports[name]||require(name)});return port.exports;}
 (async()=>{
@@ -45,7 +45,7 @@ function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,p
  await assert.rejects(transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,{...actor,id:'another'}),/Không tìm thấy/);
  await assert.rejects(transfer.approveVaultTransfer(invocation.id,randomUUID(),actor),/thay đổi/);
  await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);member=false;await transfer.drainVaultTransfers();assert.equal(copies,0,'removed member cannot execute approved work');assert.equal(invocation.vaultTransfer.status,'FAILED');
- member=true;await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);await transfer.drainVaultTransfers();await transfer.drainVaultTransfers();assert.equal(copies,1);assert.equal(invocation.vaultTransfer.status,'SUCCEEDED');
+ member=true;await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);await transfer.drainVaultTransfers();await transfer.drainVaultTransfers();assert.equal(copies,1);assert.equal(invocation.vaultTransfer.status,'SUCCEEDED');assert.equal(transfer.vaultTransferReview(invocation.id,invocation.vaultTransfer).location,'media/men/inline');
  active=false;await assert.rejects(vault.personalVaultOverview(actor),/đang hoạt động/);
  console.log('PASS private file isolation, quota reservations, retry, reduced quota, live admin settings, source-bound review, explicit approval, permission/member revocation and idempotent execution');
 })().catch(error=>{console.error(error);process.exitCode=1;});

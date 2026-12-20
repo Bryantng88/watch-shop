@@ -17,6 +17,7 @@ export function VaultTransferReview({review}:{review:Review}){
  {current.status==="PREPARED"&&<AdminButton disabled={busy} onClick={()=>void approve()}>{busy?"Đang xác nhận…":"Xác nhận đưa vào Media"}</AdminButton>}
  {current.status==="APPROVED"&&<small role="status">Đã xác nhận · Đang đưa ảnh vào Media…</small>}
  {current.status==="SUCCEEDED"&&<small role="status">Đã đưa vào Media · Bản gốc vẫn ở Kho riêng.</small>}
+ {current.location&&<small className={styles.vaultLocation}>Thư mục trong “Tìm ảnh NAS”: <code>{current.location}</code></small>}
  {current.status==="FAILED"&&<><small>Chưa hoàn tất. Thử lại sẽ tiếp tục cùng yêu cầu.</small><AdminButton disabled={busy} onClick={()=>void approve()}>Thử lại</AdminButton></>}
  {error&&<p role="alert" className={styles.error}>{error}</p>}</div>;
 }

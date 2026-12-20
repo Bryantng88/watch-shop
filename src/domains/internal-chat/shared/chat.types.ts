@@ -68,7 +68,10 @@ export type ChatReadState = {
   sequence: string;
   readAt: string | null;
 };
+export type ChatTyping={userId:string;name:string;avatarUrl:string|null;expiresAt:string};
 export type ChatMessagePage = {
+  typing?: ChatTyping[];
+  benActivity?: "QUEUED" | "PROCESSING" | null;
   items: ChatMessage[];
   hasOlder: boolean;
   hasNewer: boolean;

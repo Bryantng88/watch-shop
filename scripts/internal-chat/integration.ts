@@ -1,3 +1,4 @@
+import {setChatTyping} from "../../src/domains/internal-chat/server/chat-typing.service";
 import {queueExpiredChatDrafts,drainChatStorageDeletions} from "../../src/domains/internal-chat/server/chat-storage.service";
 import {chatHistoryItems} from "../../src/domains/internal-chat/server/chat-history.service";
 import { createChatGroup, updateChatGroup } from "../../src/domains/internal-chat/server/chat-group.service";
@@ -89,6 +90,37 @@ async function main() {
     common,
     bootB.conversations.find((c) => c.kind === "COMMON")!.id,
   );
+  // Typing is scoped presence, never a message or a read acknowledgement.
+  const typingGroup=await createChatGroup({requestId:randomUUID(),name:"Typing fixture",memberIds:[a.id,b.id]},observer);
+  const firstTyping=randomUUID(),otherDevice=randomUUID();
+  const beforeTyping=await prisma.internalChatMessage.count({where:{conversationId:typingGroup.id}});
+  await setChatTyping(typingGroup.id,firstTyping,true,a);
+  assert.equal((await chat.chatMessages(typingGroup.id,a)).typing!.length,0,"self typing stays hidden");
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing![0].userId,a.id);
+  assert.equal(await prisma.internalChatMessage.count({where:{conversationId:typingGroup.id}}),beforeTyping);
+  const presence=await prisma.internalChatState.findUniqueOrThrow({where:{conversationId_userId:{conversationId:typingGroup.id,userId:a.id}}});
+  assert.equal(presence.lastReadAt,null);assert.ok(presence.typingUntil!.getTime()<=Date.now()+8000);
+  await setChatTyping(typingGroup.id,otherDevice,true,a);await setChatTyping(typingGroup.id,firstTyping,false,a);
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,1,"a stale stop cannot clear another device");
+  await setChatTyping(typingGroup.id,otherDevice,false,a);assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,0);
+  await setChatTyping(typingGroup.id,firstTyping,true,a);
+  await prisma.internalChatState.update({where:{conversationId_userId:{conversationId:typingGroup.id,userId:a.id}},data:{typingUntil:new Date(Date.now()-1)}});
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,0,"expired presence is never returned");
+  await setChatTyping(typingGroup.id,firstTyping,true,a);await chat.sendChat(input(typingGroup.id),a);
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,0,"sending clears presence");
+  await setChatTyping(typingGroup.id,firstTyping,true,a);
+  const typingSettings=(await chat.chatBootstrap(observer)).managedGroups!.find(group=>group.id===typingGroup.id)!;
+  await updateChatGroup({conversationId:typingGroup.id,name:typingSettings.name,memberIds:[b.id,observer.id],version:typingSettings.version},observer);
+  await assert.rejects(setChatTyping(typingGroup.id,firstTyping,true,a));
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,0,"removed typers disappear immediately");
+  const removedSettings=(await chat.chatBootstrap(observer)).managedGroups!.find(group=>group.id===typingGroup.id)!;
+  await updateChatGroup({conversationId:typingGroup.id,name:removedSettings.name,memberIds:[a.id,b.id,observer.id],version:removedSettings.version},observer);
+  assert.equal((await chat.chatMessages(typingGroup.id,b)).typing!.length,0,"old typing does not survive rejoin");
+  const typingDirect=await chat.openDirectChat(b.id,a);
+  await setChatTyping(typingDirect.id,firstTyping,true,a);assert.equal((await chat.chatMessages(typingDirect.id,b)).typing!.length,1);
+  await assert.rejects(setChatTyping(typingDirect.id,randomUUID(),true,observer),"admin cannot type in someone else's direct chat");
+  await setChatTyping(typingDirect.id,firstTyping,false,a);
+  assert.throws(()=>chatCommand.parse({action:"typing",conversationId:typingGroup.id,sessionId:firstTyping,active:true,body:"draft content must never be accepted"}));
   const vaultA=bootA.conversations.find(c=>c.isVault)!;
   const vaultB=bootB.conversations.find(c=>c.isVault)!;
   assert.ok(vaultA&&vaultB&&vaultA.id!==vaultB.id,"each staff account owns a distinct private vault thread");
