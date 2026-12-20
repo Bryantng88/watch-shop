@@ -2517,3 +2517,8 @@ Menu dưới là điều hướng giữa các nghiệp vụ, không thêm link �
 ở trang danh sách. Nút quay lại trong chi tiết/hội thoại vẫn giữ khi cần quay
 về danh sách. Component chung chỉ chuẩn hóa trình bày; query, trạng thái,
 phân quyền và hành động vẫn thuộc domain sở hữu.
+
+
+## Mobile panels — shared contract
+
+All new or modernized admin/Ben mobile dialogs and pickers follow [mobile-panel-contract.md](mobile-panel-contract.md), implemented by `AdminPanel` and the existing `AdminContentDialog` / `AdminFormDialog` wrappers. Short interactions use a bottom sheet; long business details use a full-screen workspace. Reuse the shared geometry, semantic colors, field sizes, focus and busy dismissal behavior instead of per-domain modal recipes.

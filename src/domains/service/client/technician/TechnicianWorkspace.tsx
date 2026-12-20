@@ -1,4 +1,5 @@
 "use client";
+import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { TechnicalDetailOptions } from "../../ui/technical/TechnicalDetailOptions";
@@ -408,9 +409,9 @@ export function IssueDetail({
       onClick={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
-      className="fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl"
+      className={`${ADMIN_PANEL.businessScreen} fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-900 backdrop:bg-slate-950/30 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl`}
     >
-      <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className={ADMIN_PANEL.businessHeader} data-stacked>
         <AdminButton variant="secondary"
           type="button"
           disabled={busy}

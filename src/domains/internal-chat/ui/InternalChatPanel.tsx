@@ -1,4 +1,5 @@
 "use client";
+import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
 import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
@@ -30,6 +31,7 @@ import {
   Reply,
   ArrowLeft,
   ArrowUpRight,
+  ChevronRight,
   AtSign,
   Bell,
   BellOff,
@@ -102,49 +104,8 @@ const kindNames = {
   SERVICE: "Phiếu dịch vụ",
 };
 const time=chatFullTime;
-function Modal({
-  title,
-  onClose,
-  children,
-  actionSheet = false,
-}: {
-  actionSheet?: boolean;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <dialog
-      ref={ref}
-      className={`${styles.modal} ${actionSheet ? surfaces.sheet : ""}`}
-      onClick={event=>{if(event.target===event.currentTarget)onClose();}}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      aria-label={title}
-    >
-      <div className={styles.modalHeader}>
-        <h2>{title}</h2>
-        <Button
-          className={styles.iconButton}
-          aria-label="Đóng cửa sổ"
-          onClick={onClose}
-        >
-          <X />
-        </Button>
-      </div>
-      {children}
-    </dialog>,
-    document.body,
-  );
+function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
+  return <AdminPanel title={title} onClose={onClose} busy={busy} dismissOnBackdrop closeLabel="Đóng cửa sổ"><div className={styles.panelContent} data-action-sheet={actionSheet||undefined}>{children}</div></AdminPanel>;
 }
 export function openInternalBen(prompt?: string) {
   window.dispatchEvent(
@@ -203,6 +164,7 @@ export function InternalChatPanel({
       state.selected,
     ),
     id = conversation?.id || "";
+  const [modalBusy,setModalBusy]=useState(false);
   const [vault,setVault]=useState(false);
   useEffect(()=>setVault(false),[state.selected]);
   useEffect(()=>{const close=()=>setVault(false);window.addEventListener("open-internal-chat",close);window.addEventListener("open-local-ai-assistant",close);return()=>{window.removeEventListener("open-internal-chat",close);window.removeEventListener("open-local-ai-assistant",close);};},[]);
@@ -1178,6 +1140,7 @@ export function InternalChatPanel({
       {mobileReference&&<ChatReferenceMobileView reference={mobileReference} onClose={()=>setMobileReference(null)}/>}
       {modal && (
         <Modal
+          busy={modalBusy}
           actionSheet={modal.kind === "actions"}
           title={
             modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
@@ -1205,9 +1168,9 @@ export function InternalChatPanel({
           </div></>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
-          {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
-          {modal.kind==="groups"&&(state.bootstrap?.managedGroups||[]).map(group=><Button key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}>{group.name} · {group.memberIds.length} thành viên</Button>)}
-          {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
+          {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate onBusyChange={setModalBusy} people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
+          {modal.kind==="groups"&&<div className={ADMIN_PANEL.list}>{(state.bootstrap?.managedGroups||[]).map(group=><Button className={ADMIN_PANEL.listRow} key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}><Users aria-hidden="true"/><span><b>{group.name}</b><small>{group.memberIds.length} thành viên</small></span><ChevronRight aria-hidden="true"/></Button>)}</div>}
+          {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor onBusyChange={setModalBusy} key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
           {modal.kind === "people" && (
             <>
               {eligiblePeople.map((person) => (

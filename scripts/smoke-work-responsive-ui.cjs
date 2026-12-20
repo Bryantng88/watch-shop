@@ -125,7 +125,7 @@ if (require.main === module) (async () => {
     await page.keyboard.press('Escape'); await schedule.waitFor({ state: 'hidden' });
     assert.equal(await row(23).getByRole('button', { name: /^Lịch CV-23:/ }).evaluate(el => el === document.activeElement), true);
     const sharing = row(23).getByRole('button', { name: /^Chia sẻ CV-23:/ });
-    await page.mouse.click(page.viewportSize().width-2,2);
+    await page.mouse.click(8,8);
     await sharing.hover();
     assert.equal(await page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }).count(), 0);
     assert.equal(await sharing.getByLabel('Long', { exact: true }).count(), 1);
@@ -137,13 +137,13 @@ if (require.main === module) (async () => {
     assert.equal(await info.getByText('Chỉ xem', { exact: true }).count(), 2);
     assert.equal(await info.getByText('Long', { exact: true }).count(), 1);
     assert.equal(await info.getByRole('link', { name: /OD-MẪU/ }).getAttribute('href'), '/admin/orders/order');
-    await page.mouse.click(page.viewportSize().width-2,2); await info.waitFor({ state: 'hidden' });
+    await page.mouse.click(8,8); await info.waitFor({ state: 'hidden' });
     await row(24).getByRole('button', { name: /^Có cập nhật:/ }).hover();
     const hint = page.getByRole('tooltip'); await hint.waitFor();
     assert.ok((await hint.innerText()).includes('20 phút trước')); await page.keyboard.press('Escape'); await hint.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: /^Bộ lọc công việc:/ }).click();
-    await page.getByRole('button', { name: 'Đóng bộ lọc', exact: true }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Đóng bộ lọc', exact: true }).evaluate(el => el === document.activeElement), true);
+    await page.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).evaluate(el => el === document.activeElement), true);
     await page.keyboard.press('Tab');
     assert.equal(await page.getByRole('combobox', { name: 'Phạm vi công việc', exact: true }).evaluate(el => el === document.activeElement), true);
     await page.getByRole('combobox', { name: 'Phạm vi công việc', exact: true }).selectOption('SHARED');

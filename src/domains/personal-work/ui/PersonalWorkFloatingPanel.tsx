@@ -1,5 +1,6 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /** Kept outside the scrolling list so the last row's details remain reachable. */
@@ -7,10 +8,12 @@ export function PersonalWorkFloatingPanel({ anchor, children, onClose, role = "g
   anchor: HTMLElement | null; children: ReactNode; onClose: () => void;
   role?: "group" | "tooltip"; label?: string; id?: string; className?: string; focusOnOpen?: boolean;
 }) {
+  const [mobile,setMobile]=useState(false);
+  useEffect(()=>{const media=matchMedia("(max-width:760px)");const update=()=>setMobile(media.matches);update();media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[]);
   const panel = useRef<HTMLDivElement>(null), focused = useRef(false);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    if (!anchor || !panel.current) return;
+    if (mobile&&role!=="tooltip"||!anchor||!panel.current) return;
     const place=()=>{
       if(!panel.current)return;
       const bounds=anchor.getBoundingClientRect(),box=panel.current.getBoundingClientRect();
@@ -30,13 +33,14 @@ export function PersonalWorkFloatingPanel({ anchor, children, onClose, role = "g
     };
     document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape); window.addEventListener("resize", place); window.addEventListener("scroll", scroll, true);
     return () => { observer.disconnect(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", place); window.removeEventListener("scroll", scroll, true); };
-  }, [anchor, onClose, role, focusOnOpen]);
+  }, [anchor, onClose, role, focusOnOpen, mobile]);
   useLayoutEffect(() => {
     if (!position || role !== "group" || !focusOnOpen || focused.current) return;
     focused.current = true;
     const first = panel.current?.querySelector<HTMLElement>("button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled),a[href]");
     (first || panel.current)?.focus({ preventScroll: true });
   }, [position, role, focusOnOpen]);
+  if(mobile&&role!=="tooltip")return <AdminPanel title={label||"Thông tin công việc"} onClose={onClose} dismissOnBackdrop><div className={ADMIN_PANEL.form} ref={panel} role={role} aria-label={label} id={id}>{children}</div></AdminPanel>;
   return createPortal(<div ref={panel} tabIndex={role === "group" ? -1 : undefined} id={id} role={role} aria-label={label} className={className} onClick={e => e.stopPropagation()}
     style={{ position: "fixed", zIndex: 80, left: position?.left ?? 12, top: position?.top ?? 12, width: role === "tooltip" ? 224 : 272, maxWidth: "calc(100vw - 24px)", visibility: position ? "visible" : "hidden" }}>{children}</div>, document.body);
 }
