@@ -192,6 +192,8 @@ function buildOperationalServiceWhere(status: string): Prisma.WatchWhereInput {
 
 function buildOperationalSaleWhere(status: string): Prisma.WatchWhereInput {
     switch (status) {
+        case "UNSOLD":
+            return { saleStage: { not: WatchSaleStage.SOLD } };
         case "SOLD":
             return { saleStage: WatchSaleStage.SOLD };
         case "HOLD":

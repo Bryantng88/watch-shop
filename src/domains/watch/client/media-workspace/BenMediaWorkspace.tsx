@@ -1,5 +1,5 @@
 "use client";
-import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useState, useTransition } from "react";
@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Search, ChevronRight, Images, Loader2, X } from "lucide-react";
-import { AdminListFooter, ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
+import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { mediaStages, mediaStageLabels, mediaListHref, mediaRowHref, type MediaListData, type MediaStage } from "../../shared/ben-media-workspace";
 
@@ -41,7 +41,7 @@ export default function BenMediaWorkspace({data}: {data: MediaListData}) {
   }
   return <MobileBusinessPage activeFilters={!!data.q || data.stage!=="MEDIA_PROCESSING"} className="mx-auto max-w-3xl !px-4 pb-24">
     <MobileChatReturn/>
-    <MobileBusinessHeader title="Media" summary={<span className="text-xs text-slate-500"><strong className={ADMIN_UI.metricValue}>{data.open.toLocaleString("vi-VN")}</strong> {data.q ? "kết quả đang mở" : "đang mở"}</span>} />
+    <MobileBusinessHeader title="Media" summary={<>{mediaStages.map(stage=><MobileBusinessShortcut key={stage} active={data.stage===stage} disabled={pending} onClick={()=>navigate(stage)}>{mediaStageLabels[stage]}{data.stage===stage&&<b>{data.total.toLocaleString("vi-VN")}</b>}</MobileBusinessShortcut>)}</>} />
     <MobileBusinessToolbar>
       <form role="search" aria-label="Tìm media" onSubmit={event => {event.preventDefault(); navigate(data.stage);}} className="flex min-w-0 items-center gap-1">
         <input aria-label="Tìm theo đồng hồ, SKU hoặc mã bài" value={query} onChange={event => setQuery(event.target.value)} maxLength={120} placeholder="Đồng hồ, SKU, mã bài…" className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />

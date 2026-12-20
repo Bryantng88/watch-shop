@@ -569,6 +569,9 @@ new Function("require", "exports", require("typescript").transpileModule(
     for (const viewport of [{width:1440,height:900},{width:1024,height:600},{width:390,height:844}]) {
       const shell=await browser.newPage({viewport});
       await shell.goto("http://127.0.0.1:"+server.address().port+"/?shell=1");
+      await shell.getByRole("button",{name:groupName,exact:true}).waitFor();
+      assert.equal(await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).count(),0,"installation is not a persistent floating action");
+      await shell.evaluate(()=>window.dispatchEvent(new Event("ben-open-install")));
       await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).waitFor();
       assert.ok(await shell.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),"install prompt and workspace must not create document scrolling");
       await shell.getByRole("button",{name:"Cài ứng dụng",exact:true}).click();

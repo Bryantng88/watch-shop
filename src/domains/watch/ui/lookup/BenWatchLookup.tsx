@@ -1,5 +1,5 @@
 "use client";
-import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -31,7 +31,7 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
   }
   return <MobileBusinessPage activeFilters={!!data.q || data.segment!=="ALL" || data.status!=="ALL"} className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
     <MobileChatReturn/>
-    <MobileBusinessHeader title="Đồng hồ" summary={`${data.total.toLocaleString("vi-VN")} đồng hồ`} description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
+    <MobileBusinessHeader title="Đồng hồ" summary={<><MobileBusinessShortcut active={data.status==="UNSOLD"} disabled={pending} onClick={()=>navigate({status:"UNSOLD"})}>Chưa bán</MobileBusinessShortcut><MobileBusinessShortcut active={data.status==="SOLD"} disabled={pending} onClick={()=>navigate({status:"SOLD"})}>Đã bán</MobileBusinessShortcut><span>{data.total.toLocaleString("vi-VN")} đồng hồ</span></>} description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
     <MobileBusinessToolbar>
       <form role="search" aria-label="Tra cứu đồng hồ" onSubmit={event => { event.preventDefault(); navigate({}); }} className="flex min-w-0 items-center gap-1">
         <input type="search" value={q} maxLength={120} aria-label="Tìm tên, SKU hoặc mã phiếu nhập" placeholder="Tên, SKU, mã phiếu nhập…" onChange={event => setQ(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
@@ -43,7 +43,7 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
           <option value="ALL">Nam / Nữ / Unisex</option><option value="MEN">Nam</option><option value="WOMEN">Nữ</option><option value="UNISEX">Unisex</option>
         </select>
         <select aria-label="Tình trạng bán" value={data.status} disabled={pending} onChange={event => navigate({ status: event.target.value as BenWatchSearch["status"] })} className="min-h-11 min-w-0 rounded-md border border-slate-200 bg-white px-2 text-sm">
-          <option value="ALL">Mọi tình trạng</option><option value="READY">Chưa bán</option><option value="HOLD">Giữ hàng</option><option value="SOLD">Đã bán</option>
+          <option value="ALL">Mọi tình trạng</option><option value="UNSOLD">Chưa bán</option><option value="READY">Sẵn sàng bán</option><option value="HOLD">Giữ hàng</option><option value="SOLD">Đã bán</option>
         </select>
       </div>
     </MobileBusinessToolbar>

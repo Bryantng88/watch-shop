@@ -3,7 +3,7 @@ import { isPersonalEvent } from "./personal-event";
 import { personalDayBucket } from "./personal-work-day";
 import type { PersonalWorkItem } from "./personal-work.types";
 
-export const WORK_LIST_VIEWS = ["TODAY", "OVERDUE", "UPCOMING", "ALL", "EVENTS", "DONE", "CANCELLED"] as const;
+export const WORK_LIST_VIEWS = ["OPEN", "TODAY", "OVERDUE", "UPCOMING", "ALL", "EVENTS", "DONE", "CANCELLED"] as const;
 export type WorkListView = typeof WORK_LIST_VIEWS[number];
 export type WorkListQuery = { view: WorkListView; scope: "ALL" | "MINE" | "SHARED"; domain: string; day: string };
 export const WORK_PAGE_SIZE = 30;
@@ -13,6 +13,7 @@ export function matchesWorkList(item: PersonalWorkItem, query: WorkListQuery) {
   if (query.domain !== "ALL" && item.category.key !== query.domain && item.workKind?.key !== query.domain) return false;
   if (query.view === "CANCELLED") return item.status === "CANCELLED";
   if (item.status === "CANCELLED") return false;
+  if (query.view === "OPEN") return !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && item.status !== "DONE";
   if (isContinuousWork(item.workType)) return query.view === "TODAY" || query.view === "ALL";
   const event = isPersonalEvent(item.workType);
   if (query.view === "EVENTS") return event;

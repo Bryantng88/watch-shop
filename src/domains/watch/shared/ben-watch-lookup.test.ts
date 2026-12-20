@@ -9,6 +9,8 @@ test("Ben lookup bounds input and defaults to all segments/statuses", () => {
   assert.equal(benWatchSearch({q:"x".repeat(999),page:"99999999",status:"evil",segment:"evil"}).q.length,120);
   assert.equal(benWatchSearch({page:"99999999"}).page,10000);
 });
+test("unsold quick filter round-trips independently from ready and held stock",()=>{const input=benWatchSearch({status:"UNSOLD",q:"Seiko",segment:"MEN"});assert.equal(input.status,"UNSOLD");assert.deepEqual(benWatchSearch(Object.fromEntries(new URL(benWatchHref(input),"https://example.invalid").searchParams)),input);});
+
 test("filter/search/page links are encoded and preserved", () => {
   const input=benWatchSearch({q:"Seiko & xanh",page:"3",segment:"MEN",status:"HOLD"});
   const url=new URL(benWatchHref(input),"https://example.invalid");

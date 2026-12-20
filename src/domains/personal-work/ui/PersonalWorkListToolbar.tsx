@@ -6,8 +6,8 @@ import type { PersonalWorkCategory } from "../shared/personal-work.types";
 import { AdminViewTabs } from "@/domains/shared/ui/admin-design-contract";
 import styles from "./PersonalWorkList.module.css";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
-export type WorkListView = "TODAY" | "OVERDUE" | "UPCOMING" | "ALL" | "EVENTS" | "DONE" | "CANCELLED";
-export const PERSONAL_WORK_VIEWS = [["TODAY", "Hôm nay"], ["OVERDUE", "Quá hạn"], ["UPCOMING", "Sắp tới"], ["ALL", "Tất cả"], ["EVENTS", "Sự kiện"], ["DONE", "Đã xong"], ["CANCELLED", "Đã hủy"]] as const;
+export type WorkListView = "OPEN" | "TODAY" | "OVERDUE" | "UPCOMING" | "ALL" | "EVENTS" | "DONE" | "CANCELLED";
+export const PERSONAL_WORK_VIEWS = [["OPEN", "Đang mở"], ["TODAY", "Hôm nay"], ["OVERDUE", "Quá hạn"], ["UPCOMING", "Sắp tới"], ["ALL", "Tất cả"], ["EVENTS", "Sự kiện"], ["DONE", "Đã xong"], ["CANCELLED", "Đã hủy"]] as const;
 export function PersonalWorkListToolbar({ inline = false, hideViews = false, view, onView, counts, scope, onScope, domain, onDomain, categories, onManage }: {
   counts?: Record<WorkListView, number>; inline?: boolean; hideViews?: boolean; view: WorkListView; onView: (value: WorkListView) => void;
   scope: "MINE" | "SHARED" | "ALL"; onScope: (value: "MINE" | "SHARED" | "ALL") => void;
