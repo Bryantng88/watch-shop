@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  chatClock,
+  chatDate,
+  chatDay,
+  chatFullTime,
+  chatPreviewTime,
+  sameChatBurst,
+  chatPosition,
+  chatPersonLabel,
+} from "./chat-presentation";
+import type { ChatMessage } from "./chat.types";
+const now = new Date("2026-12-19T04:00:00Z");
+test("conversation previews distinguish local today, yesterday, earlier days and years", () => {
+  assert.equal(chatClock("2026-12-18T17:05:00Z"), "00:05");
+  assert.equal(chatDay("2026-12-18T17:05:00Z"), "2026-12-19");
+  assert.equal(chatDate("2026-12-18T17:05:00Z", now), "Hôm nay");
+  assert.equal(chatDate("2026-12-18T16:59:00Z", now), "Hôm qua");
+  assert.equal(chatPreviewTime("2026-12-19T03:18:00Z", now), "10:18");
+  assert.equal(chatPreviewTime("2026-12-18T03:18:00Z", now), "Hôm qua");
+  assert.match(chatPreviewTime("2026-12-17T03:18:00Z", now), /5/);
+  assert.equal(chatPreviewTime("2026-12-10T03:18:00Z", now), "10/12");
+  assert.equal(chatPreviewTime("2025-12-10T03:18:00Z", now), "10/12/2025");
+  assert.match(chatFullTime("2026-12-19T03:18:00Z"), /2026/);
+});
+const msg = (id: string, time: string, sender = "vi") =>
+  ({
+    id,
+    createdAt: time,
+    sender: { id: sender, name: sender, avatarUrl: null, active: true },
+  }) as ChatMessage;
+test("time belongs to a sender burst, with day and unread boundaries", () => {
+  const a = msg("a", "2026-12-19T03:00:00Z"),
+    b = msg("b", "2026-12-19T03:04:59Z");
+  assert.equal(sameChatBurst(a, b), true);
+  assert.equal(sameChatBurst(a, b, "b"), false);
+  assert.equal(
+    sameChatBurst(a, { ...b, sender: { ...b.sender!, id: "long" } }),
+    false,
+  );
+  assert.equal(sameChatBurst(a, msg("c", "2026-12-19T03:05:00Z")), false);
+  assert.equal(sameChatBurst(b, a), false);
+  assert.equal(
+    sameChatBurst(
+      msg("x", "2026-12-18T16:59:00Z"),
+      msg("y", "2026-12-18T17:01:00Z"),
+    ),
+    false,
+  );
+  assert.equal(
+    sameChatBurst(a, {
+      ...b,
+      ben: { sourceMessageId: "a", status: "COMPLETED", privateResult: true },
+    }),
+    false,
+  );
+});
+test("identity uses assigned roles and keeps custom job labels", () => {
+  assert.equal(chatPosition([{ name: "MEDIA" }]), "Media");
+  assert.equal(chatPosition([{ name: "Kỹ thuật máy" }]), "Kỹ thuật máy");
+  assert.equal(chatPosition([{ name: "MEDIA" }, { name: "MEDIA" }]), "Media");
+  assert.equal(
+    chatPersonLabel({ name: "Vi", position: "Media" }),
+    "Vi (Media)",
+  );
+  assert.equal(chatPersonLabel({ name: "Vi" }), "Vi");
+});

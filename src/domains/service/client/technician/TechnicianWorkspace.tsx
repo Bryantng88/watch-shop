@@ -462,11 +462,11 @@ export default function TechnicianWorkspace({
     );
   }
   return (
-    <MobileBusinessPage className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
+    <MobileBusinessPage activeFilters={!!data.q || data.view!=="ACTIVE"} className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
       {fromBen ? <MobileChatReturn/> : <>
       <Link
         href={fromBen ? "/admin/ben" : "/admin/dashboard"}
-        className={`inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
+        className={`hidden min-[761px]:inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {fromBen ? "Ben" : "Admin"}
@@ -523,7 +523,7 @@ export default function TechnicianWorkspace({
             ))}
           </select>
       </MobileBusinessToolbar>
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="hidden min-[761px]:flex items-center justify-between text-xs text-slate-500">
         <p>
           {data.total} phiếu · {technicianViewLabels[data.view]}
         </p>
@@ -538,7 +538,7 @@ export default function TechnicianWorkspace({
         role="list"
         aria-label="Danh sách phiếu kỹ thuật"
         aria-busy={pending}
-        className="divide-y divide-slate-100"
+        className="min-[761px]:divide-y min-[761px]:divide-slate-100"
       >
         <div aria-hidden="true" className="hidden grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_112px_96px_116px_16px] items-center gap-3 py-3 text-xs font-medium text-slate-500 lg:grid">
           <span />

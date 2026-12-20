@@ -199,9 +199,11 @@ if (require.main === module) (async () => {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.getByRole('link',{name:'Công việc',exact:true}).first().click();
+      await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
       await navigation.getByRole('button',{name:/^Quá hạn \d+$/}).click(); await row(28).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-' + width + '.png'), fullPage: true });
+      await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
       await navigation.getByRole('button',{name:/^Tất cả \d+$/}).click();
     }
     await page.setViewportSize({ width: 1440, height: 1000 });

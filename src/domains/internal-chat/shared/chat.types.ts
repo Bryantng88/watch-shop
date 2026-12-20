@@ -1,4 +1,5 @@
 export type ChatPerson = {
+  position?: string;
   id: string;
   name: string;
   avatarUrl: string | null;
@@ -96,3 +97,4 @@ export type ChatHistoryItem = {id:string;messageId:string;title:string;subtitle:
 export type ChatHistoryPage = {items:ChatHistoryItem[];nextCursor:string|null};
 export type ChatGroupEvent = {id:string;action:string;actorName:string;subjectName:string|null;createdAt:string;details:unknown};
 export type ChatStorageSummary = {files:number;bytes:number;pendingFiles:number;pendingBytes:number;expiredDrafts:number;queuedDeletions:number;policy:{draftRetentionDays:number;unfinishedUploadHours:number;pendingBytesPerUser:number;messageWindow:number}};
+

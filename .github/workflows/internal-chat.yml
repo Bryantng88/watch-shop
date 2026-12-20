@@ -13,6 +13,10 @@ on:
       - "src/domains/shared/ui/navigation/mobile-business-routes*"
       - "src/domains/shared/ui/navigation/MobileBusiness*"
       - "scripts/check-mobile-business-layout.cjs"
+      - "scripts/mobile-business-chrome.browser.cjs"
+      - "src/domains/watch/ui/lookup/BenWatchLookup.tsx"
+      - "src/domains/watch/client/media-workspace/BenMediaWorkspace.tsx"
+      - "src/domains/service/client/technician/TechnicianWorkspace.tsx"
       - "scripts/check-ben-chat-entry.cjs"
       - "scripts/check-ben-shell-entry.cjs"
       - "scripts/check-chat-only-page.cjs"
@@ -62,6 +66,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218110000_internal_chat_group_membership/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218120000_chat_history_and_storage/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261218150000_chat_ben_mentions/migration.sql
+      - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
       - run: node scripts/check-ben-chat-entry.cjs
@@ -84,6 +89,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/check-mobile-business-layout.cjs
+          node scripts/mobile-business-chrome.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -117,3 +123,4 @@ jobs:
       - run: npx prisma db push --skip-generate
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: timeout 120s node --import tsx scripts/internal-chat/ben-integration.ts
+

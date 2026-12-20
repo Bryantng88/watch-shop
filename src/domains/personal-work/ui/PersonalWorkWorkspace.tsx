@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AdminPageCanvas } from "@/domains/shared/ui/admin-design-contract/AdminPage";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 import { AdminManagementPage } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
-import {mobileBusinessPageClassName,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessViews} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessChrome,mobileBusinessPageClassName,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessViews} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {
   PERSONAL_WORK_VIEWS,
   type WorkListView,
@@ -59,7 +59,8 @@ export function PersonalWorkWorkspace({
   return (
     <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
-        <MobileBusinessHeader title="Công việc" compact summary={summary} actions={primaryAction}/>
+        <MobileBusinessChrome searchable={false}>
+        <MobileBusinessHeader title="Công việc" compact summary={<><span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} ·</span>{summary}</>} actions={primaryAction}/>
         <MobileBusinessToolbar plain><div className={styles.workspaceWorkTools}>{tools}</div></MobileBusinessToolbar>
         <MobileBusinessViews label="Hiển thị công việc">
           {PERSONAL_WORK_VIEWS.map(([value, label]) => (
@@ -77,6 +78,7 @@ export function PersonalWorkWorkspace({
           ))}
         </MobileBusinessViews>
         <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
+        </MobileBusinessChrome>
       </WorkChatLayout>
     </AdminManagementPage>
   );

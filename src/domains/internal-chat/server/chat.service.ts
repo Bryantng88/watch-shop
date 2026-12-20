@@ -2,6 +2,7 @@ import { benMentionCommand } from "../shared/ben-mention";
 import { projectChatBenReplies } from "./chat-ben.service";
 import { ensureCommonChat } from "./chat-group.service";
 import { searchChatReferences } from "./chat-reference-search";
+import { chatPosition } from "../shared/chat-presentation";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { prisma } from "@/server/db/client";
@@ -47,6 +48,7 @@ async function ensureConversation(data: {
 }
 
 export const chatPerson = (user: {
+  roles?: Array<{name:string}>;
   id: string;
   name: string | null;
   avatarUrl: string | null;
@@ -56,6 +58,7 @@ export const chatPerson = (user: {
   name: user.name || "Thành viên",
   avatarUrl: user.avatarUrl,
   active: user.isActive,
+  ...(user.roles?.length?{position:chatPosition(user.roles)}:{}),
 });
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   await assertChatStaff(prisma, actor);
@@ -605,3 +608,4 @@ export async function chatNotifications(actor: ChatActor) {
 export async function chatReferenceSearch(query: string, actor: ChatActor, kind?: ChatReferenceInput["type"]) {
   return searchChatReferences(prisma, actor, query, kind);
 }
+

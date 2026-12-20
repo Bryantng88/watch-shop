@@ -1,0 +1,100 @@
+import type { ChatMessage, ChatPerson } from "./chat.types";
+const zone = "Asia/Ho_Chi_Minh";
+const clock = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: zone,
+});
+const day = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: zone,
+});
+export function chatDay(value: string | Date) {
+  const parts = Object.fromEntries(
+    day.formatToParts(new Date(value)).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+export function chatClock(value: string) {
+  return clock.format(new Date(value));
+}
+const full = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: zone,
+});
+const weekday = new Intl.DateTimeFormat("vi-VN", {
+  weekday: "short",
+  timeZone: zone,
+});
+export function chatFullTime(value: string) {
+  return full.format(new Date(value));
+}
+export function chatDate(value: string, now = new Date()) {
+  const stamp = chatDay(value),
+    today = chatDay(now);
+  if (stamp === today) return "Hôm nay";
+  if (stamp === chatDay(new Date(now.getTime() - 86400000))) return "Hôm qua";
+  const [year, month, date] = stamp.split("-");
+  return `${date}/${month}${year !== today.slice(0, 4) ? "/" + year : ""}`;
+}
+export function chatPreviewTime(value: string, now = new Date()) {
+  if (chatDay(value) === chatDay(now)) return chatClock(value);
+  const label = chatDate(value, now);
+  if (label === "Hôm qua") return label;
+  const days =
+    (Date.parse(chatDay(now)) - Date.parse(chatDay(value))) / 86400000;
+  if (days > 0 && days < 7) return weekday.format(new Date(value));
+  return label;
+}
+export function sameChatBurst(
+  previous: ChatMessage | undefined,
+  message: ChatMessage,
+  boundary?: string,
+) {
+  if (
+    !previous ||
+    message.id === boundary ||
+    previous.sender?.id !== message.sender?.id ||
+    Boolean(previous.ben) !== Boolean(message.ben)
+  )
+    return false;
+  const gap = Date.parse(message.createdAt) - Date.parse(previous.createdAt);
+  return (
+    gap >= 0 &&
+    gap < 5 * 60000 &&
+    chatDay(previous.createdAt) === chatDay(message.createdAt)
+  );
+}
+export function chatPersonLabel(person: Pick<ChatPerson, "name" | "position">) {
+  return person.position ? `${person.name} (${person.position})` : person.name;
+}
+export function chatPosition(roles: readonly { name: string }[]) {
+  const labels: Record<string, string> = {
+    ADMIN: "Quản trị",
+    MANAGER: "Quản lý",
+    STAFF: "Nhân viên",
+    SALES: "Bán hàng",
+    MEDIA: "Media",
+    TECHNICAL: "Kỹ thuật",
+    TECHNICIAN: "Kỹ thuật",
+    ACCOUNTANT: "Kế toán",
+    CONTENT: "Nội dung",
+  };
+  return [
+    ...new Set(
+      roles
+        .map((role) => labels[role.name] || role.name.trim())
+        .filter(Boolean),
+    ),
+  ]
+    .sort((a, b) => a.localeCompare(b, "vi"))
+    .join(" · ");
+}

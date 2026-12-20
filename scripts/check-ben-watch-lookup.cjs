@@ -1,3 +1,5 @@
+
+async function openMobileTool(page,name){const trigger=page.getByRole('button',{name,exact:true});if(await trigger.isVisible()&&await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();}
 /* eslint-disable @typescript-eslint/no-require-imports -- Actual UI with synthetic navigation/catalog/preview ports. */
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
 const esbuild=require('./lib/admin-fixture-esbuild.cjs');
@@ -11,17 +13,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const css=(await require('postcss')([require('tailwindcss')({...require(path.join(root,'tailwind.config.js')),content:[path.join(root,'src/**/*.{ts,tsx}')],corePlugins:{preflight:true}})]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css;
  const server=http.createServer((req,res)=>{res.setHeader('content-type','text/html;charset=utf-8');res.end(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><div id="root"></div><script>${bundle.outputFiles.find(f=>f.path.endsWith('.js')).text}</script>`)});await new Promise(r=>server.listen(process.env.BEN_WATCH_PREVIEW?4191:0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  if(process.env.BEN_WATCH_PREVIEW){console.log('READY '+origin+' — synthetic catalog/navigation, actual lookup UI');return;}
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
  try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:844});await page.goto(origin);await page.getByRole('heading',{name:'Đồng hồ',exact:true}).waitFor();
   assert.equal(await page.locator('li').count(),25);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.getByRole('button',{name:'Trang sau',exact:true}).click();await page.waitForURL(/page=2/);await page.getByText('SKU-025',{exact:true}).waitFor();assert.ok((await page.locator('li').first().innerText()).includes('SKU-025'));
   await page.getByRole('button',{name:'Trang trước',exact:true}).click();await page.waitForURL(url=>!url.searchParams.has('page'));
-  await page.getByRole('searchbox',{name:'Tìm tên, SKU hoặc mã phiếu nhập'}).fill('SKU-004');await page.getByRole('button',{name:'Tìm đồng hồ',exact:true}).click();await page.waitForURL(/q=SKU-004/);await page.waitForFunction(()=>document.querySelectorAll('li').length===1);assert.equal(await page.locator('li').count(),1);
+  await openMobileTool(page,'Mở tìm kiếm');await page.getByRole('searchbox',{name:'Tìm tên, SKU hoặc mã phiếu nhập'}).fill('SKU-004');await page.getByRole('button',{name:'Tìm đồng hồ',exact:true}).click();await page.waitForURL(/q=SKU-004/);await page.waitForFunction(()=>document.querySelectorAll('li').length===1);assert.equal(await page.locator('li').count(),1);
   const trigger=page.getByRole('button',{name:/Xem nhanh/});await trigger.click();await page.getByRole('dialog',{name:'Xem nhanh đồng hồ'}).waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});assert.ok(page.url().includes('q=SKU-004'));assert.ok(await trigger.evaluate(el=>el===document.activeElement));
-  await page.getByRole('button',{name:'Xóa tìm kiếm'}).click();await page.waitForURL(url=>!url.searchParams.has('q'));await page.waitForFunction(()=>document.querySelectorAll('li').length===25);await page.getByRole('combobox',{name:'Tình trạng bán'}).selectOption('SOLD');await page.waitForURL(/status=SOLD/);await page.waitForFunction(()=>document.querySelector('li')?.textContent.includes('SKU-001'));assert.ok((await page.locator('li').first().innerText()).includes('Đã bán'));
-  await page.getByRole('searchbox').fill('no-match');await page.getByRole('button',{name:'Tìm đồng hồ',exact:true}).click();await page.getByText('Không tìm thấy đồng hồ phù hợp. Thử tên, SKU hoặc mã nhập khác.').waitFor();
+  await openMobileTool(page,'Mở tìm kiếm');await page.getByRole('button',{name:'Xóa tìm kiếm'}).click();await page.waitForURL(url=>!url.searchParams.has('q'));await page.waitForFunction(()=>document.querySelectorAll('li').length===25);await openMobileTool(page,'Bộ lọc và thao tác');await page.getByRole('combobox',{name:'Tình trạng bán'}).selectOption('SOLD');await page.waitForURL(/status=SOLD/);await page.waitForFunction(()=>document.querySelector('li')?.textContent.includes('SKU-001'));assert.ok((await page.locator('li').first().innerText()).includes('Đã bán'));
+  await openMobileTool(page,'Mở tìm kiếm');await page.getByRole('searchbox').fill('no-match');await page.getByRole('button',{name:'Tìm đồng hồ',exact:true}).click();await page.getByText('Không tìm thấy đồng hồ phù hợp. Thử tên, SKU hoặc mã nhập khác.').waitFor();
  }
  await page.goto(origin+'/?readonly=1');assert.equal(await page.getByRole('button',{name:/Xem nhanh/}).count(),0);assert.ok((await page.locator('li a').first().getAttribute('href')).startsWith('/admin/watches/p0?returnTo='));assert.deepEqual(errors,[]);
  console.log('PASS Ben watch lookup: 25-row paging, search/clear/filter URL state, scoped preview/focus return, readonly fallback and 320/390/768/1440 overflow');

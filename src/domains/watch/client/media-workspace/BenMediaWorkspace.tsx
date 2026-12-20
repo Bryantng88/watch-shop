@@ -39,7 +39,7 @@ export default function BenMediaWorkspace({data}: {data: MediaListData}) {
   function navigate(stage: MediaStage, q = query, page = 1) {
     startTransition(() => router.push(mediaListHref({stage, q: q.trim(), page}), {scroll: false}));
   }
-  return <MobileBusinessPage className="mx-auto max-w-3xl !px-4 pb-24">
+  return <MobileBusinessPage activeFilters={!!data.q || data.stage!=="MEDIA_PROCESSING"} className="mx-auto max-w-3xl !px-4 pb-24">
     <MobileChatReturn/>
     <MobileBusinessHeader title="Media" summary={<span className="text-xs text-slate-500"><strong className={ADMIN_UI.metricValue}>{data.open.toLocaleString("vi-VN")}</strong> {data.q ? "kết quả đang mở" : "đang mở"}</span>} />
     <MobileBusinessToolbar>

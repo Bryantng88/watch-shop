@@ -104,3 +104,31 @@
   .createdLabel { display: inline; }
   .createdAt time { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 }
+
+/* Mobile business-list recipe: group identity, text hierarchy, disclosure. */
+.rowThumbnail{display:flex;flex:none;}
+.mobileIdentity,.mobileChevron{display:none;}
+@media(max-width:760px){
+ .columns,.rowThumbnail{display:none;}
+ .workspaceWorkBody .row,.row{align-items:center;gap:12px;padding:8px 0;}
+ .mobileIdentity{display:flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:color-mix(in srgb,var(--work-category-color,#64748b) 11%,var(--admin-color-canvas,#fff));color:color-mix(in srgb,var(--work-category-color,#64748b) 55%,#18283c);font-size:13px;font-weight:600;letter-spacing:.3px;}
+ .body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-width:0;}
+ .headline{grid-column:1 / -1;grid-row:1;align-items:center;min-height:20px;}
+ .headline .title{display:flex;align-items:center;gap:5px;min-height:20px;height:20px;padding:0;line-height:20px;font-size:14px;}
+ .titleText{display:block;min-width:0;max-width:30ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ .title .tag{display:none;}
+ .title [role=img]{flex-shrink:0;margin:3px;}
+ .meta{grid-column:1;grid-row:2;min-width:0;gap:0 6px;min-height:24px;margin-top:0;padding:0;font-size:11px;line-height:18px;}
+ .meta .schedule{font-size:11px;min-height:24px;}
+ .meta .progress{margin-left:auto;gap:5px;font-size:10px;}
+ .meta .track{width:24px;height:3px;}
+ .meta .code{font-size:10px;max-width:none;}
+ .createdAt{display:flex;grid-column:2;grid-row:2;align-self:center;align-items:baseline;gap:4px;margin:0;padding:0;white-space:nowrap;text-align:left;font-size:10px;line-height:16px;color:var(--admin-color-muted,#64748b);}
+ .createdLabel{display:inline;}
+ .createdAt time{display:inline-flex;gap:4px;font-size:10px;color:var(--admin-color-text,#020617);}
+ .createdAt time>span{display:inline;}
+ .createdAt time>span:first-child{display:none;}
+ .mobileChevron{display:block;flex:none;width:16px;height:16px;color:var(--admin-color-tertiary,#94a3b8);}
+ .listViewport{padding-right:0;}
+ :global(html[data-admin-appearance="dark"]) .mobileIdentity{background:color-mix(in srgb,var(--work-category-color,#64748b) 22%,#182632);color:color-mix(in srgb,var(--work-category-color,#64748b) 30%,#f3f7fc);}
+}
