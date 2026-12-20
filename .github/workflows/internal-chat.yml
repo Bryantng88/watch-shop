@@ -9,6 +9,7 @@ on:
       - "src/domains/notification/**"
       - "src/app/api/admin/internal-chat/**"
       - "src/app/api/admin/mobile-navigation/**"
+      - "src/domains/admin-home/application/mobile-navigation-counts.query.ts"
       - "src/app/(admin)/admin/_client/AdminShell.tsx"
       - "src/app/(admin)/admin/ben/page.tsx"
       - "src/app/(admin)/admin/personal-work/page.tsx"
