@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, ChevronRight, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -39,14 +39,18 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const compactDate = dayStamp ? `${dayStamp.slice(8,10)}/${dayStamp.slice(5,7)}` : "";
   // A media batch is a work container, never represented by its first watch.
   const rowObject=workRowObject(item);
+  const groupLabel=event?"Sự kiện":item.category.label;
+  const groupWords=groupLabel.trim().split(/\s+/);
+  const groupCode=groupLabel.toLowerCase()==="watchshop"?"WS":groupWords.length>1?groupWords.map(word=>word[0]).join("").slice(0,2).toLocaleUpperCase("vi-VN"):groupLabel.slice(0,2).toLocaleUpperCase("vi-VN");
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
-    {rowObject&&<WorkObjectThumbnail object={rowObject}/>}
+    {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
+    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}>{groupCode}</span>
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}>{event?"Sự kiện":item.category.label}</span>}{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}><span>{event?"Sự kiện":item.category.label==="WatchShop"?<>Watch<wbr/>Shop</>:item.category.label}</span></span>}{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
@@ -65,9 +69,10 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         <span data-work-code title={code} className={styles.code}>{code}</span>
         {!continuous&&!event && item.progressMode === "CHECKLIST" && item.checklist.length > 0 && <span role="progressbar" aria-label={`Tiến độ ${item.title}`} aria-valuenow={item.progressPercent} aria-valuemin={0} aria-valuemax={100} className={styles.progress} title={`${item.checklist.filter(e => e.isDone).length}/${item.checklist.length} đầu việc · ${item.progressPercent}%`}><span className={styles.track}><span style={{ width: `${item.progressPercent}%` }} /></span><span>{item.checklist.filter(e => e.isDone).length}/{item.checklist.length}<span className={styles.percent}> · {item.progressPercent}%</span></span></span>}
       </div>
-    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Ngày tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
+    <div className={styles.createdAt} data-work-created-at aria-label={`Ngày tạo ${code}`}><span className={styles.createdLabel}>Tạo</span><AdminListDateTime value={item.createdAt} tone="primary"/></div>
     </div>
 
+    <ChevronRight className={styles.mobileChevron} aria-hidden="true"/>
     {popup === "schedule" && <PersonalWorkFloatingPanel anchor={scheduleTrigger.current} onClose={closePopup} label={`Lịch ${code}`} className={styles.popup}><p className="font-medium text-slate-800">{late ? "Quá hạn" : event ? "Lịch sự kiện" : "Lịch công việc"}</p><p>{scheduleLabel}</p>{item.scheduledEndAt && <p>Kết thúc: {new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date(item.scheduledEndAt))}</p>}{item.estimatedDays > 1 && <p>Thời lượng: {item.estimatedDays} ngày</p>}</PersonalWorkFloatingPanel>}
     {popup === "context" && <PersonalWorkFloatingPanel anchor={contextTrigger.current} onClose={closePopup} label={`Thông tin thêm ${code}`} className={styles.popup}>
       {item.assignee && item.assignee.id !== item.owner.id && <p>Người thực hiện: {item.assignee.name || "Người thực hiện"}</p>}

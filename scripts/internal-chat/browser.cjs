@@ -104,8 +104,8 @@ new Function("require", "exports", require("typescript").transpileModule(
   const rows = { "room-common": [], "room-direct": [] },
     sent = [];
   const people = [
-    { id: "long", name: "Long", avatarUrl: "avatars/long.png", active: true },
-    { id: "vi", name: "Vi", avatarUrl: "avatars/missing.png", active: true },
+    { id: "long", name: "Long", position:"Quản trị", avatarUrl: "avatars/long.png", active: true },
+    { id: "vi", name: "Vi", position:"Media", avatarUrl: "avatars/missing.png", active: true },
   ];
   if (process.env.CHAT_PREVIEW_PORT) {
     rows["room-common"].push(
@@ -416,7 +416,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(sent.at(-1).requestId, sent.at(-2).requestId);
     assert.equal(await dock.locator("article").count(), 2);
     await dock.locator("article").first().hover();
-    assert.equal(await dock.locator("article time").count(),0,"timestamps are outside bubbles");
+    assert.equal(await dock.locator("article time").count(),1,"nearby messages by one sender share a timestamp");
+    assert.equal(await dock.locator("article [aria-haspopup=dialog] time").count(),0,"timestamps remain outside bubbles");
     await dock
       .getByRole("button", { name: "Thao tác tin nhắn của Long" })
       .first()
@@ -645,7 +646,9 @@ new Function("require", "exports", require("typescript").transpileModule(
     await feedback.waitForFunction(idle=>{const row=document.querySelector('[aria-label="Nhắn riêng với Vi"]');return getComputedStyle(row).backgroundColor!==idle;},idle);
     await feedback.mouse.up();
     await feedback.waitForFunction(()=>document.querySelector('[aria-label="Nhắn riêng với Vi"]')?.getAttribute('aria-busy')==='true');
-    assert.notEqual(await peer.evaluate(el=>getComputedStyle(el).backgroundColor),idle,"pressed feedback persists while waiting for the network");
+    await feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor({timeout:3000});
+    assert.equal(await peer.isVisible(),false,"the thread opens immediately instead of holding the roster during history loading");
+    await feedback.getByRole("status",{name:"Đang tải tin nhắn",exact:true}).waitFor({timeout:3000});
     allowOpen();await feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor();
     const compactInput=feedback.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
     const inputBox=await compactInput.boundingBox();
@@ -733,9 +736,59 @@ new Function("require", "exports", require("typescript").transpileModule(
       }
       await mobile.close();
     }
+
+    // Conversation navigation remains immediate even when history or direct creation is slow.
+    const switching=await browser.newPage({viewport:{width:390,height:844}});
+    const an={id:"an",name:"An",position:"Bán hàng",avatarUrl:null,active:true};
+    let releaseHistory,releaseDirect,createdAn=false;
+    await switching.route("**/api/admin/internal-chat*",async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(request.method()==="POST"){
+        const body=request.postDataJSON();
+        if(body.action==="direct"){
+          await new Promise(resolve=>{releaseDirect=resolve;});createdAn=true;
+          return route.fulfill({json:{id:"room-an"}});
+        }
+        return route.fulfill({json:{sequence:"0"}});
+      }
+      if(url.searchParams.get("conversationId")==="room-direct"&&!releaseHistory)await new Promise(resolve=>{releaseHistory=resolve;});
+      if(url.searchParams.has("conversationId"))return route.fulfill({json:{items:[],hasOlder:false,hasNewer:false,readStates:[],recipientIds:["long","vi"]}});
+      const data=bootstrap();data.people=[...people,an];
+      if(createdAn)data.conversations.push({id:"room-an",kind:"DIRECT",name:"An",other:an,latestSequence:"0",lastReadSequence:"0",muted:false,unreadCount:0,lastMessage:null});
+      return route.fulfill({json:data});
+    });
+    await switching.goto("http://127.0.0.1:"+server.address().port+"/?full=1");
+    const switchRoster=switching.getByRole("navigation",{name:"Danh sách hội thoại",exact:true});
+    await switchRoster.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).waitFor();
+    assert.ok((await switchRoster.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).innerText()).includes("(Media)"));
+    await switchRoster.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
+    await switching.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).waitFor({timeout:3000});
+    await switching.getByRole("status",{name:"Đang tải tin nhắn",exact:true}).waitFor({timeout:3000});
+    assert.equal(await switching.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).isVisible(),true,"history fetch does not delay entering a direct thread");
+    releaseHistory();
+    await switching.getByRole("button",{name:"Về danh sách hội thoại",exact:true}).click();
+    await switchRoster.getByRole("button",{name:"Nhắn riêng với An",exact:true}).click();
+    await switching.waitForFunction(()=>document.querySelector('[data-opening="true"]'));
+    await switching.setViewportSize({width:1280,height:844});
+    await switching.getByRole("status").filter({hasText:"Đang mở hội thoại"}).waitFor();
+    assert.equal(await switching.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).count(),0,"the previous recipient composer is hidden while opening a new direct room");
+    await switchRoster.getByRole("button",{name:groupName,exact:true}).click();
+    releaseDirect();
+    await switching.waitForFunction(()=>window.chatStore.getSnapshot().bootstrap.conversations.some(c=>c.id==="room-an"));
+    assert.equal(await switching.evaluate(()=>window.chatStore.getSnapshot().selected),"room-common","a slow direct request cannot steal the newer group selection");
+    releaseDirect=undefined;
+    await switching.evaluate(()=>{window.testOpened=false;window.pendingDirect=window.chatStore.direct("an",{onSelected:()=>{window.testOpened=true;}});});
+    await switching.waitForTimeout(100);
+    await switching.evaluate(()=>window.chatStore.select("room-direct"));
+    releaseDirect();
+    await switching.evaluate(()=>window.pendingDirect);
+    assert.equal(await switching.evaluate(()=>window.chatStore.getSnapshot().selected),"room-direct","another host selecting a conversation supersedes the old direct request");
+    assert.equal(await switching.evaluate(()=>window.testOpened),false);
+    await switching.screenshot({path:path.join(root,".generated/chat-switching-mobile.png")});
+    await switching.close();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS shared Work/Ben chat, drafts, DMs, idempotent retry, receipts, Ben slot, 5 widths, Simple/Midnight; read requests:",
+      "PASS shared Work/Ben chat, role labels, burst timestamps, immediate thread entry, latest-intent navigation, drafts, DMs, idempotent retry, receipts, Ben slot, 5 widths, Simple/Midnight; read requests:",
       readCalls,
     );
   } finally {
@@ -746,3 +799,4 @@ new Function("require", "exports", require("typescript").transpileModule(
   console.error(e);
   process.exitCode = 1;
 });
+

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Standalone browser acceptance runner. */
 // Actual technician client with synthetic data and stubbed server actions/navigation.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
@@ -111,6 +112,7 @@ window.__navigate=href=>{window.__route=href;const p=new URL(href,'https://previ
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    if(await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).getAttribute("aria-expanded")!=="true")await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).click();
     await page
       .getByRole("combobox", { name: "Trạng thái phiếu" })
       .selectOption("DONE");
@@ -129,6 +131,7 @@ window.__navigate=href=>{window.__route=href;const p=new URL(href,'https://previ
     await page
       .getByRole("button", { name: "Danh sách phiếu", exact: true })
       .click();
+    if(await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).getAttribute("aria-expanded")!=="true")await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).click();
     await page
       .getByRole("combobox", { name: "Trạng thái phiếu" })
       .selectOption("ALL");
@@ -136,6 +139,7 @@ window.__navigate=href=>{window.__route=href;const p=new URL(href,'https://previ
       () => document.querySelectorAll("[data-technician-row]").length === 5,
     );
     assert.equal(await page.locator("[data-technician-row]").count(), 5);
+    await page.getByRole("button",{name:"Mở tìm kiếm",exact:true}).click();
     await page
       .getByRole("textbox", { name: "Tìm phiếu kỹ thuật" })
       .fill("Citizen");
@@ -153,8 +157,10 @@ window.__navigate=href=>{window.__route=href;const p=new URL(href,'https://previ
       (await page.evaluate(() => window.__actions.at(-1))).action,
       "confirm",
     );
+    if(await page.getByRole("button",{name:"Mở tìm kiếm",exact:true}).getAttribute("aria-expanded")!=="true")await page.getByRole("button",{name:"Mở tìm kiếm",exact:true}).click();
     await page.getByRole("textbox", { name: "Tìm phiếu kỹ thuật" }).fill("");
     await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
+    if(await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).getAttribute("aria-expanded")!=="true")await page.getByRole("button", {name:"Bộ lọc và thao tác",exact:true}).click();
     await page
       .getByRole("combobox", { name: "Trạng thái phiếu" })
       .selectOption("ACTIVE");
