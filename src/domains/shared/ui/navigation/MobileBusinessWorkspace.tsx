@@ -1,13 +1,26 @@
 "use client";
-import type {ReactNode} from "react";
+import {createContext,useContext,useEffect,useId,useRef,useState,type ReactNode,type RefObject} from "react";
+import {Search,SlidersHorizontal,X} from "lucide-react";
 import {AdminPageCanvas,AdminFlatToolbar} from "@/domains/shared/ui/admin-design-contract/AdminPage";
+import {ADMIN_CHAT_SURFACE_STYLE} from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import styles from "./MobileBusinessWorkspace.module.css";
-export const mobileBusinessPageClassName=styles.page;
-export function MobileBusinessPage({children,className=""}:{children:ReactNode;className?:string}){return <AdminPageCanvas className={`${styles.page} ${className}`}>{children}</AdminPageCanvas>;}
-/** Shared presentation only. Each business screen retains its own query/actions. */
-export function MobileBusinessHeader({title,summary,description,actions,compact=false}:{title:string;summary?:ReactNode;description?:string;actions?:ReactNode;compact?:boolean}){
- const Heading=compact?"h2":"h1";
- return <header className={styles.header} data-compact={compact||undefined}><div className={styles.identity}><Heading>{title}</Heading>{summary&&<div className={styles.summary}>{summary}</div>}{description&&<p className={styles.description}>{description}</p>}</div>{actions&&<div className={styles.actions}>{actions}</div>}</header>;
+type Panel="search"|"menu"|null;
+const Chrome=createContext<{panel:Panel;setPanel:(panel:Panel)=>void;id:string;searchable:boolean;active:boolean;header:RefObject<HTMLElement|null>;controls:RefObject<HTMLDivElement|null>}|null>(null);
+export function MobileBusinessChrome({children,searchable=true,active=false}:{children:ReactNode;searchable?:boolean;active?:boolean}){
+ const [panel,setPanel]=useState<Panel>(null),id=useId(),header=useRef<HTMLElement>(null),controls=useRef<HTMLDivElement>(null),previous=useRef<HTMLElement|null>(null);
+ useEffect(()=>{if(!panel)return;previous.current=document.activeElement as HTMLElement;const frame=requestAnimationFrame(()=>{if(matchMedia("(max-width:760px)").matches)(panel==="search"?controls.current?.querySelector<HTMLInputElement>('input:not([type="hidden"])'):controls.current?.querySelector<HTMLElement>('select,button'))?.focus();});const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setPanel(null);previous.current?.focus();}};document.addEventListener("keydown",escape);return()=>{cancelAnimationFrame(frame);document.removeEventListener("keydown",escape);};},[panel]);
+ return <Chrome.Provider value={{panel,setPanel,id,searchable,active,header,controls}}>{children}</Chrome.Provider>;
 }
-export function MobileBusinessToolbar({children,plain=false}:{children:ReactNode;plain?:boolean}){return plain?<div className={styles.toolbar}>{children}</div>:<AdminFlatToolbar className={styles.toolbar}>{children}</AdminFlatToolbar>;}
-export function MobileBusinessViews({children,label}:{children:ReactNode;label:string}){return <nav className={styles.views} aria-label={label}>{children}</nav>;}
+export const mobileBusinessPageClassName=styles.page;
+export function MobileBusinessPage({children,className="",activeFilters=false}:{children:ReactNode;className?:string;activeFilters?:boolean}){return <MobileBusinessChrome active={activeFilters}><AdminPageCanvas className={`${styles.page} ${className}`}>{children}</AdminPageCanvas></MobileBusinessChrome>;}
+/** Presentation only: each screen retains its existing queries, permissions and actions. */
+export function MobileBusinessHeader({title,summary,description,actions,compact=false}:{title:string;summary?:ReactNode;description?:string;actions?:ReactNode;compact?:boolean}){
+ const Heading=compact?"h2":"h1",chrome=useContext(Chrome);
+ return <header ref={chrome?.header} style={ADMIN_CHAT_SURFACE_STYLE} className={styles.header} data-compact={compact||undefined}><div className={styles.identity}><Heading>{title}</Heading>{summary&&<div className={styles.summary}>{summary}</div>}{description&&<p className={styles.description}>{description}</p>}</div><div className={styles.headerTools}>{chrome&&<div className={styles.mobileTools}>{chrome.searchable&&<button type="button" aria-label="Mở tìm kiếm" aria-expanded={chrome.panel==="search"} aria-controls={chrome.id} onClick={()=>chrome.setPanel(chrome.panel==="search"?null:"search")}><Search/></button>}<button type="button" aria-label="Bộ lọc và thao tác" aria-expanded={chrome.panel==="menu"} aria-controls={chrome.id} onClick={()=>chrome.setPanel(chrome.panel==="menu"?null:"menu")}><SlidersHorizontal/>{chrome.active&&<i aria-label="Đang áp dụng bộ lọc"/>}</button></div>}{actions&&<div className={styles.actions}>{actions}</div>}</div></header>;
+}
+export function MobileBusinessToolbar({children,plain=false}:{children:ReactNode;plain?:boolean}){
+ const chrome=useContext(Chrome);
+ const content=plain?<div className={styles.toolbar}>{children}</div>:<AdminFlatToolbar className={styles.toolbar}>{children}</AdminFlatToolbar>;
+ return <div ref={chrome?.controls} id={chrome?.id} className={styles.controls} data-mode={chrome?.panel||"closed"}><div className={styles.panelHeading}><b>{chrome?.panel==="search"?"Tìm kiếm":"Bộ lọc và thao tác"}</b><button type="button" aria-label="Đóng tìm kiếm và bộ lọc" onClick={()=>{chrome?.setPanel(null);chrome?.header.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();}}><X/></button></div>{content}</div>;
+}
+export function MobileBusinessViews({children,label}:{children:ReactNode;label:string}){const chrome=useContext(Chrome);return <nav className={styles.views} data-open={chrome?.panel==="menu"||undefined} onClick={event=>{if(matchMedia("(max-width:760px)").matches&&(event.target as HTMLElement).closest("button")){chrome?.setPanel(null);chrome?.header.current?.querySelector<HTMLElement>('[aria-controls]')?.focus();}}} aria-label={label}>{children}</nav>;}

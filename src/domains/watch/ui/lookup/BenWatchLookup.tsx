@@ -29,7 +29,7 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     remember();
     startTransition(() => router.push(benWatchHref({ ...data, q: q.trim().slice(0, 120), page: 1, ...patch })));
   }
-  return <MobileBusinessPage className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
+  return <MobileBusinessPage activeFilters={!!data.q || data.segment!=="ALL" || data.status!=="ALL"} className="mx-auto max-w-3xl space-y-3 p-4 pb-24 sm:p-6">
     <MobileChatReturn/>
     <MobileBusinessHeader title="Đồng hồ" summary={`${data.total.toLocaleString("vi-VN")} đồng hồ`} description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
     <MobileBusinessToolbar>

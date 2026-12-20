@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  try{
   for(const width of [320,390,760]){
    const page=await browser.newPage({viewport:{width,height:844}});
@@ -25,6 +25,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
     assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
     assert.equal(await heading.evaluate(el=>Math.round(el.getBoundingClientRect().left)),16,'shared mobile outer gutter');
     assert.equal(await page.getByRole('link',{name:'Về tin nhắn',exact:true}).count(),0);
+    assert.equal(await page.getByRole('search').isVisible(),false,'search is collapsed by default');
+    await page.getByRole('button',{name:'Mở tìm kiếm',exact:true}).click();
     const input=page.getByRole('search').locator('input');
     assert.equal(await input.evaluate(el=>getComputedStyle(el).fontSize),'16px');
     assert.ok(await input.evaluate(el=>el.getBoundingClientRect().height>=44));
@@ -46,21 +48,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    const heading=page.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
    const views=page.getByRole('navigation',{name:'Hiển thị công việc',exact:true});
-   assert.equal(await views.evaluate(el=>getComputedStyle(el).flexWrap),'nowrap');
+   assert.equal(await views.isVisible(),false,'work views live in the menu');
+   await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
+   assert.equal(await views.evaluate(el=>getComputedStyle(el).flexWrap),'wrap');
    assert.ok(await views.getByRole('button').evaluateAll(elements=>elements.every(el=>el.getBoundingClientRect().height>=44)));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.close();
   }
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.goto(origin+'/admin/ben/watches');
+  await page.getByRole('button',{name:'Mở tìm kiếm',exact:true}).click();
   await page.getByRole('search').locator('input').fill('Seiko');await page.getByRole('button',{name:'Tìm đồng hồ',exact:true}).click();
   await page.waitForURL(url=>url.searchParams.get('q')==='Seiko');
+  await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
   await page.getByRole('combobox',{name:'Nhóm đồng hồ',exact:true}).selectOption('MEN');
   await page.waitForURL(url=>url.searchParams.get('segment')==='MEN');assert.equal(new URL(page.url()).searchParams.get('q'),'Seiko');
   await page.goto(origin+'/admin/services/technician?from=ben');
+  await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
   await page.getByRole('combobox',{name:'Trạng thái phiếu',exact:true}).selectOption('ALL');
   await page.waitForURL(url=>url.searchParams.get('view')==='ALL');assert.equal(new URL(page.url()).searchParams.get('from'),'ben');
   await page.goto(origin+'/admin/ben/media');
+  await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
   await page.getByRole('combobox',{name:'Giai đoạn media',exact:true}).selectOption('PUBLISH');
   await page.waitForURL(url=>url.searchParams.get('stage')==='PUBLISH');
   for(const route of ['/admin/ben/watches','/admin/services/technician?from=ben','/admin/ben/media']){
@@ -70,6 +78,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
   await page.close();
-  console.log('PASS mobile business layouts at 320/390/760: common headings, search, filters, touch controls, bottom navigation, no redundant back links, work status strip; query/filter navigation preserved');
+  console.log('PASS mobile business layouts at 320/390/760: common headings, search, filters, touch controls, bottom navigation, no redundant back links, collapsed work menu; query/filter navigation preserved');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

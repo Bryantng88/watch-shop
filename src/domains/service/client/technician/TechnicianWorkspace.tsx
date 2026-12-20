@@ -462,11 +462,11 @@ export default function TechnicianWorkspace({
     );
   }
   return (
-    <MobileBusinessPage className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
+    <MobileBusinessPage activeFilters={!!data.q || data.view!=="ACTIVE"} className="min-w-0 w-full !px-4 pb-24 lg:!px-6 lg:pb-8">
       {fromBen ? <MobileChatReturn/> : <>
       <Link
         href={fromBen ? "/admin/ben" : "/admin/dashboard"}
-        className={`inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
+        className={`hidden min-[761px]:inline-flex min-h-9 items-center gap-1 text-xs text-slate-500 ${fromBen ? "" : "lg:hidden"}`}
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {fromBen ? "Ben" : "Admin"}
