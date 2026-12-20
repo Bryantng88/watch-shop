@@ -76,6 +76,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220100000_personal_vault_groups/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220210000_internal_chat_typing/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -102,6 +103,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs
           node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs

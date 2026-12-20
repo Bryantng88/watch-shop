@@ -23,6 +23,7 @@ type State = {
   selected: Selection;
   dockOpen: boolean;
   messages: Record<string, ChatMessage[]>;
+  typing: Record<string, NonNullable<ChatMessagePage["typing"]>>;
   benActivity: Record<string, ChatMessagePage["benActivity"]>;
   drafts: Record<string, ChatDraft>;
   hasOlder: Record<string, boolean>;
@@ -40,6 +41,7 @@ const initial = (): State => ({
   selected: "common",
   dockOpen: false,
   messages: {},
+  typing: {},
   benActivity: {},
   drafts: {},
   hasOlder: {},
@@ -121,6 +123,8 @@ export function createChatStore(userId: string) {
     for (const fn of listeners) fn();
   };
   const reset = () => {
+    for (const burst of typingBursts.values()) clearTimeout(burst.idle);
+    typingBursts.clear();
     for (const c of controllers) c.abort();
     controllers.clear();
     pending.clear();
@@ -177,6 +181,28 @@ export function createChatStore(userId: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+  const typingBursts=new Map<string,{sessionId:string;sentAt:number;idle:ReturnType<typeof setTimeout>}>();
+  const typingWrites=new Map<string,Promise<unknown>>();
+  function sendTyping(id:string,sessionId:string,active:boolean){
+    const next=(typingWrites.get(id)||Promise.resolve()).catch(()=>{}).then(()=>{
+      if(disposed||state.expired)return;
+      return post({action:"typing",conversationId:id,sessionId,active});
+    }).catch(()=>{}).finally(()=>{if(typingWrites.get(id)===next)typingWrites.delete(id);});
+    typingWrites.set(id,next);
+  }
+  function typing(id:string,active:boolean){
+    const previous=typingBursts.get(id);
+    if(!active){if(previous){clearTimeout(previous.idle);typingBursts.delete(id);sendTyping(id,previous.sessionId,false);}return;}
+    if(disposed||state.expired||state.selected!==id||document.visibilityState!=="visible"||!visible)return;
+    const room=state.bootstrap?.conversations.find(room=>room.id===id);
+    if(!room||room.isVault)return;
+    if(previous)clearTimeout(previous.idle);
+    const burst=previous||{sessionId:crypto.randomUUID(),sentAt:0,idle:undefined as unknown as ReturnType<typeof setTimeout>};
+    burst.idle=setTimeout(()=>typing(id,false),4000);
+    if(!previous||Date.now()-burst.sentAt>=3000){burst.sentAt=Date.now();sendTyping(id,burst.sessionId,true);}
+    typingBursts.set(id,burst);
+  }
+  function stopTyping(){for(const id of [...typingBursts.keys()])typing(id,false);}
   function readStoredDrafts() {
     try {
       const raw = localStorage.getItem(storageKey);
@@ -260,7 +286,7 @@ export function createChatStore(userId: string) {
         lastBootstrap = Date.now();
         const allowed = new Set(bootstrap.conversations.map(c => c.id));
         const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
-        emit({ bootstrap, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([id])=>!revoked.has(id))), messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
+        emit({ bootstrap, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([id])=>!revoked.has(id))), typing:Object.fromEntries(Object.entries(state.typing).filter(([id])=>!revoked.has(id))), messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
         if(revoked.size) { for(const id of revoked){cursor.delete(id);pending.delete(id);draftTimes.delete(id);} references.clear(); saveDrafts(); }
         if (state.selected === "ben") {
           const vault = bootstrap.conversations.find(c => c.isVault);
@@ -318,6 +344,7 @@ export function createChatStore(userId: string) {
         }
         emit({
           benActivity: {...state.benActivity,[id]:page.benActivity||null},
+          typing: {...state.typing,[id]:page.typing||[]},
           reads: {
             ...state.reads,
             [id]: { states: page.readStates, recipients: page.recipientIds },
@@ -347,7 +374,7 @@ export function createChatStore(userId: string) {
       } finally {
         loading.delete(key);
         emit({ loading: { ...state.loading, [id]: false } });
-        if(!ticking&&members&&visible&&!disposed&&state.selected===id&&state.benActivity[id]){
+        if(!ticking&&members&&visible&&!disposed&&state.selected===id&&(state.benActivity[id]||state.typing[id]?.length)){
           if(timer)clearTimeout(timer);
           timer=setTimeout(()=>void tick(),1000);
         }
@@ -381,7 +408,7 @@ export function createChatStore(userId: string) {
       ticking = false;
       if (timer) clearTimeout(timer);
       if (members && !disposed)
-        timer = setTimeout(() => void tick(), visible ? state.benActivity[state.selected]?1000:3000 : 20000);
+        timer = setTimeout(() => void tick(), visible ? (state.benActivity[state.selected]||state.typing[state.selected]?.length)?1000:3000 : 20000);
     }
   }
   const pushVisibility=(event:MessageEvent)=>{
@@ -393,6 +420,7 @@ export function createChatStore(userId: string) {
   };
   if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",pushVisibility);
   const wake = () => {
+    if (document.visibilityState !== "visible")stopTyping();
     if (document.visibilityState === "visible") {
       if (timer) clearTimeout(timer);
       void tick();
@@ -422,6 +450,7 @@ export function createChatStore(userId: string) {
     return () => {
       members--;
       if (active) visible--;
+      if (!visible)stopTyping();
       if (!members) {
         if (timer) clearTimeout(timer);
         document.removeEventListener("visibilitychange", wake);
@@ -441,6 +470,8 @@ export function createChatStore(userId: string) {
     getServerSnapshot: () => serverState,
     connect,
     refresh: refreshBootstrap,
+    typing,
+    expireTyping(id:string){const people=state.typing[id]||[];const live=people.filter(person=>Date.parse(person.expiresAt)>Date.now());if(live.length!==people.length)emit({typing:{...state.typing,[id]:live}});},
     async createGroup(input:{requestId:string;name:string;memberIds:string[]}) {
       const group=await post<{id:string}>({action:"createGroup",input});
       await refreshBootstrap();
@@ -459,6 +490,7 @@ export function createChatStore(userId: string) {
       emit({ dockOpen: dockOwners.size > 0 });
     },
     async select(id: string) {
+      if(state.selected!==id)typing(state.selected,false);
       selectionIntent++;
       if (id === "ben") {
         if (!state.bootstrap) await refreshBootstrap();
@@ -469,7 +501,7 @@ export function createChatStore(userId: string) {
       const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
       const keep=(key:string)=>key===id||retained.includes(key)||Boolean(state.sending[key]);
       for(const key of Object.keys(state.messages))if(!keep(key))cursor.delete(key);
-      emit({ selected: id, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([key])=>keep(key))), messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
+      emit({ selected: id, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([key])=>keep(key))), typing:Object.fromEntries(Object.entries(state.typing).filter(([key])=>keep(key))), messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
       if (id !== "ben-review" && !state.historyMode[id]) await loadMessages(id);
     },
     draft(id: string) {
@@ -499,6 +531,7 @@ export function createChatStore(userId: string) {
     },
     async send(id: string) {
       if (state.sending[id]) return;
+      typing(id,false);
       if (state.historyMode[id]) await store.latest(id);
       const draft = store.draft(id);
       if (
@@ -777,6 +810,7 @@ export function createChatStore(userId: string) {
       });
     },
     dispose() {
+      stopTyping();
       disposed = true;
       if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.removeEventListener("message",pushVisibility);
       if (timer) clearTimeout(timer);

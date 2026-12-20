@@ -1,4 +1,5 @@
 import { chatReferenceDetail } from "@/domains/internal-chat/server/chat-reference-detail.service";
+import {setChatTyping} from "@/domains/internal-chat/server/chat-typing.service";
 import {approveVaultTransfer,getVaultTransferReview} from "@/domains/internal-chat/server/vault-transfer.service";
 import { chatHistoryItems } from "@/domains/internal-chat/server/chat-history.service";
 import { chatStorageOverview } from "@/domains/internal-chat/server/chat-storage.service";
@@ -27,6 +28,6 @@ export async function GET(request:NextRequest){try{
 }catch(error){return chatFailure(error);}}
 export async function POST(request:NextRequest){try{
   checkChatOrigin(request);const actor=await chatHttpActor(),command=chatCommand.parse(JSON.parse((await boundedChatBody(request,64*1024)).toString("utf8")));
-  const result=command.action==="approveVaultTransfer"?await approveVaultTransfer(command.id,command.reviewKey,actor):command.action==="createGroup"?await createChatGroup(command.input,actor):command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
+  const result=command.action==="typing"?await setChatTyping(command.conversationId,command.sessionId,command.active,actor):command.action==="approveVaultTransfer"?await approveVaultTransfer(command.id,command.reviewKey,actor):command.action==="createGroup"?await createChatGroup(command.input,actor):command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
   return NextResponse.json(result,{headers:chatHeaders});
 }catch(error){return chatFailure(error);}}

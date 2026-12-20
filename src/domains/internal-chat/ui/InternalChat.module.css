@@ -1418,3 +1418,6 @@
 
 .vaultLocation{display:block;min-width:0;overflow-wrap:anywhere;}
 .vaultLocation code{white-space:normal;}
+
+.benActivity>span:not(.typingDots){min-width:0;overflow-wrap:anywhere;}
+.typingDots{flex:none;}
