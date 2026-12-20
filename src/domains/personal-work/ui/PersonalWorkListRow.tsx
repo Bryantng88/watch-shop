@@ -46,7 +46,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
     {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
-    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} aria-hidden="true">{groupCode}</span>
+    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}>{groupCode}</span>
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
@@ -54,7 +54,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
 
         {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
-      <span className={styles.mobileGroup}>{groupLabel}</span>
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}

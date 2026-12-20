@@ -107,7 +107,7 @@
 
 /* Mobile business-list recipe: group identity, text hierarchy, disclosure. */
 .rowThumbnail{display:flex;flex:none;}
-.mobileIdentity,.mobileGroup,.mobileChevron{display:none;}
+.mobileIdentity,.mobileChevron{display:none;}
 @media(max-width:760px){
  .columns,.rowThumbnail{display:none;}
  .workspaceWorkBody .row,.row{align-items:center;gap:12px;padding:12px 0;}
@@ -118,13 +118,12 @@
  .titleText{display:-webkit-box;min-width:0;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;}
  .title .tag{display:none;}
  .title [role=img]{flex-shrink:0;margin:3px;}
- .mobileGroup{display:block;grid-column:1 / -1;grid-row:2;color:var(--admin-color-muted,#64748b);font-size:11px;line-height:16px;}
- .meta{grid-column:1;grid-row:3;min-width:0;gap:0 6px;min-height:24px;margin-top:0;padding:0;font-size:11px;line-height:18px;}
+ .meta{grid-column:1;grid-row:2;min-width:0;gap:0 6px;min-height:24px;margin-top:0;padding:0;font-size:11px;line-height:18px;}
  .meta .schedule{font-size:11px;min-height:24px;}
  .meta .progress{margin-left:auto;gap:5px;font-size:10px;}
  .meta .track{width:24px;height:3px;}
  .meta .code{font-size:10px;max-width:none;}
- .createdAt{display:flex;grid-column:2;grid-row:3;align-self:center;align-items:baseline;gap:4px;margin:0;padding:0;white-space:nowrap;text-align:left;font-size:10px;line-height:16px;color:var(--admin-color-muted,#64748b);}
+ .createdAt{display:flex;grid-column:2;grid-row:2;align-self:center;align-items:baseline;gap:4px;margin:0;padding:0;white-space:nowrap;text-align:left;font-size:10px;line-height:16px;color:var(--admin-color-muted,#64748b);}
  .createdLabel{display:inline;}
  .createdAt time{display:inline-flex;gap:4px;font-size:10px;color:inherit;}
  .createdAt time>span{display:inline;}
