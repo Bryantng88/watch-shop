@@ -20,6 +20,9 @@ const ports={
 };
 function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,platform:'node',format:'cjs',write:false,packages:'external',alias:{'@/server/db/client':'vault-db','@/domains/media/application/private-vault-media':'vault-media','@/domains/media/application/vault-source-transfer':'vault-copy','@/domains/internal-chat/server/chat-file-validation':'vault-validation'},external:Object.keys(ports)}).outputFiles[0].text;const port={exports:{}};vm.runInNewContext(compiled,{module:port,exports:port.exports,require:name=>ports[name]||require(name)});return port.exports;}
 (async()=>{
+ const workerRelease=require('node:fs').readFileSync('ops/deployment/Dockerfile.ben-quick-name','utf8');
+ assert.ok(workerRelease.includes('FROM ${BASE_WORKER_IMAGE}'),'release preserves the configured worker runtime');
+ for(const source of ['customer-assistant-protocol.mjs','customer-turn-schema.json'])assert.ok(workerRelease.includes('ops/codex-worker/'+source),'production worker ships '+source);
  const vault=load('src/domains/internal-chat/server/personal-vault.service.ts'),transfer=load('src/domains/internal-chat/server/vault-transfer.service.ts'),policy=load('src/domains/internal-chat/server/user-collaboration-policy.ts');
  const actor={id:'owner',roles:['ADMIN'],permissions:['MEDIA_VIEW','PRODUCT_UPDATE']}; // Spoofed snapshots must not grant live rights.
  const input={id:randomUUID(),name:'photo.jpg',mimeType:'image/jpeg',bytes:new Uint8Array([1,2,3,4])};
