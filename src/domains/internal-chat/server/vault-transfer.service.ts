@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {prisma} from "@/server/db/client";
 import {expandPermissions} from "@/server/auth/permission-implications";
 import {copyVaultToMediaSource} from "@/domains/media/application/vault-source-transfer";
+import {mediaSourceRoot} from "@/domains/media/core/media-source-path";
 import {readVaultTransfer,vaultTransferIntent,type VaultTransferReview} from "../shared/vault-transfer";
 import {assertChatConversation,assertChatStaff,ChatError,type ChatActor} from "./chat-access";
 async function authority(db:DB,userId:string){
@@ -53,7 +54,10 @@ export async function approveVaultTransfer(id:string,reviewKey:string,actor:Chat
  });
 }
 export function vaultTransferReview(id:string,value:unknown):VaultTransferReview|null {
- const plan=readVaultTransfer(value);return plan?{id,reviewKey:plan.reviewKey,status:plan.status,label:`${plan.attachmentIds.length} ảnh → ${plan.destination} · ${{MEN:"Nam",WOMEN:"Nữ",UNISEX:"Unisex"}[plan.segment]}`} :null;
+ const plan=readVaultTransfer(value);if(!plan)return null;
+ const root=mediaSourceRoot(plan.segment,plan.destination.toLowerCase() as "inline"|"edit"|"cover");
+ const location=plan.status==="SUCCEEDED"?[...new Set(plan.sourceKeys?.map(key=>key.slice(0,key.lastIndexOf("/")))||[`${root}/${id}`])].join(" · "):root;
+ return {id,reviewKey:plan.reviewKey,status:plan.status,location,label:`${plan.attachmentIds.length} ảnh → ${plan.destination} · ${{MEN:"Nam",WOMEN:"Nữ",UNISEX:"Unisex"}[plan.segment]}`};
 }
 export async function getVaultTransferReview(id:string,actor:ChatActor){
  const row=await prisma.internalChatBenInvocation.findUnique({where:{id}});
@@ -69,13 +73,15 @@ export async function drainVaultTransfers(){
    const current=await tx.internalChatBenInvocation.findUniqueOrThrow({where:{id:row.id}}),plan=readVaultTransfer(current.vaultTransfer);
    if(plan?.status!=="APPROVED"||!current.assistantConversationId)return;
    await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
+   const sourceKeys:string[]=[];
    for(const id of plan.attachmentIds){
     await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
     const file=await tx.personalVaultFile.findFirst({where:{id,userId:current.requesterId,ready:true,mimeType:"image/webp"}});if(!file)throw new ChatError("Ảnh không còn khả dụng.",404);
-    await copyVaultToMediaSource({id:current.id,fileId:file.id,userId:current.requesterId,name:file.name,destination:plan.destination,segment:plan.segment});
+    const copied=await copyVaultToMediaSource({id:current.id,fileId:file.id,userId:current.requesterId,name:file.name,destination:plan.destination,segment:plan.segment});
+    sourceKeys.push(copied.storageKey);
    }
    await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
-   await tx.internalChatBenInvocation.update({where:{id:current.id},data:{vaultTransfer:{...plan,status:"SUCCEEDED"}}});
+   await tx.internalChatBenInvocation.update({where:{id:current.id},data:{vaultTransfer:{...plan,sourceKeys,status:"SUCCEEDED"}}});
   },{timeout:60000});
  }catch{
   const current=await prisma.internalChatBenInvocation.findUnique({where:{id:row.id}}),plan=readVaultTransfer(current?.vaultTransfer);

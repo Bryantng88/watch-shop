@@ -1,5 +1,6 @@
 "use client";
 import { boundedMessageWindow } from "../shared/chat-window";
+import { benChatCommand } from "../shared/ben-mention";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type {
   ChatAttachment,
@@ -22,6 +23,7 @@ type State = {
   selected: Selection;
   dockOpen: boolean;
   messages: Record<string, ChatMessage[]>;
+  benActivity: Record<string, ChatMessagePage["benActivity"]>;
   drafts: Record<string, ChatDraft>;
   hasOlder: Record<string, boolean>;
   historyMode: Record<string, boolean>;
@@ -38,6 +40,7 @@ const initial = (): State => ({
   selected: "common",
   dockOpen: false,
   messages: {},
+  benActivity: {},
   drafts: {},
   hasOlder: {},
   historyMode: {},
@@ -257,7 +260,7 @@ export function createChatStore(userId: string) {
         lastBootstrap = Date.now();
         const allowed = new Set(bootstrap.conversations.map(c => c.id));
         const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
-        emit({ bootstrap, error: "", messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
+        emit({ bootstrap, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([id])=>!revoked.has(id))), messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
         if(revoked.size) { for(const id of revoked){cursor.delete(id);pending.delete(id);draftTimes.delete(id);} references.clear(); saveDrafts(); }
         if (state.selected === "ben") {
           const vault = bootstrap.conversations.find(c => c.isVault);
@@ -314,6 +317,7 @@ export function createChatStore(userId: string) {
             cursor.set(id, m.sequence);
         }
         emit({
+          benActivity: {...state.benActivity,[id]:page.benActivity||null},
           reads: {
             ...state.reads,
             [id]: { states: page.readStates, recipients: page.recipientIds },
@@ -343,6 +347,10 @@ export function createChatStore(userId: string) {
       } finally {
         loading.delete(key);
         emit({ loading: { ...state.loading, [id]: false } });
+        if(!ticking&&members&&visible&&!disposed&&state.selected===id&&state.benActivity[id]){
+          if(timer)clearTimeout(timer);
+          timer=setTimeout(()=>void tick(),1000);
+        }
       }
     })();
     loading.set(key, work);
@@ -373,7 +381,7 @@ export function createChatStore(userId: string) {
       ticking = false;
       if (timer) clearTimeout(timer);
       if (members && !disposed)
-        timer = setTimeout(() => void tick(), visible ? 3000 : 20000);
+        timer = setTimeout(() => void tick(), visible ? state.benActivity[state.selected]?1000:3000 : 20000);
     }
   }
   const pushVisibility=(event:MessageEvent)=>{
@@ -461,7 +469,7 @@ export function createChatStore(userId: string) {
       const retained=Object.keys(state.messages).filter(key=>key!==id&&!state.sending[key]).slice(-7);
       const keep=(key:string)=>key===id||retained.includes(key)||Boolean(state.sending[key]);
       for(const key of Object.keys(state.messages))if(!keep(key))cursor.delete(key);
-      emit({ selected: id, error: "", messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
+      emit({ selected: id, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([key])=>keep(key))), messages:Object.fromEntries(Object.entries(state.messages).filter(([key])=>keep(key))), historyMode:Object.fromEntries(Object.entries(state.historyMode).filter(([key])=>keep(key))), hasOlder:Object.fromEntries(Object.entries(state.hasOlder).filter(([key])=>keep(key))), reads:Object.fromEntries(Object.entries(state.reads).filter(([key])=>keep(key))) });
       if (id !== "ben-review" && !state.historyMode[id]) await loadMessages(id);
     },
     draft(id: string) {
@@ -572,6 +580,7 @@ export function createChatStore(userId: string) {
           store.updateDraft(id, emptyChatDraft());
         pending.delete(id);
         emit({
+          benActivity: {...state.benActivity,[id]:benChatCommand(attempt.payload.body,Boolean(state.bootstrap?.conversations.find(room=>room.id===id)?.isVault))!==null?"QUEUED":state.benActivity[id]},
           messages: {
             ...state.messages,
             [id]: (state.messages[id] || []).map((m) =>

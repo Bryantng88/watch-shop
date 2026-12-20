@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "src/domains/internal-chat/**"
+      - "src/domains/media/application/vault-source-transfer.ts"
       - "src/domains/ai-assistant/**"
       - "src/domains/personal-work/ui/**"
       - "src/domains/notification/**"
@@ -85,6 +86,7 @@ jobs:
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/personal-vault-policy.cjs
+      - run: node scripts/internal-chat/vault-source-browse.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/reference-detail.cjs

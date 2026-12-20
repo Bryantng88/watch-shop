@@ -16,11 +16,14 @@ async function main(){
  const command={conversationId:group,requestId:randomUUID(),body:"@Ben Chào Ben",mentions:[],references:[],attachmentIds:[]};
  const [sent,retry]=await Promise.all([sendChat(command,caller),sendChat(command,caller)]);assert.equal(sent.id,retry.id);
  assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:sent.id}}),1);
+ assert.equal((await chatMessages(group,caller,{after:sent.sequence})).benActivity,"QUEUED");assert.equal((await chatMessages(group,member)).benActivity,null);
  await drainChatBenInvocations();let job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:sent.id}});assert.equal(job.status,"STARTED");
+ assert.equal((await chatMessages(group,caller)).benActivity,"PROCESSING");
  const claim=await assistantWorker("claim",{});assert.ok(claim.run);const run=claim.run as {id:string;leaseToken:string;text:string};assert.equal(run.id,job.assistantConversationId);
  const request=JSON.parse(run.text);assert.equal(request.requester.sharedConversation,true);assert.equal(request.requester.permissions,undefined,"private role profile is not passed into a shared turn");assert.ok(!request.requester.allowedLookups.includes("watches.search"),"caller scope is used, not worker/admin authority");
  await assistantWorker("finish",{id:run.id,leaseToken:run.leaseToken,reply:"ANSWER_FIRST"});
  await Promise.all([publishChatBenReplies(),publishChatBenReplies()]);job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:job.id}});
+ assert.equal((await chatMessages(group,caller)).benActivity,null);
  assert.ok(job.replyMessageId);assert.equal(await prisma.internalChatMessage.count({where:{requestId:"ben:"+job.id}}),1);
  let page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,undefined);
  const ownedPage=await chatMessages(group,caller);assert.equal(ownedPage.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,run.id);

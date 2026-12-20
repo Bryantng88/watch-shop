@@ -69,6 +69,7 @@ export type ChatReadState = {
   readAt: string | null;
 };
 export type ChatMessagePage = {
+  benActivity?: "QUEUED" | "PROCESSING" | null;
   items: ChatMessage[];
   hasOlder: boolean;
   hasNewer: boolean;

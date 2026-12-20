@@ -252,8 +252,12 @@ export async function chatMessages(
       if (!referenceMap.has(key))
         referenceMap.set(key, resolveChatReference(prisma, ref, actor));
     }
-  const benReplies=await projectChatBenReplies(page.map(m=>m.id),conversation,actor);
+  const [benReplies,benRequest]=await Promise.all([projectChatBenReplies(page.map(m=>m.id),conversation,actor),prisma.internalChatBenInvocation.findFirst({
+    where:{requesterId:actor.id,status:{in:["PENDING","STARTED"]},source:{conversationId:id,senderId:actor.id,sequence:{gt:conversation.visibleAfterSequence}},...(conversation.kind==="COMMON"?{requesterMembershipId:conversation.activeMembership?.id||null}:{})},
+    select:{status:true},orderBy:{source:{sequence:"desc"}},
+  })]);
   return {
+    benActivity:benRequest?.status==="STARTED"?"PROCESSING":benRequest?"QUEUED":null,
     readStates: states.map((s) => ({
       userId: s.userId,
       sequence: String(s.lastReadSequence),

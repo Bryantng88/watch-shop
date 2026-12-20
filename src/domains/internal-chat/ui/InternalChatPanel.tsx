@@ -193,6 +193,7 @@ export function InternalChatPanel({
     lastRead = useRef({ id: "", message: "", at: 0 }),
     readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     marking = useRef(false);
+  const benActivity=state.benActivity[id];
   const messages = state.messages[id] || NO_MESSAGES,
     draft = state.drafts[id] || emptyChatDraft(),
     people = state.bootstrap?.people || [],
@@ -256,7 +257,7 @@ export function InternalChatPanel({
       root.scrollTop = root.scrollHeight;
     } else if (atBottom.current && !state.historyMode[id])
       root.scrollTop = root.scrollHeight;
-  }, [id, messages.length, state.historyMode]);
+  }, [id, messages.length, state.historyMode, benActivity]);
   useLayoutEffect(() => {
     if (!jump || !scroller.current) return;
     const node = Array.from(
@@ -861,6 +862,7 @@ export function InternalChatPanel({
                 </article>
                 </Fragment>
               ))}
+              {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời…":"Ben đang chuẩn bị trả lời…"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
             {state.historyMode[id] && (
