@@ -18,8 +18,9 @@ async function main(){
  assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:sent.id}}),1);
  assert.equal((await chatMessages(group,caller,{after:sent.sequence})).benActivity,"QUEUED");assert.equal((await chatMessages(group,member)).benActivity,null);
  await drainChatBenInvocations();let job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:sent.id}});assert.equal(job.status,"STARTED");
- assert.equal((await chatMessages(group,caller)).benActivity,"PROCESSING");
+ assert.equal((await chatMessages(group,caller)).benActivity,"QUEUED");
  const claim=await assistantWorker("claim",{});assert.ok(claim.run);const run=claim.run as {id:string;leaseToken:string;text:string};assert.equal(run.id,job.assistantConversationId);
+ assert.equal((await chatMessages(group,caller)).benActivity,"PROCESSING");
  const request=JSON.parse(run.text);assert.equal(request.requester.sharedConversation,true);assert.equal(request.requester.permissions,undefined,"private role profile is not passed into a shared turn");assert.ok(!request.requester.allowedLookups.includes("watches.search"),"caller scope is used, not worker/admin authority");
  await assistantWorker("finish",{id:run.id,leaseToken:run.leaseToken,reply:"ANSWER_FIRST"});
  await Promise.all([publishChatBenReplies(),publishChatBenReplies()]);job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:job.id}});
