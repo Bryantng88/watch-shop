@@ -2,6 +2,21 @@ ALTER TABLE "User" ADD COLUMN "chatGroupManage" BOOLEAN NOT NULL DEFAULT false,
  ADD COLUMN "personalStorageQuotaBytes" BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE "User" ADD CONSTRAINT "User_personalStorageQuotaBytes_nonnegative" CHECK ("personalStorageQuotaBytes" >= 0);
 ALTER TABLE "InternalChatConversation" ADD COLUMN "createdByUserId" TEXT;
+-- Preserve canonical DMs and the legacy room; new groups have an immutable creator/request key.
+ALTER TABLE "InternalChatConversation" DROP CONSTRAINT "InternalChatConversation_identity_check";
+ALTER TABLE "InternalChatConversation" ADD CONSTRAINT "InternalChatConversation_identity_check" CHECK (
+ ("kind" = 'COMMON' AND "firstUserId" IS NULL AND "secondUserId" IS NULL AND (
+   ("key" = 'COMMON' AND "createdByUserId" IS NULL)
+   OR ("createdByUserId" IS NOT NULL
+     AND split_part("key", ':', 3) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     AND "key" = 'GROUP:' || "createdByUserId" || ':' || split_part("key", ':', 3))
+ )) OR (
+   "kind" = 'DIRECT' AND "createdByUserId" IS NULL
+   AND "firstUserId" IS NOT NULL AND "secondUserId" IS NOT NULL
+   AND "firstUserId" < "secondUserId"
+   AND "key" = 'DIRECT:' || "firstUserId" || ':' || "secondUserId"
+ )
+);
 ALTER TABLE "InternalChatBenInvocation" ADD COLUMN "vaultTransfer" JSONB;
 CREATE TABLE "PersonalVaultFile" (
  "id" TEXT NOT NULL PRIMARY KEY,
