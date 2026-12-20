@@ -125,7 +125,7 @@
  .meta .code{font-size:10px;max-width:none;}
  .createdAt{display:flex;grid-column:2;grid-row:2;align-self:center;align-items:baseline;gap:4px;margin:0;padding:0;white-space:nowrap;text-align:left;font-size:10px;line-height:16px;color:var(--admin-color-muted,#64748b);}
  .createdLabel{display:inline;}
- .createdAt time{display:inline-flex;gap:4px;font-size:10px;color:inherit;}
+ .createdAt time{display:inline-flex;gap:4px;font-size:10px;color:var(--admin-color-text,#020617);}
  .createdAt time>span{display:inline;}
  .createdAt time>span:first-child{display:none;}
  .mobileChevron{display:block;flex:none;width:16px;height:16px;color:var(--admin-color-tertiary,#94a3b8);}

@@ -130,7 +130,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
               .evaluate((el) => getComputedStyle(el).display),
             "none",
           );
-          assert(await date.getByText("Ngày tạo", { exact: true }).isVisible());
+          assert(await date.getByText("Tạo", { exact: true }).isVisible());
         } else {
           const heading = await page
               .locator("[data-work-list-columns] > span")
