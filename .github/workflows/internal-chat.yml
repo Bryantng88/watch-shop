@@ -70,6 +70,7 @@ jobs:
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
+      - run: node scripts/internal-chat/personal-vault-policy.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/reference-detail.cjs

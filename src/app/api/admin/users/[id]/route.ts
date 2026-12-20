@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import {ChatError} from "@/domains/internal-chat/server/chat-access";
 
 import { updateUserService } from "@/app/(admin)/admin/users/_server/user.service";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -24,9 +25,10 @@ export async function PATCH(
     }
 
     try {
-        const user = await updateUserService(id, body);
+        const user = await updateUserService(id, body,auth);
         return NextResponse.json({ success: true, user });
     } catch (error) {
+        if(error instanceof ChatError)return NextResponse.json({message:error.message},{status:error.status});
         const code = error instanceof Error ? error.message : "UPDATE_FAILED";
         const status = ["EMAIL_EXISTS","USERNAME_EXISTS"].includes(code) ? 409 : 400;
         const messages: Record<string, string> = {

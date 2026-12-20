@@ -41,6 +41,7 @@
         "personalWork.people",
         "personalWork.search",
         "personalWork.detail",
+        "vault.transfer.prepare",
         "stock.receipts",
         "media.watches.select",
         "media.posts.draft",

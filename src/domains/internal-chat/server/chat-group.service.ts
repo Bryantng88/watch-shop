@@ -1,7 +1,8 @@
 import type { z } from "zod";
 import { prisma } from "@/server/db/client";
-import { chatGroupInput } from "../shared/chat-input";
-import { assertChatAdmin, chatRoster, ChatError, type ChatActor } from "./chat-access";
+import { chatGroupInput, createChatGroupInput } from "../shared/chat-input";
+import { chatRoster, ChatError, type ChatActor } from "./chat-access";
+import { assertChatGroupManager, chatGroupRights } from "./chat-group-access";
 
 export async function ensureCommonChat() {
   const common=await prisma.internalChatConversation.upsert({where:{key:"COMMON"},update:{},create:{key:"COMMON",kind:"COMMON",name:"Vintic"}}).catch(error=>{
@@ -22,17 +23,18 @@ export async function ensureCommonChat() {
 export async function updateChatGroup(raw:z.input<typeof chatGroupInput>,actor:ChatActor) {
  const input=chatGroupInput.parse(raw);
  return prisma.$transaction(async tx=>{
-  const admin=await assertChatAdmin(tx,actor);
   await tx.$queryRaw`SELECT "id" FROM "InternalChatConversation" WHERE "id"=${input.conversationId} FOR UPDATE`;
   const group=await tx.internalChatConversation.findUnique({where:{id:input.conversationId},include:{memberships:{where:{leftAt:null}}}});
   if(!group||group.kind!=="COMMON")throw new ChatError("Không tìm thấy nhóm.",404);
+  const rights=await assertChatGroupManager(tx,actor,group.createdByUserId);
   if(group.settingsVersion!==input.version)throw new ChatError("Nhóm vừa được cập nhật. Hãy tải lại trước khi sửa.",409);
   const ids=[...new Set(input.memberIds)],people=await chatRoster(tx);
   if(ids.some(id=>!people.some(p=>p.id===id)))throw new ChatError("Chỉ thêm nhân sự đang hoạt động vào nhóm.");
-  if(!ids.includes(actor.id))throw new ChatError("Admin đang quản lý cần ở lại nhóm.");
+  if(!rights.admin&&!ids.includes(actor.id))throw new ChatError("Người tạo cần ở lại nhóm mình quản lý.");
+  if(!rights.admin&&Object.entries(input.historyByUser).some(([id,policy])=>policy==="FULL"&&group.memberships.find(m=>m.userId===id)?.historyPolicy!=="FULL"))throw new ChatError("Chỉ Admin được cấp toàn bộ lịch sử.",403);
   if(Object.keys(input.historyByUser).some(id=>!ids.includes(id)))throw new ChatError("Quyền lịch sử chỉ áp dụng cho thành viên được chọn.");
   const version=group.settingsVersion+1,now=new Date();
-  const audit=(action:string,subjectUserId:string|null,details:Record<string,string>)=>tx.internalChatGroupAudit.create({data:{conversationId:group.id,actorId:actor.id,actorName:admin.name||"Admin",subjectUserId,subjectName:people.find(p=>p.id===subjectUserId)?.name||null,action,details}});
+  const audit=(action:string,subjectUserId:string|null,details:Record<string,string>)=>tx.internalChatGroupAudit.create({data:{conversationId:group.id,actorId:actor.id,actorName:people.find(p=>p.id===actor.id)?.name||"Thành viên",subjectUserId,subjectName:people.find(p=>p.id===subjectUserId)?.name||null,action,details}});
   if(input.name!==group.name)await audit("RENAMED",null,{from:group.name||"Vintic",to:input.name});
   for(const member of group.memberships) {
     const desired=input.historyByUser[member.userId]||member.historyPolicy;
@@ -56,9 +58,28 @@ export async function updateChatGroup(raw:z.input<typeof chatGroupInput>,actor:C
  });
 }
 export async function chatGroupAudit(conversationId:string,actor:ChatActor) {
- await assertChatAdmin(prisma,actor);
- const group=await prisma.internalChatConversation.findUnique({where:{id:conversationId},select:{kind:true}});
+ const group=await prisma.internalChatConversation.findUnique({where:{id:conversationId},select:{kind:true,createdByUserId:true}});
  if(group?.kind!=="COMMON")throw new ChatError("Không tìm thấy nhóm.",404);
+ await assertChatGroupManager(prisma,actor,group.createdByUserId);
  const events=await prisma.internalChatGroupAudit.findMany({where:{conversationId},orderBy:[{createdAt:"desc"},{id:"desc"}],take:50});
  return events.map(e=>({id:e.id,action:e.action,actorName:e.actorName,subjectName:e.subjectName,createdAt:e.createdAt.toISOString(),details:e.details}));
+}
+
+export async function createChatGroup(raw:z.input<typeof createChatGroupInput>,actor:ChatActor) {
+ const input=createChatGroupInput.parse(raw);
+ return prisma.$transaction(async tx=>{
+  const rights=await chatGroupRights(tx,actor);
+  if(!rights.canCreate)throw new ChatError("Bạn chưa được cấp quyền tạo nhóm.",403);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`chat-group:${actor.id}:${input.requestId}`},0))`;
+  const key=`GROUP:${actor.id}:${input.requestId}`;
+  const previous=await tx.internalChatConversation.findUnique({where:{key}});
+  const ids=[...new Set([actor.id,...input.memberIds])].sort();
+  if(previous){if(previous.name!==input.name||previous.memberIds.slice().sort().join("|")!==ids.join("|"))throw new ChatError("Yêu cầu tạo nhóm đã thay đổi.",409);return {id:previous.id};}
+  const people=await chatRoster(tx);
+  if(ids.some(id=>!people.some(person=>person.id===id)))throw new ChatError("Chỉ thêm nhân sự đang hoạt động vào nhóm.");
+  const group=await tx.internalChatConversation.create({data:{key,kind:"COMMON",name:input.name,createdByUserId:actor.id,memberIds:ids,membershipConfigured:true}});
+  await tx.internalChatMembership.createMany({data:ids.map(userId=>({conversationId:group.id,userId,joinedVersion:0,visibleAfterSequence:BigInt(0),historyPolicy:"FROM_JOIN",joinedByUserId:actor.id}))});
+  await tx.internalChatGroupAudit.create({data:{conversationId:group.id,actorId:actor.id,actorName:people.find(p=>p.id===actor.id)?.name||"Thành viên",action:"CREATED",details:{memberCount:ids.length}}});
+  return {id:group.id};
+ });
 }

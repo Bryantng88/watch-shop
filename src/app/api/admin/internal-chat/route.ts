@@ -1,8 +1,9 @@
 import { chatReferenceDetail } from "@/domains/internal-chat/server/chat-reference-detail.service";
+import {approveVaultTransfer,getVaultTransferReview} from "@/domains/internal-chat/server/vault-transfer.service";
 import { chatHistoryItems } from "@/domains/internal-chat/server/chat-history.service";
 import { chatStorageOverview } from "@/domains/internal-chat/server/chat-storage.service";
 import { prisma } from "@/server/db/client";
-import { chatGroupAudit, updateChatGroup } from "@/domains/internal-chat/server/chat-group.service";
+import { createChatGroup, chatGroupAudit, updateChatGroup } from "@/domains/internal-chat/server/chat-group.service";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { chatCommand, chatId, chatReferenceInput } from "@/domains/internal-chat/shared/chat-input";
@@ -11,6 +12,7 @@ import { boundedChatBody, chatFailure, chatHeaders, chatHttpActor, checkChatOrig
 export const runtime="nodejs";
 export async function GET(request:NextRequest){try{
   const actor=await chatHttpActor(),p=request.nextUrl.searchParams;
+  if(p.has("vaultTransfer"))return NextResponse.json(await getVaultTransferReview(chatId.parse(p.get("vaultTransfer")),actor),{headers:chatHeaders});
   if(p.has("referenceSearch"))return NextResponse.json(await chatReferenceSearch(z.string().trim().max(120).parse(p.get("referenceSearch")),actor,p.has("referenceKind")?z.enum(["WATCH","ORDER","WORK","SERVICE"]).parse(p.get("referenceKind")):undefined),{headers:chatHeaders});
   if(p.has("storage"))return NextResponse.json(await chatStorageOverview(prisma,actor),{headers:chatHeaders});
   if(p.has("groupAudit"))return NextResponse.json(await chatGroupAudit(chatId.parse(p.get("groupAudit")),actor),{headers:chatHeaders});
@@ -25,6 +27,6 @@ export async function GET(request:NextRequest){try{
 }catch(error){return chatFailure(error);}}
 export async function POST(request:NextRequest){try{
   checkChatOrigin(request);const actor=await chatHttpActor(),command=chatCommand.parse(JSON.parse((await boundedChatBody(request,64*1024)).toString("utf8")));
-  const result=command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
+  const result=command.action==="approveVaultTransfer"?await approveVaultTransfer(command.id,command.reviewKey,actor):command.action==="createGroup"?await createChatGroup(command.input,actor):command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
   return NextResponse.json(result,{headers:chatHeaders});
 }catch(error){return chatFailure(error);}}

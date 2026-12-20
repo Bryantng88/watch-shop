@@ -1618,6 +1618,9 @@ model TechnicalDetailCatalog {
 }
 
 model User {
+  chatGroupManage Boolean @default(false)
+  personalStorageQuotaBytes BigInt @default(0)
+  personalFiles PersonalVaultFile[]
   internalChatMessages InternalChatMessage[]
   internalChatStates InternalChatState[]
   vendorTechnicalAccount VendorTechnicalAccount?
@@ -2229,6 +2232,7 @@ model StorefrontHeroImage {
 /// Canonical identity for one physical media object. Unlike legacy MediaAsset,
 /// this identity does not change when a file is selected, attached, or published.
 model MediaObject {
+  personalFiles PersonalVaultFile[]
   id                   String                  @id @default(dbgenerated("(gen_random_uuid())::text"))
   bucket               String
   storageKey           String                  @unique
@@ -4295,6 +4299,7 @@ enum InternalChatKind {
   DIRECT
 }
 model InternalChatConversation {
+  createdByUserId String?
   id String @id @default(cuid())
   key String @unique
   kind InternalChatKind
@@ -4312,8 +4317,25 @@ model InternalChatConversation {
   attachments InternalChatAttachment[]
   memberships InternalChatMembership[]
   audits InternalChatGroupAudit[]
+  @@index([createdByUserId, createdAt])
   @@index([firstUserId, updatedAt])
   @@index([secondUserId, updatedAt])
+}
+
+/// Private durable files. No retention timer: only the owner can explicitly remove a file.
+model PersonalVaultFile {
+  id String @id
+  userId String
+  mediaObjectId String @unique
+  name String
+  mimeType String
+  sizeBytes Int
+  checksum String
+  ready Boolean @default(false)
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  mediaObject MediaObject @relation(fields:[mediaObjectId],references:[id],onDelete:Restrict)
+  @@index([userId,createdAt,id])
 }
 model InternalChatMessage {
   id String @id @default(cuid())
@@ -4424,6 +4446,7 @@ model InternalChatStorageDeletion {
 
 // Durable @Ben request; no privileged reply text is copied into the chat table.
 model InternalChatBenInvocation {
+  vaultTransfer Json?
   id String @id @default(uuid())
   sourceMessageId String @unique
   source InternalChatMessage @relation("ChatBenSource",fields:[sourceMessageId],references:[id],onDelete:Cascade)

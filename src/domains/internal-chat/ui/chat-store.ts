@@ -428,6 +428,11 @@ export function createChatStore(userId: string) {
     getServerSnapshot: () => serverState,
     connect,
     refresh: refreshBootstrap,
+    async createGroup(input:{requestId:string;name:string;memberIds:string[]}) {
+      const group=await post<{id:string}>({action:"createGroup",input});
+      await refreshBootstrap();
+      await store.select(group.id);
+    },
     groupAudit(id:string) {return request<import("../shared/chat.types").ChatGroupEvent[]>(endpoint+"?groupAudit="+encodeURIComponent(id));},
     storageSummary() {return request<import("../shared/chat.types").ChatStorageSummary>(endpoint+"?storage=1");},
     historyItems(id:string,kind:"search"|"files"|"references",query:string,cursor?:string) {return request<import("../shared/chat.types").ChatHistoryPage>(endpoint+"?conversationId="+encodeURIComponent(id)+"&history="+kind+"&q="+encodeURIComponent(query)+(cursor?"&cursor="+encodeURIComponent(cursor):""));},

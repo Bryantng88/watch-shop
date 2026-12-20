@@ -4,6 +4,9 @@ import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
 import { ChatStoragePanel } from "./ChatStoragePanel";
 import { ChatGroupEditor } from "./ChatGroupEditor";
+import { ChatGroupCreate } from "./ChatGroupCreate";
+import { PersonalVaultPanel } from "./PersonalVaultPanel";
+import { VaultTransferReview } from "./VaultTransferReview";
 import { ChatReferencePicker } from "./ChatReferencePicker";
 import {
   Fragment,
@@ -166,7 +169,10 @@ type NotificationItem = {
 type ModalState =
   | { kind: "history"; section?:"search"|"files"|"references" }
   | { kind: "storage" }
-  | { kind: "group" }
+  | { kind: "group"; groupId?:string }
+  | { kind:"createGroup" }
+  | { kind:"groups" }
+  | { kind:"vault" }
   | { kind: "people" }
   | { kind: "actions"; message: ChatMessage }
   | { kind: "receipts"; message: ChatMessage }
@@ -572,6 +578,11 @@ export function InternalChatPanel({
     } catch(error){fail(id,error);} finally {setBusy(false);openingRequest.current=false;setOpening(null);}
   }
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
+    <div className={styles.vaultActions}>
+      <AdminButton variant="quiet" density="compact" onClick={()=>showModal({kind:"vault"})}><HardDrive/>Kho riêng</AdminButton>
+      {state.bootstrap?.canCreateGroup&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="quiet" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+    </div>
     <div className={styles.navPeople}>
     {groups.map(group=>{
       const members=people.filter(person=>group.memberIds?.includes(person.id));
@@ -734,7 +745,7 @@ export function InternalChatPanel({
                 </span>
               </Button>
               {conversation?.kind === "COMMON" && (<span className={styles.roomOptions}><AdminRowActionMenu label={`Tùy chọn nhóm ${conversation.name}`} status={null} layer={mode==="dock"?"dialogPopover":"popover"} iconOnly triggerIcon={<Info size={20}/>} actions={[
-            ...(state.bootstrap?.managedGroup?.id===conversation.id?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group"})}] satisfies AdminRowMenuAction[]:[]),
+            ...((state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).some(g=>g?.id===conversation.id)?[{key:"manage",label:"Quản lý nhóm",icon:<Users/>,onSelect:()=>showModal({kind:"group",groupId:conversation.id})}] satisfies AdminRowMenuAction[]:[]),
             {key:"mute",label:conversation.muted?"Bật thông báo":"Tắt thông báo",icon:conversation.muted?<Bell/>:<BellOff/>,onSelect:()=>{void store.mute(conversation.id,!conversation.muted).catch(error=>fail(conversation.id,error));}},
             ...(state.bootstrap?.managedGroup?.id===conversation.id?[{key:"storage",label:"Dung lượng chat",icon:<HardDrive/>,onSelect:()=>showModal({kind:"storage"})}] satisfies AdminRowMenuAction[]:[]),
           ]}/></span>)}
@@ -895,6 +906,7 @@ export function InternalChatPanel({
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
                     {message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:"ben",assistantConversationId:message.ben!.privateConversationId}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                   </div>
                 </article>
                 </Fragment>
@@ -1178,6 +1190,7 @@ export function InternalChatPanel({
         <Modal
           actionSheet={modal.kind === "actions"}
           title={
+            modal.kind==="vault"?"Kho riêng":modal.kind==="createGroup"?"Tạo nhóm":modal.kind==="groups"?"Các nhóm bạn quản lý":
             modal.kind === "actions" ? "Thao tác tin nhắn" : modal.kind === "history" ? "Tìm & xem lại hội thoại" : modal.kind === "storage" ? "Lưu trữ hội thoại" : modal.kind === "group" ? "Quản lý nhóm" : modal.kind === "people"
               ? conversation?.kind === "DIRECT"
                 ? "Thông tin hội thoại"
@@ -1202,7 +1215,10 @@ export function InternalChatPanel({
           </div></>}
           {modal.kind === "history"&&id&&<ChatHistoryBrowser key={id+conversation?.accessRevision} initialKind={modal.section} conversationId={id} load={store.historyItems} onJump={messageId=>{setModal(null);void store.around(id,messageId).then(()=>setJump(messageId)).catch(e=>fail(id,e));}}/>}
           {modal.kind === "storage"&&state.bootstrap?.managedGroup&&<ChatStoragePanel load={store.storageSummary}/>}
-          {modal.kind === "group" && state.bootstrap?.managedGroup && <ChatGroupEditor group={state.bootstrap.managedGroup} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(state.bootstrap!.managedGroup!.id)} onSaved={()=>setModal(null)}/> }
+          {modal.kind==="vault"&&<PersonalVaultPanel/>}
+          {modal.kind==="createGroup"&&state.bootstrap?.canCreateGroup&&<ChatGroupCreate people={people} userId={userId} save={store.createGroup} onSaved={()=>{setModal(null);onOpenConversation?.();}}/>}
+          {modal.kind==="groups"&&(state.bootstrap?.managedGroups||[]).map(group=><Button key={group.id} onClick={()=>showModal({kind:"group",groupId:group.id})}>{group.name} · {group.memberIds.length} thành viên</Button>)}
+          {modal.kind === "group" && (()=>{const group=(state.bootstrap?.managedGroups||[state.bootstrap?.managedGroup]).find(g=>g?.id===(modal.groupId||conversation?.id));return group?<ChatGroupEditor key={group.id} group={group} people={people} userId={userId} save={store.updateGroup} loadAudit={()=>store.groupAudit(group.id)} onSaved={()=>setModal(null)}/>:null;})()}
           {modal.kind === "people" && (
             <>
               {eligiblePeople.map((person) => (

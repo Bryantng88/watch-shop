@@ -7,6 +7,7 @@ import { ChatError, assertChatConversation, chatRoster, participantCanRead, type
 import { queueChatNotifications } from "./chat-notifications";
 import { benMentionCommand, BEN_PRIVATE_REPLY, BEN_READY_REPLY } from "../shared/ben-mention";
 import type { ChatMessage } from "../shared/chat.types";
+import {drainVaultTransfers,vaultTransferReview} from "./vault-transfer.service";
 const actorFor=(id:string):ChatActor=>({id,roles:[],permissions:[]});
 const terminal=new Set(["NEEDS_INFO","DRAFT","APPLIED","FAILED","CANCELLED"]);
 
@@ -14,6 +15,7 @@ const terminal=new Set(["NEEDS_INFO","DRAFT","APPLIED","FAILED","CANCELLED"]);
 export async function drainChatBenInvocations(limit=5) {
  if(!customerAssistantReady())return;
  await cancelRevokedChatBenRequests();
+ await drainVaultTransfers();
  const pending=await prisma.internalChatBenInvocation.findMany({where:{status:"PENDING",nextAttemptAt:{lte:new Date()}},orderBy:{createdAt:"asc"},take:limit,include:{source:true}});
  for(const request of pending) {
   try {
@@ -73,8 +75,10 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
    try{text=await sharedAssistantReply(prisma,request.assistantConversationId,request.requesterId,audience,request);}catch{/* No model text escapes on an authorization/configuration error. */}
   }
   // A changed membership snapshot invalidates the shared projection before serialization.
-  const unchanged=await prisma.internalChatConversation.findFirst({where:{id:room.id,settingsVersion:room.settingsVersion},select:{id:true}});
-  if(!unchanged)text=null;
+   const unchanged=await prisma.internalChatConversation.findFirst({where:{id:room.id,settingsVersion:room.settingsVersion},select:{id:true}});
+   const transfer=viewer.id===request.requesterId?vaultTransferReview(request.id,request.vaultTransfer):null;
+   if(!unchanged)text=null;
+   if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
   result.set(request.replyMessageId,{body:request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể tag @Ben để thử lại.":text||BEN_PRIVATE_REPLY,ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!text,...(viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
  }
  return result;

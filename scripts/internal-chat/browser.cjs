@@ -140,17 +140,20 @@ new Function("require", "exports", require("typescript").transpileModule(
   let benScenario="shared";
   let groupName="Vintic", groupMembers=people.filter(p=>p.id!=="minh").map(p=>p.id),groupVersion=0;
   const groupPolicies=Object.fromEntries(groupMembers.map(id=>[id,"FULL"]));
+  const createdGroups=[];
   const bootstrap = () => ({
-    managedGroup: {id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:groupPolicies[userId]||"FROM_JOIN",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),version:groupVersion},
+    canCreateGroup:true,isChatAdmin:true,
+    managedGroups:[{id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:groupPolicies[userId]||"FROM_JOIN",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),canGrantHistory:true,version:groupVersion},...createdGroups],
+    managedGroup: {canGrantHistory:true,id:"room-common",name:groupName,memberIds:groupMembers,members:groupMembers.map(userId=>({userId,historyPolicy:groupPolicies[userId]||"FROM_JOIN",joinedAt:"2026-12-18T00:00:00.000Z",source:"INITIAL"})),version:groupVersion},
     userId: "long",
     people,
-    conversations: ["room-common", ...privatePeople.keys()].map((id) => ({
+    conversations: ["room-common", ...privatePeople.keys(),...createdGroups.map(g=>g.id)].map((id) => ({
       id,
-      kind: id === "room-common" ? "COMMON" : "DIRECT",
-      memberIds: id === "room-common" ? groupMembers : undefined,
+      kind: id === "room-common"||createdGroups.some(g=>g.id===id) ? "COMMON" : "DIRECT",
+      memberIds: id === "room-common" ? groupMembers : createdGroups.find(g=>g.id===id)?.memberIds,
       accessRevision: id === "room-common" ? "membership:"+groupVersion : "direct",
       historyPolicy:"FULL",
-      name: id === "room-common" ? groupName : people.find(p=>p.id===privatePeople.get(id))?.name||"Thành viên",
+      name: id === "room-common" ? groupName : createdGroups.find(g=>g.id===id)?.name||people.find(p=>p.id===privatePeople.get(id))?.name||"Thành viên",
       other: id === "room-common" ? null : people.find(p=>p.id===privatePeople.get(id)),
       latestSequence: String(sequence),
       lastReadSequence: "0",
@@ -159,6 +162,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       lastMessage: rows[id].length ? {body:rows[id].at(-1).body,senderName:rows[id].at(-1).sender?.name||"Thành viên",createdAt:rows[id].at(-1).createdAt}:null,
     })),
   });
+  const vaultFiles=new Map();
   const mediaFiles=new Map(),mediaBytes=new Map();let failedUpload=false;
   let rawAvatarRequests=0;
   const server = http.createServer(async (req, res) => {
@@ -197,6 +201,14 @@ new Function("require", "exports", require("typescript").transpileModule(
         '<!doctype html><html data-admin-appearance="dark"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#141c26;color:#f1f5f9;font:13px Arial;padding:25px}*{box-sizing:border-box}button{font:inherit}</style><div id="app"></div><script src="/app.js"></script>',
       );
     }
+    if(url.pathname==="/api/admin/internal-chat/vault"){
+      if(req.method==="POST"){
+        const chunks=[];for await(const chunk of req)chunks.push(chunk);
+        const form=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData(),file=form.get("file"),id=form.get("uploadId");
+        const result={id,name:file.name,mimeType:file.type,size:file.size,ready:true,createdAt:new Date().toISOString(),url:"/fixture-watch.jpg"};vaultFiles.set(id,result);return res.end(JSON.stringify(result));
+      }
+      return res.end(JSON.stringify({quotaBytes:256*1048576,usedBytes:[...vaultFiles.values()].reduce((sum,file)=>sum+file.size,0),total:vaultFiles.size,items:[...vaultFiles.values()],nextCursor:null}));
+    }
     if(url.pathname.includes("/internal-chat/files")) {
       if(req.method==="POST") {
         const chunks=[];for await(const chunk of req)chunks.push(chunk);
@@ -215,6 +227,7 @@ new Function("require", "exports", require("typescript").transpileModule(
       let raw = "";
       for await (const b of req) raw += b;
       const body = JSON.parse(raw);
+      if(body.action === "createGroup") { const group={id:"group-"+body.input.requestId,name:body.input.name,memberIds:["long",...body.input.memberIds],canGrantHistory:true,version:0};createdGroups.push(group);rows[group.id]=[];return res.end(JSON.stringify({id:group.id})); }
       if(body.action === "group") { groupName=body.input.name;groupMembers=body.input.memberIds;Object.assign(groupPolicies,body.input.historyByUser||{});groupVersion++;return res.end(JSON.stringify({id:"room-common"})); }
       if (body.action === "send") {
         inputModule.exports.sendChatInput.parse(body.input);
@@ -703,6 +716,21 @@ new Function("require", "exports", require("typescript").transpileModule(
       await roster.getByRole("button",{name:groupName,exact:true}).waitFor();
       assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await mobile.screenshot({path:path.join(root,`.generated/chat-mobile-roster-${width}.png`)});
+      if(width===390){
+        await mobile.getByRole("button",{name:"Kho ri\u00eang",exact:true}).click();
+        const vault=mobile.getByRole("dialog",{name:"Kho ri\u00eang",exact:true});
+        await vault.getByText("0 MB / 256 MB",{exact:true}).waitFor();
+        await vault.locator('input[type="file"]:not([capture])').setInputFiles({name:"sample.jpg",mimeType:"image/jpeg",buffer:require('node:fs').readFileSync(path.join(root,"public/temp_watch.jpg"))});
+        await vault.getByText("sample.jpg",{exact:true}).waitFor();
+        assert.equal(await vault.getByRole("button",{name:"Ch\u1ee5p \u1ea3nh",exact:true}).isEnabled(),true);
+        await mobile.screenshot({path:path.join(root,'.generated/personal-vault-mobile.png')});
+        await vault.getByRole("button",{name:"\u0110\u00f3ng c\u1eeda s\u1ed5",exact:true}).click();
+        await mobile.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
+        const create=mobile.getByRole("dialog",{name:"T\u1ea1o nh\u00f3m",exact:true});
+        await create.getByRole("textbox",{name:"T\u00ean nh\u00f3m"}).fill("Media team");
+        await create.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
+        await mobile.getByRole("button",{name:"T\u00f9y ch\u1ecdn nh\u00f3m Media team",exact:true}).waitFor();
+      }
       await mobile.close();
     }
     assert.deepEqual(errors, []);

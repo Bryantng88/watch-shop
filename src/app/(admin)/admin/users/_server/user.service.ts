@@ -4,6 +4,8 @@ import { vendorPasswordInput } from "@/domains/service/shared/vendor-account";
 import * as userRepo from "./user.repo";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/server/db/client";
+import {userCollaborationChanges} from "@/domains/internal-chat/server/user-collaboration-policy";
+import type {ChatActor} from "@/domains/internal-chat/server/chat-access";
 
 export type PermissionDTO = {
     id: string;
@@ -42,6 +44,7 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
         username: u.username,
         name: u.name,
         isActive: u.isActive,
+        collaboration:{manageGroups:u.chatGroupManage,quotaMb:Number(u.personalStorageQuotaBytes)/1048576},
         isVendorAccount: !!u.vendorTechnicalAccount,
         roles: u.roles.map((r) => ({ id: r.id, name: r.name })),
         createdAt: u.createdAt.toISOString(),
@@ -64,7 +67,9 @@ export async function createAdminUser(input: {
     roleId?: string;
     roleIds?: string[];
     isActive?: boolean;
-}) {
+    collaboration?:unknown;
+},actor:ChatActor) {
+    const collaboration=await userCollaborationChanges(input.collaboration,actor);
     const username = input.username ? usernameInput.parse(input.username) : undefined;
     const email = optionalAccountEmail.parse(input.email) || null;
     if ((!username && !email) || !input.password) throw new Error("INVALID_INPUT");
@@ -88,6 +93,7 @@ export async function createAdminUser(input: {
     if (!roleIds.length) throw new Error("INVALID_INPUT");
 
     return userRepo.createUserRepo({
+        ...collaboration,
         email,
         username,
         name: input.name?.trim() || username || email || undefined,
@@ -106,8 +112,11 @@ export async function updateUserService(
         isActive?: boolean;
         password?: string;
         roleIds?: string[];
-    }
+        collaboration?:unknown;
+    },
+    actor:ChatActor
 ) {
+    const collaboration=await userCollaborationChanges(input.collaboration,actor);
     const email = input.email !== undefined ? optionalAccountEmail.parse(input.email) || null : undefined;
     const username = input.username ? usernameInput.parse(input.username) : undefined;
     if (username && await prisma.user.findFirst({where:{username,id:{not:userId}},select:{id:true}})) throw new Error("USERNAME_EXISTS");
@@ -129,6 +138,7 @@ export async function updateUserService(
     if (Array.isArray(input.roleIds) && input.roleIds.length === 0) throw new Error("ROLE_REQUIRED");
 
     return userRepo.updateUserRepo(prisma, userId, {
+        ...collaboration,
         ...(email !== undefined ? { email } : {}),
         ...(username ? { username } : {}),
         ...(input.name !== undefined ? { name: input.name.trim() || username || "" } : {}),

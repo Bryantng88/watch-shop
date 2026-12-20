@@ -1,6 +1,7 @@
 import { benMentionCommand } from "../shared/ben-mention";
 import { projectChatBenReplies } from "./chat-ben.service";
 import { ensureCommonChat } from "./chat-group.service";
+import { chatGroupRights } from "./chat-group-access";
 import { searchChatReferences } from "./chat-reference-search";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
@@ -60,10 +61,12 @@ export const chatPerson = (user: {
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   await assertChatStaff(prisma, actor);
   const common = await ensureCommonChat();
+  const rights=await chatGroupRights(prisma,actor);
+  const manageable=rights.canCreate?await prisma.internalChatConversation.findMany({where:{kind:"COMMON",...(rights.admin?{}:{createdByUserId:actor.id})},include:{memberships:{where:{leftAt:null}}},orderBy:{createdAt:"desc"},take:500}):[];
   const conversations = await prisma.internalChatConversation.findMany({
     where: {
       OR: [
-        { id: common.id, memberships: { some: { userId: actor.id, leftAt: null } } },
+        { kind:"COMMON", memberships: { some: { userId: actor.id, leftAt: null } } },
         { firstUserId: actor.id },
         { secondUserId: actor.id },
       ],
@@ -111,7 +114,10 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
     unread = new Map(counts.map((c) => [c.conversationId, c._count._all]));
   return {
     userId: actor.id,
-    managedGroup: actor.roles.includes("ADMIN") ? { id: common.id, name: common.name || "Vintic", memberIds: common.memberships.map(m=>m.userId), members: common.memberships.map(m=>({userId:m.userId,historyPolicy:m.historyPolicy as "FULL"|"FROM_JOIN",joinedAt:m.joinedAt.toISOString(),source:m.source})), version: common.settingsVersion } : null,
+    canCreateGroup:rights.canCreate,
+    isChatAdmin:rights.admin,
+    managedGroups:manageable.map(group=>({id:group.id,name:group.name||"Nhóm",canGrantHistory:rights.admin,memberIds:group.memberships.map(m=>m.userId),members:group.memberships.map(m=>({userId:m.userId,historyPolicy:m.historyPolicy as "FULL"|"FROM_JOIN",joinedAt:m.joinedAt.toISOString(),source:m.source})),version:group.settingsVersion})),
+    managedGroup: rights.admin ? { id: common.id, name: common.name || "Vintic", memberIds: common.memberships.map(m=>m.userId), members: common.memberships.map(m=>({userId:m.userId,historyPolicy:m.historyPolicy as "FULL"|"FROM_JOIN",joinedAt:m.joinedAt.toISOString(),source:m.source})), version: common.settingsVersion } : null,
     people: people.map(chatPerson),
     conversations: conversations.map((c) => {
       const otherId =

@@ -1,6 +1,6 @@
 import {queueExpiredChatDrafts,drainChatStorageDeletions} from "../../src/domains/internal-chat/server/chat-storage.service";
 import {chatHistoryItems} from "../../src/domains/internal-chat/server/chat-history.service";
-import { updateChatGroup } from "../../src/domains/internal-chat/server/chat-group.service";
+import { createChatGroup, updateChatGroup } from "../../src/domains/internal-chat/server/chat-group.service";
 import sharp from "sharp";
 import { mediaStorage } from "../../src/domains/media/storage";
 import {
@@ -55,6 +55,7 @@ async function main() {
       prisma.user.create({
         data: {
           name,
+          personalStorageQuotaBytes:BigInt(64*1024*1024),
           isActive: i !== 3,
           roles: { connect: { id: i === 2 ? admin.id : role.id } },
         },
@@ -92,6 +93,16 @@ async function main() {
       chat.openDirectChat(i % 2 ? a.id : b.id, i % 2 ? b : a),
     ),
   );
+  await assert.rejects(createChatGroup({requestId:randomUUID(),name:"Private team",memberIds:[b.id]},a));
+  await prisma.user.update({where:{id:a.id},data:{chatGroupManage:true}});
+  const creation={requestId:randomUUID(),name:"Private team",memberIds:[b.id]};
+  const team=await createChatGroup(creation,a);
+  assert.equal((await createChatGroup(creation,a)).id,team.id);
+  assert.ok((await chat.chatBootstrap(b)).conversations.some(c=>c.id===team.id));
+  await assert.rejects(updateChatGroup({conversationId:team.id,name:"Hijack",memberIds:[a.id,b.id],version:0},b));
+  await assert.rejects(chat.chatMessages(team.id,observer),"Admin management never grants content access");
+  await updateChatGroup({conversationId:team.id,name:"Managed by Admin",memberIds:[a.id,b.id],version:0},observer);
+  await assert.rejects(chat.chatMessages(team.id,observer));
   const direct = pairs[0].id;
   assert.ok(pairs.every((p) => p.id === direct));
   await assert.rejects(chat.openDirectChat(a.id, a));
@@ -302,7 +313,7 @@ async function main() {
     contentType: "image/jpeg",
   });
   mediaStorage.write = async (file) => {
-    assert.ok(file.key.startsWith("media/work/internal-chat/"));
+    assert.ok(file.key.startsWith("media/work/internal-chat/")||file.key.startsWith("media/work/personal-vault/"));
     stored.set(file.key, {
       bytes: new Uint8Array(file.bytes),
       contentType: file.contentType || "application/octet-stream",

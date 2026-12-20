@@ -234,3 +234,10 @@ test('post selection carries form separately and teaches Vietnamese shape intent
  const query=JSON.parse(calls[0][1].lookup.query);assert.deepEqual(query.caseShapes,['ROUND']);assert.deepEqual(query.keywords,[]);
  for(const text of ['SHAPE FILTERS','chữ nhật/rectangle/rectangular -> RECTANGULAR','tank -> TANK','TV/tivi/dáng TV -> TV','never literal title keywords','unknown shapes are excluded','preserve these criteria','4–6 million VND'])assert.ok(prompt.includes(text),text);
 });
+
+test('private vault transfer is a prepare-only lookup with structured query, no plan or URL fields',()=>{
+ const query=JSON.stringify({sourceMessageId:'11111111-1111-4111-8111-111111111111',attachmentIds:['22222222-2222-4222-8222-222222222222'],destination:'INLINE',segment:'MEN'});
+ assert.deepEqual(validateCustomerTurn({...finish,type:'lookup',tool:'vault.transfer.prepare',query,reply:null}).lookup,{tool:'vault.transfer.prepare',query});
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'vault.transfer.prepare',query:'raw/path',reply:null}));
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'vault.transfer.prepare',query,reply:null,url:'https://example.test/image'}));
+});

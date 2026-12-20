@@ -1332,3 +1332,14 @@
 
 
 .workspaceChat .roomIdentity .roomIcon {height:auto;background:transparent;border-radius:0;color:inherit;}
+
+/* Personal storage uses the chat form rhythm and the shared action controls. */
+.vaultPanel {display:flex;flex-direction:column;gap:16px;min-width:0;font-size:14px;line-height:1.5;}
+.vaultPanel .hint {font-size:13px;line-height:1.5;margin:0;}
+.vaultPanel progress {width:100%;height:6px;accent-color:var(--admin-color-actionAccent,#2563eb);}
+.vaultPanel .readPerson {align-items:center;gap:12px;padding:12px 0;}
+.vaultPanel .readPerson > div {display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.vaultActions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.conversationNav > .vaultActions {padding:8px 12px;}
+.hiddenFileInput {display:none!important;}
+@media(max-width:760px){.vaultPanel{font-size:16px;}.vaultPanel .hint{font-size:14px;}}

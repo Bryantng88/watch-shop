@@ -21,7 +21,7 @@ export type ChatAttachment = {
   url: string;
 };
 export type ChatMessage = {
-  ben?: {sourceMessageId:string;status:"COMPLETED"|"FAILED";privateResult:boolean;privateConversationId?:string};
+  ben?: {sourceMessageId:string;status:"COMPLETED"|"FAILED";privateResult:boolean;privateConversationId?:string;vaultTransfer?:import("./vault-transfer").VaultTransferReview};
   recipientSnapshotKnown?: boolean;
   id: string;
   sequence: string;
@@ -51,8 +51,11 @@ export type ChatConversation = {
   unreadCount: number;
   lastMessage: { senderName: string; body: string; createdAt: string } | null;
 };
-export type ChatGroupSettings = { id: string; name: string; memberIds: string[]; members?: Array<{userId:string;historyPolicy:"FULL"|"FROM_JOIN";joinedAt:string;source:string}>; version: number };
+export type ChatGroupSettings = { id: string; name: string; canGrantHistory?:boolean; memberIds: string[]; members?: Array<{userId:string;historyPolicy:"FULL"|"FROM_JOIN";joinedAt:string;source:string}>; version: number };
 export type ChatBootstrap = {
+  canCreateGroup?:boolean;
+  isChatAdmin?:boolean;
+  managedGroups?:ChatGroupSettings[];
   managedGroup?: ChatGroupSettings | null;
   userId: string;
   people: ChatPerson[];
