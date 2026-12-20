@@ -534,7 +534,7 @@ export function InternalChatPanel({
       {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
-    {mobileNavigation&&headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
+    {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
     <Button className={styles.conversationRow} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
       <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>

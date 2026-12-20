@@ -4,6 +4,7 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
     const where = params.q
         ? {
             OR: [
+                { id: params.q },
                 { email: { contains: params.q, mode: "insensitive" as const } },
                 { username: { contains: params.q, mode: "insensitive" as const } },
                 { name: { contains: params.q, mode: "insensitive" as const } },
