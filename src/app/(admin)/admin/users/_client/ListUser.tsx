@@ -1,4 +1,5 @@
 "use client";
+import {accountEmailInput,isPlaceholderAccountEmail} from "@/domains/user/shared/login-identity";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
 
@@ -80,10 +81,11 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
         <fieldset disabled={busy} className={s.form}>
             <div className={s.grid}>
                 <Field label="Tên hiển thị" value={state.name} onChange={event => onChange({ name: event.target.value })} autoComplete="off" />
-                <Field label="Tên đăng nhập" required={!state.id} value={state.username} onChange={event => onChange({ username: event.target.value })} autoComplete="off" />
-                <Field label="Email (không bắt buộc)" type="email" value={state.email} onChange={event => onChange({ email: event.target.value })} autoComplete="off" />
+                <Field label="Tên đăng nhập" value={state.username} onChange={event => onChange({ username: event.target.value })} autoComplete="off" />
+                <Field label="Email người dùng" required={!state.id} placeholder="ten@gmail.com" type="email" value={state.email} onChange={event => onChange({ email: event.target.value })} autoComplete="off" />
                 <Field label={state.id ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (bắt buộc)"} type="password" required={!state.id} minLength={passwordMinimum} value={state.password} onChange={event => onChange({ password: event.target.value })} autoComplete="new-password" />
             </div>
+            <p className={s.metadata}>Dùng email Google hoặc email đang sử dụng. Vẫn đăng nhập bằng email / tên đăng nhập và mật khẩu hiện tại; chưa liên kết Google.</p>
             <label className={s.checkRow}><input type="checkbox" checked={state.isActive} onChange={event => onChange({ isActive: event.target.checked })} /><span><strong>Tài khoản hoạt động</strong><span className={s.metadata}>Cho phép đăng nhập và sử dụng hệ thống.</span></span></label>
             {state.collaboration&&<>
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Trao đổi & Kho riêng</h3></div>
@@ -152,21 +154,25 @@ export default function UserListPageClient(props: PageProps) {
     }
 
     function editUser(user: UserItem, storage = false) {
-        openEditor({ id: user.id, username: user.username || "", email: user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) },storage);
+        openEditor({ id: user.id, username: user.username || "", email: isPlaceholderAccountEmail(user.email)?"":user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) },storage);
     }
 
     async function saveUser() {
         if (!editor || busyRef.current) return;
-        if ((!editor.id && !editor.username.trim()) || (!editor.id && editor.password.length < 8) || !editor.roleIds.length) {
-            setSaveError("Vui lòng nhập tên đăng nhập, mật khẩu tối thiểu 8 ký tự và chọn ít nhất một vai trò.");
+        if ((!editor.id && !editor.email.trim()) || (!editor.id && editor.password.length < 8) || !editor.roleIds.length) {
+            setSaveError("Vui lòng nhập email, mật khẩu tối thiểu 8 ký tự và chọn ít nhất một vai trò.");
             return;
         }
+        const existing=items.find(user=>user.id===editor.id);
+        const keepLegacy=Boolean(existing&&isPlaceholderAccountEmail(existing.email)&&!editor.email.trim());
+        const email=keepLegacy?undefined:accountEmailInput.safeParse(editor.email);
+        if(email&&!email.success){setSaveError(email.error.issues[0]?.message||"Email không hợp lệ.");return;}
         busyRef.current = true; setBusy(true); setSaveError("");
         try {
             const response = await fetch(editor.id ? `/api/admin/users/${editor.id}` : "/api/admin/users", {
                 method: editor.id ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(editor),
+                body: JSON.stringify({...editor,email:email?.success?email.data:undefined}),
             });
             const data = await response.json().catch(() => null);
             if (!response.ok) throw new Error(data?.message || "Không thể lưu người dùng");
@@ -193,7 +199,7 @@ export default function UserListPageClient(props: PageProps) {
         {editor && <UserEditor key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
-            <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={user.username || user.email}>{user.username || user.email}</p></div></div>
+            <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={isPlaceholderAccountEmail(user.email)?undefined:user.email}>{isPlaceholderAccountEmail(user.email)?"Chưa cập nhật email thật":user.email}</p>{user.username&&<p className={s.metadata}>Tên đăng nhập: {user.username}</p>}</div></div>
             <div><div className={`${s.metadata} ${s.roleList}`}>{user.roles.length ? user.roles.map(role => <span key={role.id} title={role.name}>{role.name}</span>) : "Chưa gán vai trò"}</div>{props.canManageCollaboration&&<><p className={s.metadata}>Kho riêng: {user.collaboration.quotaMb.toLocaleString("vi-VN")} MB</p>{canUpdate&&<Button aria-label={`Cấp hoặc đổi dung lượng cho ${user.name || user.email}`} onClick={()=>editUser(user,true)}>Cấp / đổi dung lượng</Button>}</>}</div>
             <div><p className={`${s.metadata} ${s.status}`} data-active={user.isActive}>{user.isActive ? "Hoạt động" : "Đã khóa"}</p><p className={s.metadata}>Cập nhật {dateText(user.updatedAt)}</p></div>
             {canUpdate && <Button className={s.rowAction} aria-label={`Sửa ${user.name || user.email}`} onClick={() => editUser(user)}>Sửa</Button>}

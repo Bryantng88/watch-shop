@@ -22,7 +22,7 @@ export type ChatAttachment = {
   url: string;
 };
 export type ChatMessage = {
-  ben?: {sourceMessageId:string;status:"COMPLETED"|"FAILED";privateResult:boolean;privateConversationId?:string;vaultTransfer?:import("./vault-transfer").VaultTransferReview};
+  ben?: {sourceMessageId:string;status:"COMPLETED"|"FAILED";privateResult:boolean;privateConversationId?:string;benAccess?:import("@/domains/user/shared/ben-access").BenAccessChatReviewData;vaultTransfer?:import("./vault-transfer").VaultTransferReview};
   recipientSnapshotKnown?: boolean;
   id: string;
   sequence: string;

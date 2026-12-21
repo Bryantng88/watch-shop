@@ -1,3 +1,4 @@
+import {privateBenAccessReview} from "@/domains/user/server/ben-access.service";
 import {isPersonalVaultConversation} from "../shared/personal-vault-conversation";
 import { createHash } from "node:crypto";
 import type { InternalChatConversation } from "@prisma/client";
@@ -81,6 +82,10 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
    const unchanged=await prisma.internalChatConversation.findFirst({where:{id:room.id,settingsVersion:room.settingsVersion},select:{id:true}});
    const transfer=viewer.id===request.requesterId?vaultTransferReview(request.id,request.vaultTransfer):null;
    if(!unchanged)text=null;
+   if(unchanged&&isPersonalVaultConversation(room)&&viewer.id===request.requesterId&&viewer.roles.includes("ADMIN")&&request.assistantConversationId){
+    const access=await privateBenAccessReview(request.assistantConversationId,viewer.id,request.id).catch(()=>null);
+    if(access){result.set(request.replyMessageId,{body:access.job?.status==="SUCCEEDED"?"Đã xác nhận quyền truy cập Ben.":"Kiểm tra email và phạm vi trước khi cấp quyền Ben.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,benAccess:access}});continue;}
+   }
    if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
   result.set(request.replyMessageId,{body:request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":text||BEN_PRIVATE_REPLY,ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!text,...(viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
  }

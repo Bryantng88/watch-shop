@@ -42,6 +42,8 @@
         "personalWork.search",
         "personalWork.detail",
         "vault.transfer.prepare",
+        "users.search",
+        "benAccess.prepare",
         "stock.receipts",
         "media.watches.select",
         "media.posts.draft",
