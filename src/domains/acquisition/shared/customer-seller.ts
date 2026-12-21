@@ -6,15 +6,34 @@ export const customerSellerInput = z.object({
   address: z.string().trim().max(500).optional(),
 });
 export type NewCustomerSeller = z.infer<typeof customerSellerInput>;
-export type CustomerSeller = { id: string; name: string; phone: string | null; address: string | null };
-export type SellerSnapshot = { name: string; phone: string | null; address: string | null };
+export type CustomerSeller = {
+  id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+};
+export type SellerSnapshot = {
+  name: string;
+  phone: string | null;
+  address: string | null;
+};
 export function readSellerSnapshot(value: unknown): SellerSnapshot | null {
-  const parsed = z.object({name:z.string(),phone:z.string().nullable(),address:z.string().nullable()}).safeParse(value);
+  const parsed = z
+    .object({
+      name: z.string(),
+      phone: z.string().nullable(),
+      address: z.string().nullable(),
+    })
+    .safeParse(value);
   return parsed.success ? parsed.data : null;
 }
 export function sellerPhone(value: string) {
   const digits = value.replace(/\D/g, "");
-  const phone = digits.startsWith("84") && digits.length === 11 ? `0${digits.slice(2)}` : digits;
-  if (!/^\d{8,15}$/.test(phone)) throw new Error("Số điện thoại người bán không hợp lệ.");
+  const phone =
+    digits.startsWith("84") && digits.length === 11
+      ? `0${digits.slice(2)}`
+      : digits;
+  if (!/^\d{8,15}$/.test(phone))
+    throw new Error("Số điện thoại người bán không hợp lệ.");
   return phone;
 }

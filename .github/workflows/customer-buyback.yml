@@ -48,8 +48,8 @@ jobs:
       - run: npx prisma db push --skip-generate
       - name: Verify additive snapshot migration
         run: |
-          echo 'ALTER TABLE "Acquisition" DROP COLUMN "sellerSnapshot";' | npx prisma db execute --stdin
-          npx prisma db execute --file prisma/migrations/20261221110000_acquisition_customer_seller_snapshot/migration.sql
+          echo 'ALTER TABLE "Acquisition" DROP COLUMN "sellerSnapshot";' | npx prisma db execute --schema prisma/schema.prisma --stdin
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221110000_acquisition_customer_seller_snapshot/migration.sql
       - run: node --import tsx --test src/domains/acquisition/server/customer-seller.test.ts
       - run: timeout 120s node --import tsx scripts/customer-buyback/integration.ts
       - run: npx tsc --noEmit
