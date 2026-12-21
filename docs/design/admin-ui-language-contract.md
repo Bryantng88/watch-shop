@@ -2556,3 +2556,8 @@ navigation permits line only; chat/system identity may use color; record-list
 fallbacks use line/soft and do not replace product photos. Actions retain line
 icons. Catalogue links include icon, placement and variant. Proposed surfaces
 are labelled separately from integrated ones; selection is not a runtime rollout.
+
+Android Web Push status icons are a separate destination in the icon library.
+Use a versioned white alpha-mask PNG as badge, never a color identity, opaque
+logo or launcher/maskable asset. Label simulated previews and pending physical
+verification. See [Android badge acceptance](android-notification-badge.md).

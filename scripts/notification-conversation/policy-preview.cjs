@@ -20,6 +20,7 @@ async function createPolicyPreview(){
  const self=()=>({userId:data.userId,archivedBefore:data.archivedBefore,rows:data.rows.filter(r=>r.inboxEnabled||r.pushEnabled).map(r=>({eventKey:r.eventKey,label:r.label,group:r.group,inboxSupported:r.inboxSupported,pushSupported:r.pushSupported,zaloSupported:r.zaloSupported,inboxEnabled:r.inboxEnabled,pushEnabled:r.pushEnabled,...preferences.get(r.eventKey)||{inboxMuted:false,pushMuted:false,version:0}}))});
  const server=http.createServer(async(req,res)=>{try{
   const url=new URL(req.url,'http://localhost'),json=(body,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
+  if(url.pathname==='/ben/notification-badge-v1.png'){res.setHeader('Content-Type','image/png');return res.end(fs.readFileSync(path.join(root,'public/ben/notification-badge-v1.png')));}
   if(url.pathname==='/global.css'){res.setHeader('Content-Type','text/css');return res.end(globalCss);}
   if(url.pathname==='/app.js'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(built.outputFiles.find(f=>f.path.endsWith('.js')).text);}
   if(url.pathname==='/__preview/failure'){fail=!fail;return json({fail});}

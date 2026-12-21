@@ -88,7 +88,7 @@ self.addEventListener("push", event => {
   }
   await self.registration.showNotification(detailed?"Ben · "+pushText(p.title,110):"Ben", {
     body,
-    icon: "/ben/icon-192.png", badge: "/ben/icon-192.png",
+    icon: "/ben/icon-192.png", badge: "/ben/notification-badge-v1.png",
     tag: group||key||"ben-assignment",
     ...(chatGroup?{renotify:false}:{}),
     data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },

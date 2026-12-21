@@ -32,3 +32,11 @@
 .placements>div{display:flex;flex-direction:column;gap:4px}
 .placements strong{font-weight:600}.placements span,.placements small{color:var(--am-muted);font-size:12px;line-height:16px}
 @media(max-width:680px){.variants,.placements{grid-template-columns:1fr}.field select{font-size:16px}.variant{display:grid;grid-template-columns:44px 1fr;gap:4px 12px}.variant>svg{grid-row:span 3}.variant>strong,.variant>small,.variant>span{grid-column:2}}
+
+.android{display:flex;flex-direction:column;gap:12px}
+.androidSamples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.statusDark,.statusLight{display:flex;align-items:center;gap:12px;padding:16px;border-radius:8px;font-size:16px;font-weight:600}
+.statusDark{background:#111827;color:white}.statusLight{background:#f1f5f9;color:#111827}
+.statusLight img{filter:brightness(0)}
+.statusDark small,.statusLight small{font-size:12px;font-weight:400}
+@media(max-width:680px){.androidSamples{grid-template-columns:1fr}}
