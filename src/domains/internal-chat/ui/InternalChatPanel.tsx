@@ -106,6 +106,11 @@ const kindNames = {
   SERVICE: "Phiếu dịch vụ",
 };
 const time=chatFullTime;
+function ConversationMeta({message,unread=0}:{message?:{createdAt:string}|null;unread?:number}) {
+  if(!message&&!unread)return null;
+  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<small className={styles.unreadBadge} aria-label={`${unread} tin nhắn chưa đọc`}>{unread>99?"99+":unread}</small>}</span>;
+}
+
 function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
   return <AdminPanel title={title} onClose={onClose} busy={busy} dismissOnBackdrop closeLabel="Đóng cửa sổ"><div className={styles.panelContent} data-action-sheet={actionSheet||undefined}>{children}</div></AdminPanel>;
 }
@@ -564,8 +569,8 @@ export function InternalChatPanel({
     <div className={styles.navPeople}>
     <Button data-mobile-row className={styles.conversationRow} data-unread={Boolean(vaultRoom?.unreadCount)} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
       <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>
-      <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b>{vaultRoom?.lastMessage&&<time dateTime={vaultRoom.lastMessage.createdAt}>{chatPreviewTime(vaultRoom.lastMessage.createdAt)}</time>}</span><small>{vaultRoom?.lastMessage?chatPreviewText(vaultRoom.lastMessage,userId):"Ghi chú, ảnh, tệp và @Ben"}</small></span>
-      {Boolean(vaultRoom?.unreadCount)&&<small className={styles.unreadBadge}>{vaultRoom?.unreadCount}</small>}
+      <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b></span><small>{vaultRoom?.lastMessage?chatPreviewText(vaultRoom.lastMessage,userId):"Ghi chú, ảnh, tệp và @Ben"}</small></span>
+      <ConversationMeta message={vaultRoom?.lastMessage} unread={vaultRoom?.unreadCount}/>
     </Button>
     {groups.map(group=>{
       const members=people.filter(person=>group.memberIds?.includes(person.id));
@@ -573,9 +578,9 @@ export function InternalChatPanel({
         <div className={styles.groupRow}>
           <Button data-mobile-row className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
             <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
-            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b>{group.lastMessage&&<time dateTime={group.lastMessage.createdAt} title={time(group.lastMessage.createdAt)}>{chatPreviewTime(group.lastMessage.createdAt)}</time>}</span><small>{group.lastMessage ? chatPreviewText(group.lastMessage,userId) : `${members.length} thành viên`}</small></span>
+            <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage ? chatPreviewText(group.lastMessage,userId) : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
-            {Boolean(group.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${group.unreadCount} tin nhắn chưa đọc`}>{group.unreadCount > 99 ? "99+" : group.unreadCount}</small>}
+            <ConversationMeta message={group.lastMessage} unread={group.unreadCount}/>
           </Button>
 
         </div>
@@ -583,7 +588,7 @@ export function InternalChatPanel({
     })}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button data-mobile-row className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b>{chat?.lastMessage&&<time dateTime={chat.lastMessage.createdAt} title={time(chat.lastMessage.createdAt)}>{chatPreviewTime(chat.lastMessage.createdAt)}</time>}</span>{(chat?.lastMessage||!person.active)&&<small>{chat?.lastMessage?chatPreviewText(chat.lastMessage,userId):"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}{Boolean(chat?.unreadCount)&&<small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>}</Button>;
+      return <Button data-mobile-row className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b></span>{(chat?.lastMessage||!person.active)&&<small>{chat?.lastMessage?chatPreviewText(chat.lastMessage,userId):"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}<ConversationMeta message={chat?.lastMessage} unread={chat?.unreadCount}/></Button>;
     })}
 
     </div>
@@ -889,8 +894,8 @@ export function InternalChatPanel({
                 </article>
                 </Fragment>
               ))}
-              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><AdminUserAvatarStack users={typers.map(person=>({id:person.userId,name:person.name,avatarUrl:person.avatarUrl}))} size="xs" max={2} layout="compact"/><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin…</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
-              {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời…":"Ben đang chuẩn bị trả lời…"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
+              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><AdminUserAvatarStack users={typers.map(person=>({id:person.userId,name:person.name,avatarUrl:person.avatarUrl}))} size="xs" max={2} layout="compact"/><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
+              {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời":"Ben đang chuẩn bị trả lời"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
             {state.historyMode[id] && (
