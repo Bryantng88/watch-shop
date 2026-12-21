@@ -1,4 +1,5 @@
 "use client";
+import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
@@ -601,7 +602,7 @@ export function InternalChatPanel({
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
     <Button data-mobile-row className={styles.conversationRow} data-unread={Boolean(notificationPage?.unreadCount)} aria-label="Thông báo" aria-pressed={notificationOpen} onClick={()=>void select(NOTIFICATION_CONVERSATION_ID)}>
-      <span className={styles.navAvatar}><span className={`${styles.avatar} ${styles.notificationAvatar}`}><Bell aria-hidden="true"/></span></span>
+      <span className={styles.navAvatar}><span className={`${styles.avatar} ${styles.notificationAvatar}`}><NotificationAvatar/></span></span>
       <span className={styles.navCopy}><span className={styles.navTop}><b>Thông báo</b></span><small>{notificationPage?.items[0]?.title||"Thông báo từ hệ thống"}</small></span>
       <ConversationMeta message={notificationPage?.items[0]} unread={notificationPage?.unreadCount}/>
     </Button>

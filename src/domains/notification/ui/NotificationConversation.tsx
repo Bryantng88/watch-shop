@@ -1,4 +1,7 @@
 "use client";
+import {NotificationAvatar} from "./NotificationAvatar";
+import {NotificationPreferencesDialog} from "./NotificationPreferencesDialog";
+import {Settings2} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -60,6 +63,7 @@ export function NotificationConversation({
   onRefreshSummary: () => Promise<void>;
   summary?: InboxPage | null;
 }) {
+  const [preferencesOpen,setPreferencesOpen]=useState(false);
   const [page, setPage] = useState<InboxPage | null>(null),
     [loading, setLoading] = useState(false),
     [loadingMore, setLoadingMore] = useState(false),
@@ -69,6 +73,7 @@ export function NotificationConversation({
     [query, setQuery] = useState(""),
     [search, setSearch] = useState(false),
     [filters, setFilters] = useState(false);
+  const historyView=useRef(false);historyView.current=view==="archived";
   const root = useRef<HTMLDivElement>(null),
     mounted = useRef(true),
     activeRef = useRef(active),
@@ -88,7 +93,8 @@ export function NotificationConversation({
       channel: "system",
       order: "created",
       take: "20",
-      view,
+      view:view==="archived"?"all":view,
+      archive:view==="archived"?"1":"0",
     });
     if (category === "system") p.set("kind", "system");
     else if (category !== "all") p.set("group", category);
@@ -247,6 +253,7 @@ export function NotificationConversation({
   }, [active, load, userId]);
   const readable = useCallback((id: string) => {
     if (
+      historyView.current ||
       !ownerValid.current ||
       !activeRef.current ||
       document.visibilityState !== "visible" ||
@@ -318,7 +325,7 @@ export function NotificationConversation({
     [onRefreshSummary, readable],
   );
   useEffect(() => {
-    if (!active || filters || view === "unread" || !root.current) return;
+    if (!active || filters || view === "unread" || view === "archived" || !root.current) return;
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const scan = () => {
       for (const item of page?.items || []) {
@@ -381,6 +388,7 @@ export function NotificationConversation({
     unread = summary?.unreadCount ?? page?.unreadCount;
   return (
     <section className={styles.root} aria-label="Hội thoại Thông báo">
+      {preferencesOpen&&<NotificationPreferencesDialog userId={userId} onClose={()=>setPreferencesOpen(false)} onChanged={()=>{void onRefreshSummary();}}/>}
       <header className={styles.header}>
         {onBack && (
           <AdminButton
@@ -392,18 +400,19 @@ export function NotificationConversation({
           </AdminButton>
         )}
         <span className={styles.avatar}>
-          <Bell />
+          <NotificationAvatar />
         </span>
         <div className={styles.identity}>
           <b>Thông báo</b>
           <small>
-            {unread === undefined
+            {view==="archived"?"Lịch sử đã lưu trữ · không tính badge":unread === undefined
               ? "Từ hệ thống"
               : unread
                 ? `${unread} chưa đọc`
                 : "Đã đọc tất cả"}
           </small>
         </div>
+        <AdminButton {...button} aria-label="Tùy chọn nhận thông báo" onClick={()=>setPreferencesOpen(true)}><Settings2/></AdminButton>
         <AdminButton
           {...button}
           aria-label="Tìm thông báo"
@@ -645,6 +654,7 @@ export function NotificationConversation({
                 <option value="all">Tất cả</option>
                 <option value="unread">Chưa đọc</option>
                 <option value="read">Đã đọc</option>
+                <option value="archived">Đã lưu trữ</option>
               </select>
             </label>
             <div className={ADMIN_PANEL.actions}>

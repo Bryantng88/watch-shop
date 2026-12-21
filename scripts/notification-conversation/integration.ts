@@ -6,7 +6,7 @@ async function main(){
  assert(["127.0.0.1","localhost"].includes(url.hostname)&&["/chat_test","/notification_test"].includes(url.pathname),"Disposable local notification database required");
  const a=await prisma.user.create({data:{name:"Notification fixture A"}}),b=await prisma.user.create({data:{name:"Notification fixture B"}});
  try{
-  const data={type:"technical_issue.completed",title:"Kỹ thuật hoàn tất",message:"Nội dung mẫu",metadata:{route:"/admin/services/sample",requiredPermissions:["SERVICE_VIEW"]}};
+  const data={type:"technical_issue.vendor_report.submitted",title:"Kỹ thuật hoàn tất",message:"Nội dung mẫu",metadata:{route:"/admin/services/sample",requiredPermissions:["SERVICE_VIEW"]}};
   const own=await prisma.notification.create({data:{...data,userId:a.id}});
   await prisma.notification.create({data:{...data,userId:a.id,type:"INTERNAL_CHAT_MESSAGE"}});
   const foreign=await prisma.notification.create({data:{...data,userId:b.id,title:"Other owner only"}});

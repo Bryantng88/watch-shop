@@ -1,3 +1,5 @@
+import {allowedNotificationPush} from "./policy.service";
+import {inboxDetail} from "./inbox.service";
 import { chatPushPresentation } from "@/domains/internal-chat/server/chat-notifications";
 import {adminWorkRecipients} from "./admin-work-recipients";
 import {isPersonalWorkOwner} from "@/domains/personal-work/server/personal-work-access";
@@ -149,6 +151,16 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         String(item.note??"").split(/\r?\n/).some(line=>line.startsWith("sharedUserIds:")&&line.slice(14).split(",").map(v=>v.trim()).includes(row.userId))));
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
+      if(!notification||!await allowedNotificationPush(prisma,row.userId,notification)){
+       await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});continue;
+      }
+      let businessDisplay:{title:string;body:string;actor:string}|null=null;
+      if(row.kind==="BUSINESS_INBOX"){
+       const user=await prisma.user.findFirst({where:{id:row.userId,isActive:true},include:{roles:{include:{permissions:true}}}});
+       const detail=user?await inboxDetail({id:user.id,roles:user.roles.map(r=>r.name),permissions:user.roles.flatMap(r=>r.permissions.map(p=>p.code))},notification.id):null;
+       if(!detail||detail.unavailableReason){await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});continue;}
+       businessDisplay={title:notificationText(detail.title,110),body:notificationText(detail.message,220),actor:detail.actor||""};
+      }
       const chatDelivery=row.kind==="INTERNAL_CHAT";
       const chatDisplay=chatDelivery?await chatPushPresentation(prisma,row.userId,notification):null;
       const systemMonitor = row.kind === "SYSTEM_STOREFRONT";
@@ -160,7 +172,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
       const staleReminder = row.kind === "REMINDER" && (!item?.dueAt || item.reminderMinutes===null || ["DONE","CANCELLED"].includes(item.status) || reminderKey(item.id,row.userId,item.dueAt,item.reminderMinutes??0) !== row.notificationKey || item.dueAt.getTime()-(item.reminderMinutes??0)*60000 < Date.now()-15*60000);
       if (subscription && notification && (!chatDelivery||chatDisplay) && (!systemMonitor || monitorDisplay) && (!row.taskItemId || canRead) && presentationAllowed && !staleReminder && !staleAssignment && pushEndpoint.safeParse(subscription.endpoint).success) {
         // Resolve non-update work labels only after current access has been checked.
-        const display = chatDisplay || monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
+        const display = businessDisplay || chatDisplay || monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
           JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:chatDelivery&&metadata?.internalChatId?`chat:${row.userId}:${metadata.internalChatId}`:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
         sent++;

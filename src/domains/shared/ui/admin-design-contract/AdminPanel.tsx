@@ -6,6 +6,10 @@ import {AdminButton} from "./AdminButton";
 import styles from "./AdminPanel.module.css";
 export {styles as ADMIN_PANEL};
 export type AdminPanelProps={title:string;children:ReactNode;onClose:()=>void;footer?:ReactNode;leading?:ReactNode;description?:ReactNode;busy?:boolean;layout?:"content"|"workspace"|"media";dismissOnBackdrop?:boolean;closeLabel?:string};
+/** Feedback gets its own full-width line; actions retain their touch targets. */
+export function AdminPanelFooter({feedback,children}:{feedback?:ReactNode;children:ReactNode}){
+ return <div className={styles.footerContent}>{feedback&&<div>{feedback}</div>}<div className={styles.footerActions}>{children}</div></div>;
+}
 /** Shared native dialog: compact bottom sheet or full-screen workspace on phones. */
 export function AdminPanel({title,children,onClose,footer,leading,description,busy=false,layout="content",dismissOnBackdrop=false,closeLabel="Đóng hộp thoại"}:AdminPanelProps){
  const dialog=useRef<HTMLDialogElement>(null),titleId=useId(),descriptionId=useId();

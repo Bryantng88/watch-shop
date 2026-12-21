@@ -2522,3 +2522,14 @@ phân quyền và hành động vẫn thuộc domain sở hữu.
 ## Mobile panels — shared contract
 
 All new or modernized admin/Ben mobile dialogs and pickers follow [mobile-panel-contract.md](mobile-panel-contract.md), implemented by `AdminPanel` and the existing `AdminContentDialog` / `AdminFormDialog` wrappers. Short interactions use a bottom sheet; long business details use a full-screen workspace. Reuse the shared geometry, semantic colors, field sizes, focus and busy dismissal behavior instead of per-domain modal recipes.
+
+
+### Dialog feedback with footer actions
+
+Use `AdminPanelFooter` from the shared AdminPanel module when a dialog needs
+save/error feedback beside its commands. Feedback occupies its own full-width
+line above the action group; it must not squeeze primary buttons into narrow,
+multiline columns on a 320px phone. Existing footer consumers retain their layout.
+Domain feedback retains the shared semantic success/error colors and accessible
+status/alert roles. Portal content must receive its foundation adapter variables
+explicitly when they otherwise depend on a page-local DOM ancestor.

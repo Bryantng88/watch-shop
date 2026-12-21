@@ -42,6 +42,8 @@ export function getAdminApiPolicy(pathname: string, method: string): AdminAccess
     if (/^\/api\/admin\/consignments(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.WATCH_ACQUISITION_VIEW, PERMISSIONS.ACQUISITION_VIEW_ALL, PERMISSIONS.WATCH_ACQUISITION_CREATE, PERMISSIONS.ACQUISITION_CREATE_ALL, PERMISSIONS.WATCH_ACQUISITION_UPDATE, PERMISSIONS.ACQUISITION_UPDATE_ALL, PERMISSIONS.WATCH_ACQUISITION_APPROVE, PERMISSIONS.ACQUISITION_APPROVE_ALL, PERMISSIONS.WATCH_ACQUISITION_DELETE, PERMISSIONS.ACQUISITION_DELETE_ALL);
     if (pathname === "/api/admin/ben-code" && method === "POST") return publicToAuthenticatedUser();
     if (/^\/api\/admin\/internal-chat(\/|$)/.test(pathname) && ["GET","POST","DELETE","HEAD","OPTIONS"].includes(method.toUpperCase())) return publicToAuthenticatedUser();
+    if(pathname==="/api/admin/notification-preferences"&&["GET","POST"].includes(method.toUpperCase()))return publicToAuthenticatedUser();
+    if(pathname==="/api/admin/notification-policy"&&["GET","POST"].includes(method.toUpperCase()))return anyOf(PERMISSIONS.SYSTEM_JOB_VIEW);
     const normalizedMethod = method.toUpperCase();
     const read = READ_METHODS.has(normalizedMethod);
 

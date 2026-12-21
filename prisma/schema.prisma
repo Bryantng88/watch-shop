@@ -351,6 +351,8 @@ model Notification {
   task Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@unique([userId, taskId, type], map: "notification_user_task_type_unique")
+  @@index([userId, updatedAt, isRead], map: "Notification_user_updated_read_policy_idx")
+  @@index([updatedAt], map: "Notification_updated_policy_idx")
   @@index([taskId])
   @@index([createdAt])
   @@index([userId, isRead])
@@ -1618,6 +1620,7 @@ model TechnicalDetailCatalog {
 }
 
 model User {
+  notificationPreferences NotificationPreference[]
   lastActiveAt DateTime?
   authDeviceSessions AuthDeviceSession[]
   chatGroupManage Boolean @default(false)
@@ -4491,4 +4494,48 @@ model AuthDeviceSession {
  revokedAt DateTime?
  @@index([userId,scope,revokedAt])
  @@index([expiresAt])
+}
+
+
+model NotificationEventPolicy {
+  eventKey String @id
+  inboxEnabled Boolean @default(false)
+  pushEnabled Boolean @default(false)
+  zaloEnabled Boolean @default(true)
+  recipientMode String @default("ELIGIBLE")
+  roleNames Json @default("[]")
+  userIds Json @default("[]")
+  version Int @default(1)
+  updatedByUserId String
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationPreference {
+  userId String
+  eventKey String
+  inboxMuted Boolean @default(false)
+  pushMuted Boolean @default(false)
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([userId,eventKey])
+}
+
+model NotificationInboxState {
+  id String @id
+  archivedBefore DateTime @default(now())
+  version Int @default(1)
+  updatedByUserId String?
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationPolicyAudit {
+  id String @id @default(dbgenerated("(gen_random_uuid())::text"))
+  actorUserId String
+  eventKey String
+  action String
+  beforeJson Json
+  afterJson Json
+  createdAt DateTime @default(now())
+  @@index([createdAt])
 }

@@ -26,7 +26,7 @@ export const SYSTEM_ROUTES = ["/admin/system", "/admin/activity"];
 export function systemEntries(user: User) {
   const admin = user.roles?.includes("ADMIN");
   return [
-    { href: "/admin/system/channels", label: "Channels", allowed: admin || user.permissions.includes(P.SYSTEM_JOB_VIEW) },
+    { href: "/admin/system/channels", label: "Thông báo", allowed: admin || user.permissions.includes(P.SYSTEM_JOB_VIEW) },
     { href: "/admin/system/database", label: "Database và phục hồi", allowed: admin },
     { href: "/admin/activity", label: "Activity", allowed: admin || user.permissions.includes(P.ACTIVITY_READ) },
   ].filter(entry => entry.allowed).map(({ href, label }) => ({ href, label }));

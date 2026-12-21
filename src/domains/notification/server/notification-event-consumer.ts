@@ -1,3 +1,4 @@
+import {archivedBefore,effectiveEventPolicy} from "./policy.service";
 import {queueBusinessInbox} from "./business-inbox.service";
 
 import type { Prisma } from "@prisma/client";
@@ -460,6 +461,8 @@ export async function consumeBusinessEventForNotification(
         };
     }
 
+    const [boundary,source,channelPolicy]=await Promise.all([archivedBefore(client),client.businessEventLog.findUnique({where:{id:eventLog.id},select:{createdAt:true}}),effectiveEventPolicy(client,eventLog.eventKey)]);
+    if(source&&source.createdAt<boundary)return {ok:true,skipped:true,reason:"ARCHIVED_EVENT"};
     const inboxCreated=await queueBusinessInbox(client,eventLog);
     abortSignal?.throwIfAborted();
     eventLog = await enrichNotificationEvent(client, eventLog);
@@ -489,6 +492,8 @@ export async function consumeBusinessEventForNotification(
     for (const rule of rules) {
         abortSignal?.throwIfAborted();
         if (!matchNotificationRule(rule, eventLog)) continue;
+        if(rule.channel==="ZALO_OA"&&!channelPolicy.zaloEnabled)continue;
+        if(rule.channel==="IN_APP"&&!channelPolicy.inboxEnabled)continue;
 
         const group = await client.notificationRecipientGroup.findUnique({
             where: { key: rule.recipientGroupKey },
