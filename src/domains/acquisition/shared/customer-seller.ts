@@ -37,3 +37,19 @@ export function sellerPhone(value: string) {
     throw new Error("Số điện thoại người bán không hợp lệ.");
   return phone;
 }
+
+export type CustomerAcquisitionPage = {
+  items: {
+    id: string;
+    refNo: string | null;
+    type: string;
+    status: string;
+    acquiredAt: string;
+    currency: string;
+    totalAmount: number | null;
+    titles: string[];
+  }[];
+  total: number;
+  page: number;
+  totalPages: number;
+};

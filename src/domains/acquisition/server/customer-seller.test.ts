@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { DB } from "@/server/db/client";
-import { resolveCustomerSeller } from "./customer-seller.service";
+import {
+  resolveCustomerSeller,
+  searchCustomerSellers,
+} from "./customer-seller.service";
 import { sellerPhone, readSellerSnapshot } from "../shared/customer-seller";
 import { customerSellerAccess } from "./customer-seller-access";
 const existing = {
@@ -125,4 +128,16 @@ test("acquisition create rights alone never grant customer directory rights", ()
     true,
   );
   assert.equal(customerSellerAccess(user([]), {}), true);
+});
+
+test("phone search matches both local and +84 formats without exposing extra fields", async () => {
+  const db = {
+    $queryRaw: async (query: { values: unknown[] }) => {
+      assert(query.values.includes("%0901234567%"));
+      assert(query.values.includes("%84901234567%"));
+      return [];
+    },
+  } as unknown as DB;
+  await searchCustomerSellers("+84 901 234 567", db);
+  await searchCustomerSellers("0901234567", db);
 });

@@ -68,7 +68,26 @@ export async function resolveCustomerSeller(
 
 export function searchCustomerSellers(q: string, db: DB = prisma) {
   const digits = q.replace(/\D/g, "");
+  const variants = [
+    ...new Set([
+      digits,
+      ...(digits.startsWith("84") && digits.length === 11
+        ? [`0${digits.slice(2)}`]
+        : []),
+      ...(digits.startsWith("0") ? [`84${digits.slice(1)}`] : []),
+    ]),
+  ];
   return db.$queryRaw<CustomerSeller[]>(
-    Prisma.sql`SELECT id,name,phone,NULLIF(concat_ws(', ',address,ward,district,city),'') AS address FROM "Customer" WHERE name ILIKE ${`%${q}%`} OR phone ILIKE ${`%${q}%`} ${digits.length >= 3 ? Prisma.sql`OR regexp_replace(COALESCE(phone,''),'[^0-9]','','g') LIKE ${`%${digits}%`}` : Prisma.empty} ORDER BY name,id LIMIT 15`,
+    Prisma.sql`SELECT id,name,phone,NULLIF(concat_ws(', ',address,ward,district,city),'') AS address FROM "Customer" WHERE name ILIKE ${`%${q}%`} OR phone ILIKE ${`%${q}%`} ${
+      digits.length >= 3
+        ? Prisma.sql`OR (${Prisma.join(
+            variants.map(
+              (value) =>
+                Prisma.sql`regexp_replace(COALESCE(phone,''),'[^0-9]','','g') LIKE ${`%${value}%`}`,
+            ),
+            " OR ",
+          )})`
+        : Prisma.empty
+    } ORDER BY name,id LIMIT 15`,
   );
 }

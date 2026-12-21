@@ -1,3 +1,4 @@
+import type { CustomerAcquisitionPage } from "../shared/customer-seller";
 import type { Prisma } from "@prisma/client";
 import { prisma, type DB } from "@/server/db/client";
 import { resolveAcquisitionListScope } from "./acquisition-access.service";
@@ -7,7 +8,12 @@ export async function getCustomerAcquisitions(
   page: number,
   permissions: string[],
   db: DB = prisma,
-) {
+): Promise<CustomerAcquisitionPage> {
+  if (db === prisma)
+    return prisma.$transaction(
+      (tx) => getCustomerAcquisitions(id, page, permissions, tx),
+      { isolationLevel: "RepeatableRead" },
+    );
   const scope = resolveAcquisitionListScope(permissions);
   if (scope === "NONE") throw Error("Không có quyền xem phiếu nhập.");
   const watch: Prisma.AcquisitionWhereInput = {
@@ -67,10 +73,11 @@ export async function getCustomerAcquisitions(
       status: row.accquisitionStt,
       acquiredAt: row.acquiredAt.toISOString(),
       currency: row.currency || "VND",
-      totalAmount: financial ? Number(row.totalAmount) : null,
+      totalAmount:
+        financial && row.totalAmount != null ? Number(row.totalAmount) : null,
       titles: row.acquisitionItem
         .map((item) => item.productTitle)
-        .filter(Boolean),
+        .filter((title): title is string => Boolean(title)),
     })),
     total,
     page,

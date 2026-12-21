@@ -3,21 +3,8 @@ import { useEffect, useState } from "react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 import AcquisitionEditModal from "./edit/AcquisitionEditModal";
-type HistoryPage = {
-  items: {
-    id: string;
-    refNo: string | null;
-    type: string;
-    status: string;
-    acquiredAt: string;
-    currency: string;
-    totalAmount: number | null;
-    titles: string[];
-  }[];
-  total: number;
-  page: number;
-  totalPages: number;
-};
+import type { CustomerAcquisitionPage as HistoryPage } from "../shared/customer-seller";
+
 const statuses: Record<string, string> = {
   DRAFT: "Bản nháp",
   POSTED: "Đã nhập kho",
@@ -88,7 +75,8 @@ export function CustomerAcquisitions({ id }: { id: string }) {
       )}
       {data?.items.map((item) => (
         <div
-          data-admin-row key={item.id}
+          data-admin-row
+          key={item.id}
           className="flex items-start justify-between gap-3 border-b border-slate-100 py-3 last:border-0"
         >
           <div className="min-w-0">
