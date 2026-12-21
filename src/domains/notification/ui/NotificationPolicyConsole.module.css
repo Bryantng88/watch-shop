@@ -1,0 +1,31 @@
+.flow{display:flex;flex-direction:column;gap:16px;color:var(--am-text);font-size:14px;line-height:20px}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.search{display:flex;align-items:center;gap:8px;min-width:200px;flex:1}
+.input,.select{min-height:var(--am-control);border:1px solid var(--am-border);border-radius:8px;background:var(--am-canvas);color:var(--am-text);padding:8px 12px;font:inherit;max-width:100%;width:100%}
+.input:focus-visible,.select:focus-visible{outline:2px solid var(--am-ring);outline-offset:2px}
+.search input{min-width:0}
+.select{width:auto;max-width:240px}
+.muted{color:var(--am-muted);font-size:12px;line-height:16px}
+.title{font-weight:600;color:var(--am-text);font-size:14px;line-height:20px}
+.section{padding-top:24px;display:flex;flex-direction:column;gap:12px}
+.section h2,.section h3{margin:0;font-size:14px;line-height:20px;font-weight:700}
+.section p,.flow p{margin:0}
+.summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:var(--am-muted);font-size:12px;line-height:16px}
+.summary strong{color:var(--am-text);font-weight:600;font-variant-numeric:tabular-nums}
+.notice{color:var(--am-success);font-size:14px;line-height:20px}
+.error{color:var(--am-error);font-size:14px;line-height:20px}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;padding:4px 0;font-size:14px;line-height:20px}
+.check input{width:18px;height:18px;flex:none;accent-color:var(--am-link)}
+.check input:focus-visible{outline:2px solid var(--am-ring);outline-offset:4px}
+.check small{display:block;color:var(--am-muted);font-size:12px;line-height:16px;margin-top:4px}
+.check:has(input:disabled){cursor:default;color:var(--am-muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>span{font-size:12px;line-height:16px;font-weight:500;color:var(--am-muted)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.choices .check{align-items:flex-start;padding:12px 0}
+.choiceList{max-height:240px;overflow:auto;overscroll-behavior:contain}
+.prefsRow{border-bottom:1px solid var(--am-line);padding:12px 0}
+.prefsChannels{display:flex;gap:24px}
+.preview{display:flex;gap:12px;align-items:center;padding:16px;background:var(--am-soft);border-radius:12px}
+.avatar{width:44px;height:44px;flex:none}
+@media(max-width:600px){.toolbar{align-items:stretch}.search{flex-basis:100%}.select{max-width:100%;width:100%}.choices{grid-template-columns:1fr}.summary{gap:8px}.prefsChannels{gap:16px}.input,.select{min-height:44px;font-size:16px}}

@@ -22,7 +22,7 @@ import {INBOX_NAVIGATION,INBOX_SEVERITIES} from "../shared/inbox-classification"
 function dateLabel(value:string){return new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value));}
 export default function NotificationCenter({userId}:{userId:string}){
  const router=useRouter();
- const searchParams=useSearchParams(),requestedId=searchParams.get("id");
+ const searchParams=useSearchParams(),requestedId=searchParams.get("id"),archived=searchParams.get("archive")==="1";
  const linkedItem=useRef<string|null>(null);
  const workspace=useAdminSplitWorkspace<HTMLDivElement>();
  const menu=useAdminSplitResize(workspace,"admin:notifications:menu-width:v1");
@@ -37,8 +37,8 @@ export default function NotificationCenter({userId}:{userId:string}){
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState(""),[moreError,setMoreError]=useState("");
  const [selected,setSelected]=useState<InboxItem|null>(null),[detailBusy,setDetailBusy]=useState(false),[pending,setPending]=useState(false),[notice,setNotice]=useState("");
  const request=useRef<AbortController|null>(null),detailRequest=useRef<AbortController|null>(null),scroll=useRef<HTMLDivElement>(null),tail=useRef<HTMLDivElement>(null),moreLock=useRef(false);
- const queryToken=new URLSearchParams({view,group,kind,severity,period,q:query,take:"20"}).toString();
- const countToken=new URLSearchParams({q:query,severity,period}).toString();
+ const queryToken=new URLSearchParams({view,group,kind,severity,period,q:query,take:"20",archive:archived?"1":"0"}).toString();
+ const countToken=new URLSearchParams({q:query,severity,period,archive:archived?"1":"0"}).toString();
  const activeCounts=counts?.categoryStates[category];
  const resultTotal=activeCounts?.[view as "all"|"read"|"unread"];
  const currentToken=useRef(queryToken);currentToken.current=queryToken;
@@ -98,11 +98,11 @@ export default function NotificationCenter({userId}:{userId:string}){
  },[requestedId,pending,detailBusy]);
  async function readAll(){if(pending)return;setPending(true);setNotice("");try{const result=await readUiResponse(await fetch("/api/admin/notifications/read-all",{method:"POST"}),"Chưa đánh dấu đã đọc được.");if(!Number.isSafeInteger(result.unreadCount)||result.userId!==userId)throw new Error("Chưa xác nhận được trạng thái đọc.");inboxChanged({userId,all:true,unreadCount:Number(result.unreadCount)});setSelected(item=>item?{...item,isRead:true}:null);setVersion(v=>v+1);setNotice("Đã đánh dấu tất cả là đã đọc.");}catch(failure){setNotice(uiFeedbackMessage(failure,"Chưa đánh dấu đã đọc được."));}finally{setPending(false);}}
  const views=[{value:"all",label:"Tất cả",count:activeCounts?.all},{value:"unread",label:"Chưa đọc",count:activeCounts?.unread},{value:"read",label:"Đã đọc",count:activeCounts?.read}];
- return <AdminManagementPage title="Thông báo">
+ return <AdminManagementPage title={archived?"Lịch sử thông báo đã lưu trữ":"Thông báo"}>
   <div ref={workspace} className={`${split.layout} ${resize.layout}`} style={{...ADMIN_SPLIT_WORKSPACE_STYLE,...menu.style}} data-sidebar-collapsed={menu.width===0} data-resizing={menu.resizing}>
    <aside id={menuId} data-admin-pane="sidebar"><AdminWorkspaceViewNavigation label="Phân loại thông báo" items={INBOX_NAVIGATION.map(item=>({...item,count:counts?.navigation[item.value]}))} value={category} disabled={pending||detailBusy} onChange={value=>{setCategory(value);setView("all");}} nestedWide={menu.wide} selectedNavigation={<AdminWorkspaceViewNavigation label="Tình trạng thông báo" items={views} value={view} onChange={setView} disabled={pending||detailBusy}/>}/></aside>
    <div {...menu.separatorProps} aria-label="Điều chỉnh độ rộng menu thông báo" aria-controls={menuId} className={resize.separator}/>
-   <div data-admin-pane="content"><AdminManagementSection title={view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Đã đọc chỉ ghi nhận bạn đã xem thông báo, không hoàn tất công việc hay xử lý nghiệp vụ. Có thể đánh dấu chưa đọc để theo dõi lại." actions={<><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
+   <div data-admin-pane="content"><AdminManagementSection title={archived?`Đã lưu trữ · ${activeCategory.label}`:view==="all"?activeCategory.label:`${activeCategory.label} · ${views.find(item=>item.value===view)?.label}`} description="Đã đọc chỉ ghi nhận bạn đã xem thông báo, không hoàn tất công việc hay xử lý nghiệp vụ. Có thể đánh dấu chưa đọc để theo dõi lại." actions={<><AdminButton variant="quiet" onClick={()=>router.push(archived?"/admin/notifications":"/admin/notifications?archive=1")}>{archived?"Thông báo hiện tại":"Lịch sử đã lưu trữ"}</AdminButton><span className="text-xs tabular-nums text-slate-500" aria-live="polite">{page?`${page.unreadCount} chưa đọc trong hộp thư`:"Đang tải…"}</span><AdminRefreshAction label="Tải lại thông báo" loading={loading||pending||detailBusy} onRefresh={()=>setVersion(v=>v+1)}/><AdminButton variant="secondary" density="compact" disabled={archived||!page?.unreadCount||pending||loading} onClick={()=>void readAll()}><CheckCheck size={16}/>Đọc tất cả</AdminButton></>}>
   <form role="search" data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} onSubmit={event=>{event.preventDefault();if(!pending&&!detailBusy)setQuery(search.trim());}}>
    <label className={s.searchField}><span className="sr-only">Tìm thông báo</span><input type="search" aria-label="Tìm thông báo" value={search} onChange={event=>setSearch(event.target.value)} maxLength={200} className={s.input} placeholder="Tìm công việc hoặc nội dung thông báo…"/></label>
    <AdminButton type="submit" variant="secondary" disabled={pending||detailBusy}><Search size={16} aria-hidden="true"/>Tìm</AdminButton>

@@ -85,6 +85,7 @@ type FrameProps = {
   selectionHeader?: ReactNode;
   density?: "normal" | "compact";
   testId?: string;
+  rowDividers?: boolean;
 };
 /** Compound adapter for business rows with their own hooks. It owns all table geometry and states. */
 export function AdminTableFrame({
@@ -102,6 +103,7 @@ export function AdminTableFrame({
   selectionHeader,
   density = "normal",
   testId,
+  rowDividers = true,
 }: FrameProps) {
   const span = columns.length + (selectionHeader ? 1 : 0);
   const sticky = columns.at(-1)?.sticky;
@@ -112,6 +114,7 @@ export function AdminTableFrame({
       className={styles.surface}
       style={theme}
       data-admin-data-table
+      data-row-dividers={rowDividers}
       data-testid={testId}
     >
       <div className={styles.scroll}>

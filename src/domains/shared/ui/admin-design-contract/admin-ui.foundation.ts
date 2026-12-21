@@ -91,6 +91,7 @@ export const ADMIN_UI_FOUNDATION = {
   },
   row: { paddingY: 12, paddingX: 0, gap: 12, metadataGap: 6, titleMetadataGap: 4, workDensePaddingY: 10, minHeight: 56, objectMinHeight: 64 },
   table: { headerHeight: 36, cellPaddingX: 12, cellPaddingY: 12, minRowHeight: 44, selectionWidth: 40 },
+  identityIcon: { size: 44, colors: { notification: "#1d4ed8", work: "#4338ca", watch: "#047857", technical: "#1d4ed8", media: "#6d28d9", order: "#b45309", acquisition: "#be123c" } },
   icon: { metadata: 14, inline: 16, heading: 20, strokeWidth: 1.75, tileSize: 32, tileRadius: 8 },
   badge: { minHeight: 24, paddingX: 8, paddingY: 4, gap: 4, dotSize: 6, denseMinHeight: 20 },
   avatar: { xs: 20, sm: 28, md: 32, lg: 40, stackOverlap: 4, stackMax: 3, inlineMax: 2, nameGap: 4, groupGap: 8 },

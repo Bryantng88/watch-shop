@@ -155,3 +155,19 @@ test('recognized work pushes without route use list and ignore inherited label k
  assert.equal(typeof shown.body,'string');
  }
 });
+
+// Android masks badge alpha; a fully opaque application logo becomes a square.
+test('all Ben push variants use a dedicated Android badge, never an untrusted payload image',async()=>{
+ for(const payload of [{},{type:'work',kind:'INTERNAL_CHAT',presentation:{version:1,title:'Chat',body:'Message'},badge:'https://untrusted.invalid/logo.png'}]){
+  let pending,shown;const events=worker(undefined,{registration:{showNotification:async(_,options)=>{shown=options}}});
+  events.push({data:{json:()=>payload},waitUntil(p){pending=p;}});await pending;
+  assert.equal(shown.badge,'/ben/notification-badge-v1.png');assert.equal(shown.icon,'/ben/icon-192.png');assert.notEqual(shown.badge,shown.icon);
+ }
+});
+test('Android badge is a 96px white alpha mask with transparent padding',async()=>{
+ const {default:sharp}=await import('sharp');const {data,info}=await sharp('public/ben/notification-badge-v1.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert.equal(info.width,96);assert.equal(info.height,96);assert.equal(info.channels,4);
+ let visible=0,transparent=0;for(let y=0;y<96;y++)for(let x=0;x<96;x++){const i=(y*96+x)*4,a=data[i+3];if(a){visible++;assert.equal(data[i],255);assert.equal(data[i+1],255);assert.equal(data[i+2],255);}else transparent++;if(x<8||x>=88||y<8||y>=88)assert.equal(a,0,'transparent safety margin');}
+ assert(visible>500&&transparent>visible,'recognizable glyph without an opaque canvas');
+ const library=readFileSync('src/domains/shared/ui/icons/AndroidNotificationBadge.tsx','utf8');assert(library.includes('/ben/notification-badge-v1.png'),'catalog previews the shipped badge');
+});

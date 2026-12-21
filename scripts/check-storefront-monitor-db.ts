@@ -46,11 +46,11 @@ async function main() {
       return { statusCode: 201, body: "", headers: {} };
     };
     await runWorkPush(new Date(), fakeSend);
-    assert.equal(pushes, 2, "Incident and recovery both reach the Ben transport");
+    assert.equal(pushes, 1, "Quiet defaults push the incident; recovery remains available in the inbox");
     await recordStorefrontSamples([sample(5, 504), sample(6, 504)]);
     await prisma.user.update({ where: { id: admin.id }, data: { roles: { set: [] } } });
     await runWorkPush(new Date(), fakeSend);
-    assert.equal(pushes, 2, "Revoked ADMIN must not receive queued system push");
+    assert.equal(pushes, 1, "Revoked ADMIN must not receive queued system push");
     assert.ok((await inboxDetail({ id: admin.id, roles: [], permissions: [] }, failed.id)).unavailableReason);
     console.log(JSON.stringify({ ok: true, adminOnly: true, concurrentDedupe: true, readStatePreserved: true, recovery: true, benPush: true, roleRevocation: true }));
   } finally {

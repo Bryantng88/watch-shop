@@ -1,4 +1,6 @@
 "use client";
+import { ChatMessageBody } from "./ChatMessageBody";
+import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
@@ -145,7 +147,7 @@ type ModalState =
   | { kind:"createGroup" }
   | { kind:"groups" }
   | { kind: "people" }
-  | { kind: "actions"; message: ChatMessage }
+  | { kind: "actions"; message: ChatMessage; showReply?: boolean }
   | { kind: "receipts"; message: ChatMessage }
   | { kind: "notifications" }
   | { kind: "reference" };
@@ -473,6 +475,11 @@ export function InternalChatPanel({
       live = false;
     };
   }, [modal, store]);
+  const replyToMessage = (message: ChatMessage) => {
+    if(state.expired||(conversation?.kind==="DIRECT"&&!conversation.other?.active))return;
+    mutateDraft({replyTo:{id:message.id,body:message.body.slice(0,300),senderName:message.ben?"Ben":message.sender?.name||"Thành viên"}});
+    setModal(null);requestAnimationFrame(()=>textarea.current?.focus());
+  };
   const showModal = (next: ModalState) => {
     setModalError("");
     setModal(next);
@@ -601,7 +608,7 @@ export function InternalChatPanel({
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
     <Button data-mobile-row className={styles.conversationRow} data-unread={Boolean(notificationPage?.unreadCount)} aria-label="Thông báo" aria-pressed={notificationOpen} onClick={()=>void select(NOTIFICATION_CONVERSATION_ID)}>
-      <span className={styles.navAvatar}><span className={`${styles.avatar} ${styles.notificationAvatar}`}><Bell aria-hidden="true"/></span></span>
+      <span className={styles.navAvatar}><span className={`${styles.avatar} ${styles.notificationAvatar}`}><NotificationAvatar/></span></span>
       <span className={styles.navCopy}><span className={styles.navTop}><b>Thông báo</b></span><small>{notificationPage?.items[0]?.title||"Thông báo từ hệ thống"}</small></span>
       <ConversationMeta message={notificationPage?.items[0]} unread={notificationPage?.unreadCount}/>
     </Button>
@@ -818,20 +825,12 @@ export function InternalChatPanel({
                   tabIndex={-1}
                 >
                   {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
-                  <div className={styles.messageBody}
-                    role={!message.pending&&!message.error?"button":undefined}
-                    tabIndex={!message.pending&&!message.error?0:undefined}
-                    aria-label={!message.pending&&!message.error?`Thao tác tin nhắn của ${message.ben?"Ben":message.sender?.name||"thành viên"}`:undefined}
-                    aria-haspopup={!message.pending&&!message.error?"dialog":undefined}
-                    onClick={event=>{
-                      if(message.pending||message.error||(event.target as HTMLElement).closest("a,button,input"))return;
-                      if(window.getSelection()?.toString())return;
-                      showModal({kind:"actions",message});
-                    }}
-                    onKeyDown={event=>{
-                      if(event.target!==event.currentTarget||message.pending||message.error)return;
-                      if(event.key==="Enter"||event.key===" "){event.preventDefault();showModal({kind:"actions",message});}
-                    }}
+                  <ChatMessageBody
+                    available={!message.pending&&!message.error}
+                    canReply={!state.expired&&!(conversation?.kind==="DIRECT"&&!conversation.other?.active)}
+                    label={`Thao tác tin nhắn của ${message.ben?"Ben":message.sender?.name||"thành viên"}`}
+                    onReply={()=>replyToMessage(message)}
+                    onActions={origin=>showModal({kind:"actions",message,showReply:origin!=="menu"})}
                   >
                     {conversation?.kind==="COMMON"&&message.sender?.id!==userId&&!sameChatBurst(messages[index-1],message,firstUnread)&&<span className={styles.senderLabel}>{message.ben?"Ben":message.sender?chatPersonLabel(message.sender):"Thành viên"}</span>}
                     {message.replyTo && (
@@ -933,7 +932,7 @@ export function InternalChatPanel({
                     {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
                       <time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time>
                     </span>}
-                  </div>
+                  </ChatMessageBody>
                   {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<span className={styles.deliveryStatus}>{chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})}</span>}
                 </article>
                 </Fragment>
@@ -1236,10 +1235,7 @@ export function InternalChatPanel({
           {modal.kind === "actions" && <>
           <div className={surfaces.preview}><b>{modal.message.ben?"Ben":modal.message.sender?.name||"Thành viên"}</b><p>{modal.message.body||"Ảnh, tệp hoặc nghiệp vụ đã chia sẻ"}</p></div>
           <div className={surfaces.grid}>
-            {!state.expired && !(conversation?.kind==="DIRECT"&&!conversation.other?.active) && <Button onClick={()=>{
-              mutateDraft({replyTo:{id:modal.message.id,body:modal.message.body.slice(0,300),senderName:modal.message.ben?"Ben":modal.message.sender?.name||"Thành viên"}});
-              setModal(null);requestAnimationFrame(()=>textarea.current?.focus());
-            }}><Reply aria-hidden="true"/><span>Trả lời</span></Button>}
+            {modal.showReply!==false && !state.expired && !(conversation?.kind==="DIRECT"&&!conversation.other?.active) && <Button onClick={()=>replyToMessage(modal.message)}><Reply aria-hidden="true"/><span>Trả lời</span></Button>}
             {Boolean(modal.message.body)&&<Button onClick={()=>{void navigator.clipboard.writeText(modal.message.body).then(()=>setModal(null)).catch(()=>setModalError("Chưa sao chép được. Bạn có thể chọn nội dung để sao chép."));}}><Copy aria-hidden="true"/><span>Sao chép nội dung</span></Button>}
             <Button onClick={()=>showModal({kind:"receipts",message:modal.message})}><Info aria-hidden="true"/><span>Xem chi tiết</span></Button>
           </div></>}

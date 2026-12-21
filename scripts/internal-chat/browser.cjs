@@ -417,12 +417,12 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await dock.locator("article").count(), 2);
     await dock.locator("article").first().hover();
     assert.equal(await dock.locator("article time").count(),1,"nearby messages by one sender share a timestamp");
-    assert.equal(await dock.locator("article [aria-haspopup=dialog] time").count(),1,"a burst ends with one timestamp inside its final bubble");
+    assert.equal(await dock.locator("article > [role=group] time").count(),1,"a burst ends with one timestamp inside its final bubble");
     assert.equal(await dock.locator("article").first().locator("time").count(),0,"earlier bubbles in the same burst do not repeat the time");
     await dock
-      .getByRole("button", { name: "Thao tác tin nhắn của Long" })
+      .getByRole("group", { name: "Thao tác tin nhắn của Long" })
       .first()
-      .click();
+      .press("Enter");
     await page.getByRole("button",{name:"Xem chi tiết",exact:true}).click();
     await page
       .getByRole("dialog", { name: "Ai đã xem tin nhắn?" })
@@ -497,8 +497,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(rows["room-common"].filter(m=>m.ben).length,1,"direct invocation never broadcasts to the group");
     const original = rows["room-direct"].find(message => message.sender?.id === "long");
     await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().hover();
-    await dock.getByRole("button",{name:"Thao tác tin nhắn của Long",exact:true}).first().click();
-    await page.getByRole("button",{name:"Trả lời",exact:true}).click();
+    await dock.getByRole("article",{name:"Tin nhắn của Long",exact:true}).first().getByRole("button",{name:"Trả lời tin nhắn",exact:true}).click();
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});

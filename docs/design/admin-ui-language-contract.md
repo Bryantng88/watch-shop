@@ -2522,3 +2522,42 @@ phân quyền và hành động vẫn thuộc domain sở hữu.
 ## Mobile panels — shared contract
 
 All new or modernized admin/Ben mobile dialogs and pickers follow [mobile-panel-contract.md](mobile-panel-contract.md), implemented by `AdminPanel` and the existing `AdminContentDialog` / `AdminFormDialog` wrappers. Short interactions use a bottom sheet; long business details use a full-screen workspace. Reuse the shared geometry, semantic colors, field sizes, focus and busy dismissal behavior instead of per-domain modal recipes.
+
+
+### Dialog feedback with footer actions
+
+Use `AdminPanelFooter` from the shared AdminPanel module when a dialog needs
+save/error feedback beside its commands. Feedback occupies its own full-width
+line above the action group; it must not squeeze primary buttons into narrow,
+multiline columns on a 320px phone. Existing footer consumers retain their layout.
+Domain feedback retains the shared semantic success/error colors and accessible
+status/alert roles. Portal content must receive its foundation adapter variables
+explicitly when they otherwise depend on a page-local DOM ancestor.
+
+### Shared identity icon library
+
+`SystemIdentityIcon` and its curated registry in `shared/ui/icons` own the round,
+colored domain identities. Palette and base size live in `ADMIN_UI_FOUNDATION.identityIcon`.
+Use these for module/conversation identities; keep action icons as small line icons.
+`/admin/system/icons` lets Admin select, preview at real sizes and share a design
+by URL; selecting a catalogue item is design review, not a global runtime override.
+The notification identity is the first integrated consumer; other modules migrate
+when their surfaces are reviewed. This approved identity treatment is distinct
+from decorative heading icons.
+
+`AdminDataTable rowDividers={false}` is the shared quiet-table variant: spacing,
+header and hover/focus retain row grouping while body separators are omitted.
+The notification policy console uses this variant and spacing between sections.
+
+The icon catalogue must declare its destination before choosing a visual style.
+`SYSTEM_ICON_PLACEMENTS` defines surface names, allowed styles and recommendations.
+Three comparable variants are available: line, soft and color. Mobile bottom
+navigation permits line only; chat/system identity may use color; record-list
+fallbacks use line/soft and do not replace product photos. Actions retain line
+icons. Catalogue links include icon, placement and variant. Proposed surfaces
+are labelled separately from integrated ones; selection is not a runtime rollout.
+
+Android Web Push status icons are a separate destination in the icon library.
+Use a versioned white alpha-mask PNG as badge, never a color identity, opaque
+logo or launcher/maskable asset. Label simulated previews and pending physical
+verification. See [Android badge acceptance](android-notification-badge.md).

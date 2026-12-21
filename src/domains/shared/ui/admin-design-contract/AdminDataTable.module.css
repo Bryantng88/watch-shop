@@ -161,3 +161,5 @@
   padding-left: 4px;
   padding-right: 4px;
 }
+
+.surface[data-row-dividers="false"] .table > tbody > tr { border-bottom: 0; }

@@ -12,6 +12,11 @@ async function main(){
  const url=new URL(process.env.DATABASE_URL||"");assert.equal(url.hostname,"127.0.0.1");assert.equal(url.pathname,"/notification_inbox_test");
  const suffix=randomUUID();const owner=await prisma.user.create({data:{email:`inbox-${suffix}@example.invalid`}}),other=await prisma.user.create({data:{email:`inbox-other-${suffix}@example.invalid`}});
  const user={id:owner.id,roles:[],permissions:[]};
+ // Explicit settings isolate pagination/classification tests from the product's quiet defaults.
+ const policyKeys=["SYSTEM_TEST","WORK_UPDATED","watch.media.ready_for_publish","SYSTEM_JOB","ORDER_CREATED","PAYMENT_RECEIVED","ACQUISITION_CREATED","LEGACY_UNKNOWN","CUSTOMER_AI_test","TASK_TECHNICAL","payment.paid"];
+ const previousPolicies=await prisma.notificationEventPolicy.findMany({where:{eventKey:{in:policyKeys}}});
+ for(const eventKey of policyKeys)await prisma.notificationEventPolicy.upsert({where:{eventKey},create:{eventKey,inboxEnabled:true,pushEnabled:false,updatedByUserId:owner.id},update:{inboxEnabled:true,pushEnabled:false,recipientMode:"ELIGIBLE",roleNames:[],userIds:[]}});
+
  try{
   const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,createdAt:new Date(1700000000000+i),updatedAt:new Date(1700000000000+i)}})));
   const foreign=await prisma.notification.create({data:{userId:other.id,type:"SYSTEM_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
@@ -104,6 +109,6 @@ async function main(){
   await readAllInbox(owner.id);assert.equal(await inboxUnreadCount(owner.id),0);assert.equal(await inboxUnreadCount(other.id),2);
   await prisma.taskItem.delete({where:{id:task.id}});await prisma.product.delete({where:{id:product.id}});
   console.log("PASS notification inbox: bounded cursor pagination, global unread count, scoped read/unread/all, foreign cursor/detail isolation, rich case-insensitive search, full detail, read semantics, scope downgrade/revocation, Watch-to-product resolution and unsafe route rejection. Fixture DB only.");
- }finally{await prisma.notification.deleteMany({where:{userId:{in:[owner.id,other.id]}}});await prisma.taskItem.deleteMany({where:{personalOwnerUserId:other.id}});await prisma.user.deleteMany({where:{id:{in:[owner.id,other.id]}}});}
+ }finally{await prisma.notificationEventPolicy.deleteMany({where:{eventKey:{in:policyKeys}}});for(const row of previousPolicies)await prisma.notificationEventPolicy.create({data:row});await prisma.notification.deleteMany({where:{userId:{in:[owner.id,other.id]}}});await prisma.taskItem.deleteMany({where:{personalOwnerUserId:other.id}});await prisma.user.deleteMany({where:{id:{in:[owner.id,other.id]}}});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

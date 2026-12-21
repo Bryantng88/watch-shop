@@ -70,7 +70,7 @@ jobs:
           mkdir -p .generated
           node - <<'JS'
           const fs=require('node:fs');
-          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|lastActiveAt|authDeviceSessions).*\n/gm,'');
+          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  @@index\(\[(?:userId, updatedAt, isRead|updatedAt)\], map: "Notification_(?:user_updated_read|updated)_policy_idx"\)\n/gm,'').replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|lastActiveAt|authDeviceSessions|notificationPreferences).*\n/gm,'');
           fs.writeFileSync('.generated/chat-before.prisma',schema);
           JS
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate
@@ -85,6 +85,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221120000_user_last_active/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221100000_ben_access_delivery/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221140000_auth_device_sessions/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221170000_notification_policy_console/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/notification-conversation/policy.cjs
@@ -107,6 +108,8 @@ jobs:
       - run: node --import tsx --test src/domains/internal-chat/shared/personal-vault-conversation.test.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
       - run: timeout 120s node --import tsx scripts/notification-conversation/integration.ts
+      - run: node --import tsx --test src/domains/notification/shared/policy.test.ts
+      - run: timeout 120s node --import tsx scripts/notification-conversation/policy-integration.ts
       - name: Lint changed chat and integration surfaces
         run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/notification-conversation src/domains/notification/ui/NotificationConversation.tsx src/domains/notification/server/inbox.service.ts scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
       - run: npx tsc --noEmit
@@ -123,6 +126,7 @@ jobs:
           node scripts/internal-chat/send-focus.cjs
           node scripts/internal-chat/roster-identity.cjs
           node scripts/internal-chat/message-cards.cjs
+          node scripts/internal-chat/message-actions.cjs
           node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs

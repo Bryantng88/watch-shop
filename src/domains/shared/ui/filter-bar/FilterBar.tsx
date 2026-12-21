@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Bookmark, Filter, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type {
     FilterBarField,
@@ -64,10 +64,15 @@ function TextField({
     return (
         <input
             value={value}
+            enterKeyHint="search"
             inputMode={field.inputMode}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
-                if (event.key === "Enter") onApply();
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                    onApply();
+                }
             }}
             placeholder={field.placeholder ?? field.label}
             className="h-11 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400"
@@ -137,6 +142,7 @@ export default function FilterBar({
     trailingActions?: ReactNode;
     variant?: "default" | "flat";
 }) {
+    const root = useRef<HTMLDivElement>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const activeFields = [...primaryFields, ...advancedFields].filter((field) =>
         activeFieldValue(field, values),
@@ -146,16 +152,21 @@ export default function FilterBar({
     const hasVisibleCount = typeof visibleCount === "number" && Number.isFinite(visibleCount);
 
     return (
-        <div className={variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]"}>
+        <div ref={root} className={variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]"}>
             <div className={variant === "flat" ? "flex items-center gap-2" : "flex flex-col gap-3 sm:flex-row sm:items-center"}>
                 {search ? (
                     <label className="relative block min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                         <input
+                            enterKeyHint="search"
                             value={valueOf(values, search.key)}
                             onChange={(event) => onChange({ [search.key]: event.target.value })}
                             onKeyDown={(event) => {
-                                if (event.key === "Enter") onApply();
+                                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                    onApply();
+                                }
                             }}
                             placeholder={search.placeholder}
                             className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400"
@@ -217,7 +228,10 @@ export default function FilterBar({
                     ) : null}
                     <AdminButton variant="primary"
                         type="button"
-                        onClick={onApply}
+                        onClick={() => {
+                            root.current?.querySelector<HTMLInputElement>("input:focus")?.blur();
+                            onApply();
+                        }}
                         className="inline-flex h-11 items-center justify-center gap-2 self-end rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
                     >
                         <SlidersHorizontal className="h-4 w-4" />

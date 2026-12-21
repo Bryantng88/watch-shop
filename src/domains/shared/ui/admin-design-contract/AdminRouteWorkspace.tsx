@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { Package, Link2, BarChart3, ChartNoAxesCombined, Tags, ShoppingBag, BellRing, Activity } from "lucide-react";
+import { Package, Link2, BarChart3, ChartNoAxesCombined, Tags, ShoppingBag, BellRing, Activity, Palette } from "lucide-react";
 import { AdminWorkspaceFilterProvider, AdminWorkspaceFilterTarget } from "./AdminWorkspaceFilters";
 import { AdminManagementPage } from "./AdminManagement";
 import { AdminWorkspaceNavigation } from "./AdminWorkspaceNavigation";
@@ -9,7 +9,7 @@ import { ADMIN_SPLIT_WORKSPACE as split, ADMIN_SPLIT_WORKSPACE_STYLE, useAdminSp
 import { ADMIN_SPLIT_RESIZE as resize, useAdminSplitResize } from "./AdminSplitResize";
 
 export type AdminRouteEntry = { href: string; label: string };
-const icons = { "/admin/system/channels": BellRing, "/admin/activity": Activity, "/admin/watches": Package, "/admin/straps": Link2, "/admin/reports/overview": BarChart3, "/admin/reports/finance": BarChart3, "/admin/reports/sales": ChartNoAxesCombined, "/admin/acquisitions": Tags, "/admin/orders": ShoppingBag };
+const icons = { "/admin/system/icons": Palette, "/admin/system/channels": BellRing, "/admin/activity": Activity, "/admin/watches": Package, "/admin/straps": Link2, "/admin/reports/overview": BarChart3, "/admin/reports/finance": BarChart3, "/admin/reports/sales": ChartNoAxesCombined, "/admin/acquisitions": Tags, "/admin/orders": ShoppingBag };
 
 /** Presentation only: callers retain permission policy, URLs and domain state. */
 export function AdminRouteWorkspace({ title, navigationLabel, storageKey, entries, selected, extraNavigation, selectedNavigation, filtersUnderSelected = false, children }: {

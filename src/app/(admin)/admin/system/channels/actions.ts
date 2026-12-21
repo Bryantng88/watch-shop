@@ -11,7 +11,7 @@ import {
 } from "@/domains/notification/server/channel-settings.service";
 import { requirePermission } from "@/server/auth/requirePermission";
 
-const CHANNEL_SETTINGS_PATH = "/admin/system/channels";
+const CHANNEL_SETTINGS_PATH = "/admin/system/channels/zalo";
 
 export async function saveZaloRecipientGroupAction(formData: FormData) {
     await requirePermission("SYSTEM_JOB_VIEW");
