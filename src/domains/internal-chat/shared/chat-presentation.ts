@@ -108,3 +108,8 @@ export function chatLastAccess(value?: string | null, now = Date.now()) {
   if (minutes < 1440) return `Truy cập ${Math.floor(minutes / 60)} giờ trước`;
   return `Truy cập ${new Intl.DateTimeFormat("vi-VN", {timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value))}`;
 }
+
+export function chatPreviewText(message:{senderId?:string|null;isBen?:boolean;senderName:string;body:string},viewerId:string) {
+  const sender=message.isBen?"Ben":message.senderId===viewerId?"Bạn":message.senderName||"Thành viên";
+  return `${sender}: ${message.body||"Đã gửi nội dung đính kèm"}`;
+}

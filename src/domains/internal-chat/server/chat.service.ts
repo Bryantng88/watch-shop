@@ -89,6 +89,8 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         take: 1,
         select: {
           sequence: true,
+          senderId: true,
+          benReply: {select:{id:true}},
           body: true,
           createdAt: true,
           sender: { select: { name: true } },
@@ -155,7 +157,9 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         lastMessage: message
           ? {
               body: message.body.slice(0, 180),
-              senderName: message.sender?.name || "Thành viên",
+              senderId: message.senderId,
+              isBen: Boolean(message.benReply),
+              senderName: message.benReply ? "Ben" : message.sender?.name || "Thành viên",
               createdAt: message.createdAt.toISOString(),
             }
           : null,

@@ -202,6 +202,9 @@ async function main() {
     Array.from({ length: 5 }, () => chat.sendChat(send, a)),
   );
   assert.ok(copies.every((m) => m.id === copies[0].id));
+  const directPreview=(await chat.chatBootstrap(b)).conversations.find(c=>c.id===direct)!.lastMessage!;
+  assert.equal(directPreview.senderId,a.id);assert.equal(directPreview.senderName,users[0].name);assert.equal(directPreview.isBen,false);
+
   assert.equal(
     await prisma.internalChatMessage.count({
       where: { senderId: a.id, requestId: send.requestId },
