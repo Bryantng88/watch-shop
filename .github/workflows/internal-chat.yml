@@ -88,6 +88,7 @@ jobs:
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/notification-conversation/policy.cjs
+      - run: node --import tsx --test src/domains/notification/server/business-inbox-policy.test.ts
       - name: Lint notification conversation
         run: npx eslint src/domains/notification/ui/NotificationConversation.tsx src/domains/notification/ui/NotificationBell.tsx src/domains/notification/ui/inbox-client.ts src/domains/notification/shared/inbox.ts src/domains/notification/shared/conversation.ts src/domains/notification/server/inbox.service.ts src/domains/notification/server/business-inbox-policy.ts src/domains/notification/server/business-inbox-policy.test.ts src/app/api/admin/notifications/route.ts scripts/notification-conversation
       - run: node scripts/check-mobile-chat-push.cjs

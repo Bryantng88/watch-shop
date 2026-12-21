@@ -190,26 +190,43 @@ export function NotificationConversation({
     const refresh = () => {
       if (document.visibilityState === "visible" && bottom.current) void load();
     };
-    const changed = (event: Event) => {
-      const d = (event as CustomEvent).detail;
+    const applyChange = (
+      d:
+        | { userId?: string; id?: string; isRead?: boolean; all?: boolean }
+        | undefined,
+    ) => {
       if (d?.userId !== userId) return;
-      if (d.id && typeof d.isRead === "boolean")
+      if (d.all === true)
+        setPage((previous) =>
+          previous
+            ? {
+                ...previous,
+                items: previous.items.map((item) => ({
+                  ...item,
+                  isRead: true,
+                })),
+              }
+            : previous,
+        );
+      else if (typeof d.id === "string" && typeof d.isRead === "boolean")
         setPage((previous) =>
           previous
             ? {
                 ...previous,
                 items: previous.items.map((item) =>
-                  item.id === d.id ? { ...item, isRead: d.isRead } : item,
+                  item.id === d.id ? { ...item, isRead: d.isRead! } : item,
                 ),
               }
             : previous,
         );
       else refresh();
     };
+    const changed = (event: Event) =>
+      applyChange((event as CustomEvent).detail);
     const storage = (event: StorageEvent) => {
       if (event.key === INBOX_CHANGED && event.newValue) {
         try {
-          if (JSON.parse(event.newValue).userId === userId) refresh();
+          applyChange(JSON.parse(event.newValue));
         } catch {
           /* Ignore malformed cross-tab events. */
         }
