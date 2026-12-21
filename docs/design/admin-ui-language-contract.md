@@ -2533,3 +2533,18 @@ multiline columns on a 320px phone. Existing footer consumers retain their layou
 Domain feedback retains the shared semantic success/error colors and accessible
 status/alert roles. Portal content must receive its foundation adapter variables
 explicitly when they otherwise depend on a page-local DOM ancestor.
+
+### Shared identity icon library
+
+`SystemIdentityIcon` and its curated registry in `shared/ui/icons` own the round,
+colored domain identities. Palette and base size live in `ADMIN_UI_FOUNDATION.identityIcon`.
+Use these for module/conversation identities; keep action icons as small line icons.
+`/admin/system/icons` lets Admin select, preview at real sizes and share a design
+by URL; selecting a catalogue item is design review, not a global runtime override.
+The notification identity is the first integrated consumer; other modules migrate
+when their surfaces are reviewed. This approved identity treatment is distinct
+from decorative heading icons.
+
+`AdminDataTable rowDividers={false}` is the shared quiet-table variant: spacing,
+header and hover/focus retain row grouping while body separators are omitted.
+The notification policy console uses this variant and spacing between sections.

@@ -14,7 +14,7 @@ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXEC
 for(const route of ['/admin/system/channels','/admin/activity'])for(const width of [320,390,768,1024,1440]){
  await page.setViewportSize({width,height:1000});await page.goto(origin+route);await page.getByRole('heading',{name:'System',exact:true}).waitFor();assert.equal(await page.locator('h1').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow '+width);
  const access=await page.evaluate(()=>window.__access);assert.deepEqual(access.none,[]);assert.equal(access.activity[0].href,'/admin/activity');assert.equal(access.channels[0].href,'/admin/system/channels');
- const navigation=page.getByRole('navigation',{name:'Khu vực hệ thống'});assert.equal(await navigation.locator('a').count(),3);assert.equal(await navigation.locator('a[href="/admin/system/database"]').count(),1);
+ const navigation=page.getByRole('navigation',{name:'Khu vực hệ thống'});assert.equal(await navigation.locator('a').count(),4);assert.equal(await navigation.locator('a[href="/admin/system/database"]').count(),1);
  if(width>=1024){const separator=page.getByRole('separator');if(route.includes('channels')){const input=page.locator('input[name="key"]').first();await input.fill('Bản sửa chưa lưu');await separator.focus();await page.keyboard.press('ArrowRight');assert.equal(await input.inputValue(),'Bản sửa chưa lưu');}else{await separator.focus();await page.keyboard.press('ArrowRight');}}
  else{const select=navigation.getByRole('combobox');await select.selectOption(route.includes('channels')?'/admin/activity':'/admin/system/channels');await page.waitForURL(origin+(route.includes('channels')?'/admin/activity':'/admin/system/channels'));}
 }
