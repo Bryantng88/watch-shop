@@ -1,4 +1,5 @@
 "use client";
+import {chatLastAccess} from "../shared/chat-presentation";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
@@ -688,9 +689,9 @@ export function InternalChatPanel({
                 </span>
                 <span className={styles.identityText}>
                   <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
-                  <small>
+                  <small title={!vault&&conversation?.kind==="DIRECT"&&conversation.other?.lastActiveAt?time(conversation.other.lastActiveAt):undefined}>
                     {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
-                      ? conversation.other?.active ? "" : "Chỉ xem lịch sử"
+                      ? conversation.other?.active ? chatLastAccess(conversation.other.lastActiveAt) : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
                   </small>
                 </span>

@@ -1618,6 +1618,7 @@ model TechnicalDetailCatalog {
 }
 
 model User {
+  lastActiveAt DateTime?
   chatGroupManage Boolean @default(false)
   personalStorageQuotaBytes BigInt @default(0)
   personalFiles PersonalVaultFile[]

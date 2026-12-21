@@ -1,4 +1,5 @@
 export type ChatPerson = {
+  lastActiveAt?: string | null;
   position?: string;
   id: string;
   name: string;

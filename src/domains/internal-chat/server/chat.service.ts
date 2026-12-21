@@ -58,11 +58,13 @@ export const chatPerson = (user: {
   name: string | null;
   avatarUrl: string | null;
   isActive: boolean;
+  lastActiveAt?: Date | null;
 }): ChatPerson => ({
   id: user.id,
   name: user.name || "Thành viên",
   avatarUrl: user.avatarUrl,
   active: user.isActive,
+  lastActiveAt: user.lastActiveAt?.toISOString() ?? null,
   ...(user.roles?.length?{position:chatPosition(user.roles)}:{}),
 });
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {

@@ -1,3 +1,4 @@
+import {recordChatActivity} from "../../src/domains/internal-chat/server/chat-presence.service";
 import {setChatTyping} from "../../src/domains/internal-chat/server/chat-typing.service";
 import {queueExpiredChatDrafts,drainChatStorageDeletions} from "../../src/domains/internal-chat/server/chat-storage.service";
 import {chatHistoryItems} from "../../src/domains/internal-chat/server/chat-history.service";
@@ -81,10 +82,19 @@ async function main() {
     references: [],
     attachmentIds: [],
   });
+  const observedAt=new Date(Date.now()-120000),messageCount=await prisma.internalChatMessage.count(),readCount=await prisma.internalChatState.count();
+  await recordChatActivity(prisma,a,observedAt);
+  await recordChatActivity(prisma,a,new Date(observedAt.getTime()+30000));
+  assert.equal((await prisma.user.findUniqueOrThrow({where:{id:a.id}})).lastActiveAt?.toISOString(),observedAt.toISOString(),"activity writes are throttled across devices");
+  const later=new Date(observedAt.getTime()+61000);await recordChatActivity(prisma,a,later);
+  assert.equal(await prisma.internalChatMessage.count(),messageCount);assert.equal(await prisma.internalChatState.count(),readCount,"activity does not acknowledge messages");
+  await assert.rejects(recordChatActivity(prisma,disabled));await assert.rejects(recordChatActivity(prisma,external));
   const [bootA, bootB] = await Promise.all([
     chat.chatBootstrap(a),
     chat.chatBootstrap(b),
   ]);
+  assert.equal(bootB.people.find(person=>person.id===a.id)?.lastActiveAt,later.toISOString());
+  assert.equal(bootA.people.find(person=>person.id===b.id)?.lastActiveAt,null,"unknown activity is not fabricated");
   const common = bootA.conversations.find((c) => c.kind === "COMMON")!.id;
   assert.equal(
     common,

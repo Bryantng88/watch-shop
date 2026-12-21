@@ -24,6 +24,7 @@ export const personSelect = {
   name: true,
   avatarUrl: true,
   isActive: true,
+  lastActiveAt: true,
 } as const;
 export async function assertChatStaff(db: DB, actor: ChatActor) {
   const user = await db.user.findFirst({

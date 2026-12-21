@@ -98,3 +98,13 @@ export function chatPosition(roles: readonly { name: string }[]) {
     .sort((a, b) => a.localeCompare(b, "vi"))
     .join(" · ");
 }
+
+/** Last observed foreground interaction, not an online or read-receipt claim. */
+export function chatLastAccess(value?: string | null, now = Date.now()) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa ghi nhận truy cập";
+  const minutes = Math.floor(Math.max(0, now - Date.parse(value)) / 60000);
+  if (minutes < 1) return "Vừa truy cập";
+  if (minutes < 60) return `Truy cập ${minutes} phút trước`;
+  if (minutes < 1440) return `Truy cập ${Math.floor(minutes / 60)} giờ trước`;
+  return `Truy cập ${new Intl.DateTimeFormat("vi-VN", {timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value))}`;
+}

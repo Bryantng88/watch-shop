@@ -66,3 +66,6 @@ test("identity uses assigned roles and keeps custom job labels", () => {
   );
   assert.equal(chatPersonLabel({ name: "Vi" }), "Vi");
 });
+
+import {chatLastAccess} from "./chat-presentation";
+test("last access uses observed timestamps with explicit unknown state",()=>{const now=Date.parse("2026-12-21T05:00:00Z");assert.equal(chatLastAccess(null,now),"Chưa ghi nhận truy cập");assert.equal(chatLastAccess("bad",now),"Chưa ghi nhận truy cập");assert.equal(chatLastAccess("2026-12-21T04:59:30Z",now),"Vừa truy cập");assert.equal(chatLastAccess("2026-12-21T04:55:00Z",now),"Truy cập 5 phút trước");assert.equal(chatLastAccess("2026-12-21T03:00:00Z",now),"Truy cập 2 giờ trước");assert.match(chatLastAccess("2026-12-19T05:00:00Z",now),/12:00.*19\/12\/2026|19\/12\/2026.*12:00/);});
