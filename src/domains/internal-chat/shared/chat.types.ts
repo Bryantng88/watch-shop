@@ -11,6 +11,7 @@ export type ChatReferenceInput = {
   id: string;
 };
 export type ChatReference = ChatReferenceInput & {
+  imageUrl?: string | null;
   title: string;
   href: string | null;
   available: boolean;

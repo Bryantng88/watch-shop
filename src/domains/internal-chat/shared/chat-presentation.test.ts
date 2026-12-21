@@ -78,3 +78,27 @@ test("conversation previews identify self, peer and Ben independently of display
  assert.equal(chatPreviewText({...message,senderId:null,isBen:true,senderName:"Thành viên"},"owner"),"Ben: Tin mới");
  assert.equal(chatPreviewText({...message,body:""},"owner"),"Bạn: Đã gửi nội dung đính kèm");
 });
+
+import {startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "./chat-presentation";
+test("time blocks separate a new day or a 15-minute pause without repeating every reply",()=>{
+ const a=msg("a","2026-12-19T03:00:00Z");
+ assert.equal(startsChatTimeBlock(undefined,a),true);
+ assert.equal(startsChatTimeBlock(a,msg("b","2026-12-19T03:14:59Z","other")),false);
+ assert.equal(startsChatTimeBlock(a,msg("b","2026-12-19T03:15:00Z")),true);
+ assert.equal(startsChatTimeBlock(msg("a","2026-12-18T16:59:00Z"),msg("b","2026-12-18T17:01:00Z")),true);
+ assert.equal(chatTimeBlockLabel("2026-12-19T03:15:00Z",now),"10:15 · Hôm nay");
+ assert.equal(chatTimeBlockLabel("2026-12-18T03:15:00Z",now),"10:15 · Hôm qua");
+});
+test("delivery labels distinguish transport, persisted messages, actual receipts and private notes",()=>{
+ const message={sequence:"1"};
+ assert.equal(chatDeliveryLabel({...message,pending:true}),"Đang gửi…");
+ assert.equal(chatDeliveryLabel({...message,error:"offline"}),"Gửi thất bại");
+ assert.equal(chatDeliveryLabel({sequence:"0"}),"Đang gửi…");
+ assert.equal(chatDeliveryLabel(message),"Đã gửi");
+ assert.equal(chatDeliveryLabel(message,{seen:0,total:3}),"Đã gửi");
+ assert.equal(chatDeliveryLabel(message,{seen:1,total:1}),"Đã xem");
+ assert.equal(chatDeliveryLabel(message,{seen:2,total:4},{group:true}),"Đã xem 2/4");
+ assert.equal(chatDeliveryLabel(message,{seen:4,total:4},{group:true}),"Đã xem 4/4");
+ assert.equal(chatDeliveryLabel(message,{seen:1,total:0}),"Đã gửi");
+ assert.equal(chatDeliveryLabel(message,undefined,{vault:true}),"Đã lưu");
+});

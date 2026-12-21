@@ -113,3 +113,18 @@ export function chatPreviewText(message:{senderId?:string|null;isBen?:boolean;se
   const sender=message.isBen?"Ben":message.senderId===viewerId?"Bạn":message.senderName||"Thành viên";
   return `${sender}: ${message.body||"Đã gửi nội dung đính kèm"}`;
 }
+
+/** A time block is independent of who speaks; a long pause starts a new block. */
+export function startsChatTimeBlock(previous: ChatMessage | undefined, message: ChatMessage) {
+  return !previous || chatDay(previous.createdAt)!==chatDay(message.createdAt) || Date.parse(message.createdAt)-Date.parse(previous.createdAt)>=15*60000;
+}
+export function chatTimeBlockLabel(value:string, now=new Date()) {
+  return `${chatClock(value)} · ${chatDate(value,now)}`;
+}
+export function chatDeliveryLabel(message:Pick<ChatMessage,"pending"|"error"|"sequence">, summary?:{seen:number;total:number}, {vault=false,group=false}:{vault?:boolean;group?:boolean}={}) {
+  if(message.error)return "Gửi thất bại";
+  if(message.pending||message.sequence==="0")return "Đang gửi…";
+  if(vault)return "Đã lưu";
+  if(summary&&summary.total>0&&summary.seen>0&&summary.seen<=summary.total)return group?`Đã xem ${summary.seen}/${summary.total}`:"Đã xem";
+  return "Đã gửi";
+}

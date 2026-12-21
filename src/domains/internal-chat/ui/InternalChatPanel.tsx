@@ -1,8 +1,8 @@
 "use client";
-import {chatLastAccess,chatPreviewText} from "../shared/chat-presentation";
+import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
-import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
+import {chatClock,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
 import { ChatReferenceMobileView } from "./ChatReferenceMobileView";
 import { ChatHistoryBrowser } from "./ChatHistoryBrowser";
@@ -94,6 +94,13 @@ function Avatar({
     </span>
   );
 }
+function GroupAvatar({people}:{people:ChatPerson[]}) {
+  return <span className={styles.groupAvatar} aria-hidden="true">
+    {people.slice(0,2).map(person=><Avatar key={person.id} person={person}/>)}
+    {people.length>2&&<span className={styles.groupAvatarCount}>{people.length-2>99?"99+":`+${people.length-2}`}</span>}
+    {!people.length&&<Users/>}
+  </span>;
+}
 const icons = {
   WORK: ClipboardList,
   WATCH: Watch,
@@ -174,12 +181,12 @@ export function InternalChatPanel({
     ),
     id = conversation?.id || "";
   const [modalBusy,setModalBusy]=useState(false);
+  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number}|null>(null);
   const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
-    [unreadBoundaries,setUnreadBoundaries]=useState<Record<string,string>>({}),
     [picker, setPicker] = useState<"people" | "ben" | ChatReferenceInput["type"] | null>(null),
     [modal, setModal] = useState<ModalState | null>(null),
     [receipts, setReceipts] = useState<ChatReceipt[] | null>(null),
@@ -210,6 +217,24 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben-review";
+  const latestOutgoing=[...messages].reverse().find(message=>!message.ben&&message.sender?.id===userId);
+  const outgoingId=latestOutgoing?.id;
+  const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&latestOutgoing&&!latestOutgoing.pending&&!latestOutgoing.error&&latestOutgoing.sequence!=="0"&&latestOutgoing.recipientSnapshotKnown!==false);
+  const readFingerprint=(state.reads[id]?.states||[]).filter(row=>row.userId!==userId).map(row=>`${row.userId}:${row.sequence}:${row.readAt}`).sort().join("|");
+  useEffect(()=>{
+    if(!canReadDelivery||!outgoingId)return;
+    let live=true,pending=false;
+    // Use recipients captured at send time, never current membership or last access.
+    const load=()=>{
+      if(!live||pending||document.visibilityState!=="visible")return;
+      pending=true;
+      void store.receipts(id,outgoingId).then(rows=>{
+        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length});
+      }).catch(()=>{/* Retain a confirmed receipt during a transient failure. */}).finally(()=>{pending=false;});
+    };
+    load();document.addEventListener("visibilitychange",load);window.addEventListener("focus",load);
+    return()=>{live=false;document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);};
+  },[canReadDelivery,id,outgoingId,readFingerprint,store]);
   useLayoutEffect(() => {
     const input = textarea.current;
     if (!input) return;
@@ -234,8 +259,8 @@ export function InternalChatPanel({
           (p) => p.id === userId || p.id === conversation.other?.id,
         )
       : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
-  useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);if(id)setUnreadBoundaries(current=>({...current,[id]:conversation?.lastReadSequence||"0"}));}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
-  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(unreadBoundaries[id]||conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
+  useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
+  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
   const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
@@ -565,8 +590,8 @@ export function InternalChatPanel({
     }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
   const rosterTools = (<div className={styles.rosterTools}>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
@@ -581,7 +606,7 @@ export function InternalChatPanel({
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
           <Button data-mobile-row className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
-            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><GroupAvatar people={members}/></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage ? chatPreviewText(group.lastMessage,userId) : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
             <ConversationMeta message={group.lastMessage} unread={group.unreadCount}/>
@@ -714,7 +739,7 @@ export function InternalChatPanel({
                   {vault?<Image src="/ben/avatar.jpg" alt="" width={40} height={40} className={styles.vaultAvatar}/>:conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
-                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="sm"/></span>
+                    <span aria-hidden="true"><GroupAvatar people={eligiblePeople}/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
@@ -770,7 +795,7 @@ export function InternalChatPanel({
               )}
               {messages.map((message,index) => (
                 <Fragment key={message.id}>
-                {(index===0||chatDay(messages[index-1].createdAt)!==chatDay(message.createdAt))&&<div className={styles.dateMarker}>{chatDate(message.createdAt)}</div>}
+                {startsChatTimeBlock(messages[index-1],message)&&<div className={styles.dateMarker}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatTimeBlockLabel(message.createdAt)}</time></div>}
                 {message.id===firstUnread&&<div className={styles.unreadMarker}>Tin nhắn chưa đọc</div>}
                 <article
                   key={message.id}
@@ -782,7 +807,7 @@ export function InternalChatPanel({
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
-                  {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:<Avatar person={message.sender} />}
+                  {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
                   <div className={styles.messageBody}
                     role={!message.pending&&!message.error?"button":undefined}
                     tabIndex={!message.pending&&!message.error?0:undefined}
@@ -812,8 +837,8 @@ export function InternalChatPanel({
                           const Icon = icons[ref.type];
                           const content = (
                             <>
-                              <span className={styles.referenceIcon}>
-                                <Icon />
+                              <span className={ref.type==="WATCH"&&ref.available&&ref.imageUrl?styles.referenceThumbnail:styles.referenceIcon}>
+                                {ref.type==="WATCH"&&ref.available&&ref.imageUrl?<AdminAvatarImage src={ref.imageUrl} alt={`Ảnh ${ref.title}`} fallback={<Icon/>}/>:<Icon/>}
                               </span>
                               <span className={styles.referenceCopy}>
                                 <b>{ref.title}</b>
@@ -895,8 +920,11 @@ export function InternalChatPanel({
                     {(!vault||message.ben?.privateResult)&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                     {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
+                    {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
+                      <time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time>
+                    </span>}
                   </div>
-                  {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time></span>}
+                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<span className={styles.deliveryStatus}>{chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})}</span>}
                 </article>
                 </Fragment>
               ))}
