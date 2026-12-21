@@ -1,4 +1,6 @@
 "use client";
+import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
+import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import { boundedMessageWindow } from "../shared/chat-window";
 import { benChatCommand } from "../shared/ben-mention";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
@@ -19,6 +21,7 @@ import { emptyChatDraft } from "../shared/chat.types";
 
 type Selection = "common" | "ben" | string;
 type State = {
+  notificationPage:InboxPage|null;
   bootstrap: ChatBootstrap | null;
   selected: Selection;
   dockOpen: boolean;
@@ -37,6 +40,7 @@ type State = {
   revision: number;
 };
 const initial = (): State => ({
+  notificationPage:null,
   bootstrap: null,
   selected: "common",
   dockOpen: false,
@@ -182,6 +186,17 @@ export function createChatStore(userId: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+  let noticeLoading:Promise<void>|undefined,noticeAgain=false;
+  async function refreshNotifications(){
+    if(noticeLoading){noticeAgain=true;return noticeLoading;}
+    noticeLoading=(async()=>{try{
+      const value=await request<InboxPage&{userId:string}>("/api/admin/notifications?channel=system&take=1&order=created");
+      if(value.userId!==userId){if(value.userId)reset();return;}
+      emit({notificationPage:parseInboxPage(value)});
+    }catch{/* Notification outages must not interrupt ordinary conversations. */}finally{noticeLoading=undefined;if(noticeAgain&&!disposed&&members){noticeAgain=false;void refreshNotifications();}}})();
+    return noticeLoading;
+  }
+  const notificationChanged=(event:Event)=>{const owner=(event as CustomEvent).detail?.userId;if(!owner||owner===userId)void refreshNotifications();};
   const typingBursts=new Map<string,{sessionId:string;sentAt:number;idle:ReturnType<typeof setTimeout>}>();
   const typingWrites=new Map<string,Promise<unknown>>();
   function sendTyping(id:string,sessionId:string,active:boolean){
@@ -285,6 +300,7 @@ export function createChatStore(userId: string) {
           return;
         }
         lastBootstrap = Date.now();
+        void refreshNotifications();
         const allowed = new Set(bootstrap.conversations.map(c => c.id));
         const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
         emit({ bootstrap, error: "", benActivity:Object.fromEntries(Object.entries(state.benActivity).filter(([id])=>!revoked.has(id))), typing:Object.fromEntries(Object.entries(state.typing).filter(([id])=>!revoked.has(id))), messages: Object.fromEntries(Object.entries(state.messages).filter(([id]) => !revoked.has(id))), drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !revoked.has(id))), ...(revoked.has(state.selected) ? { selected: "common" as const } : {}) });
@@ -312,7 +328,7 @@ export function createChatStore(userId: string) {
     return booting;
   }
   async function loadMessages(id: string, older = false) {
-    if (!id || id === "ben" || id === "ben-review" || id === "common" || state.expired) return;
+    if (!id || id === "ben" || id === "ben-review" || id === NOTIFICATION_CONVERSATION_ID || id === "common" || state.expired) return;
     const key = id + ":" + (older ? "older" : "newer");
     if (loading.has(key)) return loading.get(key);
     const work = (async () => {
@@ -429,6 +445,7 @@ export function createChatStore(userId: string) {
   };
   const storage = (e: StorageEvent) => {
     if (e.key === storageKey) readStoredDrafts();
+    if(e.key===INBOX_CHANGED&&e.newValue){try{if(JSON.parse(e.newValue).userId===userId)void refreshNotifications();}catch{/* Ignore unrelated storage. */}}
   };
   function connect(active: boolean) {
     members++;
@@ -446,6 +463,7 @@ export function createChatStore(userId: string) {
       document.addEventListener("visibilitychange", wake);
       window.addEventListener("focus", wake);
       window.addEventListener("storage", storage);
+      window.addEventListener(INBOX_CHANGED,notificationChanged);
       void tick();
     } else if (active) wake();
     return () => {
@@ -457,12 +475,14 @@ export function createChatStore(userId: string) {
         document.removeEventListener("visibilitychange", wake);
         window.removeEventListener("focus", wake);
         window.removeEventListener("storage", storage);
+        window.removeEventListener(INBOX_CHANGED,notificationChanged);
         channel?.close();
         channel = undefined;
       }
     };
   }
   const store = {
+    refreshNotifications,
     subscribe(fn: () => void) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -827,6 +847,7 @@ export function createChatStore(userId: string) {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("focus", wake);
       window.removeEventListener("storage", storage);
+      window.removeEventListener(INBOX_CHANGED,notificationChanged);
       reset();
       listeners = new Set();
     },

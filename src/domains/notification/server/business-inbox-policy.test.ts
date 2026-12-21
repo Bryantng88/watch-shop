@@ -15,3 +15,7 @@ test("all notification milestones reach the registered consumer, ordinary saves 
  assert.equal(BUSINESS_INBOX_EVENTS["shipment.updated"],undefined);
  assert.equal(BUSINESS_INBOX_EVENTS["watch.spec.updated"],undefined);
 });
+
+test("published media has the same explicit media audience as ready-for-publish",()=>{
+ assert.deepEqual(BUSINESS_INBOX_EVENTS["media.post.published"],{label:"Bài media đã đăng",target:"MEDIA_POST",permission:"MEDIA_VIEW"});
+});

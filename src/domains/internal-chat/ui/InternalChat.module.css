@@ -1455,3 +1455,6 @@
 /* Quiet time blocks separate long pauses; burst times stay inside the final bubble. */
 .dateMarker {width:fit-content;max-width:100%;margin:20px auto 14px;padding:3px 10px;border-radius:999px;background:var(--chat-surface);color:var(--chat-muted);font-size:11px;line-height:18px;}
 .deliveryStatus {grid-column:1;justify-self:end;margin-top:4px;color:var(--chat-muted);font-size:10px;line-height:16px;white-space:nowrap;}
+
+.notificationAvatar{background:var(--chat-hover);color:var(--chat-blue);}.notificationAvatar svg{width:17px;height:17px;}
+@media(max-width:760px){.workspaceNavigation .notificationAvatar svg{width:25px;height:25px;}}

@@ -163,7 +163,7 @@ export function InternalChatDock({
     requestAnimationFrame(() => launcher.current?.focus());
   };
   const unread =
-    state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
+    (state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0)+(state.notificationPage?.unreadCount||0);
   return (
     <>
       <Suspense fallback={null}>
