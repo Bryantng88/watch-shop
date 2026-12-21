@@ -86,7 +86,7 @@ export function validateCustomerTurn(turn){
   try{const p=JSON.parse(turn.query);if(!p||typeof p!=='object'||Array.isArray(p))throw Error();}catch{throw Error('INVALID_CUSTOMER_LOOKUP');}
   if(turn.tool==='benAccess.prepare'){
    const p=JSON.parse(turn.query),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-   if(Object.keys(p).sort().join()!=='intent,sourceMessageId,userId'||p.intent!=='GRANT_BEN_ACCESS'||typeof p.sourceMessageId!=='string'||!uuid.test(p.sourceMessageId)||typeof p.userId!=='string'||!uuid.test(p.userId))throw Error('INVALID_CUSTOMER_BEN_ACCESS_INTENT');
+   if(Object.keys(p).sort().join()!=='intent,sourceMessageId,userId'||p.intent!=='GRANT_BEN_ACCESS'||typeof p.sourceMessageId!=='string'||!uuid.test(p.sourceMessageId)||typeof p.userId!=='string'||!(uuid.test(p.userId)||/^c[a-z0-9]{24}$/.test(p.userId)))throw Error('INVALID_CUSTOMER_BEN_ACCESS_INTENT');
   }
   return {type:'lookup',lookup:{tool:turn.tool,query:turn.query}};
  }

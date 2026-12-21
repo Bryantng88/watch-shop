@@ -259,6 +259,18 @@ test('Ben access rejects multi-user and extra-field payloads before contacting t
  }
 });
 
+test('Ben access accepts an unchanged legacy CUID target while retaining current UUID source binding',async()=>{
+ const source='11111111-1111-4111-8111-111111111111',userId='c123456789012345678901234';
+ const query=JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:source,userId});
+ assert.deepEqual(validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query,reply:null}).lookup,{tool:'benAccess.prepare',query});
+ for(const bad of ['fixture@example.com',userId+' ','c123'])assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query:JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:source,userId:bad}),reply:null}),/INVALID_CUSTOMER_BEN_ACCESS_INTENT/);
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query:JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:userId,userId}),reply:null}),/INVALID_CUSTOMER_BEN_ACCESS_INTENT/);
+ let attempts=0;const calls=[];
+ await runCustomerConversation({id:'run',leaseToken:'lease',text:JSON.stringify({currentUserMessage:{id:source}})},{execute:async()=>++attempts===1?{...finish,type:'lookup',tool:'benAccess.prepare',query,reply:null}:{...finish,reply:'Review prepared; awaiting approval.'},api:async(operation,body)=>{calls.push({operation,body});return operation==='lookup'?{evidence:{result:{prepared:true}}}:{accepted:true};}});
+ assert.deepEqual(calls.map(c=>c.operation),['lookup','finish']);
+ assert.equal(calls[0].body.lookup.query,query);
+});
+
 test('Ben access malformed batch gets a correction and a chat clarification without a failed API call',async()=>{
  let attempts=0;const calls=[];
  await runCustomerConversation({id:'run',leaseToken:'lease',text:JSON.stringify({currentUserMessage:{id:'11111111-1111-4111-8111-111111111111'}})},{execute:async()=>++attempts===1?{...finish,type:'lookup',tool:'benAccess.prepare',reply:null,query:JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:'11111111-1111-4111-8111-111111111111',userIds:['22222222-2222-4222-8222-222222222222']})}:{...finish,reply:'Mỗi bản duyệt cấp quyền cho một tài khoản. Bạn muốn cấp cho ai trước?'},api:async(operation,body)=>{calls.push({operation,body});return {accepted:true};}});
