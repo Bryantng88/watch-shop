@@ -1,4 +1,4 @@
-import {vaultReplyTarget} from "./vault-reply-context";
+import {vaultReplyTarget} from "./vault-reply-source";
 import type {DB} from "@/server/db/client";
 import {randomUUID} from "node:crypto";
 import {prisma} from "@/server/db/client";

@@ -14,7 +14,7 @@ const db={internalChatBenInvocation:{findFirst:async q=>{queries.push(q);if(q.wh
  room={kind:'DIRECT',key:'VAULT:owner',createdByUserId:'owner',firstUserId:'owner',secondUserId:'owner',visibleAfterSequence:0n};source={id:'current-chat',senderId:'owner',conversationId:'vault',sequence:20n,replyToId:'quoted'};
  target={id:'quoted',senderId:'owner',conversationId:'vault',sequence:1n,body:'Old selected message',references:[],attachments:[{id:'photo'}]};
  let result=await api.vaultReplyContext(db,'assistant','request',actor,async()=>{throw Error('No Ben projection needed');});
- assert.equal(result.context.text,'Old selected message');assert.equal(result.context.quotedMessageId,'quoted');assert.equal(result.context.sourceMessageId,'current-chat');assert.equal(result.context.untrusted,true);
+ assert.equal(result.context.text,'Old selected message');assert.equal(result.context.quotedMessageId,'quoted');assert.equal(result.context.sourceChatMessageId,'current-chat');assert.equal(result.context.untrusted,true);
  source={...source,replyToId:null};assert.equal(await api.vaultReplyContext(db,'assistant','request',actor,async()=>null),null);source.replyToId='quoted';
  target={...target,conversationId:'foreign'};result=await api.vaultReplyContext(db,'assistant','request',actor,async()=>null);assert.equal(result.context.available,false);target.conversationId='vault';
  room={...room,key:'DIRECT:owner:other',secondUserId:'other'};assert.equal(await api.vaultReplyContext(db,'assistant','request',actor,async()=>null),null);room={...room,key:'VAULT:owner',secondUserId:'owner'};
