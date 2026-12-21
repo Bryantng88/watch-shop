@@ -96,6 +96,7 @@ jobs:
       - run: node scripts/internal-chat/vault-source-browse.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
+      - run: node scripts/internal-chat/watch-reference.cjs
       - run: node scripts/internal-chat/reference-detail.cjs
       - run: node --import tsx --test src/domains/internal-chat/shared/personal-vault-conversation.test.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
@@ -113,6 +114,7 @@ jobs:
           node scripts/internal-chat/composer-scroll.cjs
           node scripts/internal-chat/send-focus.cjs
           node scripts/internal-chat/roster-identity.cjs
+          node scripts/internal-chat/message-cards.cjs
           node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs
@@ -127,6 +129,7 @@ jobs:
           path: |
             .generated/chat-*.png
             .generated/roster-262/*.png
+            .generated/message-cards-262/*.png
 
   ben-protocol:
     runs-on: ubuntu-24.04
