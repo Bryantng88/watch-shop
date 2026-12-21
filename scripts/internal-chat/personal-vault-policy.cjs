@@ -46,6 +46,12 @@ function load(entry){const compiled=buildSync({entryPoints:[entry],bundle:true,p
  await assert.rejects(transfer.approveVaultTransfer(invocation.id,randomUUID(),actor),/thay đổi/);
  await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);member=false;await transfer.drainVaultTransfers();assert.equal(copies,0,'removed member cannot execute approved work');assert.equal(invocation.vaultTransfer.status,'FAILED');
  member=true;await transfer.approveVaultTransfer(invocation.id,invocation.vaultTransfer.reviewKey,actor);await transfer.drainVaultTransfers();await transfer.drainVaultTransfers();assert.equal(copies,1);assert.equal(invocation.vaultTransfer.status,'SUCCEEDED');assert.equal(transfer.vaultTransferReview(invocation.id,invocation.vaultTransfer).location,'media/men/inline');
+ invocation.vaultTransfer=null;
+ await transfer.prepareVaultTransfer(db,'assistant','owner',invocation.id,JSON.stringify(plan));
+ await transfer.drainVaultTransfers();assert.equal(copies,1,'preparation and old saved reviews never copy by themselves');
+ await assert.rejects(transfer.queueAutomaticVaultTransfer(db,'assistant','owner',randomUUID()),/đã thay đổi/);
+ canMedia=false;await assert.rejects(transfer.queueAutomaticVaultTransfer(db,'assistant','owner',invocation.id),/chưa có quyền/);canMedia=true;
+ await transfer.queueAutomaticVaultTransfer(db,'assistant','owner',invocation.id);await transfer.drainVaultTransfers();await transfer.drainVaultTransfers();assert.equal(copies,2,'fresh validated finish executes once without another approval');
  active=false;await assert.rejects(vault.personalVaultOverview(actor),/đang hoạt động/);
  console.log('PASS private file isolation, quota reservations, retry, reduced quota, live admin settings, source-bound review, explicit approval, permission/member revocation and idempotent execution');
 })().catch(error=>{console.error(error);process.exitCode=1;});

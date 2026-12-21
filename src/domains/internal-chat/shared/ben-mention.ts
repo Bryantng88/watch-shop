@@ -8,5 +8,5 @@ export function benMentionCommand(body: string): string | null {
 export function benChatCommand(body: string, privateVault: boolean): string | null {
  return privateVault ? benMentionCommand(body) ?? body.trim() : benMentionCommand(body);
 }
-export const BEN_PRIVATE_REPLY="Kết quả này cần quyền xem riêng. Người đã gọi Ben có thể mở kết quả để xem hoặc duyệt đề xuất.";
+export const BEN_PRIVATE_REPLY="Ben đã trả lời người gọi. Phần chi tiết được giữ riêng theo quyền truy cập.";
 export const BEN_READY_REPLY="Ben đã trả lời yêu cầu này.";

@@ -20,7 +20,6 @@ export function InternalChatDock({
   userId,
   live,
   fullPage = false,
-  assistant,
 }: {
   userId: string;
   live: boolean;
@@ -128,7 +127,7 @@ export function InternalChatDock({
       setWindow(true);
       const target = detail?.room === "ben" ? "ben" : detail?.room === "ben-review" ? "ben-review" : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
-      if(detail?.room==="ben-review"&&detail.assistantConversationId&&!document.querySelector("[data-chat-workspace]"))pendingPrompt=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
+
       if (detail?.prompt) {
         const prompt = detail.prompt;
         void store.select("ben").then(() => {
@@ -252,7 +251,6 @@ export function InternalChatDock({
             userId={userId}
             active={open}
             mode="dock"
-            assistant={assistant(open && state.selected === "ben-review")}
           />
         </div>
       </aside>

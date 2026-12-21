@@ -5,6 +5,7 @@ import {chatBootstrap,sendChat,chatMessages,openDirectChat} from "../../src/doma
 import {updateChatGroup} from "../../src/domains/internal-chat/server/chat-group.service";
 import {drainChatBenInvocations,publishChatBenReplies,assertChatBenRunAccess} from "../../src/domains/internal-chat/server/chat-ben.service";
 import {assistantWorker,sendAssistant} from "../../src/domains/ai-assistant/server/service";
+import {getChatBenResult} from "../../src/domains/internal-chat/server/chat-ben-result.service";
 async function main(){
  const url=new URL(process.env.DATABASE_URL||"");assert.ok(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&url.pathname==="/personal_codex_test","isolated loopback personal_codex_test required");
  Object.assign(process.env,{NODE_ENV:"test",APP_URL:"http://127.0.0.1:3000",CUSTOMER_AI_ENABLED:"1",PERSONAL_CODEX_ENABLED:"1",PERSONAL_CODEX_ENVIRONMENT:"staging",PERSONAL_CODEX_WORKER_TOKEN:"local-test-placeholder-not-a-secret-0000"});
@@ -26,6 +27,8 @@ async function main(){
  await Promise.all([publishChatBenReplies(),publishChatBenReplies()]);job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:job.id}});
  assert.equal((await chatMessages(group,caller)).benActivity,null);
  assert.ok(job.replyMessageId);assert.equal(await prisma.internalChatMessage.count({where:{requestId:"ben:"+job.id}}),1);
+ const exactResult=await getChatBenResult(job.replyMessageId!,caller);assert.equal(exactResult.conversation.id,run.id);assert.equal(exactResult.sourceText,command.body);
+ await assert.rejects(getChatBenResult(job.replyMessageId!,member),/Không còn kết quả/);
  const benPreview=(await chatBootstrap(member)).conversations.find(c=>c.id===group)!.lastMessage!;assert.equal(benPreview.senderName,"Ben");assert.equal(benPreview.isBen,true);assert.equal(benPreview.senderId,null);
  let page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,undefined);
  const ownedPage=await chatMessages(group,caller);assert.equal(ownedPage.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,run.id);
@@ -55,7 +58,8 @@ async function main(){
  const plain=await sendChat({...command,requestId:randomUUID(),body:"Nam"},caller);assert.equal(await prisma.internalChatBenInvocation.count({where:{sourceMessageId:plain.id}}),0);
  const revokeSend=await sendChat({...command,requestId:randomUUID()},caller);await drainChatBenInvocations();const revokeJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:revokeSend.id}});const pendingRun=await assistantWorker("claim",{});const running=pendingRun.run as {id:string;leaseToken:string};
  const current=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:current.name,memberIds:[member.id,admin.id],version:current.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));await drainChatBenInvocations();assert.equal((await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:revokeJob.id}})).status,"CANCELLED");await assert.rejects(assistantWorker("finish",{id:running.id,leaseToken:running.leaseToken,reply:"LATE_RESULT"}));
- const removed=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:removed.name,memberIds:[caller.id,member.id,admin.id],historyByUser:{[caller.id]:"FULL"},version:removed.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="LATE_RESULT"));
+ await assert.rejects(getChatBenResult(job.replyMessageId!,caller));
+ const removed=(await chatBootstrap(admin)).managedGroup!;await updateChatGroup({conversationId:group,name:removed.name,memberIds:[caller.id,member.id,admin.id],historyByUser:{[caller.id]:"FULL"},version:removed.version},admin);await assert.rejects(assertChatBenRunAccess(revokeJob.assistantConversationId!));await assert.rejects(getChatBenResult(job.replyMessageId!,caller),/Quyền xem/);assert.ok(!(await chatMessages(group,member)).items.some(m=>m.body==="LATE_RESULT"));
  const directVault=(await chatBootstrap(caller)).conversations.find(c=>c.isVault)!;
  const vaultInput={...command,conversationId:directVault.id,requestId:randomUUID(),body:"Hello directly from my vault"};
  const vaultSend=await sendChat(vaultInput,caller);await sendChat(vaultInput,caller);

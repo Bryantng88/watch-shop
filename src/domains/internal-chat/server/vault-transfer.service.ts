@@ -41,7 +41,7 @@ export async function prepareVaultTransfer(db:DB,assistantId:string,userId:strin
  const previous=readVaultTransfer(locked.vaultTransfer);
  if(previous&&previous.status!=="PREPARED")throw new ChatError("Yêu cầu chuyển ảnh đã được duyệt.",409);
  await db.internalChatBenInvocation.update({where:{id:request.id},data:{vaultTransfer:{...input,reviewKey:randomUUID(),status:"PREPARED"}}});
- return {reviewOnly:true,files:context!.files.filter(file=>input.attachmentIds.includes(file.id)),destination:input.destination,segment:input.segment,approval:"Người gọi Ben cần bấm xác nhận trong hội thoại. Chưa có ảnh nào được chuyển."};
+ return {reviewOnly:true,files:context!.files.filter(file=>input.attachmentIds.includes(file.id)),destination:input.destination,segment:input.segment,approval:"Chưa chuyển ảnh ở bước tra cứu. Khi lượt kiểm tra hoàn tất, hệ thống thực hiện đúng đích đến đã yêu cầu, không cần duyệt thêm."};
 }
 export async function approveVaultTransfer(id:string,reviewKey:string,actor:ChatActor){
  return prisma.$transaction(async tx=>{
@@ -54,6 +54,16 @@ export async function approveVaultTransfer(id:string,reviewKey:string,actor:Chat
   if(plan.status==="PREPARED"||plan.status==="FAILED")await tx.internalChatBenInvocation.update({where:{id},data:{vaultTransfer:{...plan,status:"APPROVED"}}});
   return {ok:true};
  });
+}
+/** Fresh explicit source-bound transfer intent, completed by the authenticated
+ * worker. Old PREPARED reviews are never scanned or automatically replayed. */
+export async function queueAutomaticVaultTransfer(db:DB,assistantId:string,userId:string,sourceMessageId:string){
+ await authority(db,userId);
+ const request=await sourceAccess(db,assistantId,userId);
+ await db.$queryRaw`SELECT "id" FROM "InternalChatBenInvocation" WHERE "id"=${request.id} FOR UPDATE`;
+ const current=await db.internalChatBenInvocation.findUniqueOrThrow({where:{id:request.id}}),plan=readVaultTransfer(current.vaultTransfer);
+ if(!plan||plan.sourceMessageId!==sourceMessageId||plan.status!=="PREPARED")throw new ChatError("Đích đến hoặc nguồn ảnh đã thay đổi. Chưa chuyển thêm ảnh.",409);
+ await db.internalChatBenInvocation.update({where:{id:request.id},data:{vaultTransfer:{...plan,status:"APPROVED"}}});
 }
 export function vaultTransferReview(id:string,value:unknown):VaultTransferReview|null {
  const plan=readVaultTransfer(value);if(!plan)return null;
