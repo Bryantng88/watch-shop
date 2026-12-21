@@ -1,5 +1,6 @@
 "use client";
 import {chatLastAccess,chatPreviewText} from "../shared/chat-presentation";
+import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
@@ -92,6 +93,13 @@ function Avatar({
       {src ? <AdminAvatarImage src={src} fallback={fallback} /> : fallback}
     </span>
   );
+}
+function GroupAvatar({people}:{people:ChatPerson[]}) {
+  return <span className={styles.groupAvatar} aria-hidden="true">
+    {people.slice(0,2).map(person=><Avatar key={person.id} person={person}/>)}
+    {people.length>2&&<span className={styles.groupAvatarCount}>{people.length-2>99?"99+":`+${people.length-2}`}</span>}
+    {!people.length&&<Users/>}
+  </span>;
 }
 const icons = {
   WORK: ClipboardList,
@@ -564,8 +572,8 @@ export function InternalChatPanel({
     }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
   const rosterTools = (<div className={styles.rosterTools}>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
@@ -580,7 +588,7 @@ export function InternalChatPanel({
       return <div className={styles.groupConversation} key={group.id}>
         <div className={styles.groupRow}>
           <Button data-mobile-row className={styles.conversationRow} data-opening={opening===group.id||undefined} aria-busy={opening===group.id||undefined} data-unread={group.unreadCount > 0} aria-label={group.name} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===group.id} onClick={()=>void select(group.id)}>
-            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><span aria-hidden="true"><AdminUserAvatarStack users={members} max={2} showRemaining size={mobileNavigation?"sm":"xs"} layout={mobileNavigation?"compact":"inline"}/></span></span>
+            <span className={styles.navAvatar} role="img" aria-label={members.map(person=>person.name).join(", ")}><GroupAvatar people={members}/></span>
             <span className={styles.navCopy}><span className={styles.navTop}><b>{group.name}</b></span><small>{group.lastMessage ? chatPreviewText(group.lastMessage,userId) : `${members.length} thành viên`}</small></span>
             {opening===group.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}
             <ConversationMeta message={group.lastMessage} unread={group.unreadCount}/>
@@ -713,7 +721,7 @@ export function InternalChatPanel({
                   {vault?<Image src="/ben/avatar.jpg" alt="" width={40} height={40} className={styles.vaultAvatar}/>:conversation?.kind === "DIRECT" ? (
                     <Avatar person={conversation.other} />
                   ) : (
-                    <span aria-hidden="true"><AdminUserAvatarStack users={eligiblePeople} max={2} showRemaining size="sm"/></span>
+                    <span aria-hidden="true"><GroupAvatar people={eligiblePeople}/></span>
                   )}
                 </span>
                 <span className={styles.identityText}>
@@ -892,6 +900,7 @@ export function InternalChatPanel({
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
                     {(!vault||message.ben?.privateResult)&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                   </div>
                   {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time></span>}

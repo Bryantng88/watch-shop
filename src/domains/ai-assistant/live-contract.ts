@@ -10,6 +10,8 @@ export const assistantPlanSchema=z.object({customerId:id.nullable(),productId:id
 });
 export type AssistantPlan=z.infer<typeof assistantPlanSchema>;
 export const assistantLookupSchema=z.discriminatedUnion("tool",[
+ z.object({tool:z.literal("users.search"),query:z.string().trim().min(2).max(254)}).strict(),
+ z.object({tool:z.literal("benAccess.prepare"),query:z.string().min(2).max(1500)}).strict(),
  z.object({tool:z.literal("vault.transfer.prepare"),query:z.string().min(2).max(2000)}).strict(),
  z.object({tool:z.literal("serviceOrders.search"),query:z.string().trim().min(2).max(1500)}).strict(),
  z.object({tool:z.literal("serviceOrders.detail"),query:z.string().trim().min(1).max(100)}).strict(),

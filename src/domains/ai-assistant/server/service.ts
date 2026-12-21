@@ -1,3 +1,5 @@
+import {searchBenAccessUsers,prepareBenAccess,queueBenAccess} from "@/domains/user/server/ben-access.service";
+import {benAccessIntent} from "@/domains/user/shared/ben-access";
 import {prepareVaultTransfer,vaultAttachmentContext} from "@/domains/internal-chat/server/vault-transfer.service";
 import {runBusinessEventTransaction,type BusinessEventTransactionDelivery} from "@/domains/event/server/business-event-transaction";
 import {dispatchCommittedConsumers} from "@/domains/event/server/committed-consumer-policy";
@@ -148,6 +150,8 @@ async function dto(row:CustomerAssistantConversation,requestActor?:Awaited<Retur
  if(s.mediaPostDraft&&(s.mediaPostDraft.revision!==row.revision||!await readableMediaDraft(prisma,s.mediaPostDraft,actor)))delete s.mediaPostDraft;
  if(s.orderServicesDraft&&(s.orderServicesDraft.revision!==row.revision||!await readableOrderServices(prisma,s.orderServicesDraft,actor)))delete s.orderServicesDraft;
  if(!["ORDER_VIEW","SERVICE_VIEW","CUSTOMER_VIEW"].every(p=>hasAssistantPermission(actor,p)))s.updatedServiceOrders=[];
+ if(!actor.admin){delete s.benAccessDraft;delete s.benAccessJob;delete s.benAccessAudit;}
+ if(s.benAccessDraft?.revision!==row.revision)delete s.benAccessDraft;
  s.context=null;delete s.pinnedProductId;delete s.turnKeys;delete s.turnTimes;delete s.turnReadScope;delete s.permissionTaskIds;delete s.permissionDenied;if(!await supportScopeVisible(prisma,s,actor))delete s.permissionRequest;delete s.permissionRequestScope;s.messages=await authorizedHistory(prisma,s,actor);
  if(!hasAssistantPermission(actor,"ORDER_VIEW")||!hasAssistantPermission(actor,"PRODUCT_VIEW")){delete s.orderDraft;s.createdOrders=[];}else if(s.orderDraft?.plan.customerId&&!hasAssistantPermission(actor,"CUSTOMER_VIEW"))delete s.orderDraft;
  const canReadWork=hasAssistantPermission(actor,"PRODUCT_VIEW")&&hasAssistantPermission(actor,"TASK_VIEW");
@@ -279,7 +283,16 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
      if("productId" in request&&request.tool!=="watches.images"&&!hasUniqueEvidence(entries,"watches.search",request.productId))return {evidence:{request,result:{lookupRejected:true,reason:"Chưa xác định duy nhất đồng hồ. Nếu đang hỏi danh sách, trả danh sách tìm được; nếu cần thao tác cụ thể, hỏi lại người dùng để xác định watch. Không tự chọn một ID."}}};
      if("customerId" in request&&request.customerId&&!hasUniqueEvidence(entries,"customers.search",request.customerId))return {evidence:{request,result:{lookupRejected:true,reason:"Chưa xác định duy nhất hồ sơ khách. Hỏi lại nếu cần gắn hồ sơ; không tự chọn khách."}}};
      let result:Record<string,unknown>;
-     if(request.tool==="serviceOrders.search"){
+     if(request.tool==="users.search"){
+       result=await searchBenAccessUsers(tx,actor,request.query);
+     }else if(request.tool==="benAccess.prepare"){
+       const intent=benAccessIntent.parse(JSON.parse(request.query));
+       if(!hasUniqueEvidence(entries,"users.search",intent.userId))throw new AssistantError("Cần xác định duy nhất user trước khi cấp quyền Ben.",409);
+       const draft=await prepareBenAccess(tx,actor,request.query,row.revision,state(row).messages.filter(m=>m.role==="user").at(-1)?.id);
+       const next={...state(row),benAccessDraft:draft};
+       await tx.customerAssistantConversation.update({where:{id},data:{state:json(next)}});
+       result={prepared:true,userId:draft.userId,name:draft.name,email:draft.email,hostname:draft.hostname,expiresAt:draft.expiresAt,approvalRequired:true};
+     }else if(request.tool==="serviceOrders.search"){
        result=await searchServiceOrders(tx,request.query,actor);
      }else if(request.tool==="serviceOrders.detail"){
        result=(await readServiceOrder(tx,request.query,actor)).projection;
@@ -351,6 +364,15 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    if(body.failed!==true&&navigationEntry&&(body.personalWorkPlan||body.plan||body.orderPlan||body.permissionRequest||body.missingPermission||body.unsupportedCapability))throw new AssistantError("Navigation must be completed separately from business reviews or permission requests.");
    const failed=body.failed===true;let reply=typeof body.reply==="string"?body.reply.trim().slice(0,1500):"";if(!reply&&!failed)throw new AssistantError("Thiếu câu trả lời.");
    const actor=await assistantActor(tx,row.ownerId);
+   const accessEntry=evidence(row).find(e=>e.request.tool==="benAccess.prepare");
+   if(accessEntry){
+     if(!actor.admin||body.plan||body.orderPlan||body.personalWorkPlan||body.personalWorkPlans||body.personalWorkUpdatePlan||body.codePlan||body.permissionRequest||body.missingPermission||body.unsupportedCapability||evidence(row).some(e=>!["users.search","benAccess.prepare"].includes(e.request.tool)))throw new AssistantError("Cấp quyền Ben cần bản duyệt quản trị riêng.",409);
+     const next=state(row);const draft=next.benAccessDraft;
+     if(failed||!draft||draft.revision!==row.revision){delete next.benAccessDraft;}
+     const text=failed||!draft||draft.revision!==row.revision?"Chưa chuẩn bị được yêu cầu cấp quyền Ben. Chưa thay đổi quyền.":`Mình đã chuẩn bị cấp quyền truy cập Ben cho ${draft.name} (${draft.email}). Chỉ ứng dụng Ben; quyền nghiệp vụ giữ nguyên. Bạn xem và xác nhận trước khi thực hiện.`;
+     const updated=message(next,text,[]);updated.messages[updated.messages.length-1].adminOnly=true;
+     await tx.customerAssistantConversation.update({where:{id},data:{state:json(updated),status:failed?"FAILED":"NEEDS_INFO",leaseToken:null,leaseExpiresAt:null,errorCode:failed?"GENERATION_FAILED":null}});return {accepted:true};
+   }
    if(state(row).pendingImage){
      const allowed=process.env.BEN_IMAGE_SEARCH_ENABLED==="1"&&hasAssistantPermission(actor,"PRODUCT_VIEW");
      const s=withoutImage(state(row));
@@ -468,6 +490,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    const mediaResult=!failed&&!revoked&&!navigationEntry&&mediaEntry?.result;
    if(mediaResult)reply=typeof mediaResult.productId==="string"?(mediaResult.mode==="inspect"?"Mình sẽ xem ảnh inline trong form media đang mở.":"Ở chiếc này, bạn ấn tượng nhất điểm gì? Nhắn mình một câu để chọn góc viết, hoặc chọn Để Ben tự chọn."):"Hãy mở Xử lý media của đúng sản phẩm rồi gửi lại yêu cầu.";
    const next=message(s,failed?"Codex chưa hoàn tất lượt này. Bạn có thể nhắn lại để thử tiếp; chưa giao thêm việc.":reply,revoked||support?[]:orderDraft?[...new Set([...required,...orderPermissions(orderDraft.plan)])]:required);
+   if(evidence(row).some(e=>e.request.tool==="users.search"))next.messages[next.messages.length-1].adminOnly=true;
    if(navigationResult&&!revoked&&navigationEntry?.request.tool==="navigation.open"){const m=next.messages[next.messages.length-1];m.navigationResult={code:navigationResult.code};if(navigationResult.allowed){m.navigationKey=navigationEntry!.request.query;m.navigationRequestKey=s.messages.filter(m=>m.role==="user").at(-1)?.id;}}
    if(mediaResult&&typeof mediaResult.productId==="string"&&typeof mediaResult.sourceMessageId==="string")next.messages[next.messages.length-1].mediaDraftRequest={productId:mediaResult.productId,sourceMessageId:mediaResult.sourceMessageId,mode:mediaResult.mode==="inspect"?"inspect":"draft"};
    if(codeScope&&canReadRepository(actor))next.messages[next.messages.length-1].repositoryAccess=true;
@@ -1001,6 +1024,7 @@ export async function approveAssistantOrderServices(userId:string,id:string,revi
 async function approveTextReview(userId:string,id:string,review:ReviewBinding,defer?: (work:()=>Promise<void>)=>void){
  const dispatch=defer||(()=>{});
  switch(review.kind){
+  case "ben-access":return approveAssistantBenAccess(userId,id,review);
   case "personal-work":return approveAssistantPersonalWork(userId,id,review.revision,defer,true);
   case "personal-update":return approveAssistantPersonalWorkUpdate(userId,id,review.revision);
   case "order":return approveAssistantOrder(userId,id,review.revision,dispatch);
@@ -1025,7 +1049,7 @@ export async function describeSharedAssistantReply(db:DB,conversationId:string,o
  const row=await db.customerAssistantConversation.findFirst({where:{id:conversationId,ownerId}});
  if(!row)return {assistantReplyId:null,replyPermissions:[],privateOnly:true};
  const snapshot=state(row),reply=snapshot.messages.filter(m=>m.role==="assistant").at(-1),entries=evidence(row);
- const privateOnly=!reply||!Array.isArray(reply.requiredPermissions)||Boolean(reply.repositoryAccess||snapshot.codeDraft||snapshot.codeJob||snapshot.permissionRequest||snapshot.orderDraft||snapshot.customerRequest||snapshot.personalWorkDraft||snapshot.personalWorkUpdateDraft||snapshot.orderServicesDraft||snapshot.mediaPostDraft||accountQuestion(snapshot.messages.find(m=>m.role==="user")?.text||""))||entries.some(e=>e.request.tool.startsWith("repository.")||!Object.hasOwn(LOOKUP_PERMISSIONS,e.request.tool));
+ const privateOnly=!reply||!Array.isArray(reply.requiredPermissions)||Boolean(reply.repositoryAccess||snapshot.benAccessDraft||snapshot.benAccessJob||snapshot.codeDraft||snapshot.codeJob||snapshot.permissionRequest||snapshot.orderDraft||snapshot.customerRequest||snapshot.personalWorkDraft||snapshot.personalWorkUpdateDraft||snapshot.orderServicesDraft||snapshot.mediaPostDraft||accountQuestion(snapshot.messages.find(m=>m.role==="user")?.text||""))||entries.some(e=>e.request.tool==="users.search"||e.request.tool==="benAccess.prepare"||e.request.tool.startsWith("repository.")||!Object.hasOwn(LOOKUP_PERMISSIONS,e.request.tool));
  return {assistantReplyId:reply?.id||null,privateOnly,replyPermissions:[...new Set([...(reply?.requiredPermissions||[]),...entries.flatMap(e=>LOOKUP_PERMISSIONS[e.request.tool]||[])])]};
 }
 export async function sharedAssistantReply(db:DB,conversationId:string,ownerId:string,audienceIds:string[],binding:{assistantReplyId:string|null;replyPermissions:string[];privateOnly:boolean}) {
@@ -1034,7 +1058,7 @@ export async function sharedAssistantReply(db:DB,conversationId:string,ownerId:s
  if(!row)return null;
  // Freeze the exact original answer. Later private follow-ups can never replace a group reply.
  const snapshot=state(row),reply=snapshot.messages.find(m=>m.id===binding.assistantReplyId&&m.role==="assistant");
- if(!reply||!Array.isArray(reply.requiredPermissions)||reply.repositoryAccess)return null;
+ if(!reply||!Array.isArray(reply.requiredPermissions)||reply.repositoryAccess||reply.adminOnly)return null;
  const required=[...new Set([...binding.replyPermissions,...reply.requiredPermissions])];
  for(const id of [...new Set(audienceIds)]) {
   const actor=await assistantActor(db,id);
@@ -1043,4 +1067,17 @@ export async function sharedAssistantReply(db:DB,conversationId:string,ownerId:s
   if(!visible||visible.text!==reply.text)return null;
  }
  return reply.text;
+}
+
+export async function approveAssistantBenAccess(userId:string,id:string,review:ReviewBinding){
+ await transaction(async tx=>{
+  await lock(tx,id);const row=await owned(tx,id,userId),s=state(row),actor=await assistantActor(tx,userId);
+  if(!actor.admin)throw new AssistantError("Chỉ Admin được cấp quyền Ben.",403);
+  if(review.kind!=="ben-access")throw new AssistantError("Không phải bản duyệt cấp quyền Ben.",409);
+  if(s.benAccessJob?.draft.revision===review.revision&&s.benAccessJob.approvedBy===userId)return;
+  const current=currentReview(s,row.revision,row.status,!!row.approvedAt,row.plan);
+  if(review.kind!=="ben-access"||!current||!sameReview(current,review))throw new AssistantError("Bản duyệt cấp quyền Ben đã thay đổi.",409);
+  await queueBenAccess(tx,row,s,actor);
+ });
+ return dto(await owned(prisma,id,userId));
 }

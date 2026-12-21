@@ -1156,7 +1156,7 @@
 .memberPolicyRow input[type=checkbox] {width:16px;height:16px;margin:0;padding:0;flex:none;}
 
 /* Peer conversations: a group uses the same row and identity column as a person. */
-.navAvatar {width:44px;min-width:44px;display:flex;align-items:center;justify-content:flex-start;}
+.navAvatar {width:28px;min-width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex:none;}
 .groupRow {position:relative;display:flex;align-items:flex-start;min-width:0;}
 .groupRow > .conversationRow {padding-right:8px;}
 @media(min-width:761px){.workLayout[data-chat-workspace][data-work-visible=false]{grid-template-columns:210px minmax(0,1fr);}.workLayout[data-work-visible=false] .workList{display:none;}}
@@ -1401,8 +1401,8 @@
  .workspaceNavigation .workspaceRosterHeader{gap:0;}
  .workspaceNavigation .workspaceRosterHeader h2{font-size:14px;}
  .workspaceRosterHeader .rosterTools{gap:0;}
- .workspaceRosterHeader .rosterTools>button{width:24px;}
- .workspaceRosterHeader .rosterTools svg{width:15px;height:15px;}
+ .workspaceRosterHeader .rosterTools>button{width:32px;}
+ .workspaceRosterHeader .rosterTools svg{width:17px;height:17px;}
 }
 @media(max-width:760px){.rosterHeaderActions .rosterTools>button{color:var(--admin-chat-header-text,#fff);}}
 
@@ -1428,3 +1428,23 @@
 .navMeta{display:flex;flex-direction:column;align-items:flex-end;align-self:stretch;justify-content:flex-start;gap:6px;flex:none;min-width:40px;padding-top:2px;}
 .navMeta time{font-size:9px;line-height:16px;white-space:nowrap;color:var(--chat-muted);}
 @media(max-width:760px){.workspaceNavigation .navMeta{padding-top:6px;}.workspaceNavigation .navMeta time{font-size:11px;}}
+
+/* A conversation has one bounded identity slot, for people, Ben and groups alike. */
+.groupAvatar {position:relative;display:block;width:100%;height:100%;flex:none;}
+.conversationRow .groupAvatar .avatar,.roomIcon .groupAvatar .avatar {position:absolute;width:68%;height:68%;font-size:9px;box-shadow:0 0 0 1.5px var(--chat-bg);}
+.groupAvatar>.avatar:first-child {top:0;left:0;}
+.groupAvatar>.avatar:nth-child(2) {right:0;bottom:0;}
+.conversationRow .groupAvatar>.avatar:only-child,.roomIcon .groupAvatar>.avatar:only-child {width:100%;height:100%;}
+.groupAvatarCount {position:absolute;bottom:0;left:0;display:flex;align-items:center;justify-content:center;width:48%;height:48%;border-radius:50%;background:var(--chat-surface);color:var(--chat-muted);box-shadow:0 0 0 1.5px var(--chat-bg);font-size:7px;line-height:1;font-weight:600;}
+.groupAvatar>svg {width:100%;height:100%;}
+.roomIcon>span:has(>.groupAvatar) {display:block;width:36px;height:36px;}
+.rosterTools>button {flex:none;cursor:pointer;transition:background-color 120ms ease;}
+.rosterTools>button:hover,.rosterTools>button:focus-visible {background:var(--chat-hover,var(--admin-color-focusSurface,#edf3fb));}
+.rosterTools>button:active {background:var(--chat-surface,var(--admin-color-softSurface,#f6f8fb));}
+.workspaceRosterHeader h2 {min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;}
+@media(max-width:760px){
+ .workspaceNavigation .conversationRow .groupAvatar .avatar {font-size:14px;}
+ .workspaceNavigation .groupAvatarCount {font-size:11px;}
+ .rosterHeaderActions .rosterTools>button:hover,.rosterHeaderActions .rosterTools>button:focus-visible {background:rgb(255 255 255 / 14%);}
+}
+@media(prefers-reduced-motion:reduce){.rosterTools>button{transition:none;}}

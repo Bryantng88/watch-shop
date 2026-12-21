@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "src/domains/internal-chat/**"
+      - "src/domains/user/**"
       - "src/domains/media/application/vault-source-transfer.ts"
       - "src/domains/ai-assistant/**"
       - "src/domains/personal-work/ui/**"
@@ -81,6 +82,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220210000_internal_chat_typing/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221120000_user_last_active/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221100000_ben_access_delivery/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/check-mobile-chat-push.cjs
@@ -110,7 +112,9 @@ jobs:
           node scripts/internal-chat/presence.cjs
           node scripts/internal-chat/composer-scroll.cjs
           node scripts/internal-chat/send-focus.cjs
+          node scripts/internal-chat/roster-identity.cjs
           node scripts/internal-chat/typing-browser.cjs
+          node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs
           node scripts/internal-chat/mobile-panel-contract.cjs
           node scripts/check-mobile-business-layout.cjs
@@ -120,7 +124,9 @@ jobs:
         with:
           name: internal-chat-screenshots
           include-hidden-files: true
-          path: .generated/chat-*.png
+          path: |
+            .generated/chat-*.png
+            .generated/roster-262/*.png
 
   ben-protocol:
     runs-on: ubuntu-24.04
@@ -148,4 +154,5 @@ jobs:
       - run: npx prisma db push --skip-generate
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: timeout 120s node --import tsx scripts/internal-chat/ben-integration.ts
+      - run: timeout 120s node --import tsx scripts/internal-chat/ben-access-integration.ts
 
