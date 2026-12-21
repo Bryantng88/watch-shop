@@ -1269,8 +1269,7 @@
 
 .messageActionList {display:flex;flex-direction:column;gap:4px;}
 .messageActionList > button {min-height:44px;padding:12px;text-align:left;justify-content:flex-start;}
-.messageBody[role=button] {cursor:pointer;}
-.messageBody[role=button]:focus-visible {outline:2px solid var(--chat-blue);outline-offset:3px;}
+.messageBody:focus-visible {outline:2px solid var(--chat-blue);outline-offset:3px;}
 
 /* Mobile chat uses the system accent as a quiet, tinted navigation surface. */
 @media(max-width:760px){
@@ -1458,3 +1457,12 @@
 
 .notificationAvatar{background:var(--chat-hover);color:var(--chat-blue);}.notificationAvatar svg{width:17px;height:17px;}
 @media(max-width:760px){.workspaceNavigation .notificationAvatar svg{width:25px;height:25px;}}
+
+/* Keep touch actions behind a deliberate hold; expose only Reply and More to pointer users. */
+.messageActionBar{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;align-items:center;padding-left:4px;opacity:0;pointer-events:none;z-index:2;}
+.message[data-own=true] .messageActionBar{left:auto;right:100%;padding-left:0;padding-right:4px;}
+.messageActionBar .messageAction{width:32px;min-width:32px;height:32px;min-height:32px;padding:6px;color:var(--chat-muted);background:transparent;}
+.messageActionBar .messageAction:hover{color:var(--chat-blue);background:var(--chat-surface);}
+.messageAction svg{width:16px;height:16px;}
+@media(hover:hover) and (pointer:fine){.messageBody:hover .messageActionBar,.messageBody:focus-within .messageActionBar{opacity:1;pointer-events:auto;}}
+@media(hover:none),(pointer:coarse){.messageActionBar{display:none;}.messageBody{-webkit-touch-callout:none;user-select:none;}}
