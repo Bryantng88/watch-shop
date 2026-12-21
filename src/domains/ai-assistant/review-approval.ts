@@ -1,5 +1,6 @@
 import { z } from "zod";
 export const reviewKinds = [
+  "ben-access",
   "personal-work",
   "personal-update",
   "order",

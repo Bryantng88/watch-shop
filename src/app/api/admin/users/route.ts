@@ -1,3 +1,4 @@
+import {Prisma} from "@prisma/client";
 import { ZodError } from "zod";
 import {ChatError} from "@/domains/internal-chat/server/chat-access";
 // app/api/admin/users/route.ts
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json(user, { status: 201 });
     } catch (err: unknown) {
+        if(err instanceof Prisma.PrismaClientKnownRequestError&&err.code==="P2002")return NextResponse.json({message:"Email hoặc tên đăng nhập đã được sử dụng"},{status:409});
         if(err instanceof ChatError)return NextResponse.json({message:err.message},{status:err.status});
         if (err instanceof ZodError) return NextResponse.json({message:err.issues[0]?.message || "Dữ liệu không hợp lệ"},{status:400});
         console.error("CREATE_USER_ERROR:", err);

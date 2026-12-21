@@ -1,14 +1,16 @@
+import {drainBenAccessJobs} from "@/domains/user/server/ben-access.service";
 import {reviewBindingSchema} from "@/domains/ai-assistant/review-approval";
 import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUserPermissions } from "@/server/auth/requirePermission";
-import { approveAssistantOrderServices, approveAssistantMediaPost, approveAssistantPersonalWorkUpdate, approveAssistantPersonalWork, approveAssistantOrder, approvePermissionSupport, approveAssistant, cancelAssistant, listAssistant, recordConditionOutcome, sendAssistant } from "@/domains/ai-assistant/server/service";
+import { approveAssistantBenAccess, approveAssistantOrderServices, approveAssistantMediaPost, approveAssistantPersonalWorkUpdate, approveAssistantPersonalWork, approveAssistantOrder, approvePermissionSupport, approveAssistant, cancelAssistant, listAssistant, recordConditionOutcome, sendAssistant } from "@/domains/ai-assistant/server/service";
 import { notifyBenAssignment, benPushPublicKey, saveBenPush, hasBenPush, removeBenPush, pushEndpoint, pushSubscription } from "@/domains/ai-assistant/server/ben-push";
 import { AssistantError } from "@/domains/ai-assistant/server/access";
 import {screenPathForMessage} from "@/domains/ai-assistant/server/current-screen";
 import { MAX_BEN_IMAGE_BASE64 } from "@/domains/ai-assistant/image-search";
 const uuid=z.string().uuid();
 const command=z.discriminatedUnion("action",[
+ z.object({action:z.literal("approve-ben-access"),id:uuid,review:reviewBindingSchema}).strict(),
  z.object({action:z.literal("test-push")}).strict(),
  z.object({action:z.literal("push-status"),endpoint:pushEndpoint}).strict(),
  z.object({action:z.literal("subscribe-push"),subscription:pushSubscription}).strict(),
@@ -55,6 +57,7 @@ async function handle(req:NextRequest){try{
  if(c.action==="unsubscribe-push"){await removeBenPush(user.id,c.endpoint);return NextResponse.json({ok:true});}
  if(c.action==="send")return NextResponse.json(await sendAssistant(user.id,{...c,screenPath:screenPathForMessage(c.screenPath,req.headers.get("referer"),process.env.APP_URL)},work=>after(work)));
  if(c.action==="cancel")return NextResponse.json(await cancelAssistant(user.id,c.id));
+ if(c.action==="approve-ben-access"){const result=await approveAssistantBenAccess(user.id,c.id,c.review);after(async()=>{try{await drainBenAccessJobs();}catch{console.warn("Ben access delivery deferred; durable requests remain queued.");}});return NextResponse.json(result);}
  if(c.action==="permission-support")return NextResponse.json(await approvePermissionSupport(user.id,c.id,c.revision,work=>after(work)));
  if(c.action==="update-personal-work")return NextResponse.json(await approveAssistantPersonalWorkUpdate(user.id,c.id,c.revision));
  if(c.action==="approve-media-post")return NextResponse.json(await approveAssistantMediaPost(user.id,c.id,c.revision));

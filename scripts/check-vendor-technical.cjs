@@ -271,8 +271,8 @@ async function database() {
     const secondAccount=await accountModule.createVendorTechnicalAccount(admin.id,vendorD.id,{...accountInput,username:'second-'+suffix});
     assert.equal(secondAccount.user.email,null);
     const staffUsers=await load('src/app/(admin)/admin/users/_server/user.service.ts', {'@/server/db/client':dbPort});
-    const usernameStaff=await staffUsers.createAdminUser({username:'staff-'+suffix,password:accountInput.password,roleIds:[staffRole.id]});
-    assert.equal(usernameStaff.email,null);
+    const usernameStaff=await staffUsers.createAdminUser({email:'staff-'+suffix+'@gmail.com',username:'staff-'+suffix,password:accountInput.password,roleIds:[staffRole.id]});
+    assert.equal(usernameStaff.email,'staff-'+suffix+'@gmail.com');
     assert.equal((await actualLogin.loginService({identifier:'staff-'+suffix,password:accountInput.password})).homePath,'/admin/dashboard');
     const legacyPassword='Legacy-fixture-password-2026';
     await db.user.update({where:{id:users[0].id},data:{passwordHash:await require('bcryptjs').hash(legacyPassword,10)}});

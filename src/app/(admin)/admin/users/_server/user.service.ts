@@ -1,4 +1,4 @@
-import { usernameInput, optionalAccountEmail } from "@/domains/user/shared/login-identity";
+import { usernameInput, optionalAccountEmail, accountEmailInput } from "@/domains/user/shared/login-identity";
 import { vendorPasswordInput } from "@/domains/service/shared/vendor-account";
 // src/app/(admin)/admin/users/_server/user.service.ts
 import * as userRepo from "./user.repo";
@@ -71,16 +71,16 @@ export async function createAdminUser(input: {
 },actor:ChatActor) {
     const collaboration=await userCollaborationChanges(input.collaboration,actor);
     const username = input.username ? usernameInput.parse(input.username) : undefined;
-    const email = optionalAccountEmail.parse(input.email) || null;
+    const email = accountEmailInput.parse(input.email);
     if ((!username && !email) || !input.password) throw new Error("INVALID_INPUT");
     if (username && await prisma.user.findUnique({where:{username},select:{id:true}})) throw new Error("USERNAME_EXISTS");
 
     if (input.password.length < 8) {
-        throw new Error("Mật khẩu tối thiểu 6 ký tự");
+        throw new Error("Mật khẩu tối thiểu 8 ký tự");
     }
 
-    const existed = email ? await prisma.user.findUnique({
-        where: { email },
+    const existed = email ? await prisma.user.findFirst({
+        where: { email: { equals: email, mode: "insensitive" } },
         select: { id: true },
     }) : null;
 
@@ -117,7 +117,13 @@ export async function updateUserService(
     actor:ChatActor
 ) {
     const collaboration=await userCollaborationChanges(input.collaboration,actor);
-    const email = input.email !== undefined ? optionalAccountEmail.parse(input.email) || null : undefined;
+    let email: string | undefined;
+    if(input.email!==undefined){
+        const current=await prisma.user.findUniqueOrThrow({where:{id:userId},select:{email:true}});
+        const supplied=optionalAccountEmail.parse(input.email)||null;
+        // Legacy addresses are retained only when unchanged; editing quota/roles cannot lock out an old user.
+        email=supplied===current.email?undefined:accountEmailInput.parse(input.email);
+    }
     const username = input.username ? usernameInput.parse(input.username) : undefined;
     if (username && await prisma.user.findFirst({where:{username,id:{not:userId}},select:{id:true}})) throw new Error("USERNAME_EXISTS");
     if (email !== undefined || username !== undefined) {
@@ -126,7 +132,7 @@ export async function updateUserService(
     }
     if (email) {
         const duplicate = await prisma.user.findFirst({
-            where: { email, id: { not: userId } },
+            where: { email: { equals: email, mode: "insensitive" }, id: { not: userId } },
             select: { id: true },
         });
         if (duplicate) throw new Error("EMAIL_EXISTS");
