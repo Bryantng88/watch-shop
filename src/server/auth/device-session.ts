@@ -233,11 +233,25 @@ export async function resolveAuthSession(
   };
 }
 export function assertSessionOrigin(request: Request) {
-  const allowed = new Set([new URL(request.url).origin]);
-  if (process.env.APP_URL) allowed.add(new URL(process.env.APP_URL).origin);
-  if (
-    request.headers.get("sec-fetch-site") === "cross-site" ||
-    !allowed.has(request.headers.get("origin") || "")
-  )
+  try {
+    const origin = new URL(request.headers.get("origin") || "");
+    const allowed = new Set([new URL(request.url).origin]);
+    if (process.env.APP_URL) allowed.add(new URL(process.env.APP_URL).origin);
+    // Next may expose an internal request URL behind the trusted ingress. The
+    // ingress preserves Host; never trust an arbitrary X-Forwarded-Host here.
+    const host = request.headers.get("host");
+    const sameHost = Boolean(
+      host && origin.host.toLowerCase() === host.toLowerCase(),
+    );
+    if (
+      !["http:", "https:"].includes(origin.protocol) ||
+      ["cross-site", "same-site"].includes(
+        request.headers.get("sec-fetch-site") || "",
+      ) ||
+      (!allowed.has(origin.origin) && !sameHost)
+    )
+      throw new Error();
+  } catch {
     throw new Error("Nguồn yêu cầu không hợp lệ.");
+  }
 }

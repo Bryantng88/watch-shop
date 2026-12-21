@@ -46,3 +46,9 @@ test('vendor devices require live portal capability and cannot act as staff devi
  await api.revokePresentedDevice(state.cookieStore,'STAFF',state.db);assert.equal([...state.rows.values()][0].revokedAt,null);
  state.user.vendorTechnicalAccount.isActive=false;assert.equal(await resolve(+now+DAY),null);
 });
+
+test('same-origin proxy requests use the preserved Host without trusting forwarded headers',async()=>{
+ const {api}=await setup();
+ assert.doesNotThrow(()=>api.assertSessionOrigin(new Request('http://127.0.0.1:3000/api/auth/session',{headers:{origin:'https://mobile.example.invalid',host:'mobile.example.invalid','sec-fetch-site':'same-origin'}})));
+ assert.throws(()=>api.assertSessionOrigin(new Request('http://127.0.0.1:3000/api/auth/session',{headers:{origin:'https://other.example.invalid',host:'mobile.example.invalid','x-forwarded-host':'other.example.invalid'}})));
+});
