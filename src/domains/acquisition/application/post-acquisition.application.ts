@@ -49,6 +49,7 @@ async function resolveVendorIdForPosting(
     acq: Awaited<ReturnType<typeof repoAcq.getAcqtById>>,
     vendorName: string
 ) {
+    if (acq?.customerId && !acq.vendorId) return null;
     let vendorId = acq?.vendorId ?? null;
 
     if (!vendorId && vendorName) {

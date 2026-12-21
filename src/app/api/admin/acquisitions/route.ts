@@ -1,3 +1,4 @@
+import { customerSellerAccess } from "@/domains/acquisition/server/customer-seller-access";
 import { after, NextRequest, NextResponse } from "next/server";
 
 import { createAcquisitionWithItemApplication } from "@/domains/acquisition/application";
@@ -10,7 +11,8 @@ export async function POST(req: NextRequest) {
         const auth = await authorizeAcquisitionScope(items.map((item) => item.productType), "CREATE");
         if (!auth.ok) return NextResponse.json({ error: "Forbidden" }, { status: auth.status });
 
-        if (!body.vendorId && !body.quickVendorName) {
+        if (!customerSellerAccess(auth.user, body)) return NextResponse.json({error:"Không có quyền chọn hoặc tạo khách hàng."},{status:403});
+        if (!body.vendorId && !body.quickVendorName && !body.customerId && !body.newCustomer && body.type !== "TRADE_IN") {
             return NextResponse.json(
                 { error: "Thiếu vendorId hoặc tên vendor mới" },
                 { status: 400 }

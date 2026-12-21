@@ -22,6 +22,7 @@ datasource db {
 
 model Acquisition {
   id              String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  sellerSnapshot  Json?
   consignment     Json?
   vendorId        String?
   customerId      String?

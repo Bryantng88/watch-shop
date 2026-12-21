@@ -16,6 +16,7 @@ type Props = {
     onRemove: (id: string) => void;
     codexStatus?: string;
     intakeVendorName?: string;
+    intakeSourceLabel?: string;
     canRemove?: boolean;
     tradeIn?: boolean;
     currency?: string;
@@ -43,6 +44,7 @@ const WatchLineCard = memo(function WatchLineCard({
     currency = "VND",
     codexStatus,
     intakeVendorName,
+    intakeSourceLabel,
 }: Props) {
     const notify = useNotify();
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -208,7 +210,7 @@ const WatchLineCard = memo(function WatchLineCard({
                             placeholder="VD: Seiko 5 7009 Automatic"
                             className="h-[42px] w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-100"
                         />
-                        {line.quickInput && <p className="text-xs leading-5 text-slate-500">{vendorIdentityCode(intakeVendorName) || "Chưa chọn vendor"} · Mã phiếu được cấp khi duyệt</p>}
+                        {line.quickInput && <p className="text-xs leading-5 text-slate-500">{intakeSourceLabel || vendorIdentityCode(intakeVendorName) || "Chưa chọn vendor"} · Mã phiếu được cấp khi duyệt</p>}
                         {codexStatus && <p role="status" className="text-xs leading-5 text-slate-500">{codexStatus}</p>}
                     </div>
 

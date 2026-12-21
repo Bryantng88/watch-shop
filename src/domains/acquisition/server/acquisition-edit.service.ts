@@ -1,3 +1,4 @@
+import { readSellerSnapshot } from "../shared/customer-seller";
 import { prisma } from "@/server/db/client";
 import { getPaymentOwnerSummaryProjection } from "@/domains/projection/server/payment-owner-summary.projection";
 import {
@@ -27,11 +28,12 @@ function pickImage(description?: string | null, product?: any) {
     };
 }
 
-export async function getAcquisitionEditDetail(acquisitionId: string, includeFinancials = false) {
+export async function getAcquisitionEditDetail(acquisitionId: string, includeFinancials = false, includeSeller = false) {
     const acquisition = await prisma.acquisition.findUnique({
         where: { id: acquisitionId },
         include: {
             vendor: { select: { id: true, name: true } },
+            customer: {select: {id:true,name:true}},
             acquisitionItem: {
                 include: {
                     product: {
@@ -83,6 +85,10 @@ export async function getAcquisitionEditDetail(acquisitionId: string, includeFin
         audienceSegment: acquisition.audienceSegment,
         vendorId: acquisition.vendorId ?? null,
         vendorName: acquisition.vendor?.name ?? null,
+        customerId: includeSeller ? acquisition.customerId : null,
+        sellerName: readSellerSnapshot(acquisition.sellerSnapshot)?.name ?? acquisition.customer?.name ?? null,
+        sellerSnapshot: includeSeller ? readSellerSnapshot(acquisition.sellerSnapshot) : null,
+        sourceKind: acquisition.customerId ? "CUSTOMER" as const : "VENDOR" as const,
         currency: acquisition.currency ?? "VND",
         type: acquisition.type,
         notes: acquisition.notes ?? "",

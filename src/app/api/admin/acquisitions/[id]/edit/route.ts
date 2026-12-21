@@ -17,7 +17,7 @@ export async function GET(
         const includeFinancials = access.permissions.includes(PERMISSIONS.PRODUCT_COST_VIEW)
             && (access.permissions.includes(PERMISSIONS.ACQUISITION_PAYMENT_VIEW)
                 || access.permissions.includes(PERMISSIONS.PAYMENT_VIEW_ALL));
-        const detail = await getAcquisitionEditDetail(id, includeFinancials);
+        const detail = await getAcquisitionEditDetail(id, includeFinancials, Boolean(access.user.roles?.includes("ADMIN") || access.permissions.includes(PERMISSIONS.CUSTOMER_VIEW)));
 
         if (!detail) {
             return NextResponse.json({ error: "Không tìm thấy phiếu nhập." }, { status: 404 });

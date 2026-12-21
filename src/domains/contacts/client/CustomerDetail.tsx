@@ -1,4 +1,5 @@
 "use client";
+import { CustomerAcquisitions } from "@/domains/acquisition/ui/CustomerAcquisitions";
 import VendorTechnicalAccountAction from "@/domains/service/ui/vendor-portal/VendorTechnicalAccountAction";
 import { vendorBusinessRoleLabel, hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { CustomerOrders } from "./CustomerOrders";
 import {VendorTechnicalInsights} from "../ui/VendorTechnicalInsights";
 
 const date = (value: string) => new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone: "Asia/Ho_Chi_Minh"}).format(new Date(value));
-export default function CustomerDetail({customer, canUpdate, canReadOrders,kind="customers",canManageTechnicalAccount,canReadTechnicalInsights=false}: {customer: CustomerDetailContact|VendorDetailContact; canUpdate: boolean; canReadOrders: boolean;kind?:ContactKind;canManageTechnicalAccount?:boolean;canReadTechnicalInsights?:boolean}) {
+export default function CustomerDetail({customer, canUpdate, canReadOrders,kind="customers",canManageTechnicalAccount,canReadTechnicalInsights=false,canReadAcquisitions=false}: {customer: CustomerDetailContact|VendorDetailContact; canUpdate: boolean; canReadOrders: boolean;kind?:ContactKind;canManageTechnicalAccount?:boolean;canReadTechnicalInsights?:boolean;canReadAcquisitions?:boolean}) {
   const editor = useContactEditor(kind);
   const label=kind==="customers"?"khách hàng":"nhà cung cấp";
   const [current, setCurrent] = useState(customer);
@@ -26,6 +27,7 @@ export default function CustomerDetail({customer, canUpdate, canReadOrders,kind=
     {editor.draft && <AdminDetailSection title={`Sửa thông tin ${label}`}><ContactEditorForm state={editor}/></AdminDetailSection>}
     <AdminDetailSection title={`Thông tin ${label}`} actions={canManageTechnicalAccount ? <VendorTechnicalAccountAction vendorId={current.id} vendorName={current.name} eligible={current.isActive !== false} technicalEligible={hasVendorTechnicalRole(current)}/> : undefined}><dl className={s.facts}>{fields.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value || "—"}</dd></div>)}</dl></AdminDetailSection>
     {kind==="vendors"&&canReadTechnicalInsights&&hasVendorTechnicalRole(current)&&<VendorTechnicalInsights key={`${current.id}:${editor.reload}`} id={current.id}/>}
+    {kind==="customers"&&canReadAcquisitions&&<AdminDetailSection title="Bán lại cho shop" description="Phiếu mua lại và đổi đồng hồ của khách"><CustomerAcquisitions key={current.id} id={current.id}/></AdminDetailSection>}
     {canReadOrders && <AdminDetailSection title={kind==="customers"?"Đơn hàng":"Giao dịch & thanh toán"}>{kind==="vendors"?<VendorTransactions key={`${current.id}:${editor.reload}`} id={current.id} name={current.name} mode="detail"/>:<CustomerOrders key={`${kind}:${current.id}:${editor.reload}`} id={current.id} name={current.name} kind={kind}/>}</AdminDetailSection>}
   </AdminDetailPage>;
 }

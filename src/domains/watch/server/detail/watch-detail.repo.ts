@@ -1,3 +1,4 @@
+import { readSellerSnapshot } from "@/domains/acquisition/shared/customer-seller";
 import { readConsignment, consignmentAmounts } from "@/domains/consignment/shared/contract";
 import type { DB } from "@/server/db/client";
 import { dbOrTx } from "@/server/db/client";
@@ -246,6 +247,7 @@ export async function getWatchTradeHistory(db: DB, productId: string) {
             accquisitionStt: true,
             type: true,
             consignment: true,
+            sellerSnapshot: true,
             createdAt: true,
             updatedAt: true,
             vendor: {
@@ -309,7 +311,7 @@ export async function getWatchTradeHistory(db: DB, productId: string) {
         vendor: item.acquisition?.vendor ?? null,
         vendorName: item.acquisition?.vendor?.name ?? null,
         customer: item.acquisition?.customer ?? null,
-        customerName: item.acquisition?.customer?.name ?? null,
+        customerName: readSellerSnapshot(item.acquisition?.sellerSnapshot)?.name ?? item.acquisition?.customer?.name ?? null,
         createdAt: item.acquisition?.createdAt ?? item.createdAt,
         updatedAt: item.acquisition?.updatedAt ?? item.updatedAt,
       };

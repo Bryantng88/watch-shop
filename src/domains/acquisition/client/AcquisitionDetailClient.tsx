@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import type { SellerSnapshot } from "../shared/customer-seller";
 import { SourcePayments } from "@/domains/payment/ui/SourcePayments";
 import type { ReactNode } from "react";
 import { ImageIcon, Pencil, X } from "lucide-react";
@@ -14,6 +16,7 @@ export type AcquisitionDetailItem = {
 };
 export type AcquisitionDetail = {
     id: string; refNo?: string | null; status: string; audienceSegment: "MEN" | "WOMEN";
+    customerId?:string|null; sellerName?:string|null; sellerSnapshot?:SellerSnapshot|null; sourceKind?:"CUSTOMER"|"VENDOR";
     vendorName?: string | null; currency: string; notes: string;
     totalAmount: number | null; paidAmount: number | null; unpaidAmount: number | null;
     items: AcquisitionDetailItem[];
@@ -34,7 +37,7 @@ export default function AcquisitionDetailClient({ detail, canManage, canViewFina
             <div className={ui.identityText}>
                 <div className={ui.tags}><span>{statusLabels[detail.status] ?? detail.status}</span></div>
                 <h1 id="acquisition-detail-title" className={ui.recordTitle}>{detail.refNo || "Phiếu nhập"}</h1>
-                <p className={ui.metadata}>{detail.vendorName || "Chưa có nhà cung cấp"} · {detail.items.length} dòng sản phẩm</p>
+                <p className={ui.metadata}>{detail.sellerName || detail.vendorName || "Chưa có người bán"} · {detail.items.length} dòng sản phẩm</p>
                 <details className={ui.metadata}><AdminDisclosureSummary>Mã hệ thống</AdminDisclosureSummary><span className="break-all">{detail.id}</span></details>
             </div>
             <div className={ui.actions}>
@@ -67,7 +70,8 @@ export default function AcquisitionDetailClient({ detail, canManage, canViewFina
                     <dl className={ui.moneyRows}><div className={ui.moneyRow}><dt>Tổng phiếu</dt><dd>{money(detail.totalAmount, detail.currency)}</dd></div><div className={ui.moneyRow}><dt>Đã thanh toán</dt><dd>{money(detail.paidAmount, detail.currency)}</dd></div></dl>
                     <div className={`${ui.focus} mt-4`}><p className={ui.focusLabel}>Còn phải trả</p><div className={ui.focusValue}>{money(detail.unpaidAmount, detail.currency)}</div></div>
                 </AdminDetailSection>}
-                <AdminDetailSection title="Thông tin phiếu"><dl className={ui.moneyRows}><div><dt className={ui.metadata}>Nhà cung cấp</dt><dd>{detail.vendorName || "—"}</dd></div><div><dt className={ui.metadata}>Trạng thái</dt><dd>{statusLabels[detail.status] ?? detail.status}</dd></div></dl></AdminDetailSection>
+                {detail.sellerSnapshot&&<AdminDetailSection title="Người bán" description="Thông tin tại thời điểm lập phiếu"><dl className={ui.moneyRows}><div><dt className={ui.metadata}>Họ tên</dt><dd>{detail.sellerSnapshot.name}</dd></div><div><dt className={ui.metadata}>Điện thoại</dt><dd>{detail.sellerSnapshot.phone||"—"}</dd></div><div><dt className={ui.metadata}>Địa chỉ</dt><dd>{detail.sellerSnapshot.address||"—"}</dd></div></dl></AdminDetailSection>}
+                <AdminDetailSection title="Thông tin phiếu"><dl className={ui.moneyRows}><div><dt className={ui.metadata}>{detail.sourceKind === "CUSTOMER" ? "Khách cá nhân" : "Nhà cung cấp"}</dt><dd>{detail.customerId?<Link className="hover:underline" href={`/admin/customers/${encodeURIComponent(detail.customerId)}`}>{detail.sellerName}</Link>:detail.sellerName||detail.vendorName||"—"}</dd></div><div><dt className={ui.metadata}>Trạng thái</dt><dd>{statusLabels[detail.status] ?? detail.status}</dd></div></dl></AdminDetailSection>
             </aside>
         </div>
     </AdminDetailPage>;

@@ -1,3 +1,4 @@
+import { readSellerSnapshot } from "../../shared/customer-seller";
 import {
     ImageRole,
     MediaBindingLifecycle,
@@ -249,6 +250,7 @@ export async function listAdminAcquisitionsFromSource(
         take: pageSize,
         include: {
             vendor: true,
+            customer: {select:{name:true}},
             _count: { select: { Invoice: true } },
             acquisitionItem: {
                 include: {
@@ -431,7 +433,8 @@ export async function listAdminAcquisitionsFromSource(
             approvalStatus: mapStatus(row.accquisitionStt),
             approvalStatusLabel: formatStatusLabel(row.accquisitionStt),
             vendorId: row.vendorId ?? null,
-            vendorName: row.vendor?.name ?? "-",
+            vendorName: row.vendor?.name ?? readSellerSnapshot(row.sellerSnapshot)?.name ?? row.customer?.name ?? "-",
+            customerId: row.customerId ?? null,
             itemCount: acquisitionItems.length,
             productTypes: Array.from(new Set(acquisitionItems.map((item) => String(item.productType ?? item.product?.type ?? "WATCH")))),
             linkedWatchCount,
