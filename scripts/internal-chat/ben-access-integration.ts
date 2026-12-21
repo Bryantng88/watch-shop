@@ -30,7 +30,7 @@ async function main(){
    await assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"benAccess.prepare",query:JSON.stringify({intent:"GRANT_BEN_ACCESS",sourceMessageId:currentUserMessage.id,userId:target.id})}});
    await assistantWorker("finish",{id,leaseToken:run.leaseToken,reply:"Draft prepared."});await publishChatBenReplies();
    const conversation=(await listAssistant(owner.id,id)).conversations[0];assert.equal(conversation.benAccessDraft!.email,target.email);assert.equal(conversation.pendingReview!.kind,"ben-access");
-   return {id,review:conversation.pendingReview as ReviewBinding,invocationId,vaultId};
+   const pending=conversation.pendingReview!;return {id,review:{kind:pending.kind,revision:pending.revision,token:pending.token} as ReviewBinding,invocationId,vaultId};
   }
   const prepared=await prepare(true);assert.equal(writes,0,"preparation never grants access");
   const page=await chatMessages(prepared.vaultId!,actor),inline=page.items.find(m=>m.ben?.benAccess)?.ben?.benAccess;assert.equal(inline?.draft?.email,target.email,"admin vault shows compact inline review");assert.equal(inline?.review?.token,prepared.review.token);await assert.rejects(chatMessages(prepared.vaultId!,{id:member.id,roles:[],permissions:["TASK_VIEW"]}));
