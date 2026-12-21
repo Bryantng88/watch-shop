@@ -46,7 +46,7 @@ export function ChatBenResult({messageId,onClose}:{messageId:string;onClose:()=>
   finally{if(mounted.current)setBusy(false);}
  }
  const row=data?.conversation,waiting=busy||running(row),review=row?.pendingReview;
- const approve=async()=>{if(review)await send("Xác nhận",{kind:review.kind,revision:review.revision,token:review.token});};
+ const approve=async(kind:ReviewBinding["kind"])=>{if(review?.kind===kind)await send("Xác nhận",{kind:review.kind,revision:review.revision,token:review.token});};
  const edit=()=>input.current?.focus();
  return <AdminPanel title="Yêu cầu với Ben" description="Chỉ bạn xem phần trao đổi này. Cuộc trò chuyện hiện tại được giữ nguyên." layout="workspace" onClose={onClose} busy={busy}
   footer={<form onSubmit={e=>{e.preventDefault();void send(text);}} className="flex items-end gap-2"><textarea ref={input} aria-label="Nhắn thêm cho yêu cầu này" placeholder="Nhắn thêm để làm rõ hoặc điều chỉnh…" rows={1} maxLength={1500} value={text} onChange={e=>setText(e.target.value)} disabled={!row||waiting} className="min-h-11 min-w-0 flex-1 resize-none rounded-lg border p-3 text-base"/><AdminButton variant="primary" disabled={!row||waiting||!text.trim()} type="submit">Gửi</AdminButton></form>}>
@@ -56,15 +56,15 @@ export function ChatBenResult({messageId,onClose}:{messageId:string;onClose:()=>
    <blockquote className="border-l-2 pl-3"><b>Yêu cầu gốc</b><p className="whitespace-pre-wrap break-words">{data.sourceText}</p></blockquote>
    {row.messages.map(message=><article key={message.id}><b>{message.role==="assistant"?"Ben":"Bạn"}</b><p className="whitespace-pre-wrap break-words">{message.text}</p></article>)}
    {waiting&&<p role="status">Ben đang xử lý…</p>}
-   {row.orderDraft&&<OrderDraftReview draft={row.orderDraft} busy={waiting||!review} canCreate={!!review} onApprove={approve} onEdit={edit}/>}
-   {row.orderServicesDraft&&<OrderServicesDraftReview draft={row.orderServicesDraft} busy={waiting||!review} onApprove={()=>void approve()}/>}
-   {(row.benAccessDraft||row.benAccessJob)&&<BenAccessReview draft={row.benAccessDraft} job={row.benAccessJob} busy={waiting||!review} onApprove={()=>void approve()}/>}
-   {row.personalWorkDraft&&<PersonalWorkDraftReview draft={row.personalWorkDraft} busy={waiting||!review} onApprove={()=>void approve()} onEdit={edit}/>}
-   {row.personalWorkUpdateDraft&&<PersonalWorkUpdateReview draft={row.personalWorkUpdateDraft} busy={waiting||!review} onApprove={()=>void approve()} onEdit={edit}/>}
-   {row.customerRequest&&<CustomerRequestDemo request={row.customerRequest} canManage={!!review} busy={waiting||!review} live onChange={()=>undefined} onEdit={edit} onApprove={approve}/>}
-   {row.mediaPostDraft&&<MediaPostDraftReview draft={row.mediaPostDraft} busy={waiting||!review} onApprove={()=>void approve()}/>}
-   {row.permissionRequest&&<section><h3>Nhờ Long hỗ trợ quyền hạn</h3><p>{row.permissionRequest.summary}</p><AdminButton variant="primary" disabled={waiting||!review} onClick={()=>void approve()}>Tạo công việc cho Long</AdminButton></section>}
-   {row.codeDraft&&<section className="space-y-2"><h3 className="font-semibold">{row.codeDraft.title}</h3><p className="whitespace-pre-wrap">{row.codeDraft.request}</p><p className="break-all">Mã gốc: {row.codeDraft.baseSha}</p><AdminButton variant="primary" disabled={waiting||!review} onClick={()=>void approve()}>{review?.label||"Duyệt yêu cầu quản trị"}</AdminButton></section>}
+   {row.orderDraft&&<OrderDraftReview draft={row.orderDraft} busy={waiting||review?.kind!=="order"} canCreate={review?.kind==="order"} onApprove={()=>approve("order")} onEdit={edit}/>}
+   {row.orderServicesDraft&&<OrderServicesDraftReview draft={row.orderServicesDraft} busy={waiting||review?.kind!=="order-services"} onApprove={()=>void approve("order-services")}/>}
+   {(row.benAccessDraft||row.benAccessJob)&&<BenAccessReview draft={row.benAccessDraft} job={row.benAccessJob} busy={waiting||review?.kind!=="ben-access"} onApprove={()=>void approve("ben-access")}/>}
+   {row.personalWorkDraft&&<PersonalWorkDraftReview draft={row.personalWorkDraft} busy={waiting||review?.kind!=="personal-work"} onApprove={()=>void approve("personal-work")} onEdit={edit}/>}
+   {row.personalWorkUpdateDraft&&<PersonalWorkUpdateReview draft={row.personalWorkUpdateDraft} busy={waiting||review?.kind!=="personal-update"} onApprove={()=>void approve("personal-update")} onEdit={edit}/>}
+   {row.customerRequest&&<CustomerRequestDemo request={row.customerRequest} canManage={review?.kind==="business"} busy={waiting||review?.kind!=="business"} live onChange={()=>undefined} onEdit={edit} onApprove={()=>approve("business")}/>}
+   {row.mediaPostDraft&&<MediaPostDraftReview draft={row.mediaPostDraft} busy={waiting||review?.kind!=="media-post"} onApprove={()=>void approve("media-post")}/>}
+   {row.permissionRequest&&<section><h3>Nhờ Long hỗ trợ quyền hạn</h3><p>{row.permissionRequest.summary}</p><AdminButton variant="primary" disabled={waiting||review?.kind!=="permission-support"} onClick={()=>void approve("permission-support")}>Tạo công việc cho Long</AdminButton></section>}
+   {row.codeDraft&&<section className="space-y-2"><h3 className="font-semibold">{row.codeDraft.title}</h3><p className="whitespace-pre-wrap">{row.codeDraft.request}</p><p className="break-all">Mã gốc: {row.codeDraft.baseSha}</p><AdminButton variant="primary" disabled={waiting||review?.kind!=="code"} onClick={()=>void approve("code")}>{review?.label||"Duyệt yêu cầu quản trị"}</AdminButton></section>}
   </div>}
  </AdminPanel>;
 }
