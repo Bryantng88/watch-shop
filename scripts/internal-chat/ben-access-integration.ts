@@ -26,7 +26,11 @@ async function main(){
    else id=(await sendAssistant(owner.id,{requestKey:randomUUID(),text:`Grant Ben access for ${target.email}`})).id;
    const run=(await assistantWorker("claim",{})).run as {id:string;leaseToken:string;text:string};assert.equal(run.id,id);const currentUserMessage=JSON.parse(run.text).currentUserMessage;
    await assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"users.search",query:target.email}});
-   await assert.rejects(assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"benAccess.prepare",query:JSON.stringify({intent:"GRANT_BEN_ACCESS",sourceMessageId:randomUUID(),userId:target.id})}}));
+   const stale=await assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"benAccess.prepare",query:JSON.stringify({intent:"GRANT_BEN_ACCESS",sourceMessageId:randomUUID(),userId:target.id})}});
+   assert.equal((stale.evidence as {result:{lookupRejected?:boolean}}).result.lookupRejected,true);
+   const batch=await assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"benAccess.prepare",query:JSON.stringify({intent:"GRANT_BEN_ACCESS",sourceMessageId:currentUserMessage.id,userIds:[target.id,member.id]})}});
+   assert.equal((batch.evidence as {result:{lookupRejected?:boolean}}).result.lookupRejected,true);
+   assert.equal((await listAssistant(owner.id,id)).conversations[0].benAccessDraft,undefined,"invalid proposals never create an actionable review");
    await assistantWorker("lookup",{id,leaseToken:run.leaseToken,lookup:{tool:"benAccess.prepare",query:JSON.stringify({intent:"GRANT_BEN_ACCESS",sourceMessageId:currentUserMessage.id,userId:target.id})}});
    await assistantWorker("finish",{id,leaseToken:run.leaseToken,reply:"Draft prepared."});await publishChatBenReplies();
    const conversation=(await listAssistant(owner.id,id)).conversations[0];assert.equal(conversation.benAccessDraft!.email,target.email);assert.equal(conversation.pendingReview!.kind,"ben-access");

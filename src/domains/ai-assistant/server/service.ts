@@ -286,12 +286,18 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
      if(request.tool==="users.search"){
        result=await searchBenAccessUsers(tx,actor,request.query);
      }else if(request.tool==="benAccess.prepare"){
-       const intent=benAccessIntent.parse(JSON.parse(request.query));
-       if(!hasUniqueEvidence(entries,"users.search",intent.userId))throw new AssistantError("Cần xác định duy nhất user trước khi cấp quyền Ben.",409);
-       const draft=await prepareBenAccess(tx,actor,request.query,row.revision,state(row).messages.filter(m=>m.role==="user").at(-1)?.id);
-       const next={...state(row),benAccessDraft:draft};
-       await tx.customerAssistantConversation.update({where:{id},data:{state:json(next)}});
-       result={prepared:true,userId:draft.userId,name:draft.name,email:draft.email,hostname:draft.hostname,expiresAt:draft.expiresAt,approvalRequired:true};
+       let input:unknown;try{input=JSON.parse(request.query);}catch{/* Malformed proposals are safe read feedback, never writes. */}
+       const parsed=benAccessIntent.safeParse(input);
+       if(!parsed.success){result={lookupRejected:true,reason:"Mỗi bản duyệt cần đúng một userId đã tra cứu, intent GRANT_BEN_ACCESS và sourceMessageId của tin hiện tại. Nếu có nhiều tài khoản, hỏi tài khoản cần chuẩn bị trước."};}
+       else if(!hasUniqueEvidence(entries,"users.search",parsed.data.userId)){result={lookupRejected:true,reason:"Cần xác định duy nhất user bằng users.search trước khi chuẩn bị cấp quyền Ben."};}
+       else{
+        try{
+         const draft=await prepareBenAccess(tx,actor,request.query,row.revision,state(row).messages.filter(m=>m.role==="user").at(-1)?.id);
+         const next={...state(row),benAccessDraft:draft};
+         await tx.customerAssistantConversation.update({where:{id},data:{state:json(next)}});
+         result={prepared:true,userId:draft.userId,name:draft.name,email:draft.email,hostname:draft.hostname,expiresAt:draft.expiresAt,approvalRequired:true};
+        }catch(error){if(!(error instanceof AssistantError)||![400,409].includes(error.status))throw error;result={lookupRejected:true,reason:error.message};}
+       }
      }else if(request.tool==="serviceOrders.search"){
        result=await searchServiceOrders(tx,request.query,actor);
      }else if(request.tool==="serviceOrders.detail"){
@@ -364,7 +370,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    if(body.failed!==true&&navigationEntry&&(body.personalWorkPlan||body.plan||body.orderPlan||body.permissionRequest||body.missingPermission||body.unsupportedCapability))throw new AssistantError("Navigation must be completed separately from business reviews or permission requests.");
    const failed=body.failed===true;let reply=typeof body.reply==="string"?body.reply.trim().slice(0,1500):"";if(!reply&&!failed)throw new AssistantError("Thiếu câu trả lời.");
    const actor=await assistantActor(tx,row.ownerId);
-   const accessEntry=evidence(row).find(e=>e.request.tool==="benAccess.prepare");
+   const accessEntry=evidence(row).find(e=>e.request.tool==="benAccess.prepare"&&e.result.prepared===true);
    if(accessEntry){
      if(!actor.admin||body.plan||body.orderPlan||body.personalWorkPlan||body.personalWorkPlans||body.personalWorkUpdatePlan||body.codePlan||body.permissionRequest||body.missingPermission||body.unsupportedCapability||evidence(row).some(e=>!["users.search","benAccess.prepare"].includes(e.request.tool)))throw new AssistantError("Cấp quyền Ben cần bản duyệt quản trị riêng.",409);
      const next=state(row);const draft=next.benAccessDraft;
@@ -489,7 +495,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    if(navigationResult&&!revoked)reply=navigationResult.reason;
    const mediaResult=!failed&&!revoked&&!navigationEntry&&mediaEntry?.result;
    if(mediaResult)reply=typeof mediaResult.productId==="string"?(mediaResult.mode==="inspect"?"Mình sẽ xem ảnh inline trong form media đang mở.":"Ở chiếc này, bạn ấn tượng nhất điểm gì? Nhắn mình một câu để chọn góc viết, hoặc chọn Để Ben tự chọn."):"Hãy mở Xử lý media của đúng sản phẩm rồi gửi lại yêu cầu.";
-   const next=message(s,failed?"Codex chưa hoàn tất lượt này. Bạn có thể nhắn lại để thử tiếp; chưa giao thêm việc.":reply,revoked||support?[]:orderDraft?[...new Set([...required,...orderPermissions(orderDraft.plan)])]:required);
+   const next=message(s,failed?"Ben chưa hoàn tất lượt này. Bạn có thể nhắn lại để thử tiếp; chưa thực hiện thêm thao tác.":reply,revoked||support?[]:orderDraft?[...new Set([...required,...orderPermissions(orderDraft.plan)])]:required);
    if(evidence(row).some(e=>e.request.tool==="users.search"))next.messages[next.messages.length-1].adminOnly=true;
    if(navigationResult&&!revoked&&navigationEntry?.request.tool==="navigation.open"){const m=next.messages[next.messages.length-1];m.navigationResult={code:navigationResult.code};if(navigationResult.allowed){m.navigationKey=navigationEntry!.request.query;m.navigationRequestKey=s.messages.filter(m=>m.role==="user").at(-1)?.id;}}
    if(mediaResult&&typeof mediaResult.productId==="string"&&typeof mediaResult.sourceMessageId==="string")next.messages[next.messages.length-1].mediaDraftRequest={productId:mediaResult.productId,sourceMessageId:mediaResult.sourceMessageId,mode:mediaResult.mode==="inspect"?"inspect":"draft"};
@@ -1051,6 +1057,19 @@ export async function describeSharedAssistantReply(db:DB,conversationId:string,o
  const snapshot=state(row),reply=snapshot.messages.filter(m=>m.role==="assistant").at(-1),entries=evidence(row);
  const privateOnly=!reply||!Array.isArray(reply.requiredPermissions)||Boolean(reply.repositoryAccess||snapshot.benAccessDraft||snapshot.benAccessJob||snapshot.codeDraft||snapshot.codeJob||snapshot.permissionRequest||snapshot.orderDraft||snapshot.customerRequest||snapshot.personalWorkDraft||snapshot.personalWorkUpdateDraft||snapshot.orderServicesDraft||snapshot.mediaPostDraft||accountQuestion(snapshot.messages.find(m=>m.role==="user")?.text||""))||entries.some(e=>e.request.tool==="users.search"||e.request.tool==="benAccess.prepare"||e.request.tool.startsWith("repository.")||!Object.hasOwn(LOOKUP_PERMISSIONS,e.request.tool));
  return {assistantReplyId:reply?.id||null,privateOnly,replyPermissions:[...new Set([...(reply?.requiredPermissions||[]),...entries.flatMap(e=>LOOKUP_PERMISSIONS[e.request.tool]||[])])]};
+}
+/** Owner-only vault projection, frozen to the requested turn, with current read permissions. */
+export async function vaultAssistantReply(db:DB,conversationId:string,ownerId:string,sourceRequestId:string){
+ const row=await db.customerAssistantConversation.findFirst({where:{id:conversationId,ownerId}});
+ if(!row)return null;
+ const actor=await assistantActor(db,ownerId),snapshot=state(row);
+ const start=snapshot.messages.findIndex(m=>m.id===sourceRequestId&&m.role==="user");
+ if(start<0)return null;
+ const following=snapshot.messages.slice(start+1),end=following.findIndex(m=>m.role==="user");
+ const reply=(end<0?following:following.slice(0,end)).filter(m=>m.role==="assistant").at(-1);
+ if(!reply)return null;
+ const visible=(await authorizedHistory(db,{...snapshot,messages:[reply]},actor))[0];
+ return visible?.text||null;
 }
 export async function sharedAssistantReply(db:DB,conversationId:string,ownerId:string,audienceIds:string[],binding:{assistantReplyId:string|null;replyPermissions:string[];privateOnly:boolean}) {
  if(binding.privateOnly||!binding.assistantReplyId||!audienceIds.includes(ownerId)||audienceIds.length>50)return null;

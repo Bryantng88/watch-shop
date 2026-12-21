@@ -25,6 +25,17 @@ Cloudflare application/template, then prepares a 15-minute review. It never
 grants access during lookup. In the owner's vault, the review appears inline;
 shared conversations keep all administration details and approval tokens private.
 
+Each review targets one account. When several accounts are named, Ben asks which
+account to prepare first rather than combining IDs or replacing a pending review.
+Malformed proposals and unmet preparation requirements return bounded lookup
+feedback so Ben can clarify in chat; they do not authorize a write.
+
+The owner's vault displays the authorized answer for the original source turn,
+including failures, directly in the chat. It never offers a private-result link
+back to the legacy assistant panel. Later private turns cannot replace an older
+answer, and current admin/business/record permissions are checked at read time.
+Shared-room replies retain their separate audience checks and private handoff.
+
 One explicit review approval queues durable work in the owned conversation JSON.
 An index limits polling to pending deliveries. Next `after` starts delivery
 without delaying the chat response; the existing authenticated Ben worker poll

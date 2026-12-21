@@ -3,7 +3,7 @@ import {isPersonalVaultConversation} from "../shared/personal-vault-conversation
 import { createHash } from "node:crypto";
 import type { InternalChatConversation } from "@prisma/client";
 import { prisma } from "@/server/db/client";
-import { sendAssistant, cancelAssistant, sharedAssistantReply, describeSharedAssistantReply } from "@/domains/ai-assistant/server/service";
+import { sendAssistant, cancelAssistant, sharedAssistantReply, vaultAssistantReply, describeSharedAssistantReply } from "@/domains/ai-assistant/server/service";
 import { AssistantError, customerAssistantReady } from "@/domains/ai-assistant/server/access";
 import { ChatError, assertChatConversation, chatRoster, participantCanRead, type ChatActor } from "./chat-access";
 import { queueChatNotifications } from "./chat-notifications";
@@ -78,6 +78,10 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
   if(request.status==="COMPLETED"&&request.assistantConversationId) {
    try{text=await sharedAssistantReply(prisma,request.assistantConversationId,request.requesterId,audience,request);}catch{/* No model text escapes on an authorization/configuration error. */}
   }
+  const ownVault=isPersonalVaultConversation(room)&&viewer.id===request.requesterId;
+  if(ownVault&&request.assistantConversationId){
+   try{text=await vaultAssistantReply(prisma,request.assistantConversationId,viewer.id,request.id);}catch{text=null;}
+  }
   // A changed membership snapshot invalidates the shared projection before serialization.
    const unchanged=await prisma.internalChatConversation.findFirst({where:{id:room.id,settingsVersion:room.settingsVersion},select:{id:true}});
    const transfer=viewer.id===request.requesterId?vaultTransferReview(request.id,request.vaultTransfer):null;
@@ -87,7 +91,7 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
     if(access){result.set(request.replyMessageId,{body:access.job?.status==="SUCCEEDED"?"Đã xác nhận quyền truy cập Ben.":"Kiểm tra email và phạm vi trước khi cấp quyền Ben.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,benAccess:access}});continue;}
    }
    if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
-  result.set(request.replyMessageId,{body:request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":text||BEN_PRIVATE_REPLY,ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!text,...(viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
+  result.set(request.replyMessageId,{body:text||(request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":ownVault?"Chưa hiển thị được kết quả của lượt này. Bạn có thể nhắn tiếp ngay tại đây.":BEN_PRIVATE_REPLY),ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!ownVault&&!text,...(!ownVault&&viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
  }
  return result;
 }
