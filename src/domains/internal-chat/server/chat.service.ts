@@ -1,3 +1,4 @@
+import { recordChatActivity } from "./chat-presence.service";
 import {chatTypingPeople} from "./chat-typing.service";
 import {waitingVaultBenConversation} from "./vault-ben-continuation";
 import {ensurePersonalVaultConversation} from "./personal-vault.service";
@@ -339,6 +340,7 @@ export async function sendChat(
           actor,
         ),
         sender = await assertChatStaff(tx, actor);
+      await recordChatActivity(tx, actor);
       const previous = await tx.internalChatMessage.findUnique({
         where: {
           senderId_requestId: {
@@ -488,6 +490,7 @@ export async function markChatRead(
       select: { sequence: true },
     });
     if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
+    await recordChatActivity(tx, actor);
     await tx.internalChatState.createMany({
       data: [{ conversationId, userId: actor.id }],
       skipDuplicates: true,

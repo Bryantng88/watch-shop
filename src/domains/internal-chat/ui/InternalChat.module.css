@@ -1466,3 +1466,10 @@
 .messageAction svg{width:16px;height:16px;}
 @media(hover:hover) and (pointer:fine){.messageBody:hover .messageActionBar,.messageBody:focus-within .messageActionBar{opacity:1;pointer-events:auto;}}
 @media(hover:none),(pointer:coarse){.messageActionBar{display:none;}.messageBody{-webkit-touch-callout:none;user-select:none;}}
+
+/* Tiny reader identities stay quiet; the whole indicator opens the existing receipt panel. */
+.deliveryStatus.deliveryButton{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;padding:2px 0;gap:4px;background:transparent;color:var(--chat-muted);font-size:10px;font-weight:400;}
+.deliveryReaders{display:inline-flex;align-items:center;gap:2px;}
+.deliveryReaders .deliveryAvatar{height:18px;width:18px;min-width:18px;font-size:8px;}
+.deliveryRemaining{min-width:18px;font-size:9px;color:var(--chat-muted);text-align:center;}
+.receiptSeen{text-align:right;}.receiptSeen small{display:block;margin-top:3px;font-size:11px;line-height:16px;color:var(--chat-muted);}

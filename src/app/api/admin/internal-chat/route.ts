@@ -1,3 +1,4 @@
+import { recordChatActivity } from "@/domains/internal-chat/server/chat-presence.service";
 import { getMobileNavigationCounts } from "@/domains/admin-home/application/mobile-navigation-counts.query";
 import { chatReferenceDetail } from "@/domains/internal-chat/server/chat-reference-detail.service";
 import {setChatTyping} from "@/domains/internal-chat/server/chat-typing.service";
@@ -30,6 +31,7 @@ export async function GET(request:NextRequest){try{
 }catch(error){return chatFailure(error);}}
 export async function POST(request:NextRequest){try{
   checkChatOrigin(request);const actor=await chatHttpActor(),command=chatCommand.parse(JSON.parse((await boundedChatBody(request,64*1024)).toString("utf8")));
+  if(command.action==="presence"){await recordChatActivity(prisma,actor);return new NextResponse(null,{status:204,headers:chatHeaders});}
   const result=command.action==="typing"?await setChatTyping(command.conversationId,command.sessionId,command.active,actor):command.action==="approveVaultTransfer"?await approveVaultTransfer(command.id,command.reviewKey,actor):command.action==="createGroup"?await createChatGroup(command.input,actor):command.action==="group"?await updateChatGroup(command.input,actor):command.action==="direct"?await openDirectChat(command.userId,actor):command.action==="send"?await sendChat(command.input,actor):command.action==="read"?await markChatRead(command.conversationId,command.messageId,actor):await muteChat(command.conversationId,command.muted,actor);
   return NextResponse.json(result,{headers:chatHeaders});
 }catch(error){return chatFailure(error);}}

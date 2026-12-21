@@ -1,9 +1,10 @@
 "use client";
+import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import { ChatMessageBody } from "./ChatMessageBody";
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
-import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
+import {chatObservedActivity,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
@@ -185,7 +186,7 @@ export function InternalChatPanel({
     ),
     id = conversation?.id || "";
   const [modalBusy,setModalBusy]=useState(false);
-  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number}|null>(null);
+  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number;receipts:ChatReceipt[]}|null>(null);
   const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -221,6 +222,7 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben-review";
+  const otherActivity=conversation?.kind==="DIRECT"&&conversation.other?chatObservedActivity(conversation.other.id,conversation.other.lastActiveAt,messages,state.reads[id]?.states||[]):null;
   const latestOutgoing=[...messages].reverse().find(message=>!message.ben&&message.sender?.id===userId);
   const outgoingId=latestOutgoing?.id;
   const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&latestOutgoing&&!latestOutgoing.pending&&!latestOutgoing.error&&latestOutgoing.sequence!=="0"&&latestOutgoing.recipientSnapshotKnown!==false);
@@ -233,7 +235,7 @@ export function InternalChatPanel({
       if(!live||pending||document.visibilityState!=="visible")return;
       pending=true;
       void store.receipts(id,outgoingId).then(rows=>{
-        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length});
+        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length,receipts:rows});
       }).catch(()=>{/* Retain a confirmed receipt during a transient failure. */}).finally(()=>{pending=false;});
     };
     load();document.addEventListener("visibilitychange",load);window.addEventListener("focus",load);
@@ -761,9 +763,9 @@ export function InternalChatPanel({
                 </span>
                 <span className={styles.identityText}>
                   <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
-                  <small title={!vault&&conversation?.kind==="DIRECT"&&conversation.other?.lastActiveAt?time(conversation.other.lastActiveAt):undefined}>
+                  <small title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
                     {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
-                      ? conversation.other?.active ? chatLastAccess(conversation.other.lastActiveAt) : "Chỉ xem lịch sử"
+                      ? conversation.other?.active ? chatLastAccess(otherActivity) : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
                   </small>
                 </span>
@@ -933,7 +935,7 @@ export function InternalChatPanel({
                       <time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time>
                     </span>}
                   </ChatMessageBody>
-                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<span className={styles.deliveryStatus}>{chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})}</span>}
+                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<ChatDeliveryStatus label={chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})} receipts={delivery?.conversationId===id&&delivery.messageId===message.id?delivery.receipts:[]} interactive={!vault&&!message.pending&&!message.error} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
               ))}
@@ -1302,7 +1304,7 @@ export function InternalChatPanel({
                           {r.person.active ? "Người nhận lúc gửi" : "Ngừng hoạt động"}
                         </small>
                       </div>
-                      <span>{r.seen ? "Đã xem" : "Chưa xem"}</span>
+                      <span className={styles.receiptSeen}>{r.seen ? <>Đã xem{r.readAt&&<small><time dateTime={r.readAt}>{time(r.readAt)}</time></small>}</> : "Chưa xem"}</span>
                     </div>
                   ))}
                   {receipts.length === 0 && (

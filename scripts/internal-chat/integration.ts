@@ -198,10 +198,13 @@ async function main() {
   );
   const send = input(direct, "Private @Vi");
   send.mentions = [b.id];
+  await prisma.user.update({where:{id:a.id},data:{lastActiveAt:null}});
+  const sendObserved=Date.now();
   const copies = await Promise.all(
     Array.from({ length: 5 }, () => chat.sendChat(send, a)),
   );
   assert.ok(copies.every((m) => m.id === copies[0].id));
+  assert.ok((await prisma.user.findUniqueOrThrow({where:{id:a.id}})).lastActiveAt!.getTime()>=sendObserved,"accepted sends record confirmed activity without a separate heartbeat");
   const directPreview=(await chat.chatBootstrap(b)).conversations.find(c=>c.id===direct)!.lastMessage!;
   assert.equal(directPreview.senderId,a.id);assert.equal(directPreview.senderName,users[0].name);assert.equal(directPreview.isBen,false);
 
@@ -251,6 +254,8 @@ async function main() {
   let receipts = await chat.chatReceipts(direct, copies[0].id, a);
   assert.equal(receipts.find((r) => r.person.id === b.id)?.seen, false);
   const second = await chat.sendChat(input(direct, "Second"), a);
+  await prisma.user.update({where:{id:b.id},data:{lastActiveAt:null}});
+  const readObserved=Date.now();
   await Promise.all([
     chat.markChatRead(direct, second.id, b),
     chat.markChatRead(direct, copies[0].id, b),
@@ -259,6 +264,7 @@ async function main() {
     where: { conversationId_userId: { conversationId: direct, userId: b.id } },
   });
   assert.equal(String(state.lastReadSequence), second.sequence);
+  assert.ok((await prisma.user.findUniqueOrThrow({where:{id:b.id}})).lastActiveAt!.getTime()>=readObserved,"confirmed reads update the same activity record");
   receipts = await chat.chatReceipts(direct, copies[0].id, a);
   assert.equal(receipts.find((r) => r.person.id === b.id)?.seen, true);
   assert.equal(

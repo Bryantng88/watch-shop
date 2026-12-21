@@ -107,15 +107,15 @@ export function chatPosition(roles: readonly { name: string }[]) {
 
 /** Last observed foreground interaction, not an online or read-receipt claim. */
 export function chatLastAccess(value?: string | null, now = Date.now()) {
-  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa có hoạt động";
+  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa ghi nhận hoạt động";
   const seconds = Math.floor(Math.max(0, now - Date.parse(value)) / 1000);
-  if (seconds < 60) return "Active just now";
+  if (seconds < 90) return "Đang hoạt động";
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `Active ${minutes}m ago`;
+  if (minutes < 60) return `Hoạt động ${minutes} phút trước`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Active ${hours}h${minutes % 60 ? ` ${minutes % 60}m` : ""} ago`;
+  if (hours < 24) return `Hoạt động ${hours} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ""} trước`;
   const days = Math.floor(hours / 24);
-  return `Active ${days}d${hours % 24 ? ` ${hours % 24}h` : ""} ago`;
+  return `Hoạt động ${days} ngày${hours % 24 ? ` ${hours % 24} giờ` : ""} trước`;
 }
 
 export function chatPreviewText(message:{senderId?:string|null;isBen?:boolean;senderName:string;body:string},viewerId:string) {
@@ -136,4 +136,10 @@ export function chatDeliveryLabel(message:Pick<ChatMessage,"pending"|"error"|"se
   if(vault)return "Đã lưu";
   if(summary&&summary.total>0&&summary.seen>0&&summary.seen<=summary.total)return group?`Đã xem ${summary.seen}/${summary.total}`:"Đã xem";
   return "Đã gửi";
+}
+
+/** Confirmed observations of this person only; never another sender or an automated Ben reply. */
+export function chatObservedActivity(personId: string, profile: string | null | undefined, messages: readonly ChatMessage[], reads: readonly {userId:string;readAt?:string|null}[]) {
+  const candidates=[profile,...messages.filter(message=>!message.ben&&!message.pending&&!message.error&&message.sender?.id===personId).map(message=>message.createdAt),...reads.filter(row=>row.userId===personId).map(row=>row.readAt)];
+  return candidates.filter((value):value is string=>Boolean(value&&Number.isFinite(Date.parse(value)))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
 }
