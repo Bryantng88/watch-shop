@@ -1,5 +1,5 @@
 import { z } from "zod";
-import {reviewBindingSchema} from "@/domains/ai-assistant/review-approval";
+import {reviewBindingSchema} from "../../ai-assistant/review-approval";
 export const chatId = z
   .string()
   .min(1)
