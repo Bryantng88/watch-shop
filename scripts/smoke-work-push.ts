@@ -9,6 +9,8 @@ import {workRoute} from '../src/domains/notification/server/work-push-policy';
 async function main(){
  const url=new URL(process.env.DATABASE_URL||'');assert.equal(url.hostname,'127.0.0.1');assert.equal(url.pathname,'/work_push_test');
  const suffix=randomUUID();const now=new Date();
+ const priorUpdatePolicy=await prisma.notificationEventPolicy.findUnique({where:{eventKey:'WORK_UPDATED'}});
+ await prisma.notificationEventPolicy.upsert({where:{eventKey:'WORK_UPDATED'},create:{eventKey:'WORK_UPDATED',inboxEnabled:true,pushEnabled:true,updatedByUserId:'synthetic-fixture'},update:{inboxEnabled:true,pushEnabled:true}});
  console.log('push fixture: creating users');
  const [owner,recipient,partial]=await Promise.all(['owner','recipient','partial'].map(name=>prisma.user.create({data:{email:`push-${name}-${suffix}@example.invalid`}})));
  console.log('push fixture: creating item');
@@ -144,6 +146,7 @@ async function main(){
   await prisma.taskItem.delete({where:{id:privateItem.id}});
   console.log('Work notifications, scoped checklist view/edit, sibling isolation, parent-write denial, revocation and redaction checks passed');
  }finally{
+  if(priorUpdatePolicy)await prisma.notificationEventPolicy.update({where:{eventKey:'WORK_UPDATED'},data:priorUpdatePolicy});else await prisma.notificationEventPolicy.delete({where:{eventKey:'WORK_UPDATED'}});
   await prisma.workPushDelivery.deleteMany();await prisma.taskItem.deleteMany({where:{personalOwnerUserId:owner.id}});await prisma.user.deleteMany({where:{id:{in:[owner.id,recipient.id,partial.id]}}});await prisma.$disconnect();
  }
 }

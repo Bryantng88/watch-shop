@@ -70,7 +70,7 @@ jobs:
           mkdir -p .generated
           node - <<'JS'
           const fs=require('node:fs');
-          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|lastActiveAt|authDeviceSessions|notificationPreferences).*\n/gm,'');
+          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  @@index\(\[(?:userId, updatedAt, isRead|updatedAt)\], map: "Notification_(?:user_updated_read|updated)_policy_idx"\)\n/gm,'').replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|lastActiveAt|authDeviceSessions|notificationPreferences).*\n/gm,'');
           fs.writeFileSync('.generated/chat-before.prisma',schema);
           JS
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate

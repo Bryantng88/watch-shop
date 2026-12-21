@@ -29,4 +29,3 @@
 .preview{display:flex;gap:12px;align-items:center;padding:16px;background:var(--am-soft);border-radius:12px}
 .avatar{width:44px;height:44px;flex:none}
 @media(max-width:600px){.toolbar{align-items:stretch}.search{flex-basis:100%}.select{max-width:100%;width:100%}.choices{grid-template-columns:1fr}.summary{gap:8px}.prefsChannels{gap:16px}.input,.select{min-height:44px;font-size:16px}}
-
