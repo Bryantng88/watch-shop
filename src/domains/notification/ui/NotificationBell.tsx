@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useId,useRef,useState} from "react";
 import Link from "next/link";
+import {NOTIFICATION_CONVERSATION_HREF} from "../shared/conversation";
 import {NotificationPreviewItem} from "./NotificationPreviewItem";
 import {usePathname} from "next/navigation";
 import {Bell,X,RefreshCw} from "lucide-react";
@@ -49,7 +50,7 @@ export function NotificationBell({userId,unreadCount,summaryError=false,onUnread
      <NotificationPreviewItem item={item} onOpen={()=>close()}/>
     </li>)}</ul>}
    </div>
-   <footer className="border-t border-slate-100 px-3 py-2"><Link href="/admin/notifications" onClick={()=>close()} className="inline-flex min-h-8 items-center text-sm font-semibold text-blue-700 underline-offset-4 hover:underline focus-visible:underline">Xem tất cả thông báo</Link></footer>
+   <footer className="border-t border-slate-100 px-3 py-2"><Link href={NOTIFICATION_CONVERSATION_HREF} onClick={()=>close()} className="inline-flex min-h-8 items-center text-sm font-semibold text-blue-700 underline-offset-4 hover:underline focus-visible:underline">Mở hội thoại Thông báo</Link></footer>
   </AdminAnchoredPopover>}
  </>;
 }

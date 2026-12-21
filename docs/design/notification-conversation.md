@@ -1,0 +1,13 @@
+# Notification conversation
+
+“Thông báo” is a read-only system destination in the conversation list. It presents each signed-in staff user's existing Notification inbox; it is not a shared chat room and never inserts an InternalChatMessage. Existing recipients, business-event deduplication, priorities and Zalo delivery remain authoritative. Existing business-inbox event coverage is retained, with the published-media milestone added alongside the existing Zalo template; this change does not scrape Zalo or change channel configuration.
+
+The system feed uses `channel=system` and excludes `INTERNAL_CHAT_*` notifications, because those already belong to ordinary conversations and their unread badges. Every query and cursor remains bound to the authenticated user's ID. Cards retain existing permission redaction and safe internal destinations. Optional Inline photos require PRODUCT_VIEW (or Admin), use current product media and are suppressed for unavailable notifications and order cards. Actor display comes from the existing event actor, when available. No raw event metadata is exposed.
+
+The bell's “Mở hội thoại Thông báo” link opens `/admin/personal-work?chat=system-notifications`. The existing full notification history remains accessible at `/admin/notifications`. The bell may include chat alerts as well, so its total can differ from this system-only feed; the underlying per-item read state is shared. Chat navigation counts add system-feed unread items once.
+
+Default-view cards acknowledge reading only after 900ms with at least 60% visible, in the foreground, focused, active conversation and without an open dialog. Writes use the existing owner-scoped read endpoint, are serialized, and update the UI after acknowledgement. Hidden/offscreen cards are not acknowledged. The Unread filter uses explicit per-card acknowledgement so the list does not disappear automatically. Failed writes retain unread state and expose retry. Cross-tab changes reuse the existing inbox event/storage contract.
+
+Search and filters stay behind compact header controls. History is chronological with bounded page loading; refresh does not force a user reading above back to the newest entries. The conversation has no free-text composer, membership editor or manual-message path. Opening a business link preserves business authorization.
+
+No migration or production configuration change is required. Verification includes source policy fixtures, real component/browser checks at mobile/desktop widths in both themes, plus disposable PostgreSQL ownership/read-state acceptance in CI. Preview uses synthetic data and does not contact Zalo.

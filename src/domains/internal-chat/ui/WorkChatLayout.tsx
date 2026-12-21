@@ -119,7 +119,7 @@ export function WorkChatLayout({
   }, [disabled, store]);
   if (disabled) return <>{children}</>;
   const unread =
-    state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0;
+    (state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0)+(state.notificationPage?.unreadCount||0);
   return (
     <>
       <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>

@@ -1,4 +1,6 @@
 "use client";
+import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
+import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
@@ -589,6 +591,8 @@ export function InternalChatPanel({
       else await store.direct(personId,{onSelected:()=>onOpenConversation?.(),isCurrent:()=>request===openingRequest.current});
     }catch(error){if(request===openingRequest.current)fail(id,error);}finally{if(request===openingRequest.current)setOpening(null);}
   }
+  const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
+  const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
       {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
       {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
@@ -596,6 +600,11 @@ export function InternalChatPanel({
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
+    <Button data-mobile-row className={styles.conversationRow} data-unread={Boolean(notificationPage?.unreadCount)} aria-label="Thông báo" aria-pressed={notificationOpen} onClick={()=>void select(NOTIFICATION_CONVERSATION_ID)}>
+      <span className={styles.navAvatar}><span className={`${styles.avatar} ${styles.notificationAvatar}`}><Bell aria-hidden="true"/></span></span>
+      <span className={styles.navCopy}><span className={styles.navTop}><b>Thông báo</b></span><small>{notificationPage?.items[0]?.title||"Thông báo từ hệ thống"}</small></span>
+      <ConversationMeta message={notificationPage?.items[0]} unread={notificationPage?.unreadCount}/>
+    </Button>
     <Button data-mobile-row className={styles.conversationRow} data-unread={Boolean(vaultRoom?.unreadCount)} aria-label="Kho riêng" aria-pressed={vault} disabled={!vaultRoom||state.expired} onClick={()=>{if(vaultRoom)void select(vaultRoom.id);}}>
       <span className={styles.navAvatar}><Image src="/ben/avatar.jpg" alt="" width={48} height={48} className={styles.vaultAvatar}/></span>
       <span className={styles.navCopy}><span className={styles.navTop}><b>Kho riêng</b></span><small>{vaultRoom?.lastMessage?chatPreviewText(vaultRoom.lastMessage,userId):"Ghi chú, ảnh, tệp và @Ben"}</small></span>
@@ -637,6 +646,7 @@ export function InternalChatPanel({
       </div>
       {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
 
+      {notificationOpen?<NotificationConversation userId={userId} active={active} onBack={onBack} onRefreshSummary={store.refreshNotifications} summary={notificationPage}/>:<>
       {assistant && (
         <div className={styles.assistantSlot} hidden={!ben || inbox || vault}>
           {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
@@ -1204,6 +1214,7 @@ export function InternalChatPanel({
         </div>
       )}
       {mobileReference&&<ChatReferenceMobileView reference={mobileReference} onClose={()=>setMobileReference(null)}/>}
+      </>}
       {modal && (
         <Modal
           busy={modalBusy}

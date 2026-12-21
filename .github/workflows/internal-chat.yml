@@ -33,6 +33,7 @@ on:
       - "prisma/**"
       - "public/ben-sw.js"
       - "scripts/internal-chat/**"
+      - "scripts/notification-conversation/**"
       - ".github/workflows/internal-chat.yml"
 permissions:
   contents: read
@@ -86,6 +87,9 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221140000_auth_device_sessions/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/policy.cjs
+      - run: node scripts/notification-conversation/policy.cjs
+      - name: Lint notification conversation
+        run: npx eslint src/domains/notification/ui/NotificationConversation.tsx src/domains/notification/ui/NotificationBell.tsx src/domains/notification/ui/inbox-client.ts src/domains/notification/shared/inbox.ts src/domains/notification/shared/conversation.ts src/domains/notification/server/inbox.service.ts src/domains/notification/server/business-inbox-policy.ts src/domains/notification/server/business-inbox-policy.test.ts src/app/api/admin/notifications/route.ts scripts/notification-conversation
       - run: node scripts/check-mobile-chat-push.cjs
       - run: node scripts/check-ben-chat-entry.cjs
       - run: node scripts/check-ben-shell-entry.cjs
@@ -101,8 +105,9 @@ jobs:
       - run: node scripts/internal-chat/reference-detail.cjs
       - run: node --import tsx --test src/domains/internal-chat/shared/personal-vault-conversation.test.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
+      - run: timeout 120s node --import tsx scripts/notification-conversation/integration.ts
       - name: Lint changed chat and integration surfaces
-        run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
+        run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/notification-conversation src/domains/notification/ui/NotificationConversation.tsx src/domains/notification/server/inbox.service.ts scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
       - run: npx tsc --noEmit
       - run: npm run build
       - name: Browser acceptance
@@ -110,6 +115,7 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
+          node scripts/notification-conversation/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
           node scripts/internal-chat/presence.cjs
           node scripts/internal-chat/composer-scroll.cjs
@@ -131,6 +137,7 @@ jobs:
             .generated/chat-*.png
             .generated/roster-262/*.png
             .generated/message-cards-262/*.png
+            .generated/notification-conversation/*.png
 
   ben-protocol:
     runs-on: ubuntu-24.04
