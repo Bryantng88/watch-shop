@@ -98,3 +98,33 @@ export function chatPosition(roles: readonly { name: string }[]) {
     .sort((a, b) => a.localeCompare(b, "vi"))
     .join(" · ");
 }
+
+/** Last observed foreground interaction, not an online or read-receipt claim. */
+export function chatLastAccess(value?: string | null, now = Date.now()) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa ghi nhận truy cập";
+  const minutes = Math.floor(Math.max(0, now - Date.parse(value)) / 60000);
+  if (minutes < 1) return "Vừa truy cập";
+  if (minutes < 60) return `Truy cập ${minutes} phút trước`;
+  if (minutes < 1440) return `Truy cập ${Math.floor(minutes / 60)} giờ trước`;
+  return `Truy cập ${new Intl.DateTimeFormat("vi-VN", {timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value))}`;
+}
+
+export function chatPreviewText(message:{senderId?:string|null;isBen?:boolean;senderName:string;body:string},viewerId:string) {
+  const sender=message.isBen?"Ben":message.senderId===viewerId?"Bạn":message.senderName||"Thành viên";
+  return `${sender}: ${message.body||"Đã gửi nội dung đính kèm"}`;
+}
+
+/** A time block is independent of who speaks; a long pause starts a new block. */
+export function startsChatTimeBlock(previous: ChatMessage | undefined, message: ChatMessage) {
+  return !previous || chatDay(previous.createdAt)!==chatDay(message.createdAt) || Date.parse(message.createdAt)-Date.parse(previous.createdAt)>=15*60000;
+}
+export function chatTimeBlockLabel(value:string, now=new Date()) {
+  return `${chatClock(value)} · ${chatDate(value,now)}`;
+}
+export function chatDeliveryLabel(message:Pick<ChatMessage,"pending"|"error"|"sequence">, summary?:{seen:number;total:number}, {vault=false,group=false}:{vault?:boolean;group?:boolean}={}) {
+  if(message.error)return "Gửi thất bại";
+  if(message.pending||message.sequence==="0")return "Đang gửi…";
+  if(vault)return "Đã lưu";
+  if(summary&&summary.total>0&&summary.seen>0&&summary.seen<=summary.total)return group?`Đã xem ${summary.seen}/${summary.total}`:"Đã xem";
+  return "Đã gửi";
+}

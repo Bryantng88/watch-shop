@@ -1,4 +1,5 @@
 "use client";
+import {UserActivityHeartbeat} from "@/domains/shared/ui/navigation/UserActivityHeartbeat";
 import {AuthSessionKeeper} from "@/domains/shared/ui/navigation/AuthSessionKeeper";
 import {MobileBusinessProvider,MobileBusinessNavigation,MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
@@ -68,7 +69,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
     }
 
     return (
-        <MobileBusinessProvider key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
+        <MobileBusinessProvider key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><UserActivityHeartbeat/><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
         {isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
             {mobileBusiness&&!isBenWatchList&&!isBenMediaList&&<div className="min-[761px]:hidden"><MobileChatReturn className="mx-4"/></div>}{children}
             

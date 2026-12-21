@@ -392,9 +392,7 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await work.locator("article[data-own=true]").count(),1,"own messages have right-side ownership");
     assert.equal(await work.locator("article[data-own=true]").evaluate(el=>getComputedStyle(el).flexDirection),"row-reverse");
     assert.equal(await work.locator("article[data-own=true] b").count(),0,"sender name is not repeated above own message");
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll('article[data-own="true"] [role="img"][aria-label="Long"] img')).some(image=>image.complete&&image.naturalWidth>0));
-    const ownAvatar=work.locator('article[data-own=true] [role="img"][aria-label="Long"] img');
-    assert.equal(await ownAvatar.getAttribute("src"),"/api/media/sign?key=avatars%2Flong.png","message avatar resolves the stored media key just like the group avatar");
+    assert.equal(await work.locator('article[data-own=true] [role="img"]').count(),0,"outgoing messages do not reserve a viewer avatar column");
     const missingAvatar=dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).getByRole("img",{name:"Vi",exact:true});
     await missingAvatar.getByText("V",{exact:true}).waitFor();
     assert.equal(await missingAvatar.locator("img").count(),0,"an unavailable image retains the initials fallback");
@@ -419,7 +417,8 @@ new Function("require", "exports", require("typescript").transpileModule(
     assert.equal(await dock.locator("article").count(), 2);
     await dock.locator("article").first().hover();
     assert.equal(await dock.locator("article time").count(),1,"nearby messages by one sender share a timestamp");
-    assert.equal(await dock.locator("article [aria-haspopup=dialog] time").count(),0,"timestamps remain outside bubbles");
+    assert.equal(await dock.locator("article [aria-haspopup=dialog] time").count(),1,"a burst ends with one timestamp inside its final bubble");
+    assert.equal(await dock.locator("article").first().locator("time").count(),0,"earlier bubbles in the same burst do not repeat the time");
     await dock
       .getByRole("button", { name: "Thao tác tin nhắn của Long" })
       .first()

@@ -1,3 +1,4 @@
+import { resolveProductDisplayImage } from "@/domains/shared/media/server/display-image";
 import type { DB } from "@/server/db/client";
 import type { ChatActor } from "./chat-access";
 import { assertPersonalWorkAccess } from "@/domains/personal-work/server/personal-work.service";
@@ -38,12 +39,17 @@ export async function resolveChatReference(
   if (input.type === "WATCH" && permitted("PRODUCT_VIEW")) {
     const product = await db.product.findUnique({
       where: { id: input.id },
-      select: { id: true, title: true, watch: { select: { id: true } } },
+      select: {
+        id: true, title: true, watch: { select: { id: true } },
+        primaryImageUrl: true, storefrontImageKey: true,
+        productImage: { where: { role: "INLINE" }, select: { fileKey: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }], take: 1 },
+      },
     });
     if (product?.watch)
       return {
         ...input,
         title: product.title || "Đồng hồ",
+        imageUrl: resolveProductDisplayImage(product),
         href: `/admin/watches/${encodeURIComponent(input.id)}`,
         available: true,
       };
@@ -76,3 +82,4 @@ export async function resolveChatReference(
   }
   return unavailable;
 }
+

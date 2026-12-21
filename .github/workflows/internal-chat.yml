@@ -9,6 +9,8 @@ on:
       - "src/domains/personal-work/ui/**"
       - "src/domains/notification/**"
       - "src/app/api/admin/internal-chat/**"
+      - "src/app/api/admin/presence/**"
+      - "src/domains/shared/ui/navigation/UserActivityHeartbeat.tsx"
       - "src/app/api/admin/mobile-navigation/**"
       - "src/domains/admin-home/application/mobile-navigation-counts.query.ts"
       - "src/app/(admin)/admin/_client/AdminShell.tsx"
@@ -67,7 +69,7 @@ jobs:
           mkdir -p .generated
           node - <<'JS'
           const fs=require('node:fs');
-          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|authDeviceSessions).*\n/gm,'');
+          const schema=fs.readFileSync('prisma/schema.prisma','utf8').replace(/\r\n/g,'\n').split('enum InternalChatKind')[0].replace(/^  internalChat(?:Messages|States).*\n/gm,'').replace(/^  (?:chatGroupManage|personalStorageQuotaBytes|personalFiles|lastActiveAt|authDeviceSessions).*\n/gm,'');
           fs.writeFileSync('.generated/chat-before.prisma',schema);
           JS
           npx prisma db push --schema .generated/chat-before.prisma --skip-generate
@@ -79,6 +81,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220143000_private_vault_conversation/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220180000_vault_ben_continuation/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261220210000_internal_chat_typing/migration.sql
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221120000_user_last_active/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221100000_ben_access_delivery/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221140000_auth_device_sessions/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
@@ -94,6 +97,7 @@ jobs:
       - run: node scripts/internal-chat/vault-source-browse.cjs
       - run: node scripts/internal-chat/storage-policy.cjs
       - run: node scripts/internal-chat/reference-search.cjs
+      - run: node scripts/internal-chat/watch-reference.cjs
       - run: node scripts/internal-chat/reference-detail.cjs
       - run: node --import tsx --test src/domains/internal-chat/shared/personal-vault-conversation.test.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/integration.ts
@@ -107,6 +111,11 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/internal-chat/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs
+          node scripts/internal-chat/presence.cjs
+          node scripts/internal-chat/composer-scroll.cjs
+          node scripts/internal-chat/send-focus.cjs
+          node scripts/internal-chat/roster-identity.cjs
+          node scripts/internal-chat/message-cards.cjs
           node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/mobile-badges.cjs
@@ -118,7 +127,10 @@ jobs:
         with:
           name: internal-chat-screenshots
           include-hidden-files: true
-          path: .generated/chat-*.png
+          path: |
+            .generated/chat-*.png
+            .generated/roster-262/*.png
+            .generated/message-cards-262/*.png
 
   ben-protocol:
     runs-on: ubuntu-24.04

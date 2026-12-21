@@ -58,11 +58,13 @@ export const chatPerson = (user: {
   name: string | null;
   avatarUrl: string | null;
   isActive: boolean;
+  lastActiveAt?: Date | null;
 }): ChatPerson => ({
   id: user.id,
   name: user.name || "Thành viên",
   avatarUrl: user.avatarUrl,
   active: user.isActive,
+  lastActiveAt: user.lastActiveAt?.toISOString() ?? null,
   ...(user.roles?.length?{position:chatPosition(user.roles)}:{}),
 });
 export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
@@ -87,6 +89,8 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         take: 1,
         select: {
           sequence: true,
+          senderId: true,
+          benReply: {select:{id:true}},
           body: true,
           createdAt: true,
           sender: { select: { name: true } },
@@ -153,7 +157,9 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         lastMessage: message
           ? {
               body: message.body.slice(0, 180),
-              senderName: message.sender?.name || "Thành viên",
+              senderId: message.senderId,
+              isBen: Boolean(message.benReply),
+              senderName: message.benReply ? "Ben" : message.sender?.name || "Thành viên",
               createdAt: message.createdAt.toISOString(),
             }
           : null,

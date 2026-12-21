@@ -58,6 +58,7 @@ const endpoint = "/api/admin/internal-chat";
 type Pending = {
   requestId: string;
   signature: string;
+  restoredDraft?: ChatDraft;
   payload: {
     conversationId: string;
     requestId: string;
@@ -529,11 +530,12 @@ export function createChatStore(userId: string) {
       await loading;
       return result.id;
     },
-    async send(id: string) {
+    async send(id: string, retryMessage?: ChatMessage) {
       if (state.sending[id]) return;
       typing(id,false);
       if (state.historyMode[id]) await store.latest(id);
-      const draft = store.draft(id);
+      if(retryMessage&&(!retryMessage.error||retryMessage.sender?.id!==userId||retryMessage.conversationId!==id))throw new Error("Không thể gửi lại tin nhắn này.");
+      const draft:ChatDraft = retryMessage?{body:retryMessage.body,mentions:retryMessage.mentionedUserIds,references:retryMessage.references.map(({type,id})=>({type,id})),attachments:retryMessage.attachments,replyTo:retryMessage.replyTo}:store.draft(id);
       if (
         !draft.body.trim() &&
         !draft.attachments.length &&
@@ -543,7 +545,7 @@ export function createChatStore(userId: string) {
       const signature = JSON.stringify(draft),
         old = pending.get(id),
         requestId =
-          old?.signature === signature ? old.requestId : crypto.randomUUID();
+          retryMessage?.requestId || (old?.signature === signature ? old.requestId : crypto.randomUUID());
       const attempt: Pending = {
         requestId,
         signature,
@@ -557,7 +559,11 @@ export function createChatStore(userId: string) {
           replyToId: draft.replyTo?.id || null,
         },
       };
+      // Retrying may clear a restored failed draft, but never edits to the next draft.
+      const clearRestored=retryMessage&&old?.requestId===requestId&&old.restoredDraft===store.draft(id);
       pending.set(id, attempt);
+      // The outgoing snapshot is independent of the now-editable composer.
+      if(!retryMessage||clearRestored)store.updateDraft(id,emptyChatDraft());
       const self = state.bootstrap?.people.find((p) => p.id === userId) || {
         id: userId,
         name: "Bạn",
@@ -598,7 +604,7 @@ export function createChatStore(userId: string) {
         messages: {
           ...state.messages,
           [id]: boundedMessageWindow(uniqueMessages([
-            ...(state.messages[id] || []).filter((m) => !m.error),
+            ...(state.messages[id] || []),
             optimistic,
           ]),false).items,
         },
@@ -609,8 +615,6 @@ export function createChatStore(userId: string) {
           action: "send",
           input: attempt.payload,
         });
-        if (JSON.stringify(store.draft(id)) === signature)
-          store.updateDraft(id, emptyChatDraft());
         pending.delete(id);
         emit({
           benActivity: {...state.benActivity,[id]:benChatCommand(attempt.payload.body,Boolean(state.bootstrap?.conversations.find(room=>room.id===id)?.isVault))!==null?"QUEUED":state.benActivity[id]},
@@ -634,6 +638,9 @@ export function createChatStore(userId: string) {
       } catch (e) {
         const error =
           e instanceof Error ? e.message : "Chưa gửi được tin nhắn.";
+        if(!state.expired&&state.bootstrap?.conversations.some(room=>room.id===id)&&JSON.stringify(store.draft(id))===JSON.stringify(emptyChatDraft())){
+          store.updateDraft(id,draft);attempt.restoredDraft=store.draft(id);
+        }
         if (!state.expired)
           emit({
             errors: { ...state.errors, [id]: error },

@@ -26,6 +26,7 @@ async function main(){
  await Promise.all([publishChatBenReplies(),publishChatBenReplies()]);job=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:job.id}});
  assert.equal((await chatMessages(group,caller)).benActivity,null);
  assert.ok(job.replyMessageId);assert.equal(await prisma.internalChatMessage.count({where:{requestId:"ben:"+job.id}}),1);
+ const benPreview=(await chatBootstrap(member)).conversations.find(c=>c.id===group)!.lastMessage!;assert.equal(benPreview.senderName,"Ben");assert.equal(benPreview.isBen,true);assert.equal(benPreview.senderId,null);
  let page=await chatMessages(group,member);assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.body,"ANSWER_FIRST");assert.equal(page.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,undefined);
  const ownedPage=await chatMessages(group,caller);assert.equal(ownedPage.items.find(m=>m.id===job.replyMessageId)?.ben?.privateConversationId,run.id);
  await sendAssistant(caller.id,{id:run.id,requestKey:randomUUID(),text:"Private followup"});const follow=await assistantWorker("claim",{});const next=follow.run as {id:string;leaseToken:string};await assistantWorker("finish",{id:next.id,leaseToken:next.leaseToken,reply:"PRIVATE_ONLY_FOLLOWUP"});

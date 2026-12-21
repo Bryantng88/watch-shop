@@ -1,4 +1,5 @@
 export type ChatPerson = {
+  lastActiveAt?: string | null;
   position?: string;
   id: string;
   name: string;
@@ -10,6 +11,7 @@ export type ChatReferenceInput = {
   id: string;
 };
 export type ChatReference = ChatReferenceInput & {
+  imageUrl?: string | null;
   title: string;
   href: string | null;
   available: boolean;
@@ -51,7 +53,7 @@ export type ChatConversation = {
   lastReadSequence: string;
   muted: boolean;
   unreadCount: number;
-  lastMessage: { senderName: string; body: string; createdAt: string } | null;
+  lastMessage: { senderId?: string | null; isBen?: boolean; senderName: string; body: string; createdAt: string } | null;
 };
 export type ChatGroupSettings = { id: string; name: string; canGrantHistory?:boolean; memberIds: string[]; members?: Array<{userId:string;historyPolicy:"FULL"|"FROM_JOIN";joinedAt:string;source:string}>; version: number };
 export type ChatBootstrap = {
