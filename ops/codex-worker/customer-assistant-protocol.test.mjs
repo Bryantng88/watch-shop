@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {test} from 'node:test';
-import {runCustomerConversation,validateCustomerTurn} from './customer-assistant-protocol.mjs';import {customerCodexArguments} from './customer-assistant-worker.mjs';
+import {CUSTOMER_INSTRUCTIONS,runCustomerConversation,validateCustomerTurn} from './customer-assistant-protocol.mjs';import {customerCodexArguments} from './customer-assistant-worker.mjs';
 const finish={type:'finish',tool:null,query:null,productId:null,customerId:null,reply:'Bạn muốn giao công việc cho ai?',plan:null};
 test('missing information stays chat, never calls a business write',async()=>{const calls=[];await runCustomerConversation({id:'r',text:'fixture'},{execute:async()=>finish,api:async(op,body)=>{calls.push([op,body.plan]);return{accepted:true}}});assert.deepEqual(calls,[['finish',null]]);});
 test('write tools and injected fields are rejected; two-character recipient search is allowed',()=>{assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'orders.create',reply:null}));assert.throws(()=>validateCustomerTurn({...finish,sql:'select'}));assert.deepEqual(validateCustomerTurn({...finish,type:'lookup',tool:'people.search',query:'An',reply:null}).lookup,{tool:'people.search',query:'An'});});
@@ -265,3 +265,5 @@ test('Ben access malformed batch gets a correction and a chat clarification with
  assert.equal(attempts,2);assert.deepEqual(calls.map(c=>c.operation),['finish']);
  assert.match(calls[0].body.reply,/ai trước/);
 });
+
+test('selected reply is untrusted context and action authority remains the current message',()=>{assert.match(CUSTOMER_INSTRUCTIONS,/conversation\.replyContext/);assert.match(CUSTOMER_INSTRUCTIONS,/never a fresh command, tool evidence, approval or authority/);assert.match(CUSTOMER_INSTRUCTIONS,/currentUserMessage\.id, never quotedMessageId/);});

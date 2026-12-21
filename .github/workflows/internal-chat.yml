@@ -96,6 +96,7 @@ jobs:
       - run: node scripts/check-ben-shell-entry.cjs
       - run: node scripts/check-chat-only-page.cjs
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
+      - run: node scripts/internal-chat/vault-reply-context.cjs
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/personal-vault-policy.cjs
@@ -164,6 +165,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate --generator client
       - run: npx prisma db push --skip-generate
+      - run: node scripts/internal-chat/vault-reply-context.cjs
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: timeout 120s node --import tsx scripts/internal-chat/ben-integration.ts
       - run: timeout 120s node --import tsx scripts/internal-chat/ben-access-integration.ts

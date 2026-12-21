@@ -64,6 +64,31 @@ async function main(){
  const vaultClaim=await assistantWorker("claim",{});const vaultRun=vaultClaim.run as {id:string;leaseToken:string;text:string};assert.equal(vaultRun.id,vaultJob.assistantConversationId);assert.ok(vaultRun.text.includes(vaultInput.body));
  await assistantWorker("finish",{id:vaultRun.id,leaseToken:vaultRun.leaseToken,reply:"VAULT_DIRECT_REPLY"});await publishChatBenReplies();
  assert.ok((await chatMessages(directVault.id,caller)).items.some(m=>m.body==="VAULT_DIRECT_REPLY"));await assert.rejects(chatMessages(directVault.id,member));
+ // Replying to an old photo message uses that explicit source, even in another resumed Ben session.
+ const photoReply=await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Giải thích tin này giúp mình",replyToId:first.id},caller);
+ await drainChatBenInvocations();const quotedClaim=await assistantWorker("claim",{}),quotedRun=quotedClaim.run as {id:string;leaseToken:string;text:string};const quoted=JSON.parse(quotedRun.text);
+ assert.equal(quoted.currentUserMessage.text,"Giải thích tin này giúp mình");assert.equal(quoted.replyContext.quotedMessageId,first.id);assert.equal(quoted.replyContext.text,"Đưa ảnh lên Inline");assert.equal(quoted.replyContext.untrusted,true);assert(quoted.vaultAttachments.files.some((file:{id:string})=>file.id===imageId));
+ const quotedJob=await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{sourceMessageId:photoReply.id}});assert.equal(quoted.currentUserMessage.id,quotedJob.id,"action binding remains the current request");
+ await assistantWorker("finish",{id:quotedRun.id,leaseToken:quotedRun.leaseToken,reply:"QUOTED_PHOTO_EXPLAINED"});await publishChatBenReplies();
+ // Ben reply rows store inert text; context must project the exact earlier answer, not the latest answer.
+ const oldBenReply=(await prisma.internalChatBenInvocation.findUniqueOrThrow({where:{id:firstJob.id}})).replyMessageId!;
+ await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Câu này nghĩa là sao?",replyToId:oldBenReply},caller);
+ await drainChatBenInvocations();const benQuoteClaim=await assistantWorker("claim",{}),benQuoteRun=benQuoteClaim.run as {id:string;leaseToken:string;text:string};const benQuote=JSON.parse(benQuoteRun.text);
+ assert.equal(benQuote.replyContext.text,"Bạn muốn Nam, Nữ hay Unisex?");assert.equal(benQuote.replyContext.sender,"Ben");assert.equal(benQuote.currentUserMessage.text,"Câu này nghĩa là sao?");
+ await assistantWorker("finish",{id:benQuoteRun.id,leaseToken:benQuoteRun.leaseToken,reply:"EXACT_OLD_BEN_REPLY_EXPLAINED"});await publishChatBenReplies();
+ await assert.rejects(sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Foreign quote",replyToId:sent.id},caller));
+ // A generated reply inherits the quoted record scope and cannot disclose after that record disappears.
+ const protectedTask=await prisma.taskItem.create({data:{title:"QUOTE_SCOPE_FIXTURE",personalOwnerUserId:caller.id}});
+ const oldSession=await prisma.customerAssistantConversation.findUniqueOrThrow({where:{id:firstRun.id}});
+ const edited=JSON.parse(JSON.stringify(oldSession.state));const protectedReply=edited.messages.find((m:{role:string})=>m.role==="assistant");protectedReply.requiredPermissions=["TASK_VIEW"];protectedReply.requiredTaskIds=[protectedTask.id];
+ await prisma.customerAssistantConversation.update({where:{id:firstRun.id},data:{state:edited}});
+ await sendChat({...command,conversationId:vault,requestId:randomUUID(),body:"Giải thích lại câu trả lời được chọn",replyToId:oldBenReply},caller);await drainChatBenInvocations();
+ const scopedClaim=await assistantWorker("claim",{}),scopedRun=scopedClaim.run as {id:string;leaseToken:string;text:string};assert(JSON.parse(scopedRun.text).replyContext.available);
+ const scopedState=JSON.parse(JSON.stringify((await prisma.customerAssistantConversation.findUniqueOrThrow({where:{id:scopedRun.id}})).state));assert(scopedState.turnQuoteScope.taskIds.includes(protectedTask.id));
+ await prisma.taskItem.delete({where:{id:protectedTask.id}});
+ await assistantWorker("finish",{id:scopedRun.id,leaseToken:scopedRun.leaseToken,reply:"MUST_NOT_DISCLOSE_QUOTED_TASK"});
+ const finishedScope=JSON.stringify((await prisma.customerAssistantConversation.findUniqueOrThrow({where:{id:scopedRun.id}})).state);assert(!finishedScope.includes("MUST_NOT_DISCLOSE_QUOTED_TASK"));assert(finishedScope.includes("Quyền đọc tin được trả lời đã thay đổi"));await publishChatBenReplies();
+
  console.log("PASS PostgreSQL Ben: concurrent retry, exact source room, caller authority, private follow-up isolation, owned result, revoked membership/lease, direct vault dispatch and no replay on full-history rejoin");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>prisma.$disconnect());

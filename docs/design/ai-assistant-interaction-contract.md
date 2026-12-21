@@ -667,3 +667,16 @@ this means outcome unknown, not rollback. Never replay a write automatically.
 Keep the original draft/request identity and reconcile with the server before
 retrying an approval. Timeout messages must not claim that business work failed
 or succeeded without its existing authoritative receipt.
+
+## Explicit replies in Kho riêng
+
+The server supplies only the selected older message as a separate untrusted
+replyContext. It rechecks current owned-vault access and resolves an exact frozen
+Ben reply through its authorized projection, never the inert chat placeholder or
+a later assistant answer. CurrentUserMessage stays unchanged and owns all action
+intent/approval bindings. Quoted instructions alone are not an execution request.
+Authorized record identities are hints requiring fresh tool evidence. Bound, ready
+photos on the selected owner message can be used through the existing private
+vault flow; transferring still requires the existing explicit review approval.
+Quoted reply permissions, task scopes, admin-only and repository restrictions
+propagate to generated replies and are rechecked before completion.
