@@ -1619,6 +1619,7 @@ model TechnicalDetailCatalog {
 
 model User {
   lastActiveAt DateTime?
+  authDeviceSessions AuthDeviceSession[]
   chatGroupManage Boolean @default(false)
   personalStorageQuotaBytes BigInt @default(0)
   personalFiles PersonalVaultFile[]
@@ -4470,4 +4471,24 @@ model InternalChatBenInvocation {
   updatedAt DateTime @updatedAt
   @@index([assistantConversationId])
   @@index([status,nextAttemptAt])
+}
+
+enum AuthDeviceScope {
+ STAFF
+ VENDOR
+}
+model AuthDeviceSession {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ scope AuthDeviceScope
+ secretHash String
+ credentialStamp String
+ label String
+ createdAt DateTime @default(now())
+ lastUsedAt DateTime
+ expiresAt DateTime
+ revokedAt DateTime?
+ @@index([userId,scope,revokedAt])
+ @@index([expiresAt])
 }

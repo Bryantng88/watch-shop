@@ -105,7 +105,7 @@ async function unit() {
   const loginUser = { id:'staff',name:'Staff',username:'staff',email:null,isActive:true,passwordHash:'fixture-hash',roles:[],vendorTechnicalAccount:null };
   const login = await load('src/app/(admin)/admin/auth/_server/auth.service.ts', {
     './auth.repo': {findUserByLogin:async value=>{loginLookups.push(value);return loginUser},updateLastLogin:async()=>{}},
-    'next/headers': {cookies:async()=>({set:(...args)=>loginCookies.push(args)})},
+    'next/headers': {cookies:async()=>({get:()=>undefined,set:(...args)=>loginCookies.push(args)})},
     'bcryptjs': {compare:async()=>true}, '@/server/auth/auth-cookie':{isAuthCookieSecure:()=>false},
   });
   assert.equal((await login.loginService({identifier:'staff',password:'fixture'})).homePath,'/admin/dashboard');
