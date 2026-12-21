@@ -18,10 +18,13 @@ export async function findUserByEmail(email: string) {
 /** Username excludes @, so the legacy email fallback is unambiguous. */
 export async function findUserByLogin(identifier: string) {
     const normalized = identifier.trim().toLowerCase();
-    return prisma.user.findUnique({
-        where: normalized.includes("@") ? { email: identifier.trim() } : { username: normalized },
-        include: { vendorTechnicalAccount: { select: { userId: true, vendorId: true, isActive: true, reconciliationEnabled: true, vendor: { select: { isActive: true, role: true, businessRoles: true } } } }, roles: { include: { permissions: true } } },
-    });
+    const include={vendorTechnicalAccount:{select:{userId:true,vendorId:true,isActive:true,reconciliationEnabled:true,vendor:{select:{isActive:true,role:true,businessRoles:true}}}},roles:{include:{permissions:true}}} as const;
+    if(normalized.includes("@")){
+        const matches=await prisma.user.findMany({where:{email:{equals:normalized,mode:"insensitive"}},include,take:2});
+        // Ambiguous historical casing must never choose a different user's account.
+        return matches.length===1?matches[0]:null;
+    }
+    return prisma.user.findUnique({where:{username:normalized},include});
 }
 
 export async function updateLastLogin(userId: string) {

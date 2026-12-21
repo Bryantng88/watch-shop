@@ -1,3 +1,4 @@
+import {benAccessConfigured} from "@/domains/user/shared/ben-access";
 import {codexExecutionReadiness} from "@/domains/personal-work/server/codex/codex-config";
 import { canRequestProduction } from "./production-release";
 import { codeEnabled } from "./code-contract";
@@ -7,6 +8,7 @@ import type { AssistantPlan } from "./live-contract";
 
 export type AssistantAuthority = { id?:string; admin: boolean; permissions: ReadonlySet<string> };
 export const LOOKUP_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
+  "users.search":[],"benAccess.prepare":[],
   "vault.transfer.prepare":["MEDIA_VIEW","PRODUCT_UPDATE"],
   "repository.info": [], "repository.history": [], "repository.tree": [], "repository.file": [], "repository.pullRequests": [],
   "navigation.open": [],
@@ -41,6 +43,8 @@ export function hasAssistantPermission(actor: AssistantAuthority, permission: st
   return actor.admin || expandPermissions(actor.permissions).has(permission);
 }
 export function lookupAllowed(actor: AssistantAuthority, tool: string) {
+  if(tool==="users.search"&&!actor.admin)return false;
+  if(tool==="benAccess.prepare"&&(!actor.admin||!benAccessConfigured()))return false;
   if(tool.startsWith("repository.")&&!canReadRepository(actor))return false;
   const required = LOOKUP_PERMISSIONS[tool];
   return !!required && required.every(code => hasAssistantPermission(actor, code)) &&
@@ -56,6 +60,7 @@ export function planDeniedReason(actor: AssistantAuthority, plan: AssistantPlan)
 }
 export function assistantCapabilities(actor: AssistantAuthority) {
   return {
+    canGrantBenAccess:actor.admin&&benAccessConfigured(),
     canDeployProduction: canRequestProduction(actor),
     canReviewProductionMain: process.env.BEN_CUSTOMER_ENVIRONMENT === "production" && canRequestProduction(actor),
     canRunCode:codeEnabled(actor),
@@ -64,7 +69,7 @@ export function assistantCapabilities(actor: AssistantAuthority) {
     canReadCode:canReadRepository(actor),
     allowedLookups: Object.keys(LOOKUP_PERMISSIONS).filter(tool => lookupAllowed(actor, tool)),
     canAppendOrderServices:["ORDER_VIEW","ORDER_UPDATE","SERVICE_VIEW","SERVICE_CREATE","CUSTOMER_VIEW"].every(p=>hasAssistantPermission(actor,p)),
-    supportedActions:["APPEND_ORDER_SERVICES","SCHEDULE_PERSONAL_CODEX","CREATE_MEDIA_POST_DRAFT","UPDATE_PERSONAL_WORK","ASSIGN_PERSONAL_WORK","CREATE_PERSONAL_WORK","CREATE_PERSONAL_EVENT","CREATE_TASK","CREATE_TECHNICAL","CREATE_DRAFT_ORDER"],
+    supportedActions:[...(actor.admin&&benAccessConfigured()?["GRANT_BEN_ACCESS"]:[]),"APPEND_ORDER_SERVICES","SCHEDULE_PERSONAL_CODEX","CREATE_MEDIA_POST_DRAFT","UPDATE_PERSONAL_WORK","ASSIGN_PERSONAL_WORK","CREATE_PERSONAL_WORK","CREATE_PERSONAL_EVENT","CREATE_TASK","CREATE_TECHNICAL","CREATE_DRAFT_ORDER"],
     canUpdatePersonalWork:hasAssistantPermission(actor,"TASK_VIEW"),
     canAssignPersonalWork:["TASK_VIEW","TASK_MANAGE"].every(p=>hasAssistantPermission(actor,p)),
     canSchedulePersonalCodex:actor.admin&&codexExecutionReadiness().ready,

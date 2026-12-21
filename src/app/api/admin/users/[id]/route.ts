@@ -1,3 +1,5 @@
+import {Prisma} from "@prisma/client";
+import {ZodError} from "zod";
 import { NextResponse } from "next/server";
 import {ChatError} from "@/domains/internal-chat/server/chat-access";
 
@@ -28,6 +30,8 @@ export async function PATCH(
         const user = await updateUserService(id, body,auth);
         return NextResponse.json({ success: true, user });
     } catch (error) {
+        if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002")return NextResponse.json({message:"Email hoặc tên đăng nhập đã được sử dụng"},{status:409});
+        if(error instanceof ZodError)return NextResponse.json({message:error.issues[0]?.message||"Dữ liệu không hợp lệ"},{status:400});
         if(error instanceof ChatError)return NextResponse.json({message:error.message},{status:error.status});
         const code = error instanceof Error ? error.message : "UPDATE_FAILED";
         const status = ["EMAIL_EXISTS","USERNAME_EXISTS"].includes(code) ? 409 : 400;
