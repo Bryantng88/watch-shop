@@ -1,12 +1,20 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+function isInstalledApplication() {
+    return window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui)").matches || Boolean((navigator as Navigator & {standalone?: boolean}).standalone);
+}
 
 export default function LoginForm({ localAutoLogin = false, destination = "/admin/dashboard" }: { localAutoLogin?: boolean; destination?: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [rememberDevice, setRememberDevice] = useState(false);
+    const rememberChosen = useRef(false);
+    useEffect(() => {
+        if (!rememberChosen.current) setRememberDevice(isInstalledApplication());
+    }, []);
     const [error, setError] = useState("");
     const [autoLoggingIn, setAutoLoggingIn] = useState(localAutoLogin);
     const [submitting,setSubmitting]=useState(false);
@@ -41,7 +49,7 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
         setSubmitting(true);
         try {
             const res = await fetch("/api/auth/login", {
-                method: "POST", body: JSON.stringify({ identifier: email, password, rememberDevice }),
+                method: "POST", body: JSON.stringify({ identifier: email, password, rememberDevice: rememberChosen.current ? rememberDevice : isInstalledApplication() }),
                 headers: { "Content-Type": "application/json" },
             });
             if (!res.ok) {
@@ -86,7 +94,7 @@ export default function LoginForm({ localAutoLogin = false, destination = "/admi
             />
 
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-600">
-                <input type="checkbox" checked={rememberDevice} disabled={autoLoggingIn||submitting} onChange={e => setRememberDevice(e.target.checked)} className="h-4 w-4 accent-slate-900" />
+                <input type="checkbox" checked={rememberDevice} disabled={autoLoggingIn||submitting} onChange={e => {rememberChosen.current=true;setRememberDevice(e.target.checked);}} className="h-4 w-4 accent-slate-900" />
                 Ghi nhớ thiết bị này trong 30 ngày
             </label>
 

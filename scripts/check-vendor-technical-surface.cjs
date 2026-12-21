@@ -26,11 +26,13 @@ class NextResponse extends Response {
   for(const path of ['/vendor/login','/vendor/technical','/_next/static/chunk.js']) assert.equal(vendorSurfaceRoute(path,'POST'),'DENY');
   assert.equal(vendorSurfaceRoute('/api/vendor/technical/issue-1','POST'),'PROTECTED');
   assert.equal(vendorSurfaceRoute('/api/vendor/auth/login','POST'),'PUBLIC');
+  assert.equal(vendorSurfaceRoute('/api/vendor/auth/session','POST'),'PUBLIC');
   let lookup=0;
   const vendor={id:'v-user',isActive:true,roles:[{name:'ADMIN',permissions:[{code:'VENDOR_TECHNICAL_ACCESS'}]}],vendorTechnicalAccount:{isActive:true,vendor:{isActive:true,businessRoles:['TECHNICAL']}}};
   const middleware=await load('src/middleware.ts',{
    'next/server':{NextResponse},
-   '@/server/auth/auth-token':{verifyAuthToken:()=>({userId:'staff'}),verifyVendorAuthToken:t=>t?{userId:'v-user'}:null},
+   '@/server/db/client':{prisma:{}},
+   './auth-token':{verifyAuthToken:()=>({userId:'staff'}),verifyVendorAuthToken:t=>t?{userId:'v-user'}:null},
    '@/app/(admin)/admin/auth/_server/auth.repo':{findUserById:async()=>{lookup++;return vendor;}},
   });
   const req=(pathname,method='GET',signed=false)=>({nextUrl:{pathname,search:''},url:'https://vendor.fixture'+pathname,method,cookies:{get:n=>n==='vendor_auth_token'&&signed?{value:'vendor'}:n==='auth_token'?{value:'staff'}:undefined}});
@@ -62,7 +64,8 @@ class NextResponse extends Response {
   const cookies=[];
   let user={id:'staff',isActive:true,passwordHash:'fixture',roles:[],vendorTechnicalAccount:null};
   const auth=await load('src/app/(admin)/admin/auth/_server/auth.service.ts',{
-   'next/headers':{cookies:async()=>({set:(...a)=>cookies.push(a)})},
+   '@/server/db/client':{prisma:{}},
+   'next/headers':{cookies:async()=>({get:()=>undefined,set:(...a)=>cookies.push(a)})},
    'bcryptjs':{compare:async()=>true},
    './auth.repo':{findUserByLogin:async()=>user,updateLastLogin:async()=>{}},
    '@/server/auth/auth-token':{authSessionMaxAge:()=>43200,createAuthToken:()=> 'staff-token',createVendorAuthToken:()=> 'vendor-token'},

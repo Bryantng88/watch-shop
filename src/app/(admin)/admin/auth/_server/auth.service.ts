@@ -7,6 +7,7 @@ import { z } from "zod";
 import { cookies } from "next/headers";
 import * as authRepo from "./auth.repo";
 import { authSessionMaxAge, createAuthToken, createVendorAuthToken } from "@/server/auth/auth-token";
+import {issueDeviceSession,revokePresentedDevice,clearSessionCookies,writeDeviceCookie} from "@/server/auth/device-session";
 import { isAuthCookieSecure } from "@/server/auth/auth-cookie";
 
 const loginInput = z.object({
@@ -16,7 +17,7 @@ const loginInput = z.object({
     rememberDevice: z.boolean().optional().default(false),
 }).strict().refine(value => Boolean(value.identifier || value.email), "Nhập tên đăng nhập.");
 
-async function authenticate(rawInput: unknown, vendorOnly: boolean) {
+async function authenticate(rawInput: unknown, vendorOnly: boolean, userAgent?:string) {
     const parsed = loginInput.safeParse(rawInput);
     if (!parsed.success) throw new Error("Thông tin đăng nhập không hợp lệ");
     const input = parsed.data;
@@ -34,18 +35,19 @@ async function authenticate(rawInput: unknown, vendorOnly: boolean) {
     if (user.vendorTechnicalAccount && !access.technical && !access.reconciliation)
         throw new Error("Tài khoản đối tác không còn quyền truy cập.");
 
-    // Keep the signed expiry and persistent cookie lifetime aligned.
+    // Remembered devices use revocable server sessions; opt-out keeps the short session.
     const cookieStore = await cookies();
 
     const external = Boolean(user.vendorTechnicalAccount);
-    cookieStore.set(external ? "auth_token" : "vendor_auth_token", "", { path: "/", maxAge: 0 });
-    cookieStore.set(external ? "vendor_auth_token" : "auth_token", (external ? createVendorAuthToken : createAuthToken)(user.id, Date.now(), input.rememberDevice), {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isAuthCookieSecure(),
-        path: "/",
-        maxAge: authSessionMaxAge(input.rememberDevice),
-    });
+    await Promise.all([revokePresentedDevice(cookieStore,"STAFF"),revokePresentedDevice(cookieStore,"VENDOR")]);
+    clearSessionCookies(cookieStore,"STAFF");clearSessionCookies(cookieStore,"VENDOR");
+    if(input.rememberDevice){
+        writeDeviceCookie(cookieStore,await issueDeviceSession(user,external?"VENDOR":"STAFF",userAgent));
+    }else{
+        cookieStore.set(external ? "vendor_auth_token" : "auth_token", (external ? createVendorAuthToken : createAuthToken)(user.id), {
+            httpOnly: true,sameSite: "lax",secure: isAuthCookieSecure(),path: "/",maxAge: authSessionMaxAge(false),
+        });
+    }
 
 
     await authRepo.updateLastLogin(user.id);
@@ -60,11 +62,11 @@ async function authenticate(rawInput: unknown, vendorOnly: boolean) {
 }
 
 
-export async function loginService(rawInput: unknown) {
-    return authenticate(rawInput, process.env.APP_SURFACE === "vendor");
+export async function loginService(rawInput: unknown,userAgent?:string) {
+    return authenticate(rawInput, process.env.APP_SURFACE === "vendor",userAgent);
 }
 
 /** Separate public authentication boundary: never issues a staff session. */
-export async function vendorLoginService(rawInput: unknown) {
-    return authenticate(rawInput, true);
+export async function vendorLoginService(rawInput: unknown,userAgent?:string) {
+    return authenticate(rawInput, true,userAgent);
 }
