@@ -68,7 +68,25 @@ test("identity uses assigned roles and keeps custom job labels", () => {
 });
 
 import {chatLastAccess} from "./chat-presentation";
-test("last access uses observed timestamps with explicit unknown state",()=>{const now=Date.parse("2026-12-21T05:00:00Z");assert.equal(chatLastAccess(null,now),"Chưa ghi nhận truy cập");assert.equal(chatLastAccess("bad",now),"Chưa ghi nhận truy cập");assert.equal(chatLastAccess("2026-12-21T04:59:30Z",now),"Vừa truy cập");assert.equal(chatLastAccess("2026-12-21T04:55:00Z",now),"Truy cập 5 phút trước");assert.equal(chatLastAccess("2026-12-21T03:00:00Z",now),"Truy cập 2 giờ trước");assert.match(chatLastAccess("2026-12-19T05:00:00Z",now),/12:00.*19\/12\/2026|19\/12\/2026.*12:00/);});
+test("last access is compact, precise to the minute and never invents activity", () => {
+ const now=Date.parse("2026-12-21T05:00:00Z");
+ assert.equal(chatLastAccess(null,now),"Chưa có hoạt động");
+ assert.equal(chatLastAccess("bad",now),"Chưa có hoạt động");
+ assert.equal(chatLastAccess("2026-12-21T04:59:30Z",now),"Active just now");
+ assert.equal(chatLastAccess("2026-12-21T04:59:00Z",now),"Active 1m ago");
+ assert.equal(chatLastAccess("2026-12-21T04:55:00Z",now),"Active 5m ago");
+ assert.equal(chatLastAccess("2026-12-21T03:55:00Z",now),"Active 1h 5m ago");
+ assert.equal(chatLastAccess("2026-12-21T03:00:00Z",now),"Active 2h ago");
+ assert.equal(chatLastAccess("2026-12-19T04:00:00Z",now),"Active 2d 1h ago");
+ assert.equal(chatLastAccess("2026-12-22T05:00:00Z",now),"Active just now");
+});
+test("database role codes have friendly labels without leaking unknown codes",()=>{
+ assert.equal(chatPosition([{name:"SALE"}]),"Bán hàng");
+ assert.equal(chatPosition([{name:"SALE_ADMIN"}]),"Quản lý bán hàng");
+ assert.equal(chatPosition([{name:"ACCESSORY_MANAGER"},{name:"SALE"}]),"Bán hàng · Phụ kiện");
+ assert.equal(chatPosition([{name:"SALE"},{name:"SALES"}]),"Bán hàng");
+ assert.equal(chatPosition([{name:"INTERNAL_UNKNOWN"}]),"");
+});
 
 import {chatPreviewText} from "./chat-presentation";
 test("conversation previews identify self, peer and Ben independently of display names",()=>{

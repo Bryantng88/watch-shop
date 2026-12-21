@@ -82,6 +82,9 @@ export function chatPosition(roles: readonly { name: string }[]) {
     MANAGER: "Quản lý",
     STAFF: "Nhân viên",
     SALES: "Bán hàng",
+    SALE: "Bán hàng",
+    SALE_ADMIN: "Quản lý bán hàng",
+    ACCESSORY_MANAGER: "Phụ kiện",
     MEDIA: "Media",
     TECHNICAL: "Kỹ thuật",
     TECHNICIAN: "Kỹ thuật",
@@ -91,7 +94,10 @@ export function chatPosition(roles: readonly { name: string }[]) {
   return [
     ...new Set(
       roles
-        .map((role) => labels[role.name] || role.name.trim())
+        .map((role) => {
+          const name = role.name.trim();
+          return labels[name.toUpperCase()] || (/^[A-Z][A-Z0-9_]*$/.test(name) ? "" : name);
+        })
         .filter(Boolean),
     ),
   ]
@@ -101,12 +107,15 @@ export function chatPosition(roles: readonly { name: string }[]) {
 
 /** Last observed foreground interaction, not an online or read-receipt claim. */
 export function chatLastAccess(value?: string | null, now = Date.now()) {
-  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa ghi nhận truy cập";
-  const minutes = Math.floor(Math.max(0, now - Date.parse(value)) / 60000);
-  if (minutes < 1) return "Vừa truy cập";
-  if (minutes < 60) return `Truy cập ${minutes} phút trước`;
-  if (minutes < 1440) return `Truy cập ${Math.floor(minutes / 60)} giờ trước`;
-  return `Truy cập ${new Intl.DateTimeFormat("vi-VN", {timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value))}`;
+  if (!value || !Number.isFinite(Date.parse(value))) return "Chưa có hoạt động";
+  const seconds = Math.floor(Math.max(0, now - Date.parse(value)) / 1000);
+  if (seconds < 60) return "Active just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `Active ${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Active ${hours}h${minutes % 60 ? ` ${minutes % 60}m` : ""} ago`;
+  const days = Math.floor(hours / 24);
+  return `Active ${days}d${hours % 24 ? ` ${hours % 24}h` : ""} ago`;
 }
 
 export function chatPreviewText(message:{senderId?:string|null;isBen?:boolean;senderName:string;body:string},viewerId:string) {
