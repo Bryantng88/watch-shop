@@ -3,7 +3,7 @@ import { vendorPortalCapabilities, vendorPortalHome } from "@/domains/vendor/sha
 import { externalVendorRoute } from "@/domains/service/shared/vendor-technical";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyAuthToken, verifyVendorAuthToken } from "@/server/auth/auth-token";
+import {resolveAuthSession,writeDeviceCookie,SESSION_HEADERS} from "@/server/auth/device-session";
 import { getAdminApiPolicy, getAdminPagePolicy, isAdminAccessAllowed } from "@/server/auth/admin-api-policy";
 import { findUserById } from "@/app/(admin)/admin/auth/_server/auth.repo";
 
@@ -16,12 +16,17 @@ export async function middleware(req: NextRequest) {
         if (route === "PUBLIC") return NextResponse.next();
     } else {
         // Public vendor login is also usable on the private staging host.
-        if (req.nextUrl.pathname === "/vendor/login" || /^\/api\/vendor\/auth\/(login|logout)$/.test(req.nextUrl.pathname)) return NextResponse.next();
+        if (req.nextUrl.pathname === "/vendor/login" || /^\/api\/vendor\/auth\/(login|logout|session)$/.test(req.nextUrl.pathname)) return NextResponse.next();
         if (!["/admin", "/api/admin", "/api/media", "/vendor", "/api/vendor"].some(prefix => req.nextUrl.pathname === prefix || req.nextUrl.pathname.startsWith(prefix + "/"))) return NextResponse.next();
     }
-    const token = req.cookies.get("auth_token")?.value;
-    const vendorSession = verifyVendorAuthToken(req.cookies.get("vendor_auth_token")?.value);
-    const session = vendorSession ?? (vendorSurface ? null : verifyAuthToken(token));
+    const vendorSession = await resolveAuthSession(req.cookies,"VENDOR",{touch:true});
+    const session = vendorSession ?? (vendorSurface ? null : await resolveAuthSession(req.cookies,"STAFF",{touch:true}));
+    const authenticatedNext=()=>{
+        const response=NextResponse.next();
+        for(const [key,value]of Object.entries(SESSION_HEADERS))response.headers.set(key,value);
+        if(session?.renewal)writeDeviceCookie(response.cookies,session.renewal);
+        return response;
+    };
     const protectedApi =
         req.nextUrl.pathname.startsWith("/api/vendor") ||
         req.nextUrl.pathname.startsWith("/api/admin") ||
@@ -47,7 +52,7 @@ export async function middleware(req: NextRequest) {
             const permitted = financial ? access.reconciliation : profile ? access.technical || access.reconciliation : access.technical;
             const decision = externalVendorRoute(path, req.method);
             if ((access.technical || access.reconciliation) && (decision === "HOME" || (path === "/vendor/technical" && !access.technical))) return NextResponse.redirect(new URL(vendorPortalHome(access), req.url));
-            if (permitted && decision === "PORTAL") return NextResponse.next();
+            if (permitted && decision === "PORTAL") return authenticatedNext();
             return protectedApi ? NextResponse.json({ message: "Forbidden" }, { status: 403 }) : NextResponse.redirect(new URL("/403", req.url));
         }
         if (req.nextUrl.pathname.startsWith("/vendor/") || req.nextUrl.pathname.startsWith("/api/vendor/")) {
@@ -64,7 +69,7 @@ export async function middleware(req: NextRequest) {
         const allowed =
             roles.includes("ADMIN") || isAdminAccessAllowed(policy, permissions);
 
-        if (allowed) return NextResponse.next();
+        if (allowed) return authenticatedNext();
 
         console.warn("[admin api denied]", {
             pathname: req.nextUrl.pathname,

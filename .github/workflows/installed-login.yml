@@ -1,8 +1,21 @@
-name: Installed app login preference
+name: Remembered device sessions
 on:
   pull_request:
     paths:
       - 'src/app/(admin)/login/**'
+      - 'src/app/(admin)/admin/auth/**'
+      - 'src/app/(admin)/admin/profile/**'
+      - 'src/app/(admin)/admin/_client/AdminShell.tsx'
+      - 'src/app/api/auth/**'
+      - 'src/app/api/vendor/auth/**'
+      - 'src/app/vendor/layout.tsx'
+      - 'src/domains/shared/ui/navigation/AuthSessionKeeper.tsx'
+      - 'src/server/auth/**'
+      - 'src/middleware.ts'
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/**'
+      - 'tests/auth/**'
+      - 'scripts/auth-session-browser.cjs'
       - 'scripts/login-installed-app.cjs'
       - 'scripts/lib/admin-fixture-esbuild.cjs'
       - '.github/workflows/installed-login.yml'
@@ -20,7 +33,50 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx eslint src/app/\(admin\)/login/_client/LoginForm.tsx scripts/login-installed-app.cjs
-      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/login-installed-app.cjs
+      - run: npx prisma generate --generator client
+      - run: node --test tests/auth/remember-device.test.cjs tests/auth/device-session.test.cjs tests/auth/devices-api.test.cjs tests/auth/session-middleware.test.cjs tests/auth/session-refresh.test.cjs
+      - run: npx eslint src/server/auth/device-session.ts src/server/auth/session-refresh.ts src/domains/shared/ui/navigation/AuthSessionKeeper.tsx src/app/api/auth src/app/api/vendor/auth src/app/\(admin\)/login/_client/LoginForm.tsx src/app/\(admin\)/admin/profile/_client/RememberedDevices.tsx scripts/auth-session-browser.cjs scripts/login-installed-app.cjs
+      - run: npm install --prefix /tmp/session-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/session-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/session-browser/node_modules/playwright node scripts/login-installed-app.cjs
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/session-browser/node_modules/playwright node scripts/auth-session-browser.cjs
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+          POSTGRES_DB: auth_device_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d auth_device_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/auth_device_test
+      DIRECT_URL: postgresql://fixture:synthetic-fixture-only@127.0.0.1:5432/auth_device_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      # Recreate the previous schema, then apply only the additive session migration.
+      - run: |
+          node - <<'JS'
+          const fs=require('fs');let schema=fs.readFileSync('prisma/schema.prisma','utf8');
+          schema=schema.replace(/^\s*authDeviceSessions AuthDeviceSession\[\]\s*$/m,'').replace(/enum AuthDeviceScope \{[^}]*\}/s,'').replace(/model AuthDeviceSession \{[^}]*\}/s,'');
+          fs.writeFileSync('prisma/auth-before.prisma',schema);
+          JS
+          npx prisma db push --skip-generate --schema prisma/auth-before.prisma
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221140000_auth_device_sessions/migration.sql
+      - run: node tests/auth/device-session.integration.cjs
+      - run: npx tsc --noEmit
+      - run: npm run build

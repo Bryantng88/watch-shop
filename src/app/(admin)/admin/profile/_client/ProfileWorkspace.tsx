@@ -6,6 +6,7 @@ import { AdminManagementPage, AdminManagementField } from "@/domains/shared/ui/a
 import { AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { ADMIN_UI_FOUNDATION as f } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import { useAdminNavigationProfile } from "@/domains/shared/ui/admin-design-contract/AdminNavigationProfile";
+import RememberedDevices from "./RememberedDevices";
 import ProfileForm from "./ProfileForm";
 import ChangePasswordForm from "./ChangePasswordForm";
 import styles from "./ProfileWorkspace.module.css";
@@ -36,6 +37,7 @@ export default function ProfileWorkspace({ user, permissions }: { user: ProfileU
         <p className={styles.metadata}>Áp dụng ngay, ghi nhớ cho tài khoản này trên trình duyệt hiện tại.</p>
       </section>
       <ChangePasswordForm />
+      <RememberedDevices/>
       <section className={styles.section} aria-labelledby="profile-access-title">
         <h2 id="profile-access-title" className={styles.heading}><ShieldCheck />Quyền truy cập</h2>
         <p className={styles.metadata}>{user.roles.join(" · ") || "Chưa gán vai trò"} · {permissions.length} quyền. Liên hệ quản trị viên để thay đổi quyền.</p>
