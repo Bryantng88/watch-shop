@@ -1,3 +1,4 @@
+import {vaultReplyTarget} from "./vault-reply-source";
 import type {DB} from "@/server/db/client";
 import {randomUUID} from "node:crypto";
 import {prisma} from "@/server/db/client";
@@ -24,7 +25,8 @@ export async function vaultAttachmentContext(db:DB,assistantId:string,userId:str
  const invocation=await db.internalChatBenInvocation.findFirst({where:{assistantConversationId:assistantId},select:{id:true}});if(!invocation)return null;
  const request=await sourceAccess(db,assistantId,userId);
  const turns=await db.internalChatBenInvocation.findMany({where:{assistantConversationId:assistantId,requesterId:userId,status:{not:"CANCELLED"},source:{conversationId:request.source.conversationId,senderId:userId,sequence:{lte:request.source.sequence}}},select:{source:{select:{attachments:{where:{uploaderId:userId,ready:true,deletionQueuedAt:null},select:{id:true}}}}}});
- const ids=[...new Set(turns.flatMap(turn=>turn.source.attachments.map(file=>file.id)))];
+ const quoted=await vaultReplyTarget(db,assistantId,userId,request.id);
+ const ids=[...new Set([...turns.flatMap(turn=>turn.source.attachments.map(file=>file.id)),...(quoted?.target?.senderId===userId?quoted.target.attachments.map(file=>file.id):[])])];
  const files=await db.personalVaultFile.findMany({where:{id:{in:ids},userId,ready:true,mimeType:"image/webp"},select:{id:true,name:true}});
  return {files,destinations:["INLINE","EDIT","COVER"],segments:["MEN","WOMEN","UNISEX"],privateByDefault:true};
 }
