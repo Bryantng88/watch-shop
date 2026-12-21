@@ -33,8 +33,8 @@ export default function BenWatchLookup({ data }: { data: BenWatchList }) {
     <MobileChatReturn/>
     <MobileBusinessHeader title="Đồng hồ" summary={<><MobileBusinessShortcut active={data.status==="UNSOLD"} disabled={pending} onClick={()=>navigate({status:"UNSOLD"})}>Chưa bán</MobileBusinessShortcut><MobileBusinessShortcut active={data.status==="SOLD"} disabled={pending} onClick={()=>navigate({status:"SOLD"})}>Đã bán</MobileBusinessShortcut><span>{data.total.toLocaleString("vi-VN")} đồng hồ</span></>} description="Tra cứu tên, SKU hoặc mã phiếu nhập." />
     <MobileBusinessToolbar>
-      <form role="search" aria-label="Tra cứu đồng hồ" onSubmit={event => { event.preventDefault(); navigate({}); }} className="flex min-w-0 items-center gap-1">
-        <input type="search" value={q} maxLength={120} aria-label="Tìm tên, SKU hoặc mã phiếu nhập" placeholder="Tên, SKU, mã phiếu nhập…" onChange={event => setQ(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
+      <form role="search" aria-label="Tra cứu đồng hồ" onSubmit={event => { event.preventDefault(); event.currentTarget.querySelector<HTMLInputElement>('input')?.blur(); navigate({}); }} className="flex min-w-0 items-center gap-1">
+        <input type="search" enterKeyHint="search" value={q} maxLength={120} aria-label="Tìm tên, SKU hoặc mã phiếu nhập" placeholder="Tên, SKU, mã phiếu nhập…" onChange={event => setQ(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
         {q && <AdminButton iconOnly variant="quiet" type="button" aria-label="Xóa tìm kiếm" disabled={pending} onClick={() => { setQ(""); navigate({ q: "" }); }}><X size={18} /></AdminButton>}
         <AdminButton iconOnly variant="quiet" type="submit" aria-label="Tìm đồng hồ" disabled={pending}><Search size={18} /></AdminButton>
       </form>

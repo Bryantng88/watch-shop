@@ -43,8 +43,8 @@ export default function BenMediaWorkspace({data}: {data: MediaListData}) {
     <MobileChatReturn/>
     <MobileBusinessHeader title="Media" summary={<>{mediaStages.map(stage=><MobileBusinessShortcut key={stage} active={data.stage===stage} disabled={pending} onClick={()=>navigate(stage)}>{mediaStageLabels[stage]}{data.stage===stage&&<b>{data.total.toLocaleString("vi-VN")}</b>}</MobileBusinessShortcut>)}</>} />
     <MobileBusinessToolbar>
-      <form role="search" aria-label="Tìm media" onSubmit={event => {event.preventDefault(); navigate(data.stage);}} className="flex min-w-0 items-center gap-1">
-        <input aria-label="Tìm theo đồng hồ, SKU hoặc mã bài" value={query} onChange={event => setQuery(event.target.value)} maxLength={120} placeholder="Đồng hồ, SKU, mã bài…" className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
+      <form role="search" aria-label="Tìm media" onSubmit={event => {event.preventDefault(); event.currentTarget.querySelector<HTMLInputElement>('input')?.blur(); navigate(data.stage);}} className="flex min-w-0 items-center gap-1">
+        <input type="search" enterKeyHint="search" aria-label="Tìm theo đồng hồ, SKU hoặc mã bài" value={query} onChange={event => setQuery(event.target.value)} maxLength={120} placeholder="Đồng hồ, SKU, mã bài…" className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-blue-200" />
         {query && <AdminButton iconOnly variant="secondary" type="button" disabled={pending} aria-label="Xóa tìm kiếm" onClick={() => {setQuery("");navigate(data.stage, "");}} className="grid h-11 w-9 shrink-0 place-items-center rounded-lg text-slate-500 focus-visible:ring-2 focus-visible:ring-blue-300"><X size={16} /></AdminButton>}
         <AdminButton iconOnly variant="secondary" type="submit" disabled={pending} aria-label="Tìm media" className="grid h-11 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300">{pending ? <Loader2 size={16} className="animate-spin"/> : <Search size={16}/>}</AdminButton>
 
