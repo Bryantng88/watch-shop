@@ -473,13 +473,16 @@ export function InternalChatPanel({
     setPicker(null);
     textarea.current?.focus();
   };
-  const send = async () => {
+  const send = async (retryMessage?: ChatMessage) => {
     if (!id || sending || uploading[id]) return;
+    textarea.current?.focus({preventScroll:true});
+    composerPinned.current=true;
     setLocalErrors((current) => ({ ...current, [id]: "" }));
     setPicker(null);
     atBottom.current = true;
+    if(scroller.current)scroller.current.scrollTop=scroller.current.scrollHeight;
     try {
-      await store.send(id);
+      await store.send(id,retryMessage);
     } catch (error) {
       fail(id, error);
     }
@@ -877,7 +880,8 @@ export function InternalChatPanel({
                         {message.error}
                         {message.sender?.id === userId && (
                           <Button
-                            onClick={() => void send()}
+                            onPointerDown={event=>{if(event.button===0)event.preventDefault();}}
+                            onClick={() => void send(message)}
                             disabled={sending}
                           >
                             Thử gửi lại
@@ -1058,9 +1062,9 @@ export function InternalChatPanel({
                   value={draft.body}
                   maxLength={8000}
                   rows={1}
+                  aria-busy={sending||undefined}
                   disabled={
                     !id ||
-                    sending ||
                     state.expired ||
                     (conversation?.kind === "DIRECT" &&
                       !conversation.other?.active)
@@ -1139,6 +1143,7 @@ export function InternalChatPanel({
                   <Button
                     className={styles.send}
                     aria-label="Gửi tin nhắn"
+                    onPointerDown={event=>{if(event.button===0)event.preventDefault();}}
                     disabled={
                       !id ||
                       sending ||
