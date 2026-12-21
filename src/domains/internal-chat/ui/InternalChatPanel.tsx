@@ -917,7 +917,7 @@ export function InternalChatPanel({
                     ) : message.pending ? (
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
-                    {(!vault||message.ben?.privateResult)&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {!vault&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                     {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                     {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>

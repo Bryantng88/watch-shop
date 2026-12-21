@@ -250,3 +250,18 @@ test('Ben access stays a prepare-only tool; user search accepts real emails with
  assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query,reply:null,url:'https://other.invalid'}));
  assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query:'not JSON',reply:null}));
 });
+
+
+test('Ben access rejects multi-user and extra-field payloads before contacting the server',()=>{
+ const base={intent:'GRANT_BEN_ACCESS',sourceMessageId:'11111111-1111-4111-8111-111111111111',userId:'22222222-2222-4222-8222-222222222222'};
+ for(const payload of [{...base,userId:[base.userId]},{...base,userIds:[base.userId]},{...base,email:'fixture@gmail.com'},{...base,intent:'GRANT_ACCESS'},{...base,sourceMessageId:'old-message'}]){
+  assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query:JSON.stringify(payload),reply:null}),/INVALID_CUSTOMER_BEN_ACCESS_INTENT/);
+ }
+});
+
+test('Ben access malformed batch gets a correction and a chat clarification without a failed API call',async()=>{
+ let attempts=0;const calls=[];
+ await runCustomerConversation({id:'run',leaseToken:'lease',text:JSON.stringify({currentUserMessage:{id:'11111111-1111-4111-8111-111111111111'}})},{execute:async()=>++attempts===1?{...finish,type:'lookup',tool:'benAccess.prepare',reply:null,query:JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:'11111111-1111-4111-8111-111111111111',userIds:['22222222-2222-4222-8222-222222222222']})}:{...finish,reply:'Mỗi bản duyệt cấp quyền cho một tài khoản. Bạn muốn cấp cho ai trước?'},api:async(operation,body)=>{calls.push({operation,body});return {accepted:true};}});
+ assert.equal(attempts,2);assert.deepEqual(calls.map(c=>c.operation),['finish']);
+ assert.match(calls[0].body.reply,/ai trước/);
+});

@@ -10,6 +10,16 @@ function load(entry,extra={}){const code=buildSync({entryPoints:[entry],bundle:t
  const rights=new Map([['owner',['PRODUCT_VIEW']],['member',['PRODUCT_VIEW']]]);let row={id:'assistant',ownerId:'owner',state:{messages:[{id:'source',role:'user',text:'Xem sản phẩm'},{id:'answer',role:'assistant',text:'Kết quả ban đầu',requiredPermissions:['PRODUCT_VIEW']}]},evidence:[]};
  const db={customerAssistantConversation:{findFirst:async q=>q.where.ownerId===row.ownerId?row:null},user:{findFirst:async q=>rights.has(q.where.id)?{id:q.where.id,name:q.where.id,roles:[{name:'STAFF',permissions:rights.get(q.where.id).map(code=>({code}))}]}:null},taskItem:{findMany:async()=>[]}};
  const binding=await api.describeSharedAssistantReply(db,'assistant','owner');
+ assert.equal(await api.vaultAssistantReply(db,'assistant','owner','source'),'Kết quả ban đầu');
+ assert.equal(await api.vaultAssistantReply(db,'assistant','member','source'),null,'vault result requires exact owner');
+ assert.equal(await api.vaultAssistantReply(db,'assistant','owner','missing'),null,'no fallback to a different turn');
+ row.state.messages.push({id:'next-source',role:'user',text:'Private follow-up'},{id:'next-answer',role:'assistant',text:'Private admin answer',requiredPermissions:[],adminOnly:true});
+ assert.equal(await api.vaultAssistantReply(db,'assistant','owner','source'),'Kết quả ban đầu','later private answer never replaces the original result');
+ assert.notEqual(await api.vaultAssistantReply(db,'assistant','owner','next-source'),'Private admin answer','admin-only reply remains hidden after privilege loss');
+ rights.set('owner',[]);
+ assert.notEqual(await api.vaultAssistantReply(db,'assistant','owner','source'),'Kết quả ban đầu','vault result rechecks business read permissions');
+ rights.set('owner',['PRODUCT_VIEW']);row.state.messages.splice(2);
+
  const continuation=load('src/domains/internal-chat/server/vault-ben-continuation.ts');
  let prior=null,session=null;
  const continuationDb={internalChatBenInvocation:{findFirst:async query=>{assert.equal(query.where.requesterId,'owner');assert.equal(query.where.source.conversationId,'vault');assert.equal(query.where.source.senderId,'owner');return prior;}},customerAssistantConversation:{findFirst:async query=>{assert.equal(query.where.ownerId,'owner');assert.equal(query.where.status,'NEEDS_INFO');return session;}}};
