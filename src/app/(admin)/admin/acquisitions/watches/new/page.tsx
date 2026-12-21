@@ -10,5 +10,5 @@ export default async function NewWatchAcquisitionPage() {
   const canApprove = permissions.includes(PERMISSIONS.WATCH_ACQUISITION_APPROVE)
     || permissions.includes(PERMISSIONS.ACQUISITION_APPROVE_ALL)
     || user.roles?.includes("ADMIN");
-  return <AcquisitionFormClient vendors={vendors} canApprove={canApprove} canCreateAccessories={Boolean(user.roles?.includes("ADMIN") || permissions.includes(PERMISSIONS.ACCESSORY_ACQUISITION_CREATE) || permissions.includes(PERMISSIONS.ACQUISITION_CREATE_ALL))} />;
+  return <AcquisitionFormClient canReadCustomers={Boolean(user.roles?.includes("ADMIN") || permissions.includes(PERMISSIONS.CUSTOMER_VIEW))} canCreateCustomers={Boolean(user.roles?.includes("ADMIN") || permissions.includes(PERMISSIONS.CUSTOMER_CREATE))} vendors={vendors} canApprove={canApprove} canCreateAccessories={Boolean(user.roles?.includes("ADMIN") || permissions.includes(PERMISSIONS.ACCESSORY_ACQUISITION_CREATE) || permissions.includes(PERMISSIONS.ACQUISITION_CREATE_ALL))} />;
 }

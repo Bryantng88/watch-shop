@@ -1,3 +1,4 @@
+import type { NewCustomerSeller } from "./customer-seller";
 import type { AcquisitionType, AudienceSegment, ProductType } from "@prisma/client";
 
 export type WatchItemInput = {
@@ -27,6 +28,8 @@ export type WatchItemInput = {
 
 export type CreateAcquisitionInput = {
     vendorId?: string;
+    customerId?: string;
+    newCustomer?: NewCustomerSeller;
     quickVendorName?: string;
     currency?: string;
     type?: AcquisitionType;

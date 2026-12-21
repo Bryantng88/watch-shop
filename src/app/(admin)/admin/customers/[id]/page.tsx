@@ -1,3 +1,4 @@
+import { resolveAcquisitionListScope } from "@/domains/acquisition/server/acquisition-access.service";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/server/auth/requirePermission";
 import { PERMISSIONS } from "@/constants/permissions";
@@ -13,5 +14,5 @@ export default async function CustomerDetailPage({params}: {params: Promise<{id:
   const canReadOrders = customerOrdersAccess(user);
   const customer = await getCustomerDetail(id, canReadOrders);
   if (!customer) notFound();
-  return <CustomerDetail customer={customer} canUpdate={contactAccess(user,"customers").update} canReadOrders={canReadOrders}/>;
+  return <CustomerDetail canReadAcquisitions={Boolean(user.roles?.includes("ADMIN") || resolveAcquisitionListScope(user.permissions)!=="NONE")} customer={customer} canUpdate={contactAccess(user,"customers").update} canReadOrders={canReadOrders}/>;
 }

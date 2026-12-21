@@ -1,3 +1,4 @@
+import type { NewCustomerSeller } from "../../shared/customer-seller";
 export type AcquisitionPreparedImage = {
     key: string;
     url: string;
@@ -50,6 +51,8 @@ export type AcquisitionInlineSubmitPayload = {
     /** Default for the whole receipt; each item persists its own resolved segment. */
     audienceSegment: "MEN" | "WOMEN";
     vendorId?: string;
+    customerId?: string;
+    newCustomer?: NewCustomerSeller;
     sourceOrderId?: string | null;
     createdAt: string;
     currency: string;

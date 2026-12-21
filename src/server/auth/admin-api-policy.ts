@@ -113,6 +113,8 @@ export function getAdminApiPolicy(pathname: string, method: string): AdminAccess
         return anyOf(PERMISSIONS.PRODUCT_UPDATE);
     }
 
+    if (pathname === "/api/admin/acquisitions/customers") return read ? {anyOf:[PERMISSIONS.WATCH_ACQUISITION_CREATE,PERMISSIONS.ACQUISITION_CREATE_ALL],allOf:[PERMISSIONS.CUSTOMER_VIEW]} : null;
+    if (/^\/api\/admin\/contacts\/customers\/[^/]+\/acquisitions$/.test(pathname)) return read ? {anyOf:[PERMISSIONS.WATCH_ACQUISITION_VIEW,PERMISSIONS.ACCESSORY_ACQUISITION_VIEW,PERMISSIONS.ACQUISITION_VIEW_ALL],allOf:[PERMISSIONS.CUSTOMER_VIEW]} : null;
     if (/^\/api\/admin\/acquisitions(\/|$)/.test(pathname)) {
         if (/\/trade-in-orders$/.test(pathname)) return anyOf(PERMISSIONS.WATCH_ACQUISITION_CREATE, PERMISSIONS.ACQUISITION_CREATE_ALL);
         if (/\/payment$/.test(pathname)) {

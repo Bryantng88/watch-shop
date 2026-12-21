@@ -1,3 +1,5 @@
+import { resolveCustomerSeller } from "../server/customer-seller.service";
+import type { SellerSnapshot } from "../shared/customer-seller";
 import { runBusinessEventTransaction } from "@/domains/event/server/business-event-transaction";
 import type { BusinessEventDispatchOptions } from "@/domains/event/server/business-event.service";
 import * as dto from "../shared/acquisition.dto";
@@ -26,6 +28,13 @@ export async function createAcquisitionWithItemApplication(
     return runBusinessEventTransaction(async (tx, delivery) => {
         let vendorId = input.vendorId;
         let customerId: string | null = null;
+        let sellerSnapshot: SellerSnapshot | undefined;
+        const customerSource = Boolean(input.customerId || input.newCustomer);
+        if (customerSource) {
+            if (input.type !== "BUY_BACK" || input.vendorId || input.quickVendorName || input.sourceOrderId) throw Error("Mua lại từ khách cá nhân không dùng vendor hoặc đơn đổi đồng hồ.");
+            if (input.items.some(item => item.productType && item.productType !== "WATCH")) throw Error("Mua lại từ khách cá nhân chỉ áp dụng cho đồng hồ.");
+            ({customerId, sellerSnapshot} = await resolveCustomerSeller(tx, input));
+        }
         let sourceOrderRefNo: string | null = null;
         const purchasedSourceByItemId = new Map<string, {
             productId: string;
@@ -170,13 +179,14 @@ export async function createAcquisitionWithItemApplication(
             vendorId = newVendor.id;
         }
 
-        if (!vendorId && input.type !== "TRADE_IN") {
+        if (!vendorId && !customerId && input.type !== "TRADE_IN") {
             throw new Error("Thiếu vendor");
         }
 
         const acq = await repoAcq.createDraft(tx, {
             vendorId,
             customerId,
+            sellerSnapshot,
             sourceOrderId: input.type === "TRADE_IN" ? input.sourceOrderId ?? null : null,
             currency: input.currency,
             type: input.type,

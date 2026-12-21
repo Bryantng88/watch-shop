@@ -89,7 +89,7 @@ export default function AcquisitionListTable({
                             <th className="px-4 py-3">Phiếu nhập</th>
                             <th className="px-4 py-3">Trạng thái phiếu</th>
                             <th className={canViewFinancials ? "px-4 py-3" : "hidden"}>Thanh toán</th>
-                            <th className="px-4 py-3">Nhà cung cấp</th>
+                            <th className="px-4 py-3">Nguồn mua</th>
                             <th className={canViewFinancials ? "px-4 py-3 text-right" : "hidden"}>Tổng tiền</th>
                             <th className="px-4 py-3">Cập nhật</th>
                             <th className="sticky right-0 z-10 bg-slate-50 px-3 py-3 text-right"><span className="sr-only">Thao tác</span></th>

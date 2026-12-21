@@ -1,8 +1,9 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import type { AcquisitionType } from "@prisma/client";
+import { customerSellerInput } from "@/domains/acquisition/shared/customer-seller";
+import { customerSellerAccess } from "@/domains/acquisition/server/customer-seller-access";
 
-import { requirePermissionApi } from "@/server/auth/requirePermissionApi";
+import { requireAnyPermissionApi } from "@/server/auth/requirePermissionApi";
 import { PERMISSIONS } from "@/constants/permissions";
 import { createAcquisitionWithItemApplication } from "@/domains/acquisition/application";
 const WatchLineSchema = z.object({
@@ -21,27 +22,32 @@ const WatchLineSchema = z.object({
 const BodySchema = z.object({
     audienceSegment: z.enum(["MEN", "WOMEN"]).default("MEN"),
     vendorId: z.string().optional(),
+    customerId: z.string().trim().min(1).max(100).optional(),
+    newCustomer: customerSellerInput.optional(),
     sourceOrderId: z.string().nullish(),
     currency: z.string(),
-    type: z.string(),
+    type: z.enum(["PURCHASE", "BUY_BACK", "TRADE_IN"]),
     createdAt: z.string(),
     notes: z.string().nullish(),
     items: z.array(WatchLineSchema).min(1),
 });
 
 export async function POST(req: NextRequest) {
-    const auth = await requirePermissionApi(PERMISSIONS.WATCH_ACQUISITION_CREATE);
+    const auth = await requireAnyPermissionApi([PERMISSIONS.WATCH_ACQUISITION_CREATE, PERMISSIONS.ACQUISITION_CREATE_ALL]);
     if (auth instanceof Response) return auth;
 
     try {
         const body = BodySchema.parse(await req.json());
+        if (!customerSellerAccess(auth, body)) return NextResponse.json({error:"Không có quyền chọn hoặc tạo khách hàng."},{status:403});
 
         const result = await createAcquisitionWithItemApplication({
             vendorId: body.vendorId,
+            customerId: body.customerId,
+            newCustomer: body.newCustomer,
             sourceOrderId: body.sourceOrderId ?? null,
             audienceSegment: body.audienceSegment,
             currency: body.currency,
-            type: body.type as AcquisitionType,
+            type: body.type,
             createdAt: body.createdAt,
             notes: body.notes ?? null,
             quickVendorName: "",

@@ -19,6 +19,7 @@ export type AcquisitionListProjectionRow = {
     approvalStatusLabel: string;
     paymentStatus: "UNPAID" | "PARTIAL_PAID" | "PAID" | string;
     vendorId: string | null;
+    customerId?: string | null;
     vendorName: string;
     acquisitionType: string;
     currency: string;

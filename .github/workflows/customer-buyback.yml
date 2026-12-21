@@ -1,0 +1,56 @@
+name: Customer buyback
+on:
+  pull_request:
+    paths:
+      - 'src/domains/acquisition/**'
+      - 'src/domains/contacts/**'
+      - 'src/domains/watch/server/detail/**'
+      - 'src/domains/watch/ui/proposal/**'
+      - 'src/app/api/admin/acquisitions/**'
+      - 'src/app/api/admin/contacts/**'
+      - 'src/app/(admin)/admin/acquisitions/**'
+      - 'src/app/(admin)/admin/customers/**'
+      - 'src/server/auth/admin-api-policy.ts'
+      - 'prisma/**'
+      - 'scripts/customer-buyback/**'
+      - '.github/workflows/customer-buyback.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: buyback_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test -d buyback_test" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://test:test@127.0.0.1:5432/buyback_test
+      DIRECT_URL: postgresql://test:test@127.0.0.1:5432/buyback_test
+      AUTH_SECRET: buyback-ci-only-secret
+      JWT_SECRET: buyback-ci-only-secret
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: npx prisma db push --skip-generate
+      - name: Verify additive snapshot migration
+        run: |
+          echo 'ALTER TABLE "Acquisition" DROP COLUMN "sellerSnapshot";' | npx prisma db execute --schema prisma/schema.prisma --stdin
+          npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221110000_acquisition_customer_seller_snapshot/migration.sql
+      - run: node --import tsx --test src/domains/acquisition/server/customer-seller.test.ts
+      - run: timeout 120s node --import tsx scripts/customer-buyback/integration.ts
+      - run: npx tsc --noEmit
+      - run: npm run build

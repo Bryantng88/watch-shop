@@ -20,7 +20,7 @@ if(location.pathname.includes('/accessories/'))return <AdminShellHeadingProvider
 if(mode==='edit')return <Edit open acquisitionId="fixture" canManage canViewFinancials onClose={()=>{}}/>;
 if(mode==='money')return <><Money label="Số tiền" value={money} currency={new URLSearchParams(location.search).get('currency')||'VND'} onChange={v=>{setMoney(v);window.__amount=v}}/><button>Rời ô</button></>;
 if(mode==='share')return <div style={{display:'flex',justifyContent:'flex-end',padding:32}}><PersonalChecklistShare users={[vi]} shares={shares} onSave={async next=>{window.__calls=(window.__calls||0)+1;await new Promise(r=>setTimeout(r,50));if(window.__fail)throw new Error('Không lưu được');window.__shares=next;setShares(next)}}/></div>;
-return <AdminShellHeadingProvider><Form vendors={[{id:'vendor',name:'Vendor mẫu'}]} canApprove={false} canCreateAccessories/></AdminShellHeadingProvider>;}
+return <AdminShellHeadingProvider><Form vendors={[{id:'vendor',name:'Vendor mẫu'}]} canApprove={false} canCreateAccessories canReadCustomers canCreateCustomers/></AdminShellHeadingProvider>;}
 createRoot(document.getElementById('root')).render(<App/>);`;
   const mocks = {
     AppToastProvider: `const notify={success(){},warning(x){window.__warning=x},error(x){window.__error=x}};export const useNotify=()=>notify;`,
@@ -76,6 +76,32 @@ createRoot(document.getElementById('root')).render(<App/>);`;
     await page.getByRole('button', { name: 'Lưu phiếu nhập', exact: true }).click();
     await page.getByText('Đã lưu phiếu mẫu').waitFor();
     assert.equal(created.items[0].cost, 2500000); assert.equal(created.items[0].salePrice, 3200000);
+    await page.route('**/api/admin/acquisitions/customers?q=*',route=>route.fulfill({json:{items:[{id:'customer',name:'Khách mẫu',phone:'0901234567',address:'Địa chỉ mẫu'}]}}));
+    for(const width of [390,1280]) {
+      await page.setViewportSize({width,height:900});await page.goto(origin);
+      await page.getByLabel('Nguồn thu mua',{exact:true}).selectOption('CUSTOMER');
+      assert.equal(await page.getByRole('combobox',{name:'Loại phiếu',exact:true}).inputValue(),'BUY_BACK');
+      assert.equal(await page.getByRole('combobox',{name:'Vendor',exact:true}).count(),0);
+      await page.getByRole('textbox',{name:'Tìm người bán',exact:true}).fill('0901');
+      await page.getByRole('button').filter({hasText:/Khách mẫu.*0901234567/}).click();
+      await page.getByRole('textbox',{name:'Tên đồng hồ 1',exact:true}).fill('Đồng hồ mua lại');
+      await page.getByRole('textbox',{name:'Giá nhập đồng hồ 1',exact:true}).fill('2500');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await page.getByRole('button',{name:'Lưu phiếu nhập',exact:true}).click();await page.getByText('Đã lưu phiếu mẫu').waitFor();
+      assert.equal(created.customerId,'customer');assert.equal(created.type,'BUY_BACK');assert.equal(created.vendorId,undefined);
+      await page.goto(origin);await page.getByLabel('Nguồn thu mua',{exact:true}).selectOption('CUSTOMER');
+      await page.getByRole('button',{name:'Thêm khách',exact:true}).click();
+      await page.getByRole('textbox',{name:'Tên người bán',exact:true}).fill('Khách mới');
+      await page.getByRole('textbox',{name:'Số điện thoại',exact:true}).fill('0902345678');
+      await page.getByRole('textbox',{name:'Địa chỉ (tùy chọn)',exact:true}).fill('12 Đường mẫu');
+      await page.getByRole('textbox',{name:'Tên đồng hồ 1',exact:true}).fill('Seiko mua lại');
+      await page.getByRole('textbox',{name:'Giá nhập đồng hồ 1',exact:true}).fill('1500');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await fs.mkdir('.generated/customer-buyback',{recursive:true});await page.screenshot({path:'.generated/customer-buyback/form-'+width+'.png',fullPage:true});
+      await page.getByRole('button',{name:'Lưu phiếu nhập',exact:true}).click();await page.getByText('Đã lưu phiếu mẫu').waitFor();
+      assert.equal(created.newCustomer.name,'Khách mới');assert.equal(created.newCustomer.phone,'0902345678');assert.equal(created.customerId,undefined);assert.equal(created.vendorId,undefined);
+    }
+    await page.setViewportSize({width:1280,height:900});
     await page.goto(origin + '/?mode=quick');
     await page.getByRole('button',{name:'Chọn nhiều ảnh',exact:true}).click();
     const imagePreview=page.getByRole('button',{name:'Xem ảnh lớn',exact:true}).first();assert.equal(await imagePreview.getAttribute('data-admin-button'),'contextual');assert.equal(await imagePreview.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');assert.equal(await imagePreview.locator('span').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');await imagePreview.click();await page.getByAltText('Preview đồng hồ #1',{exact:true}).waitFor();await page.getByRole('button',{name:'Đóng ảnh lớn',exact:true}).click();

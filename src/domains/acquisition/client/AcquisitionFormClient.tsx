@@ -1,4 +1,6 @@
 "use client";
+import { CustomerSellerField, CustomerSellerDetails, type CustomerSellerValue } from "../ui/new/CustomerSellerField";
+import { customerSellerInput, sellerPhone } from "../shared/customer-seller";
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
@@ -40,6 +42,8 @@ import AcquisitionCreatedDialog from "../ui/navigation/AcquisitionCreatedDialog"
 type Props = {
     vendors: AcquisitionFormVendor[];
     canApprove: boolean;
+    canReadCustomers?: boolean;
+    canCreateCustomers?: boolean;
     canCreateAccessories?: boolean;
 };
 
@@ -304,13 +308,15 @@ function TradeInOrderField({
     );
 }
 
-export default function AcquisitionFormClient({ vendors: initialVendors, canApprove, canCreateAccessories = false }: Props) {
+export default function AcquisitionFormClient({ vendors: initialVendors, canApprove, canCreateAccessories = false, canReadCustomers = false, canCreateCustomers = false }: Props) {
     const notify = useNotify();
     const progress = useAppProgress();
     const router = useRouter();
 
     const [vendors, setVendors] = useState<AcquisitionFormVendor[]>(initialVendors);
     const [vendorId, setVendorId] = useState("");
+    const [source, setSource] = useState<"VENDOR"|"CUSTOMER">("VENDOR");
+    const [seller, setSeller] = useState<CustomerSellerValue>({customer:null,newCustomer:null});
     const [createdAt, setCreatedAt] = useState(() =>
         toLocalDateTimeInputValue(new Date()),
     );
@@ -350,6 +356,8 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
     function resetForm() {
         createdAcquisitionIdRef.current = null;
         setVendorId("");
+        setSource("VENDOR");
+        setSeller({customer:null,newCustomer:null});
         setCreatedAt(toLocalDateTimeInputValue(new Date()));
         setCurrency("VND");
         setType("PURCHASE");
@@ -462,7 +470,14 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
             }
         }
 
-        if (type !== "TRADE_IN" && !vendorId) {
+        if (source === "CUSTOMER") {
+            try {
+                if (!seller.customer && !seller.newCustomer) throw Error("Chọn khách hàng hoặc nhập người bán mới.");
+                if (seller.newCustomer) {const parsed=customerSellerInput.safeParse(seller.newCustomer);if(!parsed.success)throw Error(parsed.error.issues[0].message);sellerPhone(seller.newCustomer.phone);}
+                else if (!seller.customer?.phone) throw Error("Cập nhật số điện thoại trong hồ sơ khách hàng trước khi mua lại.");
+            } catch (error) {notify.warning({title:"Kiểm tra người bán",message:getErrorMessage(error,"Thông tin người bán chưa hợp lệ.")});return;}
+        }
+        if (source === "VENDOR" && type !== "TRADE_IN" && !vendorId) {
             notify.warning({
                 title: "Thieu vendor",
                 message: "Vui long chon vendor truoc khi luu phieu nhap.",
@@ -518,7 +533,9 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
         try {
             const result = await submitInlineAcquisition({
                 audienceSegment,
-                vendorId,
+                vendorId: source === "VENDOR" && type !== "TRADE_IN" ? vendorId : undefined,
+                customerId: source === "CUSTOMER" ? seller.customer?.id : undefined,
+                newCustomer: source === "CUSTOMER" ? seller.newCustomer ?? undefined : undefined,
                 sourceOrderId: type === "TRADE_IN" ? tradeInOrder?.id ?? null : null,
                 createdAt: new Date(createdAt).toISOString(),
                 currency,
@@ -558,19 +575,26 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
     return (
         <AdminDetailPage grouped emphasis>
             <AdminPageHeader showInShell eyebrow="KHO HÀNG / PHIẾU NHẬP" title="Tạo phiếu nhập đồng hồ"
-                description="Chọn vendor, thêm đồng hồ rồi lưu phiếu. Giá VND nhập theo đơn vị nghìn."
-                meta={<div className="flex flex-wrap items-center gap-4"><AcquisitionKindNavigation current="watches" canSwitch={canCreateAccessories} dirty={Boolean(vendorId || notes.trim() || watchLines.some(line=>line.quickInput.trim() || line.imageKey || line.cost || line.aiHint || line.salePrice))}/><span className="text-sm tabular-nums text-slate-500">{validLineCount || watchLines.length} đồng hồ · <strong className="text-slate-900">{formatMoney(totalWatchCost, currency)}</strong></span></div>} />
+                description="Chọn nguồn thu mua, thêm đồng hồ rồi lưu phiếu. Giá VND nhập theo đơn vị nghìn."
+                meta={<div className="flex flex-wrap items-center gap-4"><AcquisitionKindNavigation current="watches" canSwitch={canCreateAccessories} dirty={Boolean(source === "CUSTOMER" || seller.customer || seller.newCustomer || vendorId || notes.trim() || watchLines.some(line=>line.quickInput.trim() || line.imageKey || line.cost || line.aiHint || line.salePrice))}/><span className="text-sm tabular-nums text-slate-500">{validLineCount || watchLines.length} đồng hồ · <strong className="text-slate-900">{formatMoney(totalWatchCost, currency)}</strong></span></div>} />
             <div className="grid gap-4">
                 <div className="space-y-4">
                     <section className={detailUi.section}>
                         <SectionHeader
                             icon={<Box className="h-5 w-5" />}
                             title="Thông tin phiếu"
-                            description="Nhà cung cấp, ngày nhập và loại phiếu."
+                            description="Nguồn thu mua, người bán và ngày nhập."
                         />
 
-                        <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
-                            {type === "TRADE_IN" ? (
+                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+                            <div>
+                                <label htmlFor="acquisition-source" className="mb-2 block text-sm font-semibold text-slate-900">Nguồn thu mua</label>
+                                <select id="acquisition-source" value={source} disabled={submitting || quickNames.busy} className={FIELD_CLASS} onChange={e=>{const next=e.target.value as "VENDOR"|"CUSTOMER";setSource(next);setType(next==="CUSTOMER"?"BUY_BACK":"PURCHASE");setTradeInOrder(null);setWatchLines(current=>current.map(line=>({...line,tradeInSource:"EXTERNAL",sourceOrderItemId:null})));}}>
+                                    <option value="VENDOR">Nhà cung cấp</option>
+                                    <option value="CUSTOMER" disabled={!canReadCustomers}>Khách cá nhân</option>
+                                </select>
+                            </div>
+                            {source === "CUSTOMER" ? <CustomerSellerField value={seller} onChange={setSeller} disabled={submitting || quickNames.busy} canCreate={canCreateCustomers}/> : type === "TRADE_IN" ? (
                                 <TradeInOrderField
                                     value={tradeInOrder}
                                     disabled={submitting || quickNames.busy}
@@ -613,6 +637,7 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                                     Loại phiếu <span className="text-rose-500">*</span>
                                 </label>
                                 <select
+                                    disabled={source === "CUSTOMER" || submitting || quickNames.busy}
                                     aria-label="Loại phiếu"
                                     value={type}
                                     onChange={(e) => {
@@ -630,6 +655,7 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                             </div>
 
                         </div>
+                        {source === "CUSTOMER" && seller.newCustomer && <CustomerSellerDetails value={seller} onChange={setSeller} disabled={submitting || quickNames.busy}/>}
                         <details className="pb-4 text-xs text-slate-500">
                             <AdminDisclosureSummary className="cursor-pointer py-2">Ghi chú & tùy chọn</AdminDisclosureSummary>
                             <div className="grid gap-4 py-2 md:grid-cols-2">
@@ -733,7 +759,8 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                                     line={line}
                                     currency={currency}
                                     codexStatus={quickNames.statuses[line.id]}
-                                    intakeVendorName={vendors.find(vendor => vendor.id === vendorId)?.name}
+                                    intakeSourceLabel={source === "CUSTOMER" || type === "TRADE_IN" ? "Khách cá nhân" : undefined}
+                                    intakeVendorName={source === "VENDOR" ? vendors.find(vendor => vendor.id === vendorId)?.name : undefined}
                                     index={index}
                                     onChange={updateLine}
                                     onRemove={removeLine}

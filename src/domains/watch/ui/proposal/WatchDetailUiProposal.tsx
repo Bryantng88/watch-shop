@@ -204,11 +204,11 @@ export default function WatchDetailUiProposal({
       type: "ACQUISITION" as const,
       ownerId: text(item.acquisitionId, ""),
       status: text(item.status, ""),
-      href: item.consignmentDirection ? `/admin/consignments?id=${encodeURIComponent(text(item.acquisitionId,""))}` : null,
+      href: item.consignmentDirection ? `/admin/consignments?id=${encodeURIComponent(text(item.acquisitionId,""))}` : item.acquisitionId ? `/admin/acquisitions?focus=${encodeURIComponent(text(item.acquisitionId,""))}` : null,
       label: item.consignmentDirection === "IN" ? "Nhận ký gửi" : item.consignmentDirection === "OUT" ? "Gửi đối tác" : text(item.acquisitionType, "").toUpperCase() === "BUY_BACK"
-        ? "Buy back"
+        ? "Mua lại"
         : text(item.acquisitionType, "").toUpperCase() === "TRADE_IN"
-          ? "Trade-in"
+          ? "Đổi đồng hồ"
           : "Nhập hàng",
       party: text(item.customerName, text(item.vendorName, "Vendor")),
       amount: item.amount,

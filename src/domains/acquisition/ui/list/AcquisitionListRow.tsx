@@ -206,7 +206,7 @@ export default function AcquisitionListRow({
                 <div className="truncate font-semibold text-slate-950">
                     {item.vendorName || "-"}
                 </div>
-                <div className="mt-1 text-xs text-slate-400">{item.acquisitionType === "PURCHASE" ? "Mua vào" : item.acquisitionType === "TRADE_IN" ? "Thu đổi" : item.acquisitionType || "-"}</div>
+                <div className="mt-1 text-xs text-slate-400">{item.acquisitionType === "PURCHASE" ? "Mua vào" : item.acquisitionType === "TRADE_IN" ? "Thu đổi" : item.acquisitionType === "BUY_BACK" ? (item.customerId ? "Mua lại · Khách cá nhân" : "Mua lại") : item.acquisitionType || "-"}</div>
             </td>
 
             <td className={canViewFinancials ? "px-4 py-4 text-right whitespace-nowrap" : "hidden"}>
