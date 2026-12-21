@@ -3,20 +3,29 @@ import {useState} from "react";
 import {useRouter,useSearchParams} from "next/navigation";
 import {AdminManagementSection,ADMIN_MANAGEMENT_STYLE} from "../admin-design-contract/AdminManagement";
 import {AdminButton} from "../admin-design-contract/AdminButton";
-import {SystemIdentityIcon,SYSTEM_IDENTITY_ICONS,type SystemIdentityIconId} from "./SystemIdentityIcon";
+import {SystemIdentityIcon,SYSTEM_IDENTITY_ICONS,type SystemIdentityIconId,type SystemIconVariant} from "./SystemIdentityIcon";
+import {SYSTEM_ICON_PLACEMENTS,SYSTEM_ICON_VARIANTS} from "./system-icon-placements";
 import styles from "./SystemIconLibrary.module.css";
-/** A shared catalogue/selection surface. The URL identifies the chosen design for review. */
+/** URL-addressable design review, with explicit destination and placement constraints. */
 export function SystemIconLibrary(){
  const params=useSearchParams(),router=useRouter();
- const requested=params.get("icon"),selected=SYSTEM_IDENTITY_ICONS.find(i=>i.id===requested)||SYSTEM_IDENTITY_ICONS[0];
+ const placement=SYSTEM_ICON_PLACEMENTS.find(p=>p.id===params.get("placement"))||SYSTEM_ICON_PLACEMENTS[1];
+ const available=SYSTEM_IDENTITY_ICONS.filter(i=>placement.iconIds.includes(i.id));
+ const selected=available.find(i=>i.id===params.get("icon"))||available[0];
+ const requested=params.get("variant") as SystemIconVariant;
+ const variant=placement.allowed.includes(requested)?requested:placement.recommended;
  const [copied,setCopied]=useState(false),[error,setError]=useState("");
- function choose(id:SystemIdentityIconId){setCopied(false);setError("");router.replace(`/admin/system/icons?icon=${id}`,{scroll:false});}
+ function choose(id:SystemIdentityIconId,place=placement.id,style=variant){setCopied(false);setError("");const target=SYSTEM_ICON_PLACEMENTS.find(p=>p.id===place)!;const safe=target.allowed.includes(style)?style:target.recommended;const targetIcon=target.iconIds.includes(id)?id:target.iconIds[0];router.replace(`/admin/system/icons?icon=${targetIcon}&placement=${place}&variant=${safe}`,{scroll:false});}
  async function share(){try{await navigator.clipboard.writeText(window.location.href);setCopied(true);setError("");}catch{setError("Chưa sao chép được liên kết. Bạn có thể sao chép địa chỉ trang.");}}
- return <AdminManagementSection title="Thư viện icon" description="Bộ nhận diện dùng chung: nền màu theo phân hệ, biểu tượng trắng và hình tròn thống nhất.">
+ return <AdminManagementSection title="Thư viện icon" description="Chọn nơi sử dụng, so sánh cách thể hiện rồi duyệt mẫu trong đúng ngữ cảnh.">
  <div className={styles.flow} style={ADMIN_MANAGEMENT_STYLE}>
- <div className={styles.preview} aria-live="polite"><SystemIdentityIcon iconId={selected.id} size={64}/><div><h3>{selected.label}</h3><p>{selected.description}</p><span className={styles.meta}>Mẫu đang chọn · Xem trước 28 / 44 / 64 px</span><div className={styles.sizes}>{[28,44].map(size=><SystemIdentityIcon key={size} iconId={selected.id} size={size}/>)}</div></div></div>
- <div className={styles.grid} role="group" aria-label="Chọn mẫu icon">{SYSTEM_IDENTITY_ICONS.map(icon=><AdminButton variant="contextual" key={icon.id} type="button" className={styles.option} aria-pressed={selected.id===icon.id} onClick={()=>choose(icon.id)}><SystemIdentityIcon iconId={icon.id} size={44}/><span><strong>{icon.label}</strong><small>{icon.description}</small></span><span className={styles.selected}>{selected.id===icon.id?"Đã chọn":"Chọn"}</span></AdminButton>)}</div>
- <div className={styles.actions}><AdminButton variant="secondary" onClick={()=>void share()}>Sao chép liên kết mẫu</AdminButton>{copied&&<span role="status">Đã sao chép liên kết mẫu {selected.label}.</span>}{error&&<span role="alert">{error}</span>}</div>
- <p className={styles.meta}>Chọn mẫu để duyệt và chia sẻ trước khi áp dụng vào từng màn hình. Icon thao tác như tìm kiếm, quay lại, sửa và xóa tiếp tục dùng nét mảnh. Thông báo đang sử dụng mẫu trong thư viện này.</p>
+ <label className={styles.field}><strong>Nơi sử dụng</strong><select value={placement.id} onChange={e=>choose(selected.id,e.target.value)}>{SYSTEM_ICON_PLACEMENTS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+ <div><p className={styles.description}>{placement.surfaces}</p><p className={styles.meta}>{placement.note}</p></div>
+ <section aria-label="So sánh ba phương án"><h3 className={styles.sectionTitle}>Cách thể hiện</h3><div className={styles.variants}>{SYSTEM_ICON_VARIANTS.map(v=>{const allowed=placement.allowed.includes(v.id);return <AdminButton variant="contextual" key={v.id} className={styles.variant} aria-pressed={variant===v.id} disabled={!allowed} onClick={()=>choose(selected.id,placement.id,v.id)}><SystemIdentityIcon iconId={selected.id} variant={v.id} size={44}/><strong>{v.label}</strong><small>{v.description}</small><span>{!allowed?"Không dùng tại vị trí này":placement.recommended===v.id?"Khuyên dùng":variant===v.id?"Đang chọn":"Chọn phương án"}</span></AdminButton>;})}</div></section>
+ <section className={styles.preview} aria-label="Xem trước tại vị trí đã chọn"><SystemIdentityIcon iconId={selected.id} variant={variant} size={placement.id==="mobile-nav"?28:44}/><div><h3>{selected.label}</h3><p>{placement.label}</p><span className={styles.meta}>{placement.id==="conversation"&&selected.id==="notification"?"Đang dùng thực tế: Nền màu":placement.id==="mobile-nav"?"Quy chuẩn hiện tại: Nét đơn giản":"Mẫu đề xuất · chờ áp dụng theo màn hình"}</span></div></section>
+ <div className={styles.grid} role="group" aria-label="Chọn phân hệ">{available.map(icon=><AdminButton variant="contextual" key={icon.id} type="button" className={styles.option} aria-pressed={selected.id===icon.id} onClick={()=>choose(icon.id)}><SystemIdentityIcon iconId={icon.id} variant={variant} size={44}/><span><strong>{icon.label}</strong><small>{icon.description}</small></span><span className={styles.selected}>{selected.id===icon.id?"Đã chọn":"Chọn"}</span></AdminButton>)}</div>
+ <section aria-label="Phạm vi áp dụng"><h3 className={styles.sectionTitle}>Bản đồ sử dụng</h3><div className={styles.placements}>{SYSTEM_ICON_PLACEMENTS.map(p=><div key={p.id}><strong>{p.label}</strong><span>{p.surfaces}</span><small>{SYSTEM_ICON_VARIANTS.find(v=>v.id===p.recommended)?.label} · {p.id==="conversation"?"Đã áp dụng cho Thông báo":p.id==="mobile-nav"?"Giữ bộ icon điều hướng hiện tại":"Đề xuất cho các màn hình phù hợp"}</small></div>)}</div></section>
+ <p className={styles.meta}>Tìm kiếm, quay lại, sửa, xóa và các thao tác luôn dùng icon nét. Màu badge dành cho trạng thái thông báo. Chọn ở đây lưu mẫu duyệt trong liên kết, chưa thay đổi toàn bộ giao diện.</p>
+ <div className={styles.actions}><AdminButton variant="secondary" onClick={()=>void share()}>Sao chép liên kết mẫu</AdminButton>{copied&&<span role="status">Đã sao chép mẫu gồm phân hệ, nơi sử dụng và cách thể hiện.</span>}{error&&<span role="alert">{error}</span>}</div>
  </div></AdminManagementSection>;
 }

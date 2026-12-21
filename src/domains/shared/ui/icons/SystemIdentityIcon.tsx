@@ -1,3 +1,4 @@
+import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus} from "lucide-react";
 import {ADMIN_UI_FOUNDATION as f} from "../admin-design-contract/admin-ui.foundation";
 export const SYSTEM_IDENTITY_ICONS = [
  {id:"notification",label:"Thông báo",description:"Bản tin và cập nhật hệ thống"},
@@ -9,8 +10,11 @@ export const SYSTEM_IDENTITY_ICONS = [
  {id:"acquisition",label:"Phiếu nhập",description:"Tiếp nhận và nhập hàng"},
 ] as const;
 export type SystemIdentityIconId = typeof SYSTEM_IDENTITY_ICONS[number]["id"];
-export function SystemIdentityIcon({iconId,className,size}:{iconId:SystemIdentityIconId;className?:string;size?:number}){
- const color=f.identityIcon.colors[iconId];
+export type SystemIconVariant = "line"|"soft"|"color";
+const lineGlyphs={notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus};
+export function SystemIdentityIcon({iconId,className,size,variant="color"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant}){
+ const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
+ if(variant!=="color")return <svg viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">{variant==="soft"&&<circle cx="32" cy="32" r="32" fill={color} opacity=".1"/>}<Glyph x={variant==="line"?4:14} y={variant==="line"?4:14} width={variant==="line"?56:36} height={variant==="line"?56:36} color={variant==="line"?f.colors.muted:color} strokeWidth={f.icon.strokeWidth}/></svg>;
  return <svg viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">
  <circle cx="32" cy="32" r="32" fill={color}/>
  {iconId==="notification"?<><rect x="19" y="13" width="31" height="28" rx="6" fill="white" opacity=".3"/><rect x="13" y="20" width="36" height="30" rx="7" fill="white"/><path d="M20 29h22M20 35h17M20 41h10" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round"/><circle cx="47" cy="17" r="7" fill={f.colors.successDot} stroke="white" strokeWidth="3"/></>:
