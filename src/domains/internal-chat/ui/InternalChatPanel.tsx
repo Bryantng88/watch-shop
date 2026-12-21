@@ -1,5 +1,6 @@
 "use client";
 import {chatLastAccess,chatPreviewText} from "../shared/chat-presentation";
+import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatDate,chatDay,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
 import { ChatMediaComposer, type ChatMediaHandle } from "./ChatMediaComposer";
@@ -892,6 +893,7 @@ export function InternalChatPanel({
                       <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
                     {(!vault||message.ben?.privateResult)&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                   </div>
                   {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time></span>}

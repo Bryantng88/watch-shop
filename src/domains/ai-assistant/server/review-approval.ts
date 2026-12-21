@@ -27,6 +27,7 @@ export function currentReview(
     label: string;
     value: unknown;
   }[] = [];
+  if(s.benAccessDraft?.revision===revision&&Date.parse(s.benAccessDraft.expiresAt)>Date.now())choices.push({kind:"ben-access",operations:1,label:"quyền truy cập Ben",value:s.benAccessDraft});
   if (s.personalWorkDraft?.revision === revision) {
     const d = s.personalWorkDraft;
     choices.push({

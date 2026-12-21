@@ -241,3 +241,12 @@ test('private vault transfer is a prepare-only lookup with structured query, no 
  assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'vault.transfer.prepare',query:'raw/path',reply:null}));
  assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'vault.transfer.prepare',query,reply:null,url:'https://example.test/image'}));
 });
+
+test('Ben access stays a prepare-only tool; user search accepts real emails without arbitrary access arguments',()=>{
+ const query=JSON.stringify({intent:'GRANT_BEN_ACCESS',sourceMessageId:'11111111-1111-4111-8111-111111111111',userId:'22222222-2222-4222-8222-222222222222'});
+ assert.deepEqual(validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query,reply:null}).lookup,{tool:'benAccess.prepare',query});
+ assert.deepEqual(validateCustomerTurn({...finish,type:'lookup',tool:'users.search',query:'fixture.staff@gmail.com',reply:null}).lookup,{tool:'users.search',query:'fixture.staff@gmail.com'});
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.grant',query,reply:null}));
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query,reply:null,url:'https://other.invalid'}));
+ assert.throws(()=>validateCustomerTurn({...finish,type:'lookup',tool:'benAccess.prepare',query:'not JSON',reply:null}));
+});
