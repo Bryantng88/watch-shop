@@ -123,6 +123,7 @@ if (require.main === module) (async () => {
     const schedule = page.getByRole('group', { name: 'Lịch CV-23', exact: true }); await schedule.waitFor();
     assert.ok(await schedule.getByText('Thời lượng: 2 ngày', { exact: true }).count());
     await page.keyboard.press('Escape'); await schedule.waitFor({ state: 'hidden' });
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')?.startsWith('Lịch CV-23:'),null,{timeout:3000});
     assert.equal(await row(23).getByRole('button', { name: /^Lịch CV-23:/ }).evaluate(el => el === document.activeElement), true);
     const sharing = row(23).getByRole('button', { name: /^Chia sẻ CV-23:/ });
     await page.mouse.click(8,8);

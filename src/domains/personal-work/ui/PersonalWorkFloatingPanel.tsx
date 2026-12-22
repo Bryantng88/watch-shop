@@ -13,7 +13,9 @@ export function PersonalWorkFloatingPanel({ anchor, children, onClose, role = "g
   const panel = useRef<HTMLDivElement>(null), focused = useRef(false);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    if (mobile&&role!=="tooltip"||!anchor||!panel.current) return;
+    // The narrow screen's first render still has mobile=false. Do not position
+    // or focus the temporary desktop node before the shared mobile panel mounts.
+    if (role!=="tooltip"&&(mobile||matchMedia("(max-width:760px)").matches)||!anchor||!panel.current) return;
     const place=()=>{
       if(!panel.current)return;
       const bounds=anchor.getBoundingClientRect(),box=panel.current.getBoundingClientRect();

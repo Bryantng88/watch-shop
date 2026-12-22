@@ -1,5 +1,6 @@
 "use client";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
+import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
@@ -157,7 +158,6 @@ export function InternalChatPanel({
   userId,
   active = true,
   mode = "work",
-  assistant,
   onRequestBen = openInternalBen,
   navigationTarget,
   headerActionsTarget,
@@ -206,6 +206,8 @@ export function InternalChatPanel({
     [opening, setOpening] = useState<string|null>(null),
     [jump, setJump] = useState<string | null>(null);
   const [viewingLatest,setViewingLatest]=useState(true);
+  const [benResult,setBenResult]=useState<string|null>(null);
+  useEffect(()=>setBenResult(null),[state.selected]);
   const accessFingerprint=useRef("");
   const entrySnapshot=useRef({id:"",keys:new Set<string>(),latest:BigInt(0),ready:false});
   const entryUnread=useRef<{id:string;through:bigint}|null>(null);
@@ -678,14 +680,9 @@ export function InternalChatPanel({
         </div>
       </div>
       {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
+      {benResult&&<ChatBenResult key={benResult} messageId={benResult} onClose={()=>setBenResult(null)}/>}
 
       {notificationOpen?<NotificationConversation userId={userId} active={active} onBack={onBack} onRefreshSummary={store.refreshNotifications} summary={notificationPage}/>:<>
-      {assistant && (
-        <div className={styles.assistantSlot} hidden={!ben || inbox || vault}>
-          {onBack&&<Button className={styles.mobileBack} aria-label="Về danh sách hội thoại" onClick={onBack}><ArrowLeft/></Button>}
-          {assistant}
-        </div>
-      )}
       {inbox ? (
         <div className={styles.inbox} aria-label="Danh sách tin nhắn riêng">
           <label className={styles.search}>
@@ -744,21 +741,6 @@ export function InternalChatPanel({
             <p className={styles.empty}>Đang tải nhân sự…</p>
           )}
         </div>
-      ) : ben ? (
-        assistant ? null : (
-          <div className={styles.assistantSlot}>
-            <div className={styles.benContinue}>
-              <Sparkles />
-              <p>
-                Tiếp tục cuộc trò chuyện riêng với Ben trong hộp hội thoại
-                chung.
-              </p>
-              <Button className={styles.primary} onClick={() => onRequestBen()}>
-                Mở Ben
-              </Button>
-            </div>
-          </div>
-        )
       ) : !id ? <p className={styles.empty}>Chọn một người ở danh sách để bắt đầu trao đổi.</p> : (
         <div className={styles.frame} aria-busy={openingOther||undefined}>
           {openingOther&&openingPerson&&<div className={styles.openingConversation} role="status"><Avatar person={openingPerson}/><b>{chatPersonLabel(openingPerson)}</b><span>Đang mở hội thoại…</span><Button onClick={()=>{openingRequest.current++;setOpening(null);}}>Quay lại</Button></div>}
@@ -955,7 +937,7 @@ export function InternalChatPanel({
                         )}
                       </div>
                     ) : null}
-                    {!vault&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
+                    {!vault&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={event=>{event.stopPropagation();setBenResult(message.id);}}><Sparkles/>Chi tiết yêu cầu</Button>}
                     {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
                     {!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>

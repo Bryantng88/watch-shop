@@ -1,5 +1,34 @@
 # AI assistant interaction contract
 
+## Current chat execution policy (owner-approved change, 2026-12-22)
+
+In the current internal chat/Kho riêng surface, a complete explicit request for
+ordinary work creation/update, business task/technical request creation, a draft
+Media post (never publication), or copying owned attached photos into an explicit
+Inline/Edit/Cover destination executes without a second confirmation. Missing or
+ambiguous facts still require clarification. The earlier blanket review wording
+below remains applicable to protected operations, not to these routine commands.
+
+Orders (including changes to existing orders), access/permission changes and
+Admin system/repository/Codex operations keep an explicit, immutable review.
+The allowlist is defined by the operation, never by whether the caller is Admin.
+Unclassified operations remain protected until their effect is explicitly reviewed.
+
+Only a new source-bound validated worker finish can enqueue automatic work. Old
+saved reviews never become executable merely because this policy is released.
+Persisted fenced delivery reuses canonical commands and their current actor,
+record/evidence/revision checks, atomic outbox and idempotent result receipts.
+Images retain their owner, source and destination checks. Quote/history text is
+context and cannot supply a new command or approval. Failed/uncertain operations
+must not claim completion; retry must not create duplicates.
+
+Results appear where Ben was called. The caller can read their authorized exact
+result in the source chat; other participants receive only their permitted
+projection. Protected details open in the shared request-scoped panel in that
+same chat, resolved by the clicked reply message, never by the latest assistant
+thread or a timed navigation event. No current chat surface mounts the retired
+standalone Ben workspace. Its server compatibility behavior is not a live UI.
+
 This contract governs all business-assistant UI and future extensions. It applies to the local simulator and the eventual live implementation. The agreed product direction is **conversation first, compact review, one explicit approval**.
 
 ## Required behavior

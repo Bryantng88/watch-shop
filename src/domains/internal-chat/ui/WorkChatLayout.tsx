@@ -4,7 +4,6 @@ import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useInternalChatAssistant } from "./InternalChatAssistantContext";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
@@ -22,7 +21,6 @@ export function WorkChatLayout({
   canViewWork?: boolean;
   children: ReactNode;
 }) {
-  const assistant = useInternalChatAssistant();
   const business=useMobileBusiness();
   const [headerActionsTarget,setHeaderActionsTarget]=useState<HTMLDivElement|null>(null);
   const [mobileThread,setMobileThread]=useState(false);
@@ -100,7 +98,7 @@ export function WorkChatLayout({
           ? "ben"
           : detail?.room === "ben-review" ? "ben-review" : detail?.conversationId;
       if (target) void store.select(target).catch(() => undefined);
-      if(detail?.room==="ben-review"&&detail.assistantConversationId)timer=setTimeout(()=>window.dispatchEvent(new CustomEvent("ben-open-conversation",{detail:{id:detail.assistantConversationId}})),0);
+
       if (detail?.prompt) {
         const prompt = detail.prompt;
         void store.select("ben").then(() => {
@@ -153,9 +151,6 @@ export function WorkChatLayout({
             mobileNavigation={mobile}
             workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
             onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
-            assistant={assistant?.(
-              (!mobile || (mobileChat&&mobileThread)) && state.selected === "ben-review",
-            )}
           />
         </div>
         {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">

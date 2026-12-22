@@ -1,7 +1,8 @@
+import {automaticAssistantKind} from "../automatic-action-policy";
 import {vaultReplyContext,type FrozenBenQuote} from "@/domains/internal-chat/server/vault-reply-context";
 import {searchBenAccessUsers,prepareBenAccess,queueBenAccess} from "@/domains/user/server/ben-access.service";
 import {benAccessIntent} from "@/domains/user/shared/ben-access";
-import {prepareVaultTransfer,vaultAttachmentContext} from "@/domains/internal-chat/server/vault-transfer.service";
+import {prepareVaultTransfer,vaultAttachmentContext,queueAutomaticVaultTransfer} from "@/domains/internal-chat/server/vault-transfer.service";
 import {runBusinessEventTransaction,type BusinessEventTransactionDelivery} from "@/domains/event/server/business-event-transaction";
 import {dispatchCommittedConsumers} from "@/domains/event/server/committed-consumer-policy";
 import { recoverStaleAssistantRun } from "./run-recovery";
@@ -164,12 +165,14 @@ async function dto(row:CustomerAssistantConversation,requestActor?:Awaited<Retur
  const cards=hasAssistantPermission(actor,"PRODUCT_VIEW")?await assistantProductCards(prisma,s.messages.flatMap(m=>m.imageProductIds||[]),s.messages.flatMap(m=>m.compactProductCards?m.imageProductIds||[]:[])):[];
  delete s.screenHint;
  for(const m of s.messages){delete m.navigation;if(m.role==="assistant"&&m.navigationKey){const target=navigationTarget(m.navigationKey,actor);if(target)m.navigation=target;}delete m.products;if(m.role==="assistant"&&m.imageProductIds)m.products=m.imageProductIds.flatMap(id=>cards.filter(c=>c.id===id));}
+ const automatic=s.automaticExecution;delete s.automaticExecution;delete s.automaticActions;
+ if(automatic){delete s.personalWorkDraft;delete s.personalWorkUpdateDraft;if(automatic.kind==="media-post")delete s.mediaPostDraft;if(automatic.kind==="business"&&automatic.status!=="SUCCEEDED")delete s.customerRequest;}
  const rawReview=currentReview(state(row),row.revision,row.status,!!row.approvedAt,row.plan);
  const visibleReview=currentReview(s,row.revision,row.status,!!row.approvedAt,row.plan);
  const businessPlan=rawReview?.kind==="business"?assistantPlanSchema.safeParse(row.plan):null;
  const businessDenied=businessPlan&&(!businessPlan.success||!!planDeniedReason(actor,businessPlan.data));
- if(rawReview&&visibleReview&&rawReview.kind===visibleReview.kind&&!businessDenied&&!(rawReview.kind==="code"&&!codeEnabled(actor))&&!(rawReview.kind==="order"&&s.orderDraft&&orderDeniedPermission(actor,s.orderDraft.plan)))s.pendingReview=rawReview;else delete s.pendingReview;
- return {...s,updatedAt:row.updatedAt.toISOString(),revision:row.revision,runStatus:row.status,errorCode:row.errorCode,approved:!!row.approvedAt,capabilities:assistantCapabilities(actor)};
+ if(!automatic&&rawReview&&visibleReview&&rawReview.kind===visibleReview.kind&&!businessDenied&&!(rawReview.kind==="code"&&!codeEnabled(actor))&&!(rawReview.kind==="order"&&s.orderDraft&&orderDeniedPermission(actor,s.orderDraft.plan)))s.pendingReview=rawReview;else delete s.pendingReview;
+ return {...s,updatedAt:row.updatedAt.toISOString(),revision:row.revision,runStatus:automatic&&["QUEUED","PROCESSING"].includes(automatic.status)?"RUNNING":row.status,errorCode:row.errorCode,approved:!!row.approvedAt,capabilities:assistantCapabilities(actor)};
 }
 export async function listAssistant(userId:string,id?:string){const actor=await assistantActor(prisma,userId);const rows=id?[await owned(prisma,id,userId)]:await prisma.customerAssistantConversation.findMany({where:{ownerId:userId,state:{path:["messages"],array_contains:[]}},orderBy:{updatedAt:"desc"},take:20});return {partial:!!id,conversations:await Promise.all(rows.map(async row=>dto(await recoverStaleAssistantRun(prisma,row),actor)))};}
 export async function sendAssistant(userId:string,input:{id?:string;requestKey:string;text:string;productId?:string|null;screenPath?:string|null;imageBase64?:string;personalWorkApprovalRevision?:number;reviewApproval?:ReviewBinding},defer?: (work:()=>Promise<void>)=>void){
@@ -185,7 +188,7 @@ export async function sendAssistant(userId:string,input:{id?:string;requestKey:s
      if(["QUEUED","RUNNING"].includes(row.status))throw new AssistantError("Đang xử lý tin trước. Bạn có thể hủy hoặc đợi kết quả.",409);
      await quota(tx,userId);
      if(row.approvedAt){s=archiveApproved(s,row.approvedRevision);delete s.customerRequest;s.approved=false;}
-     let next:State={...withoutImage(s),turnQuoteScope:null,...(image?{pendingImage:image}:{}),screenHint,permissionDenied:false,pinnedProductId:hasAssistantPermission(sender,"PRODUCT_VIEW")?input.productId||null:null,messages:[...s.messages,{id:input.requestKey,role:"user",text:input.text}],turnKeys:[],turnTimes:[...(s.turnTimes||[]).filter(t=>new Date(t).getTime()>Date.now()-3600000),new Date().toISOString()]};
+     let next:State={...withoutImage(s),automaticActions:false,automaticExecution:undefined,turnQuoteScope:null,...(image?{pendingImage:image}:{}),screenHint,permissionDenied:false,pinnedProductId:hasAssistantPermission(sender,"PRODUCT_VIEW")?input.productId||null:null,messages:[...s.messages,{id:input.requestKey,role:"user",text:input.text}],turnKeys:[],turnTimes:[...(s.turnTimes||[]).filter(t=>new Date(t).getTime()>Date.now()-3600000),new Date().toISOString()]};
      const confirmation=!image&&reviewConfirmation(input.text);
      if(confirmation){
        const pending=currentReview(s,row.revision,row.status,!!row.approvedAt,row.plan);
@@ -212,7 +215,57 @@ export async function sendAssistant(userId:string,input:{id?:string;requestKey:s
 }
 export async function cancelAssistant(userId:string,id:string){await assistantActor(prisma,userId);return transaction(async tx=>{await lock(tx,id);const row=await owned(tx,id,userId);if(["QUEUED","RUNNING"].includes(row.status))await tx.customerAssistantConversation.update({where:{id},data:{status:row.approvedAt?"APPLIED":"CANCELLED",leaseToken:null,leaseExpiresAt:null,plan:row.approvedAt?undefined:Prisma.DbNull,state:json(message(withoutImage(state(row)),"Đã hủy lượt xử lý. Không giao thêm công việc."))}});return {ok:true};});}
 async function leased(tx:Tx,id:string,token:string){const row=await tx.customerAssistantConversation.findFirst({where:{id,leaseToken:token,status:"RUNNING",leaseExpiresAt:{gt:new Date()}}});if(!row || (row.state as Prisma.JsonObject).purpose === "ACQUISITION_QUICK_NAME" || assistantRunTimeout(row))throw new AssistantError("Lượt xử lý đã hết hiệu lực.",409);await assistantActor(tx,row.ownerId);return row;}
+function queueAutomaticWork(next:State,row:CustomerAssistantConversation,status:string,plan:unknown){
+ const review=currentReview(next,row.revision,status,!!row.approvedAt,plan),kind=automaticAssistantKind(next,review?.kind);
+ const source=next.messages.filter(m=>m.role==="user").at(-1);
+ if(!next.automaticActions||!kind||!source)return;
+ next.automaticExecution={kind,revision:row.revision,sourceMessageId:source.id,status:"QUEUED"};
+ const reply=next.messages.filter(m=>m.role==="assistant").at(-1);
+ if(reply)reply.text="Mình đang thực hiện yêu cầu. Kết quả sẽ hiện ngay tại đây.";
+}
+
+export async function drainAutomaticAssistantActions(){
+ const rows=await prisma.customerAssistantConversation.findMany({where:{OR:[{state:{path:["automaticExecution","status"],equals:"QUEUED"}},{state:{path:["automaticExecution","status"],equals:"PROCESSING"}}]},orderBy:{updatedAt:"asc"},take:10});
+ for(const candidate of rows){
+  const claimed=await transaction(async tx=>{
+   await lock(tx,candidate.id);const current=await owned(tx,candidate.id,candidate.ownerId),snapshot=state(current),marker=snapshot.automaticExecution;
+   if(!marker||!["QUEUED","PROCESSING"].includes(marker.status)||marker.status==="PROCESSING"&&Date.parse(marker.leaseUntil||"")>Date.now())return null;
+   if(current.revision!==marker.revision||snapshot.messages.filter(m=>m.role==="user").at(-1)?.id!==marker.sourceMessageId){marker.status="FAILED";await tx.customerAssistantConversation.update({where:{id:current.id},data:{state:json(snapshot)}});return null;}
+   marker.status="PROCESSING";marker.leaseToken=randomUUID();marker.leaseUntil=new Date(Date.now()+120000).toISOString();
+   await tx.customerAssistantConversation.update({where:{id:current.id},data:{state:json(snapshot)}});
+   return {...marker};
+  });
+  if(!claimed)continue;
+  let failure:string|undefined;
+  try{
+   await (await import("@/domains/internal-chat/server/chat-ben.service")).assertChatBenRunAccess(candidate.id);
+   const deferred:(()=>Promise<void>)[]=[];
+   // Canonical commands retain current permissions, evidence, record locks,
+   // revision checks and atomic result/outbox writes. Replays use those receipts.
+   if(claimed.kind==="personal-work")await approveAssistantPersonalWork(candidate.ownerId,candidate.id,claimed.revision,fn=>deferred.push(fn),true);
+   else if(claimed.kind==="personal-update")await approveAssistantPersonalWorkUpdate(candidate.ownerId,candidate.id,claimed.revision);
+   else if(claimed.kind==="business")await approveAssistant(candidate.ownerId,candidate.id,claimed.revision,fn=>deferred.push(fn));
+   else if(claimed.kind==="media-post")await approveAssistantMediaPost(candidate.ownerId,candidate.id,claimed.revision);
+   for(const work of deferred)try{await work();}catch{console.warn("Automatic Ben action committed; durable delivery will retry.");}
+  }catch(error){failure=error instanceof AssistantError?error.message:"Mình chưa xác nhận được kết quả. Hãy kiểm tra lại trước khi gửi yêu cầu mới.";}
+  await transaction(async tx=>{
+   await lock(tx,candidate.id);const current=await owned(tx,candidate.id,candidate.ownerId),snapshot=state(current),held=snapshot.automaticExecution;
+   if(!held||held.leaseToken!==claimed.leaseToken||held.status!=="PROCESSING")return;
+   held.status=failure?"FAILED":"SUCCEEDED";delete held.leaseToken;delete held.leaseUntil;
+   const next=failure?message(snapshot,failure):snapshot;
+   await tx.customerAssistantConversation.update({where:{id:current.id},data:{state:json(next)}});
+  });
+ }
+}
+
 export async function assistantWorker(operation:string,body:Record<string,unknown>){
+ if(operation==="claim")await drainAutomaticAssistantActions();
+ const result=await assistantWorkerCore(operation,body);
+ if(operation==="finish"&&body.failed!==true&&body.kind!=="acquisition-quick-name")await drainAutomaticAssistantActions();
+ return result;
+}
+
+async function assistantWorkerCore(operation:string,body:Record<string,unknown>){
  if(body.kind === "acquisition-quick-name")return quickNameWorker(operation,body);
  if(operation === "claim" && body.acquisitionQuickName === true && body.imageInput === true){const preview=await quickNameWorker("claim",body);if(preview.run)return preview;}
  if(operation==="claim")return transaction(async tx=>{
@@ -256,8 +309,8 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    const requests=[...(previousRequest?[previousRequest]:[]),...await Promise.all((currentState.approvedRequests||[]).filter(r=>readableRequest(r.request,actor)).slice(-8).map(r=>linkedRequest(tx,r.request,actor)))];
    // A model may repeat any supplied business information without doing a new lookup.
    const turnReadScope={permissions:[...new Set([...(pendingOrderServices?.requiredPermissions||[]),...(pendingMediaPost?.requiredPermissions||[]),...(hasAssistantPermission(actor,"TASK_VIEW")&&(currentState.personalWorkUpdateDraft||currentState.updatedPersonalWork?.length||currentState.personalWorkDraft||currentState.createdPersonalWork?.length)?["TASK_VIEW"]:[]),...screenPermissions,...(pendingOrder?["ORDER_VIEW","PRODUCT_VIEW",...(pendingOrder.plan.customerId?["CUSTOMER_VIEW"]:[])]:[]),...(createdOrders.length?["ORDER_VIEW"]:[]),...(supportScope?.permissions||[]),...history.slice(-12).flatMap(m=>m.role==="assistant"?m.requiredPermissions||[]:[]),...requests.flatMap(r=>["PRODUCT_VIEW","TASK_VIEW",...(r.customer!=="Chưa gắn hồ sơ khách"?["CUSTOMER_VIEW"]:[]),...(r.conditions.some(c=>c.kind==="TECHNICAL"&&c.linkedRef)?["SERVICE_VIEW"]:[])])])],taskIds:[...new Set([...(pendingOrderServices?.requiredTaskIds||[]),...(pendingMediaPost?.requiredTaskIds||[]),...(currentState.personalWorkUpdateDraft?.requiredTaskIds||[]),...(currentState.updatedPersonalWork||[]).map(r=>r.id),...(supportScope?.taskIds||[]),...history.slice(-12).flatMap(m=>m.requiredTaskIds||[]),...requests.flatMap(r=>r.conditions.filter(c=>c.kind==="TASK"&&c.linkedRef).map(c=>c.linkedRef!))])]};
-   const token=randomUUID();await tx.customerAssistantConversation.update({where:{id:row.id},data:{state:json({...currentState,turnReadScope,turnRepositoryAccess:!!currentState.turnQuoteScope?.repositoryAccess||history.slice(-12).some(m=>m.repositoryAccess)||(canReadRepository(actor)&&!!(currentState.codeJob||currentState.codeDraft))}),status:"RUNNING",leaseToken:token,leaseExpiresAt:new Date(Date.now()+120000)}});
-   return {run:{id:row.id,leaseToken:token,text:JSON.stringify({interactionContractVersion:2,replyContext:quoted?.context||null,vaultAttachments:sharedInvocation?await vaultAttachmentContext(tx,row.id,row.ownerId):null,pendingOrderServices,updatedServiceOrders:currentState.updatedServiceOrders||[],pendingMediaPost,createdMediaPosts:mediaPostPermissions.every(p=>hasAssistantPermission(actor,p))?currentState.createdMediaPosts||[]:[],personalWorkUpdateDraft:hasAssistantPermission(actor,"TASK_VIEW")?currentState.personalWorkUpdateDraft||null:null,updatedPersonalWork:hasAssistantPermission(actor,"TASK_VIEW")?currentState.updatedPersonalWork||[]:[],personalWorkDraft:hasAssistantPermission(actor,"TASK_VIEW")?currentState.personalWorkDraft||null:null,createdPersonalWork:hasAssistantPermission(actor,"TASK_VIEW")?currentState.createdPersonalWork||[]:[],codeJob:canReadRepository(actor)&&currentState.codeJob?publicCodeJob(currentState.codeJob):null,codeDraft:canReadRepository(actor)?currentState.codeDraft||null:null,currentScreen,...workerHistory({...currentState,messages:history},actor),currentUserMessage:currentState.messages.filter(m=>m.role==="user").at(-1),screenProductHint:hasAssistantPermission(actor,"PRODUCT_VIEW")?currentState.pinnedProductId:null,previousRequest:previousRequest?{...previousRequest,original:undefined}:null,approvedRequests,alreadyApproved:!!row.approvedAt,pendingOrder,createdOrders,pendingPermissionRequest,permissionRequests:currentState.permissionRequests||[],requester:{repositoryRead:canReadRepository(actor)?{repository:BEN_REPOSITORY,commitSha:currentState.repositorySnapshot||process.env.BEN_REPOSITORY_COMMIT,readOnly:true}:null,navigationScreens:availableScreens(actor),...(sharedInvocation?{...assistantCapabilities(actor),name:"Người gọi Ben",sharedConversation:true}:requesterIdentity(actor,actor.id===process.env.CUSTOMER_AI_PERMISSION_CONTACT_USER_ID)),permissionSupportAvailable:!!await permissionContact(tx)&&actor.id!==process.env.CUSTOMER_AI_PERMISSION_CONTACT_USER_ID}}),referenceTime:new Date().toISOString(),timeZone:"Asia/Ho_Chi_Minh"}};
+   const token=randomUUID();await tx.customerAssistantConversation.update({where:{id:row.id},data:{state:json({...currentState,automaticActions:!!sharedInvocation,turnReadScope,turnRepositoryAccess:!!currentState.turnQuoteScope?.repositoryAccess||history.slice(-12).some(m=>m.repositoryAccess)||(canReadRepository(actor)&&!!(currentState.codeJob||currentState.codeDraft))}),status:"RUNNING",leaseToken:token,leaseExpiresAt:new Date(Date.now()+120000)}});
+   return {run:{id:row.id,leaseToken:token,text:JSON.stringify({interactionContractVersion:2,automaticActions:!!sharedInvocation,replyContext:quoted?.context||null,vaultAttachments:sharedInvocation?await vaultAttachmentContext(tx,row.id,row.ownerId):null,pendingOrderServices,updatedServiceOrders:currentState.updatedServiceOrders||[],pendingMediaPost,createdMediaPosts:mediaPostPermissions.every(p=>hasAssistantPermission(actor,p))?currentState.createdMediaPosts||[]:[],personalWorkUpdateDraft:hasAssistantPermission(actor,"TASK_VIEW")?currentState.personalWorkUpdateDraft||null:null,updatedPersonalWork:hasAssistantPermission(actor,"TASK_VIEW")?currentState.updatedPersonalWork||[]:[],personalWorkDraft:hasAssistantPermission(actor,"TASK_VIEW")?currentState.personalWorkDraft||null:null,createdPersonalWork:hasAssistantPermission(actor,"TASK_VIEW")?currentState.createdPersonalWork||[]:[],codeJob:canReadRepository(actor)&&currentState.codeJob?publicCodeJob(currentState.codeJob):null,codeDraft:canReadRepository(actor)?currentState.codeDraft||null:null,currentScreen,...workerHistory({...currentState,messages:history},actor),currentUserMessage:currentState.messages.filter(m=>m.role==="user").at(-1),screenProductHint:hasAssistantPermission(actor,"PRODUCT_VIEW")?currentState.pinnedProductId:null,previousRequest:previousRequest?{...previousRequest,original:undefined}:null,approvedRequests,alreadyApproved:!!row.approvedAt,pendingOrder,createdOrders,pendingPermissionRequest,permissionRequests:currentState.permissionRequests||[],requester:{repositoryRead:canReadRepository(actor)?{repository:BEN_REPOSITORY,commitSha:currentState.repositorySnapshot||process.env.BEN_REPOSITORY_COMMIT,readOnly:true}:null,navigationScreens:availableScreens(actor),...(sharedInvocation?{...assistantCapabilities(actor),name:"Người gọi Ben",sharedConversation:true}:requesterIdentity(actor,actor.id===process.env.CUSTOMER_AI_PERMISSION_CONTACT_USER_ID)),permissionSupportAvailable:!!await permissionContact(tx)&&actor.id!==process.env.CUSTOMER_AI_PERMISSION_CONTACT_USER_ID}}),referenceTime:new Date().toISOString(),timeZone:"Asia/Ho_Chi_Minh"}};
  });
  const id=String(body.id||""),token=String(body.leaseToken||"");
  if(!/^[a-f0-9-]{36}$/.test(id)||!/^[a-f0-9-]{36}$/.test(token))throw new AssistantError("Lượt xử lý không hợp lệ.");
@@ -449,12 +502,14 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
      const result=message(next,next.mediaPostDraft?"Mình đã chọn đồng hồ và soạn post bên dưới. Bạn xem rồi duyệt một lần để tạo bản nháp Media nhé.":"Chưa thể chuẩn bị post vì quyền hoặc lượt xử lý đã thay đổi.",next.mediaPostDraft?required:[]);
      if(next.mediaPostDraft)result.messages[result.messages.length-1].requiredTaskIds=scopedTaskIds;
      delete result.turnReadScope;
+     queueAutomaticWork(result,row,next.mediaPostDraft?"DRAFT":"NEEDS_INFO",null);
      await tx.customerAssistantConversation.update({where:{id},data:{state:json(result),status:next.mediaPostDraft?"DRAFT":"NEEDS_INFO",leaseToken:null,leaseExpiresAt:null}});return {accepted:true};
    }
    if(body.personalWorkUpdatePlan&&!body.personalWorkPlan){
      const next=state(row);delete next.mediaPostDraft;delete next.personalWorkUpdateDraft;delete next.personalWorkDraft;
      if(!failed&&!revoked&&hasAssistantPermission(actor,"TASK_VIEW"))next.personalWorkUpdateDraft={...await preparePersonalWorkUpdates(tx,actor.id,body.personalWorkUpdatePlan,row.revision,evidence(row)),requiredPermissions:required,requiredTaskIds:scopedTaskIds};
      const result=message(next,next.personalWorkUpdateDraft?"Mình đã chuẩn bị cập nhật bên dưới. Bạn duyệt để lưu nhé.":"Chưa thể chuẩn bị cập nhật vì quyền hoặc lượt xử lý đã thay đổi.",required);result.messages[result.messages.length-1].requiredTaskIds=scopedTaskIds;
+     queueAutomaticWork(result,row,"NEEDS_INFO",null);
      await tx.customerAssistantConversation.update({where:{id},data:{state:json(result),status:"NEEDS_INFO",plan:Prisma.DbNull,leaseToken:null,leaseExpiresAt:null}});return {accepted:true};
    }
    if(body.personalWorkPlan){
@@ -468,6 +523,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
        next.personalWorkDraft={...items[0],...(items.length>1?{items}:{}),...(updates?{updates}:{})};
      }
      const result=message(next,next.personalWorkDraft?(next.personalWorkDraft.updates?`Mình đã chuẩn bị tạo ${personalWorkDraftItems(next.personalWorkDraft).length} mục và cập nhật ${personalUpdateIds(next.personalWorkDraft.updates).length} mục bên dưới. Bạn kiểm tra rồi duyệt toàn bộ một lần nhé.`:`Mình đã chuẩn bị ${personalWorkDraftItems(next.personalWorkDraft).length} mục bên dưới. Bạn duyệt một lần để tạo nhé.`):"Chưa thể tạo bản duyệt vì quyền hoặc lượt xử lý đã thay đổi.",required);
+     queueAutomaticWork(result,row,"NEEDS_INFO",null);
      await tx.customerAssistantConversation.update({where:{id},data:{state:json(result),status:"NEEDS_INFO",plan:Prisma.DbNull,leaseToken:null,leaseExpiresAt:null}});return {accepted:true};
    }
    let plan:AssistantPlan|undefined,request:CustomerRequest|undefined;let support=body.permissionRequest==null?undefined:permissionSummary.parse(body.permissionRequest);if(body.plan&&support)throw new AssistantError("Không thể gộp hỗ trợ quyền và giao việc nghiệp vụ.");
@@ -501,6 +557,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    if(navigationResult&&!revoked)reply=navigationResult.reason;
    const mediaResult=!failed&&!revoked&&!navigationEntry&&mediaEntry?.result;
    if(mediaResult)reply=typeof mediaResult.productId==="string"?(mediaResult.mode==="inspect"?"Mình sẽ xem ảnh inline trong form media đang mở.":"Ở chiếc này, bạn ấn tượng nhất điểm gì? Nhắn mình một câu để chọn góc viết, hoặc chọn Để Ben tự chọn."):"Hãy mở Xử lý media của đúng sản phẩm rồi gửi lại yêu cầu.";
+   if(vaultEntry&&!failed&&!revoked&&s.automaticActions){await queueAutomaticVaultTransfer(tx,id,row.ownerId,s.messages.filter(m=>m.role==="user").at(-1)!.id);reply="Mình đang đưa ảnh vào đúng thư mục Media đã yêu cầu. Kết quả sẽ hiện tại đây.";}
    const next=message(s,failed?"Ben chưa hoàn tất lượt này. Bạn có thể nhắn lại để thử tiếp; chưa thực hiện thêm thao tác.":reply,revoked||support?[]:orderDraft?[...new Set([...required,...orderPermissions(orderDraft.plan)])]:required);
    if(evidence(row).some(e=>e.request.tool==="users.search"))next.messages[next.messages.length-1].adminOnly=true;
    if(navigationResult&&!revoked&&navigationEntry?.request.tool==="navigation.open"){const m=next.messages[next.messages.length-1];m.navigationResult={code:navigationResult.code};if(navigationResult.allowed){m.navigationKey=navigationEntry!.request.query;m.navigationRequestKey=s.messages.filter(m=>m.role==="user").at(-1)?.id;}}
@@ -510,6 +567,7 @@ export async function assistantWorker(operation:string,body:Record<string,unknow
    if(!failed&&!revoked&&!support&&scopedTaskIds.length)next.messages[next.messages.length-1].requiredTaskIds=scopedTaskIds;
    if(!failed&&!revoked&&hasAssistantPermission(actor,"PRODUCT_VIEW")){const ids=evidence(row).flatMap(e=>e.request.tool==="watches.images"&&Number(e.result.imageCount)>0?[e.request.productId]:[]);if(ids.length)next.messages[next.messages.length-1].imageProductIds=[...new Set(ids)].slice(0,6);}
    if(!row.approvedAt){if(request&&plan){next.customerRequest=request;next.context=null;}else delete next.customerRequest;}
+   if(!failed&&!revoked&&!support&&plan)queueAutomaticWork(next,row,"DRAFT",plan);
    await tx.customerAssistantConversation.update({where:{id},data:{state:json(next),status:row.approvedAt?"APPLIED":failed?"FAILED":plan||orderDraft?"DRAFT":"NEEDS_INFO",plan:row.approvedAt?undefined:plan?json(plan):Prisma.DbNull,errorCode:failed?"GENERATION_FAILED":null,leaseToken:null,leaseExpiresAt:null}});return {accepted:true};
  });
 }
@@ -812,7 +870,7 @@ export async function approveAssistantPersonalWork(
             : "Đã tạo công việc trong Quản lý công việc.",
       ["TASK_VIEW"],
     );
-    if(updated.length)next.messages[next.messages.length-1].requiredTaskIds=updated.map(item=>item.id);
+    next.messages[next.messages.length-1].requiredTaskIds=[...results.map(result=>result.item.id),...updated.map(item=>item.id)];
     await tx.customerAssistantConversation.update({
       where: { id },
       data: { state: json(next), status: "NEEDS_INFO" },
