@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal, Reply } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import styles from "./InternalChat.module.css";
@@ -10,6 +10,7 @@ export function ChatMessageBody({
   children,
   label,
   available,
+  animate = false,
   canReply,
   onReply,
   onActions,
@@ -17,10 +18,17 @@ export function ChatMessageBody({
   children: ReactNode;
   label: string;
   available: boolean;
+  animate?: boolean;
   canReply: boolean;
   onReply: () => void;
   onActions: (origin: ActionOrigin) => void;
 }) {
+  const [entering,setEntering]=useState(()=>animate&&typeof window!=="undefined"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(()=>{
+    if(!entering)return;
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)"),stop=()=>{if(media.matches)setEntering(false);};
+    stop();media.addEventListener("change",stop);return()=>media.removeEventListener("change",stop);
+  },[entering]);
   const press = useRef<{
     x: number;
     y: number;
@@ -56,6 +64,8 @@ export function ChatMessageBody({
   return (
     <div
       className={styles.messageBody}
+      data-entering={entering || undefined}
+      onAnimationEnd={event=>{if(event.target===event.currentTarget)setEntering(false);}}
       role="group"
       tabIndex={available ? 0 : undefined}
       aria-label={available ? label : undefined}

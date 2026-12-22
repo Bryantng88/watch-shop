@@ -1,6 +1,7 @@
 "use client";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import { ChatMessageBody } from "./ChatMessageBody";
+import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
@@ -74,6 +75,7 @@ import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 const NO_MESSAGES: ChatMessage[] = [];
+const messageRenderKey=(message:ChatMessage)=>`${message.sender?.id||"system"}:${message.requestId||message.id}`;
 const NO_TYPERS: import("../shared/chat.types").ChatTyping[] = [];
 function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -203,7 +205,9 @@ export function InternalChatPanel({
     [busy, setBusy] = useState(false),
     [opening, setOpening] = useState<string|null>(null),
     [jump, setJump] = useState<string | null>(null);
+  const [viewingLatest,setViewingLatest]=useState(true);
   const accessFingerprint=useRef("");
+  const entrySnapshot=useRef({id:"",keys:new Set<string>(),latest:BigInt(0),ready:false});
   const scroller = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     mediaComposer = useRef<ChatMediaHandle>(null),
@@ -222,6 +226,16 @@ export function InternalChatPanel({
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben-review";
   const otherActivity=conversation?.kind==="DIRECT"&&conversation.other?chatObservedActivity(conversation.other.id,conversation.other.lastActiveAt,messages,state.reads[id]?.states||[]):null;
+  const entryReady=Boolean(state.reads[id]),entryLoading=Boolean(state.loading[id]);
+  useLayoutEffect(()=>{
+    const previous=entrySnapshot.current;
+    if(previous.id===id&&!messages.length&&entryLoading){
+      if(previous.keys.size||!previous.ready)entrySnapshot.current={id,keys:new Set(),latest:BigInt(0),ready:false};
+      return;
+    }
+    const replacingPage=previous.id===id&&previous.keys.size>0&&!messages.length;
+    entrySnapshot.current={id,keys:new Set(messages.map(messageRenderKey)),latest:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0)),ready:entryReady&&!replacingPage};
+  },[id,messages,entryReady,entryLoading]);
   const latestOutgoing=[...messages].reverse().find(message=>!message.ben&&message.sender?.id===userId);
   const outgoingId=latestOutgoing?.id;
   const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&latestOutgoing&&!latestOutgoing.pending&&!latestOutgoing.error&&latestOutgoing.sequence!=="0"&&latestOutgoing.recipientSnapshotKnown!==false);
@@ -265,7 +279,7 @@ export function InternalChatPanel({
         )
       : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
   useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
-  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
+  const firstUnread=viewingLatest?undefined:messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
   const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
@@ -285,7 +299,7 @@ export function InternalChatPanel({
   const openingRequest = useRef(0);
   useEffect(()=>()=>{openingRequest.current++;},[]);
   const select=async(target:string)=>{
-    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
     const loading=store.select(target).then(()=>state.historyMode[target]?store.latest(target):undefined);onOpenConversation?.();
     try{await loading;}catch(error){if(request===openingRequest.current)fail(target,error);}finally{if(request===openingRequest.current)setOpening(null);}
   };
@@ -295,12 +309,13 @@ export function InternalChatPanel({
     if (lastConversation.current !== id) {
       lastConversation.current = id;
       atBottom.current = true;
+      setViewingLatest(true);
       root.scrollTop = root.scrollHeight;
     } else if ((atBottom.current||composerPinned.current) && !state.historyMode[id])
       root.scrollTop = root.scrollHeight;
   }, [id, messages.length, state.historyMode, benActivity, typers.length]);
   const focusLatest=()=>{
-    composerPinned.current=true;atBottom.current=true;setJump(null);
+    composerPinned.current=true;atBottom.current=true;setViewingLatest(true);setJump(null);
     if(state.historyMode[id])void store.latest(id).catch(error=>fail(id,error));
     const root=scroller.current;if(root)root.scrollTop=root.scrollHeight;
   };
@@ -592,7 +607,7 @@ export function InternalChatPanel({
     );
   };
   async function selectPerson(personId:string){
-    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
     try{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat){const loading=store.select(chat.id).then(()=>state.historyMode[chat.id]?store.latest(chat.id):undefined);onOpenConversation?.();await loading;}
@@ -644,6 +659,7 @@ export function InternalChatPanel({
     <section
       className={`${styles.root} ${navigationTarget ? styles.workspaceChat : ""}`}
       aria-label="Chat nội bộ"
+      style={ADMIN_CHAT_SURFACE_STYLE}
       hidden={panelHidden}
     >
       <div className={styles.header}>
@@ -785,9 +801,10 @@ export function InternalChatPanel({
               className={styles.messages}
               onScroll={() => {
                 const root = scroller.current;
-                if (root)
-                  atBottom.current =
-                    root.scrollHeight - root.scrollTop - root.clientHeight < 70;
+                if (root) {
+                  const latest=root.scrollHeight-root.scrollTop-root.clientHeight<70;
+                  atBottom.current=latest;setViewingLatest(latest);
+                }
               }}
             >
               {state.hasOlder[id] && (
@@ -811,12 +828,15 @@ export function InternalChatPanel({
                   Xem tin nhắn cũ hơn
                 </Button>
               )}
-              {messages.map((message,index) => (
-                <Fragment key={message.id}>
+              {messages.map((message,index) => {
+                const renderKey=messageRenderKey(message),snapshot=entrySnapshot.current;
+                const animate=active&&!state.historyMode[id]&&!message.error&&(message.pending||((atBottom.current||composerPinned.current)&&snapshot.id===id&&snapshot.ready&&!snapshot.keys.has(renderKey)&&BigInt(message.sequence||"0")>snapshot.latest));
+                return (
+                <Fragment key={renderKey}>
                 {startsChatTimeBlock(messages[index-1],message)&&<div className={styles.dateMarker}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatTimeBlockLabel(message.createdAt)}</time></div>}
                 {message.id===firstUnread&&<div className={styles.unreadMarker}>Tin nhắn chưa đọc</div>}
                 <article
-                  key={message.id}
+                  key={renderKey}
                   className={styles.message}
                   data-own={!message.ben && message.sender?.id === userId || undefined}
                   data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
@@ -827,6 +847,7 @@ export function InternalChatPanel({
                 >
                   {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
                   <ChatMessageBody
+                    animate={Boolean(animate)}
                     available={!message.pending&&!message.error}
                     canReply={!state.expired&&!(conversation?.kind==="DIRECT"&&!conversation.other?.active)}
                     label={`Thao tác tin nhắn của ${message.ben?"Ben":message.sender?.name||"thành viên"}`}
@@ -936,7 +957,7 @@ export function InternalChatPanel({
                   {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<ChatDeliveryStatus label={chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})} receipts={delivery?.conversationId===id&&delivery.messageId===message.id?delivery.receipts:[]} interactive={!vault&&!message.pending&&!message.error} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
-              ))}
+              );})}
               {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời":"Ben đang chuẩn bị trả lời"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}

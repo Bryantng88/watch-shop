@@ -1453,7 +1453,7 @@
 
 /* Quiet time blocks separate long pauses; burst times stay inside the final bubble. */
 .dateMarker {width:fit-content;max-width:100%;margin:20px auto 14px;padding:3px 10px;border-radius:999px;background:var(--chat-surface);color:var(--chat-muted);font-size:11px;line-height:18px;}
-.deliveryStatus {grid-column:1;justify-self:end;margin-top:4px;color:var(--chat-muted);font-size:10px;line-height:16px;white-space:nowrap;}
+.deliveryStatus {display:inline-flex;align-items:center;min-height:32px;grid-column:1;justify-self:end;margin-top:4px;color:var(--chat-muted);font-size:11px;line-height:16px;white-space:nowrap;}
 
 .notificationAvatar{background:var(--chat-hover);color:var(--chat-blue);}.notificationAvatar svg{width:17px;height:17px;}
 @media(max-width:760px){.workspaceNavigation .notificationAvatar svg{width:25px;height:25px;}}
@@ -1468,7 +1468,7 @@
 @media(hover:none),(pointer:coarse){.messageActionBar{display:none;}.messageBody{-webkit-touch-callout:none;user-select:none;}}
 
 /* Tiny reader identities stay quiet; the whole indicator opens the existing receipt panel. */
-.deliveryStatus.deliveryButton{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;padding:2px 0;gap:4px;background:transparent;color:var(--chat-muted);font-size:10px;font-weight:400;}
+.deliveryStatus.deliveryButton{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;padding:2px 0;gap:4px;background:transparent;color:var(--chat-muted);font-size:11px;font-weight:400;}
 .deliveryReaders{display:inline-flex;align-items:center;gap:2px;}
 .deliveryReaders .deliveryAvatar{height:18px;width:18px;min-width:18px;font-size:8px;}
 .deliveryRemaining{min-width:18px;font-size:9px;color:var(--chat-muted);text-align:center;}
@@ -1517,3 +1517,21 @@
  .workspaceNavigation .rosterStatus:not(:empty) {padding-inline:16px;}
  .workspaceChat .identityText b,.workspaceChat .identityText small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 }
+
+/* Readable chat text, with motion limited to fresh live bubbles. */
+.body {font-size:14px;line-height:1.6;font-weight:400;}
+.bubbleStamp {font-size:11px;font-variant-numeric:tabular-nums;}
+.messageBody[data-entering=true] {animation:chatBubbleEnter 180ms cubic-bezier(.2,.75,.25,1) both;}
+@keyframes chatBubbleEnter {from{opacity:.35;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+@media(min-width:761px){
+ .workspaceChat .body {font-size:14px;line-height:22px;font-weight:400;}
+ .workspaceChat .composer textarea {font-size:14px;line-height:22px;}
+ .workspaceChat .identityText b {font-size:15px;line-height:22px;}
+ .workspaceChat .identityText small {font-size:12px;line-height:18px;}
+ .workspaceNavigation .navCopy>small {font-size:13px;line-height:18px;}
+ .workspaceNavigation .navMeta time {font-size:11px;}
+ .workspaceChat .quote p {font-size:12px;line-height:18px;}
+}
+@media(prefers-reduced-motion:reduce){.messageBody[data-entering=true]{animation:none;}}
+
+@media(pointer:coarse){.deliveryStatus{min-height:44px;}}
