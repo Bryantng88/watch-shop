@@ -5,3 +5,11 @@
 .text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heading { flex: 0 1 auto; }
 @media (pointer: coarse) { .row, .heading { min-height: var(--workspace-heading-touch-height); } }
+
+/* Shared desktop sidebar rhythm: one inset and a short heading-to-menu gap. */
+@media(min-width:761px){
+ .navigation {margin-bottom:4px;padding-inline:12px;}
+}
+@media(min-width:761px) and (pointer:fine){
+ .navigation {min-height:32px;}
+}
