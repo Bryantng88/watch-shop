@@ -70,15 +70,16 @@ test("identity uses assigned roles and keeps custom job labels", () => {
 import {chatLastAccess} from "./chat-presentation";
 test("last access is compact, precise to the minute and never invents activity", () => {
  const now=Date.parse("2026-12-21T05:00:00Z");
- assert.equal(chatLastAccess(null,now),"Chưa có hoạt động");
- assert.equal(chatLastAccess("bad",now),"Chưa có hoạt động");
- assert.equal(chatLastAccess("2026-12-21T04:59:30Z",now),"Active just now");
- assert.equal(chatLastAccess("2026-12-21T04:59:00Z",now),"Active 1m ago");
- assert.equal(chatLastAccess("2026-12-21T04:55:00Z",now),"Active 5m ago");
- assert.equal(chatLastAccess("2026-12-21T03:55:00Z",now),"Active 1h 5m ago");
- assert.equal(chatLastAccess("2026-12-21T03:00:00Z",now),"Active 2h ago");
- assert.equal(chatLastAccess("2026-12-19T04:00:00Z",now),"Active 2d 1h ago");
- assert.equal(chatLastAccess("2026-12-22T05:00:00Z",now),"Active just now");
+ assert.equal(chatLastAccess(null,now),"Chưa ghi nhận hoạt động");
+ assert.equal(chatLastAccess("bad",now),"Chưa ghi nhận hoạt động");
+ assert.equal(chatLastAccess("2026-12-21T04:59:30Z",now),"Đang hoạt động");
+ assert.equal(chatLastAccess("2026-12-21T04:59:00Z",now),"Đang hoạt động");
+ assert.equal(chatLastAccess("2026-12-21T04:58:30Z",now),"Hoạt động 1 phút trước");
+ assert.equal(chatLastAccess("2026-12-21T04:55:00Z",now),"Hoạt động 5 phút trước");
+ assert.equal(chatLastAccess("2026-12-21T03:55:00Z",now),"Hoạt động 1 giờ 5 phút trước");
+ assert.equal(chatLastAccess("2026-12-21T03:00:00Z",now),"Hoạt động 2 giờ trước");
+ assert.equal(chatLastAccess("2026-12-19T04:00:00Z",now),"Hoạt động 2 ngày 1 giờ trước");
+ assert.equal(chatLastAccess("2026-12-22T05:00:00Z",now),"Đang hoạt động");
 });
 test("database role codes have friendly labels without leaking unknown codes",()=>{
  assert.equal(chatPosition([{name:"SALE"}]),"Bán hàng");
@@ -119,4 +120,24 @@ test("delivery labels distinguish transport, persisted messages, actual receipts
  assert.equal(chatDeliveryLabel(message,{seen:4,total:4},{group:true}),"Đã xem 4/4");
  assert.equal(chatDeliveryLabel(message,{seen:1,total:0}),"Đã gửi");
  assert.equal(chatDeliveryLabel(message,undefined,{vault:true}),"Đã lưu");
+});
+
+import {chatObservedActivity} from "./chat-presentation";
+import {chatCommand} from "./chat-input";
+test("activity fallback uses only confirmed observations of the same person",()=>{
+ const peer={id:"peer",name:"Đạt",active:true,avatarUrl:null};
+ const incoming={...msg("peer-message","2026-12-21T04:55:00Z"),sender:peer};
+ const automatic={...incoming,id:"ben",createdAt:"2026-12-21T05:00:00Z",ben:{sourceMessageId:"a",status:"COMPLETED" as const,privateResult:false}};
+ const mine={...incoming,id:"mine",createdAt:"2026-12-21T05:00:00Z",sender:{...peer,id:"owner"}};
+ assert.equal(chatObservedActivity("peer",null,[incoming,automatic,mine],[]),incoming.createdAt);
+ assert.equal(chatObservedActivity("peer",null,[],[{userId:"peer",readAt:"2026-12-21T04:58:00Z"}]),"2026-12-21T04:58:00Z");
+ assert.equal(chatObservedActivity("peer",null,[automatic,mine],[{userId:"owner",readAt:"2026-12-21T05:00:00Z"}]),null);
+ assert.equal(chatObservedActivity("peer","2026-12-21T04:59:00Z",[incoming],[]),"2026-12-21T04:59:00Z");
+ assert.equal(chatObservedActivity("peer",null,[{...incoming,pending:true}],[]),null);
+ assert.equal(chatObservedActivity("peer","bad",[],[]),null);
+});
+test("presence command is owner-bound and accepts no spoofed identity or client clock",()=>{
+ assert(chatCommand.safeParse({action:"presence"}).success);
+ assert(!chatCommand.safeParse({action:"presence",userId:"peer"}).success);
+ assert(!chatCommand.safeParse({action:"presence",now:"2026-12-21"}).success);
 });

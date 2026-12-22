@@ -25,3 +25,7 @@
 }
 
 .groupButton[aria-current="page"] .icon, .stageButton[aria-pressed="true"] .count { color: inherit; }
+
+@media(min-width:761px){
+ .layout[data-admin-workspace][data-wide="true"] > .desktop {top:0;max-height:calc(100dvh - 49px);}
+}

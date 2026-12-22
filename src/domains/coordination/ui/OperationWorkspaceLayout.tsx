@@ -46,7 +46,7 @@ export function OperationWorkspaceLayout({
   const navigationStyle = useAdminWorkspaceNavigationStyle();
   if (!enabled) return <>{children}</>;
   const selected = groups.find((group) => group.key === activeGroup);
-  return <div ref={layoutRef} className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
+  return <div ref={layoutRef} data-admin-workspace className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
       <aside id={navigationId} data-admin-pane="sidebar" className={styles.desktop} style={navigationStyle} aria-label="Điều hướng vận hành">
         <AdminWorkspaceHeading navigation>Khu vực vận hành</AdminWorkspaceHeading>
         <nav aria-label="Khu vực vận hành">

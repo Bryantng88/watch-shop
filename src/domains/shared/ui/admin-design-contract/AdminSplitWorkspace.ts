@@ -19,6 +19,8 @@ export function useAdminSplitWorkspace<T extends HTMLElement>(enabled = true) {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!enabled || !node) return;
+    // Custom roots can opt in before measuring; standard roots also emit this in SSR.
+    if (!node.hasAttribute("data-admin-workspace")) node.dataset.adminWorkspace = "";
     const update = () => {
       node.dataset.wide = String(node.clientWidth >= F.splitWorkspace.collapseWidth);
       node.dataset.narrow = String(node.clientWidth < 440);

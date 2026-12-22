@@ -206,3 +206,7 @@
 :global(html[data-admin-appearance="dark"]) .itemRow + .itemRow { border-top-color: transparent; }
 
 :global(html[data-admin-appearance="dark"]) .section > .sectionHeader { border-bottom: 1px solid var(--detail-line); padding-bottom: 16px; }
+
+@media(min-width:761px){
+ .workspaceHeading {padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--detail-line,var(--admin-color-divider,#dce4ee)) 55%,transparent);}
+}

@@ -1,9 +1,11 @@
 "use client";
+import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import { ChatMessageBody } from "./ChatMessageBody";
+import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
-import {chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
+import {chatObservedActivity,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
@@ -57,7 +59,6 @@ import {
   X,
 } from "lucide-react";
 import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
-import { AdminUserAvatarStack } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { AdminAvatarImage } from "@/domains/shared/ui/admin-design-contract/AdminAvatarImage";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -74,6 +75,7 @@ import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 const NO_MESSAGES: ChatMessage[] = [];
+const messageRenderKey=(message:ChatMessage)=>`${message.sender?.id||"system"}:${message.requestId||message.id}`;
 const NO_TYPERS: import("../shared/chat.types").ChatTyping[] = [];
 function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -185,7 +187,7 @@ export function InternalChatPanel({
     ),
     id = conversation?.id || "";
   const [modalBusy,setModalBusy]=useState(false);
-  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number}|null>(null);
+  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number;receipts:ChatReceipt[]}|null>(null);
   const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -203,7 +205,10 @@ export function InternalChatPanel({
     [busy, setBusy] = useState(false),
     [opening, setOpening] = useState<string|null>(null),
     [jump, setJump] = useState<string | null>(null);
+  const [viewingLatest,setViewingLatest]=useState(true);
   const accessFingerprint=useRef("");
+  const entrySnapshot=useRef({id:"",keys:new Set<string>(),latest:BigInt(0),ready:false});
+  const entryUnread=useRef<{id:string;through:bigint}|null>(null);
   const scroller = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     mediaComposer = useRef<ChatMediaHandle>(null),
@@ -221,6 +226,24 @@ export function InternalChatPanel({
     people = state.bootstrap?.people || [],
     sending = Boolean(state.sending[id]),
     ben = state.selected === "ben-review";
+  const otherActivity=conversation?.kind==="DIRECT"&&conversation.other?chatObservedActivity(conversation.other.id,conversation.other.lastActiveAt,messages,state.reads[id]?.states||[]):null;
+  const entryReady=Boolean(state.reads[id]),entryLoading=Boolean(state.loading[id]);
+  // Initial unread history survives failed read acknowledgements. Fresh live
+  // messages at the bottom must not insert a new divider and shift the bubbles.
+  const entryUnreadKey=id+":"+(conversation?.accessRevision||"");
+  useLayoutEffect(()=>{
+    if(!entryReady||entryLoading)return;
+    if(entryUnread.current?.id!==entryUnreadKey)entryUnread.current={id:entryUnreadKey,through:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0))};
+  },[entryUnreadKey,entryReady,entryLoading,messages]);
+  useLayoutEffect(()=>{
+    const previous=entrySnapshot.current;
+    if(previous.id===id&&!messages.length&&entryLoading){
+      if(previous.keys.size||!previous.ready)entrySnapshot.current={id,keys:new Set(),latest:BigInt(0),ready:false};
+      return;
+    }
+    const replacingPage=previous.id===id&&previous.keys.size>0&&!messages.length;
+    entrySnapshot.current={id,keys:new Set(messages.map(messageRenderKey)),latest:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0)),ready:entryReady&&!replacingPage};
+  },[id,messages,entryReady,entryLoading]);
   const latestOutgoing=[...messages].reverse().find(message=>!message.ben&&message.sender?.id===userId);
   const outgoingId=latestOutgoing?.id;
   const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&latestOutgoing&&!latestOutgoing.pending&&!latestOutgoing.error&&latestOutgoing.sequence!=="0"&&latestOutgoing.recipientSnapshotKnown!==false);
@@ -233,7 +256,7 @@ export function InternalChatPanel({
       if(!live||pending||document.visibilityState!=="visible")return;
       pending=true;
       void store.receipts(id,outgoingId).then(rows=>{
-        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length});
+        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length,receipts:rows});
       }).catch(()=>{/* Retain a confirmed receipt during a transient failure. */}).finally(()=>{pending=false;});
     };
     load();document.addEventListener("visibilitychange",load);window.addEventListener("focus",load);
@@ -264,7 +287,8 @@ export function InternalChatPanel({
         )
       : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
   useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
-  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
+  const initialUnreadThrough=entryUnread.current?.id===entryUnreadKey?entryUnread.current.through:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0));
+  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId&&(!viewingLatest||BigInt(m.sequence)<=initialUnreadThrough))?.id;
   const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
@@ -284,7 +308,7 @@ export function InternalChatPanel({
   const openingRequest = useRef(0);
   useEffect(()=>()=>{openingRequest.current++;},[]);
   const select=async(target:string)=>{
-    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
     const loading=store.select(target).then(()=>state.historyMode[target]?store.latest(target):undefined);onOpenConversation?.();
     try{await loading;}catch(error){if(request===openingRequest.current)fail(target,error);}finally{if(request===openingRequest.current)setOpening(null);}
   };
@@ -294,12 +318,13 @@ export function InternalChatPanel({
     if (lastConversation.current !== id) {
       lastConversation.current = id;
       atBottom.current = true;
+      setViewingLatest(true);
       root.scrollTop = root.scrollHeight;
     } else if ((atBottom.current||composerPinned.current) && !state.historyMode[id])
       root.scrollTop = root.scrollHeight;
   }, [id, messages.length, state.historyMode, benActivity, typers.length]);
   const focusLatest=()=>{
-    composerPinned.current=true;atBottom.current=true;setJump(null);
+    composerPinned.current=true;atBottom.current=true;setViewingLatest(true);setJump(null);
     if(state.historyMode[id])void store.latest(id).catch(error=>fail(id,error));
     const root=scroller.current;if(root)root.scrollTop=root.scrollHeight;
   };
@@ -591,7 +616,7 @@ export function InternalChatPanel({
     );
   };
   async function selectPerson(personId:string){
-    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
     try{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat){const loading=store.select(chat.id).then(()=>state.historyMode[chat.id]?store.latest(chat.id):undefined);onOpenConversation?.();await loading;}
@@ -643,6 +668,7 @@ export function InternalChatPanel({
     <section
       className={`${styles.root} ${navigationTarget ? styles.workspaceChat : ""}`}
       aria-label="Chat nội bộ"
+      style={ADMIN_CHAT_SURFACE_STYLE}
       hidden={panelHidden}
     >
       <div className={styles.header}>
@@ -761,9 +787,9 @@ export function InternalChatPanel({
                 </span>
                 <span className={styles.identityText}>
                   <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
-                  <small title={!vault&&conversation?.kind==="DIRECT"&&conversation.other?.lastActiveAt?time(conversation.other.lastActiveAt):undefined}>
+                  <small title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
                     {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
-                      ? conversation.other?.active ? chatLastAccess(conversation.other.lastActiveAt) : "Chỉ xem lịch sử"
+                      ? conversation.other?.active ? chatLastAccess(otherActivity) : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
                   </small>
                 </span>
@@ -784,9 +810,10 @@ export function InternalChatPanel({
               className={styles.messages}
               onScroll={() => {
                 const root = scroller.current;
-                if (root)
-                  atBottom.current =
-                    root.scrollHeight - root.scrollTop - root.clientHeight < 70;
+                if (root) {
+                  const latest=root.scrollHeight-root.scrollTop-root.clientHeight<70;
+                  atBottom.current=latest;setViewingLatest(latest);
+                }
               }}
             >
               {state.hasOlder[id] && (
@@ -810,12 +837,15 @@ export function InternalChatPanel({
                   Xem tin nhắn cũ hơn
                 </Button>
               )}
-              {messages.map((message,index) => (
-                <Fragment key={message.id}>
+              {messages.map((message,index) => {
+                const renderKey=messageRenderKey(message),snapshot=entrySnapshot.current;
+                const animate=active&&!state.historyMode[id]&&!message.error&&(message.pending||((atBottom.current||composerPinned.current)&&snapshot.id===id&&snapshot.ready&&!snapshot.keys.has(renderKey)&&BigInt(message.sequence||"0")>snapshot.latest));
+                return (
+                <Fragment key={renderKey}>
                 {startsChatTimeBlock(messages[index-1],message)&&<div className={styles.dateMarker}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatTimeBlockLabel(message.createdAt)}</time></div>}
                 {message.id===firstUnread&&<div className={styles.unreadMarker}>Tin nhắn chưa đọc</div>}
                 <article
-                  key={message.id}
+                  key={renderKey}
                   className={styles.message}
                   data-own={!message.ben && message.sender?.id === userId || undefined}
                   data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
@@ -826,6 +856,7 @@ export function InternalChatPanel({
                 >
                   {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
                   <ChatMessageBody
+                    animate={Boolean(animate)}
                     available={!message.pending&&!message.error}
                     canReply={!state.expired&&!(conversation?.kind==="DIRECT"&&!conversation.other?.active)}
                     label={`Thao tác tin nhắn của ${message.ben?"Ben":message.sender?.name||"thành viên"}`}
@@ -923,21 +954,20 @@ export function InternalChatPanel({
                           </Button>
                         )}
                       </div>
-                    ) : message.pending ? (
-                      <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
                     {!vault&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                     {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
-                    {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
+                    {!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
                       <time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time>
                     </span>}
                   </ChatMessageBody>
-                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<span className={styles.deliveryStatus}>{chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})}</span>}
+                  {message.pending&&<span className={styles.deliveryStatus} role="status">Đang gửi…</span>}
+                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<ChatDeliveryStatus label={chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})} receipts={delivery?.conversationId===id&&delivery.messageId===message.id?delivery.receipts:[]} interactive={!vault&&!message.pending&&!message.error} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
-              ))}
-              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><AdminUserAvatarStack users={typers.map(person=>({id:person.userId,name:person.name,avatarUrl:person.avatarUrl}))} size="xs" max={2} layout="compact"/><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
+              );})}
+              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời":"Ben đang chuẩn bị trả lời"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
@@ -1302,7 +1332,7 @@ export function InternalChatPanel({
                           {r.person.active ? "Người nhận lúc gửi" : "Ngừng hoạt động"}
                         </small>
                       </div>
-                      <span>{r.seen ? "Đã xem" : "Chưa xem"}</span>
+                      <span className={styles.receiptSeen}>{r.seen ? <>Đã xem{r.readAt&&<small><time dateTime={r.readAt}>{time(r.readAt)}</time></small>}</> : "Chưa xem"}</span>
                     </div>
                   ))}
                   {receipts.length === 0 && (

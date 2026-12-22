@@ -3,6 +3,8 @@ import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/Admin
 import { AdminButton, AdminAnchorAction } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import {ADMIN_SPLIT_WORKSPACE as split,ADMIN_SPLIT_WORKSPACE_STYLE,useAdminSplitWorkspace} from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
+import {AdminWorkspaceHeading,AdminWorkspaceHeadingRow} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { Folder, ImageOff, RefreshCw, Upload } from "lucide-react";
 import { AdminManagementPage, AdminManagementButton as Button, ADMIN_MANAGEMENT as s } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import { WEBSITE_IMAGE_FOLDERS, type WebsiteFolder, type WebsiteImage, type WebsiteImagePage } from "./website-media";
@@ -12,6 +14,7 @@ function ImagePreview({ item }: { item: WebsiteImage }) {
   return <div className={s.imageView}>{broken ? <ImageOff aria-label="Ảnh hết hạn hoặc không tải được. Làm mới thư viện để thử lại." size={24} /> : <Image unoptimized src={item.url} alt={item.name} width={320} height={240} onError={() => setBroken(true)} />}</div>;
 }
 export default function WebsiteMediaLibrary() {
+  const workspace = useAdminSplitWorkspace<HTMLDivElement>();
   const [folder, setFolder] = useState<WebsiteFolder>("editorial");
   const [items, setItems] = useState<WebsiteImage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -66,11 +69,11 @@ export default function WebsiteMediaLibrary() {
     finally { uploadLock.current = false; setUploading(false); if (fileInput.current) fileInput.current.value = ""; refresh(); }
   }
   const folderName = WEBSITE_IMAGE_FOLDERS.find(item => item.id === folder)!.label;
-  return <AdminManagementPage eyebrow="Storefront" title="Thư viện ảnh website" description="Quản lý ảnh nội dung và ảnh mở đầu dùng cho website." actions={<a className={s.link} href="/admin/storefront/home" aria-disabled={uploading} onClick={event => { if (uploading) event.preventDefault(); }}>Chỉnh sửa trang chủ</a>}>
-    <div className={s.mediaLayout}>
-      <nav className={s.folders} aria-label="Thư mục ảnh website">{WEBSITE_IMAGE_FOLDERS.map(item => <AdminButton variant="contextual" key={item.id} className={s.folder} aria-pressed={item.id === folder} disabled={uploading} onClick={() => { if (item.id !== folder) { setFolder(item.id); setCursor(null); setItems([]); setNextCursor(null); setMessage(""); setUploadError(""); } }}><Folder aria-hidden="true" />{item.label}</AdminButton>)}</nav>
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div className={s.toolbar}><h2 className={s.sectionTitle} style={{ flex: "1 1 180px" }}>{folderName}</h2><Button disabled={loading || uploading} onClick={refresh} aria-label="Làm mới thư viện"><RefreshCw aria-hidden="true" /></Button><Button primary disabled={loading} pending={uploading} pendingLabel="Đang tải ảnh…" onClick={() => fileInput.current?.click()}><Upload aria-hidden="true" />Tải ảnh lên</Button><input ref={fileInput} hidden type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh tải lên website" disabled={uploading} onChange={event => void upload(event.target.files)} /></div>
+  return <AdminManagementPage eyebrow="Storefront" title="Thư viện ảnh website" description="Quản lý ảnh nội dung và ảnh mở đầu dùng cho website.">
+    <div ref={workspace} data-admin-workspace className={split.layout} style={ADMIN_SPLIT_WORKSPACE_STYLE}>
+      <aside data-admin-pane="sidebar"><AdminWorkspaceHeading navigation>Thư mục ảnh</AdminWorkspaceHeading><nav className={s.folders} aria-label="Thư mục ảnh website">{WEBSITE_IMAGE_FOLDERS.map(item => <AdminButton variant="contextual" key={item.id} className={s.folder} aria-pressed={item.id === folder} disabled={uploading} onClick={() => { if (item.id !== folder) { setFolder(item.id); setCursor(null); setItems([]); setNextCursor(null); setMessage(""); setUploadError(""); } }}><Folder aria-hidden="true" />{item.label}</AdminButton>)}</nav></aside>
+      <div data-admin-pane="content" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+        <AdminWorkspaceHeadingRow><AdminWorkspaceHeading>{folderName}</AdminWorkspaceHeading><div className={s.actions}><AdminAnchorAction variant="quiet" href="/admin/storefront/home" aria-disabled={uploading} onClick={event=>{if(uploading)event.preventDefault();}}>Chỉnh sửa trang chủ</AdminAnchorAction><Button disabled={loading || uploading} onClick={refresh} aria-label="Làm mới thư viện"><RefreshCw aria-hidden="true" /></Button><Button primary disabled={loading} pending={uploading} pendingLabel="Đang tải ảnh…" onClick={() => fileInput.current?.click()}><Upload aria-hidden="true" />Tải ảnh lên</Button><input ref={fileInput} hidden type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh tải lên website" disabled={uploading} onChange={event => void upload(event.target.files)} /></div></AdminWorkspaceHeadingRow>
         <p className={s.metadata}>JPEG, PNG, WebP · tối đa 20 MB/ảnh. Tải lên thư viện chưa thay đổi website đã xuất bản.</p>
         {message && <p role="status" className={s.metadata}>{message}</p>}
         {uploadError && <p role="alert" className={s.error}>{uploadError}</p>}

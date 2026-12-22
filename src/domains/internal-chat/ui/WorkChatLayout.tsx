@@ -56,7 +56,7 @@ export function WorkChatLayout({
       const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
       const top = Math.max(0, element.getBoundingClientRect().top);
       const tabs = mobile && !(mobileChat && mobileThread) ? 64 : 0;
-      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs - (mobile ? 0 : 16))}px`);
+      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs)}px`);
     };
     const observer = new ResizeObserver(measure);
     if (frame) observer.observe(frame);
@@ -68,7 +68,7 @@ export function WorkChatLayout({
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [mobile, mobileChat, mobileThread]);
+  }, [mobile, mobileChat, mobileThread, workVisible]);
   useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben"&&state.selected!=="ben-review")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
