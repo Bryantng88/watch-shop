@@ -1936,6 +1936,7 @@ export default function OperationCoordinationWorkspace({
 
   return (
     <SpaceViewPage
+      splitWorkspace={isUnifiedOperation}
       breadcrumbs={isUnifiedOperation ? undefined :
         <AdminBreadcrumbs
           items={[
@@ -2008,7 +2009,7 @@ export default function OperationCoordinationWorkspace({
           <div data-operation-toolbar className={technicalStagesInMenu ? "pb-4" : "border-b border-slate-100 pb-4"}>
             {activeViewMode ? (
               <div className="text-xs text-slate-700">
-                <AdminWorkspaceHeadingRow>
+                <AdminWorkspaceHeadingRow primary={isUnifiedOperation}>
                   {isUnifiedOperation && <AdminWorkspaceHeading>{[
                     isMediaFlowMode ? "Sản xuất Media" : modeLabel(activeViewMode),
                     navigationStages.find(stage => stage.key === (technicalStagesInMenu ? technicalListState.scope : isTaskItemListMode ? activeTaskItemStage : isPaymentCollectionFlow ? paymentMenuStage : activeFlowListStage))?.label,

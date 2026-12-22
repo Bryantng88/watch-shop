@@ -2328,6 +2328,15 @@ Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Kh�
 
 ### Area and workspace title hierarchy
 
+Top-level Operations uses `SpaceViewPage splitWorkspace` so its real page root
+participates in the shared `AdminPageCanvas workspace` shell-boundary recipe.
+Its primary heading sits inside the operation toolbar; mark that row with
+`AdminWorkspaceHeadingRow primary` to join the content divider to the sidebar
+and right shell edge. Secondary and nested record headings retain their own
+spacing. Keep the default Space page layout for non-unified legacy routes.
+Verify this wrapper and toolbar nesting for Technical, Payments, Media and
+Shipping; a generic management-page fixture is not sufficient acceptance.
+
 Accepted on 2026-12-14 after the Technical/Media preview: keep the white, flat surface. An area title above the left navigation uses `typography.areaTitle` (20px/28px, 700). The current screen title in the content pane uses `typography.workspaceTitle` (16px/24px, 600, body tone). Both remain one line at every viewport; ellipsis is a last resort for unusually long/localized labels, preserving full text in the DOM and a native title tooltip. Actions may wrap independently. No decorative icon, gradient, card or extra eyebrow is required for identification.
 
 Use `AdminWorkspaceHeading navigation` for an area and the default heading for a workspace. `level="section"` retains 14px section headings; compact/filter groups retain 12px. On narrow layouts, the area title remains visible above native navigation instead of being hidden with desktop links. Record names, dialog titles and report headings retain their own semantic scales; do not style all h1/h2 selectors globally. This applies through shared admin navigation and workspace components across domain screens.
