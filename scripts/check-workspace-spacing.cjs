@@ -50,7 +50,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
     assert.equal(frame.x,0,route+' outer gutter');assert.equal(Math.round(frame.width),await page.locator('main').evaluate(e=>e.clientWidth),route+' outer width excludes only the browser scrollbar');assert.equal(frame.y,49,route+' shell join');assert.equal(Math.round(h.height),64,route+' primary height');
     assert.equal(Math.round(field.y-h.y-h.height),16,route+' header → search gap');
     const sidebar=workspace.locator(':scope > [data-admin-pane=sidebar]');const navTitle=sidebar.locator('[data-admin-heading=area]').first();
-    assert.equal(Math.round((await navTitle.boundingBox()).x-frame.x),16,route+' navigation inset');
+    assert.equal(Math.round((await navTitle.boundingBox()).x-frame.x),28,route+' navigation title aligns with row identity inset');
     assert.equal(Math.round(field.x-(await content.boundingBox()).x),20,route+' content inset');
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow '+width);

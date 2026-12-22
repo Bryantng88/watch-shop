@@ -2598,3 +2598,7 @@ permission-filtered Create group and Managed groups actions. These are workspace
 actions, not extra options on each conversation row.
 
 Nested status, direction and period filters remain text/count only. Colored sidebar identities belong only to top-level module entries, never compact filter navigation.
+
+### Navigation title alignment and circular roster actions
+
+Area titles align with the leading icon/avatar or label inside their navigation rows, not the row background edge. Shared navigation titles use the same 12px inner inset as links; conversation headers use their row identity inset. Checkbox-led Website section navigation retains its zero inset. The conversation header action uses the opt-in shared quiet circular button shape, with a subtle theme surface, keyboard focus, hover/pressed feedback and the existing touch target. Other quiet actions retain their existing shape.

@@ -611,3 +611,6 @@
 html[data-admin-appearance="dark"] :is(.sfc-section-row,.sfc-product) { border-top-color: transparent; }
 
 html[data-admin-appearance="dark"] .sfc-home .sfc-product-results > button { border-bottom-color: transparent; }
+
+/* Section rows own a checkbox at the leading edge, without the 12px link inset. */
+.sfc-section-nav > [data-admin-heading="area"] { margin-inline-start: 0; }

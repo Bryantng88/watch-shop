@@ -633,7 +633,7 @@ export function InternalChatPanel({
     ...(state.bootstrap?.managedGroups?.length ? [{key:"manage",label:"Nhóm tôi quản lý",icon:<Users/>,onSelect:()=>showModal({kind:"groups"})}] : []),
   ];
   const rosterTools = (<div className={styles.rosterTools}>
-    {rosterActions.length>0&&<AdminRowActionMenu label="Thao tác trao đổi" status="Thao tác" iconOnly triggerIcon={<Ellipsis/>} actions={rosterActions}/>}
+    {rosterActions.length>0&&<AdminRowActionMenu label="Thao tác trao đổi" status="Thao tác" iconOnly triggerShape="circle" triggerIcon={<Ellipsis/>} actions={rosterActions}/>}
   </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
