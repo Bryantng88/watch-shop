@@ -8,3 +8,5 @@
  .workspaceCanvas:has(> [data-admin-workspace]) {width:100%;max-width:none;margin:0;padding:0;min-height:0;}
  .workspaceCanvas:has(> [data-admin-workspace]) > [data-admin-workspace] {margin-block:0;}
 }
+
+.identityTitle{display:flex;align-items:center;gap:12px;min-width:0}

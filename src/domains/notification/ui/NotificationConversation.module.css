@@ -9,15 +9,7 @@
   background: var(--admin-color-canvas, #fff);
   font-size: 13px;
 }
-.header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--admin-color-divider, #dce4ee);
-  flex: none;
-}
+.header { color:inherit; }
 .header > button {
   display: flex;
   align-items: center;
@@ -39,34 +31,7 @@
   width: 21px;
   height: 21px;
 }
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--admin-color-link, #3478ca);
-  background: var(--admin-color-focusSurface, #edf3fb);
-}
-.avatar svg {
-  width: 18px;
-  height: 18px;
-}
-.identity {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.identity b {
-  font-size: 14px;
-}
-.identity small {
-  color: var(--admin-color-muted, #6b7b8f);
-  font-size: 11px;
-}
+.identity{flex:1;min-width:0}
 .tools {
   display: flex;
   align-items: center;
@@ -316,20 +281,6 @@
   .header > button:focus-visible {
     background: rgb(255 255 255 / 12%);
   }
-  .identity b {
-    font-size: 16px;
-  }
-  .identity small {
-    color: inherit;
-    opacity: 0.85;
-    font-size: 12px;
-  }
-  .avatar {
-    background: rgb(255 255 255 / 12%);
-    color: inherit;
-    width: 36px;
-    height: 36px;
-  }
   .tools {
     padding: 4px 12px;
   }
@@ -369,3 +320,5 @@
     font-size: 11px;
   }
 }
+
+@media(max-width:760px){.header{--workspace-heading-color:var(--admin-chat-header-text,#fff)}}

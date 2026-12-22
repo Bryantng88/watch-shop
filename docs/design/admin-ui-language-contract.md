@@ -2570,3 +2570,15 @@ Android Web Push status icons are a separate destination in the icon library.
 Use a versioned white alpha-mask PNG as badge, never a color identity, opaque
 logo or launcher/maskable asset. Label simulated previews and pending physical
 verification. See [Android badge acceptance](android-notification-badge.md).
+
+### Module identities in content headers (2026-12-22)
+
+Workspace content titles use the shared 32px color identity from
+`SystemIdentityIcon`, resolved by the shell pathname through
+`SYSTEM_WORKSPACE_ICONS`. Navigation, section and filter headings do not repeat it.
+System icon library includes a Header phân hệ placement, live usage links and
+a preview of the same heading component; preview selection remains URL-only.
+Notification conversation headers reuse the shared 64px header, title/metadata
+typography and gutters. Person/group avatars and line action icons stay separate.
+This extends the approved color identity treatment to module content headers,
+without adding decorative icons to arbitrary headings or changing record photos.

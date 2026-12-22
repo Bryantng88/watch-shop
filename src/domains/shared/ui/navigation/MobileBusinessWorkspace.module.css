@@ -53,3 +53,8 @@
 @media(max-width:760px){.header[data-compact]{margin-top:-12px!important;}.summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}}
 
 @media(min-width:761px){.header[data-compact]{padding-top:16px;}}
+
+.identity{flex-direction:row;align-items:center;gap:12px}
+.identityCopy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.identityCopy h1,.identityCopy h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.identityCopy{gap:2px}}
