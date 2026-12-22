@@ -132,3 +132,9 @@
  .listViewport{padding-right:0;}
  :global(html[data-admin-appearance="dark"]) .mobileIdentity{background:color-mix(in srgb,var(--work-category-color,#64748b) 22%,#182632);color:color-mix(in srgb,var(--work-category-color,#64748b) 30%,#f3f7fc);}
 }
+
+/* Structural seams are flush; individual panes retain their content spacing. */
+@media(min-width:761px){
+ .workspacePage.workspacePage {padding:0;}
+ .workspacePage > div {gap:0;}
+}

@@ -56,7 +56,7 @@ export function WorkChatLayout({
       const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
       const top = Math.max(0, element.getBoundingClientRect().top);
       const tabs = mobile && !(mobileChat && mobileThread) ? 64 : 0;
-      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs - (mobile ? 0 : 16))}px`);
+      element.style.setProperty("--chat-workspace-height", `${Math.max(0, bottom - top - tabs)}px`);
     };
     const observer = new ResizeObserver(measure);
     if (frame) observer.observe(frame);

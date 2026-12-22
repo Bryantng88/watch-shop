@@ -57,7 +57,7 @@ export function PersonalWorkWorkspace({
       </AdminPageCanvas>
     );
   return (
-    <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page}`} hideHeadingOnMobile>
+    <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page} ${styles.workspacePage}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
         <MobileBusinessChrome searchable={false}>
         <MobileBusinessHeader title="Công việc" compact summary={<><span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} ·</span>{summary}</>} actions={primaryAction}/>
