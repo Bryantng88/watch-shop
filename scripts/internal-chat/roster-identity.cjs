@@ -31,13 +31,14 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
   const copyX=await Promise.all([vault,groupRow,peer].map(row=>row.locator('[class*=navCopy]').boundingBox().then(b=>b.x)));assert(copyX.every(x=>Math.abs(x-copyX[0])<1),'identity labels share one leading alignment');
   if(width>760){
     await peer.click();
-    const shell=p.locator('.desktopTopbar header').first(),shellBounds=await shell.boundingBox();assert.equal(shellBounds.height,57,'compact topbar is 56px plus border');
+    const shell=p.locator('.desktopTopbar header').first(),shellBounds=await shell.boundingBox();assert.equal(shellBounds.height,49,'compact topbar is 48px plus border');
     const workspace=p.locator('[data-chat-workspace]'),panel=workspace.locator(':scope > [class*=workPanel]'),thread=panel.locator(':scope > [class*=workspaceChat]'),work=workspace.getByLabel('Khu vực công việc',{exact:true});
     await work.waitFor();
     const whole=await workspace.boundingBox(),side=await workspace.locator(':scope > aside').boundingBox(),room=await panel.locator('[class*=roomHeader]').boundingBox();
     assert(Math.abs(whole.y-(shellBounds.y+shellBounds.height))<1,'workspace seams meet the global header');
     assert(Math.abs(whole.y-side.y)<1&&Math.abs(side.y+side.height-(whole.y+whole.height))<1,'roster divider spans workspace height');
     assert(Math.abs(whole.y+whole.height-844)<1,'pane dividers reach viewport bottom');
+    const rosterHeader=await workspace.locator('[class*=workspaceRosterHeader]').boundingBox();assert(Math.abs(rosterHeader.y+rosterHeader.height-(room.y+room.height))<1,'roster and chat header dividers align '+JSON.stringify({width,rosterHeader,room}));
     assert(Math.abs(room.x-(side.x+side.width))<1,'chat header divider meets roster divider');
     assert(Math.abs(room.x+room.width-(await work.boundingBox()).x)<1,'chat header divider meets Work divider');
     const split=await panel.boundingBox(),rosterWidth=(await nav.boundingBox()).width;

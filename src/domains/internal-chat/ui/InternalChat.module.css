@@ -1506,3 +1506,12 @@
  .workspaceChat .messages {padding-inline:20px;}
  .workspaceChat .composerArea {padding:12px 20px 16px;}
 }
+
+/* Roster and conversation headings share one continuous desktop header seam. */
+@media(min-width:761px){
+ .workLayout[data-chat-workspace] .workspaceNavigation {padding:0;}
+ .workspaceNavigation .workspaceRosterHeader {min-height:64px;margin:0 0 12px;padding:8px 16px;border-bottom:1px solid var(--chat-line);box-sizing:border-box;}
+ .workspaceNavigation .conversationNav {padding-inline:16px;}
+ .workspaceNavigation .rosterStatus:not(:empty) {padding-inline:16px;}
+ .workspaceChat .identityText b,.workspaceChat .identityText small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+}
