@@ -6,10 +6,7 @@
 .heading { flex: 0 1 auto; }
 @media (pointer: coarse) { .row, .heading { min-height: var(--workspace-heading-touch-height); } }
 
-/* Shared desktop sidebar rhythm: one inset and a short heading-to-menu gap. */
+/* The section header owns the divider; navigation headings remain open. */
 @media(min-width:761px){
- .navigation {margin-bottom:4px;padding-inline:12px;}
-}
-@media(min-width:761px) and (pointer:fine){
- .navigation {min-height:32px;}
+ .row {padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--admin-color-divider,#dce4ee) 55%,transparent);}
 }
