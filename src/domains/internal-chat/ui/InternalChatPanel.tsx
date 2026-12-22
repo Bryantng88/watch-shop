@@ -210,6 +210,7 @@ export function InternalChatPanel({
   useEffect(()=>setBenResult(null),[state.selected]);
   const accessFingerprint=useRef("");
   const entrySnapshot=useRef({id:"",keys:new Set<string>(),latest:BigInt(0),ready:false});
+  const entryUnread=useRef<{id:string;through:bigint}|null>(null);
   const scroller = useRef<HTMLDivElement>(null),
     textarea = useRef<HTMLTextAreaElement>(null),
     mediaComposer = useRef<ChatMediaHandle>(null),
@@ -229,6 +230,13 @@ export function InternalChatPanel({
     ben = state.selected === "ben-review";
   const otherActivity=conversation?.kind==="DIRECT"&&conversation.other?chatObservedActivity(conversation.other.id,conversation.other.lastActiveAt,messages,state.reads[id]?.states||[]):null;
   const entryReady=Boolean(state.reads[id]),entryLoading=Boolean(state.loading[id]);
+  // Initial unread history survives failed read acknowledgements. Fresh live
+  // messages at the bottom must not insert a new divider and shift the bubbles.
+  const entryUnreadKey=id+":"+(conversation?.accessRevision||"");
+  useLayoutEffect(()=>{
+    if(!entryReady||entryLoading)return;
+    if(entryUnread.current?.id!==entryUnreadKey)entryUnread.current={id:entryUnreadKey,through:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0))};
+  },[entryUnreadKey,entryReady,entryLoading,messages]);
   useLayoutEffect(()=>{
     const previous=entrySnapshot.current;
     if(previous.id===id&&!messages.length&&entryLoading){
@@ -281,7 +289,8 @@ export function InternalChatPanel({
         )
       : people.filter(p => !conversation?.memberIds || conversation.memberIds.includes(p.id));
   useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
-  const firstUnread=viewingLatest?undefined:messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId)?.id;
+  const initialUnreadThrough=entryUnread.current?.id===entryUnreadKey?entryUnread.current.through:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0));
+  const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId&&(!viewingLatest||BigInt(m.sequence)<=initialUnreadThrough))?.id;
   const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
