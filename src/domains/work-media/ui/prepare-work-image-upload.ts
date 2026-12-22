@@ -27,16 +27,26 @@ export async function prepareWorkImageUpload(file: File): Promise<File> {
   }
   const url = URL.createObjectURL(file);
   const image = new Image();
+  let canvas: HTMLCanvasElement | undefined;
   try {
-    image.src = url;
-    await image.decode().catch(() => { throw new Error("Không đọc được ảnh. Hãy chọn ảnh JPEG, PNG hoặc WebP khác."); });
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Không đọc được ảnh. Hãy chọn ảnh JPEG, PNG hoặc WebP khác."));
+      image.src = url;
+    });
     if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 50_000_000)
       throw new Error("Kích thước ảnh quá lớn. Hãy chọn ảnh nhỏ hơn.");
-    const canvas = document.createElement("canvas");
+    canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Không chuẩn bị được ảnh. Hãy thử lại.");
     let previousSize = "";
-    for (const edge of [2048, 1600, 1280, 1024, 800]) {
+    let webpSupported = true;
+    let opaque: boolean | undefined = file.type === "image/jpeg" ? true : undefined;
+    const encode = (type: string, quality?: number) => new Promise<Blob | null>(resolve => {
+      try { canvas!.toBlob(resolve, type, quality); } catch { resolve(null); }
+    });
+    const prepared = (blob: Blob) => new File([blob], file.name, { type: blob.type, lastModified: file.lastModified });
+    for (const edge of [2048, 1600, 1280, 1024, 800, 640, 512, 400]) {
       const scale = Math.min(1, edge / Math.max(image.naturalWidth, image.naturalHeight));
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -44,12 +54,41 @@ export async function prepareWorkImageUpload(file: File): Promise<File> {
       if (size === previousSize) continue;
       previousSize = size;
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.9, 0.8, 0.7]) {
-        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-        if (blob && blob.size <= WORK_IMAGE_UPLOAD_BYTES)
-          return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified });
+      let fallbackPng: Blob | null = null;
+      if (webpSupported) for (const quality of [0.9, 0.8, 0.7]) {
+        const blob = await encode("image/webp", quality);
+        if (blob?.size && blob.size <= WORK_IMAGE_UPLOAD_BYTES && ["image/webp", "image/png", "image/jpeg"].includes(blob.type)) return prepared(blob);
+        // Unsupported canvas output silently falls back to PNG. PNG ignores
+        // quality, so repeating WebP qualities cannot make that fallback smaller.
+        if (!blob || blob.type !== "image/webp") {
+          webpSupported = false;
+          if (blob?.type === "image/png") fallbackPng = blob;
+          break;
+        }
+      }
+      if (opaque === undefined) {
+        try {
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          opaque = true;
+          for (let alpha = 3; alpha < pixels.length; alpha += 4) if (pixels[alpha] !== 255) { opaque = false; break; }
+        } catch { opaque = false; }
+      }
+      if (opaque) for (const quality of [0.9, 0.8, 0.7]) {
+        const blob = await encode("image/jpeg", quality);
+        if (blob?.type === "image/jpeg" && blob.size && blob.size <= WORK_IMAGE_UPLOAD_BYTES) return prepared(blob);
+        if (!blob || blob.type !== "image/jpeg") break;
+      }
+      if (!webpSupported && !opaque) {
+        const blob = fallbackPng || await encode("image/png");
+        if (blob?.type === "image/png" && blob.size && blob.size <= WORK_IMAGE_UPLOAD_BYTES) return prepared(blob);
       }
     }
     throw new Error("Chưa tối ưu được ảnh để tải lên. Hãy chọn ảnh nhỏ hơn.");
-  } finally { URL.revokeObjectURL(url); }
+  } finally {
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute("src");
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    URL.revokeObjectURL(url);
+  }
 }

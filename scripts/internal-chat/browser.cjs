@@ -7,10 +7,10 @@ const assert = require("node:assert/strict");
 const http = require("node:http");
 const path = require("node:path");
 const inputModule = { exports: {} };
-new Function("require", "exports", require("typescript").transpileModule(
-  require("node:fs").readFileSync(path.resolve(__dirname,"../../src/domains/internal-chat/shared/chat-input.ts"),"utf8"),
-  {compilerOptions:{module:require("typescript").ModuleKind.CommonJS}}
-).outputText)(require,inputModule.exports);
+new Function("require", "exports", "module", require("esbuild").buildSync({
+  entryPoints:[path.resolve(__dirname,"../../src/domains/internal-chat/shared/chat-input.ts")],
+  bundle:true,platform:"node",format:"cjs",packages:"external",write:false,
+}).outputFiles[0].text)(require,inputModule.exports,inputModule);
 
 (async () => {
   const root = path.resolve(__dirname, "../..");

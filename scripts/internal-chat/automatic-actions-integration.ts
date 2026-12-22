@@ -13,7 +13,7 @@ async function main(){
  const url=new URL(process.env.DATABASE_URL||"");assert.ok(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&url.pathname==="/personal_codex_test","isolated loopback test DB required");
  Object.assign(process.env,{NODE_ENV:"test",APP_URL:"http://127.0.0.1:3000",CUSTOMER_AI_ENABLED:"1",PERSONAL_CODEX_ENABLED:"1",PERSONAL_CODEX_ENVIRONMENT:"staging",PERSONAL_CODEX_WORKER_TOKEN:"local-fixture-not-a-production-token-0000"});
  const adminRole=await prisma.role.upsert({where:{name:"ADMIN"},create:{name:"ADMIN"},update:{}});
- const noWork=await prisma.role.create({data:{name:"AUTO_NO_WORK_"+randomUUID()}});
+ const noWork=await prisma.role.create({data:{name:"AUTO_NO_WORK_"+randomUUID(),permissions:{connectOrCreate:{where:{code:"PRODUCT_VIEW"},create:{code:"PRODUCT_VIEW"}}}}});
  const owner=await prisma.user.create({data:{name:"Automatic fixture owner",roles:{connect:{id:adminRole.id}}}}),peer=await prisma.user.create({data:{name:"Automatic fixture peer",roles:{connect:{id:noWork.id}}}});
  const actor={id:owner.id,roles:["ADMIN"],permissions:[]};
  const group=await createChatGroup({requestId:randomUUID(),name:"Auto fixture "+randomUUID(),memberIds:[peer.id]},actor);
