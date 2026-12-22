@@ -50,3 +50,13 @@ export const SYSTEM_WORKSPACE_ICONS:readonly {path:string;label:string;iconId:Sy
 export function systemWorkspaceIcon(pathname:string):SystemIdentityIconId {
  return SYSTEM_WORKSPACE_ICONS.filter(item=>pathname===item.path||(item.path!=="/admin"&&pathname.startsWith(item.path+"/"))).sort((a,b)=>b.path.length-a.path.length)[0]?.iconId||"system";
 }
+
+/** In-place Operations tabs share a pathname; their selected domain owns identity. */
+export function systemOperationWorkspaceIcon(domainKey:string):SystemIdentityIconId {
+ const key=domainKey.toLowerCase();
+ if(key.includes("technical")||key.includes("service"))return "technical";
+ if(key.includes("payment"))return "payment";
+ if(key.includes("media"))return "media";
+ if(key.includes("shipment")||key.includes("shipping"))return "shipment";
+ return "operations";
+}

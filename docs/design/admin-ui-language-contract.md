@@ -2561,7 +2561,7 @@ The notification policy console uses this variant and spacing between sections.
 The icon catalogue must declare its destination before choosing a visual style.
 `SYSTEM_ICON_PLACEMENTS` defines surface names, allowed styles and recommendations.
 Three comparable variants are available: line, soft and color. Mobile bottom
-navigation permits line only; chat/system identity may use color; record-list
+mobile navigation permits line only; chat/system identity may use color; record-list
 fallbacks use line/soft and do not replace product photos. Actions retain line
 icons. Catalogue links include icon, placement and variant. Proposed surfaces
 are labelled separately from integrated ones; selection is not a runtime rollout.
@@ -2587,3 +2587,12 @@ The desktop chat roster uses the shared area heading for “Trao đổi”, with
 header and 16px navigation gutters. It does not repeat the content module icon.
 Conversation headers retain person/group avatars; the mobile roster retains its
 approved blue gradient and “Tin nhắn” title.
+
+Owner-approved desktop navigation refinement: workspace menu entries use the same
+colored identity as content headers, at 24px versus 32px in the header. Operations
+resolves both from its selected domain because its four in-place views share a
+pathname. Sidebar area titles remain text only; mobile bottom navigation retains
+line icons. The icon catalogue declares desktop-sidebar as a separate destination.
+The chat roster header has one shared quiet action-menu trigger; it contains
+permission-filtered Create group and Managed groups actions. These are workspace
+actions, not extra options on each conversation row.

@@ -34,6 +34,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Plus,
+  Ellipsis,
   Camera,
   Loader2,
   Copy,
@@ -627,10 +628,13 @@ export function InternalChatPanel({
   }
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
+  const rosterActions: AdminRowMenuAction[] = [
+    ...(state.bootstrap?.canCreateGroup ? [{key:"create",label:"Tạo nhóm",icon:<Plus/>,onSelect:()=>showModal({kind:"createGroup"})}] : []),
+    ...(state.bootstrap?.managedGroups?.length ? [{key:"manage",label:"Nhóm tôi quản lý",icon:<Users/>,onSelect:()=>showModal({kind:"groups"})}] : []),
+  ];
   const rosterTools = (<div className={styles.rosterTools}>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
-    </div>);
+    {rosterActions.length>0&&<AdminRowActionMenu label="Thao tác trao đổi" status="Thao tác" iconOnly triggerIcon={<Ellipsis/>} actions={rosterActions}/>}
+  </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>

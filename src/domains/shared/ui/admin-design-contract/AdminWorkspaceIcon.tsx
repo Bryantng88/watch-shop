@@ -6,7 +6,7 @@ import {ADMIN_UI_FOUNDATION as f} from "./admin-ui.foundation";
 import styles from "./AdminWorkspaceHeading.module.css";
 
 const WorkspaceIconContext=createContext<SystemIdentityIconId>("system");
-export function AdminWorkspaceIconProvider({pathname,children}:{pathname?:string;children:ReactNode}){return <WorkspaceIconContext.Provider value={pathname?systemWorkspaceIcon(pathname):"system"}>{children}</WorkspaceIconContext.Provider>;}
+export function AdminWorkspaceIconProvider({pathname,iconId,children}:{pathname?:string;iconId?:SystemIdentityIconId;children:ReactNode}){return <WorkspaceIconContext.Provider value={iconId ?? (pathname?systemWorkspaceIcon(pathname):"system")}>{children}</WorkspaceIconContext.Provider>;}
 
 /** Module identity only; user/group avatars and action icons have separate owners. */
 export function AdminWorkspaceIcon({iconId}:{iconId?:SystemIdentityIconId}){
