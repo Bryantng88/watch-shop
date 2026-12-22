@@ -43,8 +43,9 @@ export async function drainChatBenInvocations(limit=5) {
 export async function publishChatBenReplies(limit=10) {
  const requests=await prisma.internalChatBenInvocation.findMany({where:{status:{in:["STARTED","FAILED"]},replyMessageId:null},take:limit,orderBy:{createdAt:"asc"}});
  for(const request of requests) {
-  const assistant=request.assistantConversationId?await prisma.customerAssistantConversation.findUnique({where:{id:request.assistantConversationId},select:{status:true,ownerId:true}}):null;
+  const assistant=request.assistantConversationId?await prisma.customerAssistantConversation.findUnique({where:{id:request.assistantConversationId},select:{status:true,ownerId:true,state:true}}):null;
   if(request.status!=="FAILED"&&(!assistant||!terminal.has(assistant.status)))continue;
+  if(assistant&&["QUEUED","PROCESSING"].includes(String((assistant.state as {automaticExecution?:{status?:string}}).automaticExecution?.status)))continue;
   await prisma.$transaction(async tx=>{
    const source=await tx.internalChatMessage.findUnique({where:{id:request.sourceMessageId}});if(!source)return;
    await tx.$queryRaw`SELECT "id" FROM "InternalChatConversation" WHERE "id"=${source.conversationId} FOR UPDATE`;
@@ -79,7 +80,7 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
    try{text=await sharedAssistantReply(prisma,request.assistantConversationId,request.requesterId,audience,request);}catch{/* No model text escapes on an authorization/configuration error. */}
   }
   const ownVault=isPersonalVaultConversation(room)&&viewer.id===request.requesterId;
-  if(ownVault&&request.assistantConversationId){
+  if(viewer.id===request.requesterId&&request.assistantConversationId){
    try{text=await vaultAssistantReply(prisma,request.assistantConversationId,viewer.id,request.id);}catch{text=null;}
   }
   // A changed membership snapshot invalidates the shared projection before serialization.
@@ -90,7 +91,7 @@ export async function projectChatBenReplies(messageIds:string[],room:Room,viewer
     const access=await privateBenAccessReview(request.assistantConversationId,viewer.id,request.id).catch(()=>null);
     if(access){result.set(request.replyMessageId,{body:access.job?.status==="SUCCEEDED"?"Đã xác nhận quyền truy cập Ben.":"Kiểm tra email và phạm vi trước khi cấp quyền Ben.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,benAccess:access}});continue;}
    }
-   if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
+   if(unchanged&&transfer){result.set(request.replyMessageId,{body:transfer.status==="SUCCEEDED"?"Đã đưa ảnh vào kho Media. Bản gốc vẫn ở Kho riêng.":transfer.status==="APPROVED"?"Đang đưa ảnh vào đúng thư mục Media đã yêu cầu.":transfer.status==="FAILED"?"Chưa hoàn tất chuyển ảnh. Bản gốc vẫn ở Kho riêng.":"Kiểm tra đích đến trước khi đưa ảnh vào Media.",ben:{sourceMessageId:request.sourceMessageId,status:"COMPLETED",privateResult:false,vaultTransfer:transfer}});continue;}
   result.set(request.replyMessageId,{body:text||(request.status==="FAILED"?"Ben chưa hoàn tất yêu cầu này. Bạn có thể gửi lại yêu cầu để thử lại.":ownVault?"Chưa hiển thị được kết quả của lượt này. Bạn có thể nhắn tiếp ngay tại đây.":BEN_PRIVATE_REPLY),ben:{sourceMessageId:request.sourceMessageId,status:request.status==="FAILED"?"FAILED":"COMPLETED",privateResult:!ownVault&&!text,...(!ownVault&&viewer.id===request.requesterId&&request.assistantConversationId?{privateConversationId:request.assistantConversationId}:{})}});
  }
  return result;

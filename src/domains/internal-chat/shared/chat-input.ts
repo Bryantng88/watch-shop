@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {reviewBindingSchema} from "../../ai-assistant/review-approval";
 export const chatId = z
   .string()
   .min(1)
@@ -35,6 +36,7 @@ export const chatGroupInput = z.object({
 export const createChatGroupInput=z.object({requestId:z.string().uuid(),name:z.string().trim().min(1).max(80),memberIds:z.array(chatId).max(499)}).strict();
 export const chatCommand = z.discriminatedUnion("action", [
   z.object({ action: z.literal("presence") }).strict(),
+  z.object({action:z.literal("benResult"),messageId:chatId,requestKey:z.string().uuid(),text:z.string().trim().min(1).max(1500),reviewApproval:reviewBindingSchema.optional()}).strict(),
   z.object({action:z.literal("typing"),conversationId:chatId,sessionId:z.string().uuid(),active:z.boolean()}).strict(),
   z.object({action:z.literal("approveVaultTransfer"),id:chatId,reviewKey:z.string().uuid()}).strict(),
   z.object({ action:z.literal("createGroup"), input:createChatGroupInput }).strict(),

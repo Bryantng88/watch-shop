@@ -14,8 +14,8 @@ export function VaultTransferReview({review}:{review:Review}){
  },[current.status,review.id]);
  async function approve(){if(busy)return;setBusy(true);setError("");try{const response=await fetch("/api/admin/internal-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"approveVaultTransfer",id:review.id,reviewKey:current.reviewKey})});const data=await response.json();if(!response.ok)throw Error(data.error||"Chưa xác nhận được.");setCurrent(value=>({...value,status:"APPROVED"}));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  return <div className={styles.refFields} onClick={e=>e.stopPropagation()}><strong>{current.label}</strong>
- {current.status==="PREPARED"&&<AdminButton disabled={busy} onClick={()=>void approve()}>{busy?"Đang xác nhận…":"Xác nhận đưa vào Media"}</AdminButton>}
- {current.status==="APPROVED"&&<small role="status">Đã xác nhận · Đang đưa ảnh vào Media…</small>}
+ {current.status==="PREPARED"&&<small>Yêu cầu chưa được thực hiện. Nhắn lại đích đến trong chat để tiếp tục; không cần duyệt riêng.</small>}
+ {current.status==="APPROVED"&&<small role="status">Đang đưa ảnh vào Media…</small>}
  {current.status==="SUCCEEDED"&&<small role="status">Đã đưa vào Media · Bản gốc vẫn ở Kho riêng.</small>}
  {current.location&&<small className={styles.vaultLocation}>Thư mục trong “Tìm ảnh NAS”: <code>{current.location}</code></small>}
  {current.status==="FAILED"&&<><small>Chưa hoàn tất. Thử lại sẽ tiếp tục cùng yêu cầu.</small><AdminButton disabled={busy} onClick={()=>void approve()}>Thử lại</AdminButton></>}
