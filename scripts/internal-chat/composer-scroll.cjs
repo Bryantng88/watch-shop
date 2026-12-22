@@ -28,7 +28,7 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
   }
   assert.equal(await roster.getByRole('button',{name:'Kho riêng',exact:true}).locator('[class*=navMeta] small').textContent(),'99+');
   await roster.getByRole('button',{name:'Vintic',exact:true}).click();await p.getByRole('article').last().waitFor();
-  const typing=p.getByRole('status').filter({hasText:'Đạt đang soạn tin'});await typing.waitFor();assert.match(await typing.innerText(),/Đạt đang soạn tin/);assert(!(await typing.innerText()).includes('…'),'no literal ellipsis beside animation');assert.equal(await typing.locator('[class*=typingDots] i').count(),3,'one animated ellipsis, no duplicate punctuation');
+  const typing=p.getByRole('status').filter({hasText:'Đạt đang soạn tin'});await typing.waitFor();assert.match(await typing.innerText(),/Đạt đang soạn tin/);assert.equal(await typing.locator('img,[title="Đạt"]').count(),0,'typing status does not repeat the participant avatar');assert(!(await typing.innerText()).includes('…'),'no literal ellipsis beside animation');assert.equal(await typing.locator('[class*=typingDots] i').count(),3,'one animated ellipsis, no duplicate punctuation');
   const scroller=p.locator('[class*=messages]').filter({has:p.getByRole('article')}).first(),input=p.getByRole('textbox',{name:'Nội dung tin nhắn',exact:true});
   const bottom=()=>p.waitForFunction(()=>{const article=document.querySelector('article[data-message-id]'),root=article?.parentElement;return root&&root.scrollHeight-root.scrollTop-root.clientHeight<4;});
   await scroller.evaluate(e=>{e.scrollTop=100;e.dispatchEvent(new Event('scroll'))});await input.focus();await bottom();

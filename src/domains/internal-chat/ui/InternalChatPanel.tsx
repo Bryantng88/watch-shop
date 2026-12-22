@@ -58,7 +58,6 @@ import {
   X,
 } from "lucide-react";
 import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
-import { AdminUserAvatarStack } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { AdminAvatarImage } from "@/domains/shared/ui/admin-design-contract/AdminAvatarImage";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -925,21 +924,20 @@ export function InternalChatPanel({
                           </Button>
                         )}
                       </div>
-                    ) : message.pending ? (
-                      <span className={styles.receipt}>Đang gửi…</span>
                     ) : null}
                     {!vault&&message.ben?.privateConversationId&&<Button className={styles.toBen} onClick={()=>window.dispatchEvent(new CustomEvent("open-internal-chat",{detail:{room:message.ben!.privateResult?"ben-review":"ben",assistantConversationId:message.ben!.privateResult?message.ben!.privateConversationId:undefined}}))}><Sparkles/>{message.ben.privateResult?"Xem kết quả riêng":"Tiếp tục riêng với Ben"}</Button>}
                     {message.ben?.benAccess&&<BenAccessChatReview value={message.ben.benAccess}/>}
                     {message.ben?.vaultTransfer&&<VaultTransferReview review={message.ben.vaultTransfer}/>}
-                    {!message.pending&&!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
+                    {!message.error&&(!messages[index+1]||!sameChatBurst(message,messages[index+1],firstUnread))&&<span className={styles.bubbleStamp}>
                       <time dateTime={message.createdAt} title={time(message.createdAt)}>{chatClock(message.createdAt)}</time>
                     </span>}
                   </ChatMessageBody>
+                  {message.pending&&<span className={styles.deliveryStatus} role="status">Đang gửi…</span>}
                   {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<ChatDeliveryStatus label={chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})} receipts={delivery?.conversationId===id&&delivery.messageId===message.id?delivery.receipts:[]} interactive={!vault&&!message.pending&&!message.error} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
               ))}
-              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><AdminUserAvatarStack users={typers.map(person=>({id:person.userId,name:person.name,avatarUrl:person.avatarUrl}))} size="xs" max={2} layout="compact"/><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
+              {Boolean(typers.length)&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><span>{typers.slice(0,2).map(person=>person.name).join(", ")}{typers.length>2?` và ${typers.length-2} người khác`:""} đang soạn tin</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {benActivity&&!state.historyMode[id]&&<div className={styles.benActivity} role="status" aria-live="polite"><Image src="/ben/avatar.jpg" alt="" width={28} height={28}/><span>{benActivity==="PROCESSING"?"Ben đang trả lời":"Ben đang chuẩn bị trả lời"}</span><span className={styles.typingDots} aria-hidden="true"><i/><i/><i/></span></div>}
               {!messages.length && ((state.loading[id]&&!state.reads[id])||!state.bootstrap?<div className={styles.loadingThread} role="status" aria-label="Đang tải tin nhắn"><span className="sr-only">Đang tải tin nhắn…</span><i aria-hidden="true"/><i aria-hidden="true"/><i aria-hidden="true"/></div>:<p className={styles.empty}>{vault?"Nhắn trực tiếp với Ben, gửi ảnh hoặc tệp để được hỗ trợ.":"Chưa có tin nhắn. Bắt đầu trao đổi tại đây."}</p>)}
             </div>
