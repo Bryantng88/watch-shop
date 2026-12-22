@@ -19,13 +19,31 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
- try{for(const width of [320,390,760,1024,1440])for(const theme of ['simple','dark']){
+ try{for(const width of [320,390,760,768,1024,1440,1920])for(const theme of ['simple','dark']){
   const p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/?'+theme);
   const nav=p.getByRole('navigation',{name:'Danh sách hội thoại'}),vault=nav.getByRole('button',{name:'Kho riêng',exact:true}),groupRow=nav.getByRole('button',{name:group.name,exact:true}),peer=nav.getByRole('button',{name:'Nhắn riêng với Đạt',exact:true});await peer.waitFor();
-  const identities=[];for(const row of [vault,groupRow,peer]){const identity=await row.locator('[class*=navAvatar]').boundingBox();identities.push(identity);assert.equal(identity.width,width>760?28:56);assert.equal(identity.height,identity.width);}
+  const identities=[];for(const row of [vault,groupRow,peer]){const identity=await row.locator('[class*=navAvatar]').boundingBox();identities.push(identity);assert.equal(identity.width,width>760?36:56);assert.equal(identity.height,identity.width);}
+  assert.equal(await peer.locator('[class*=navTop] b').evaluate(e=>getComputedStyle(e).fontSize),width>760?'14px':'15px');
   const normal=await peer.locator('[class*=avatar]').last().boundingBox(),ben=await vault.locator('img').boundingBox();assert.equal(ben.width,normal.width);assert.equal(ben.height,normal.height);
   const bounds=identities[1],cluster=await groupRow.locator('[class*=groupAvatar]').first().boundingBox();assert.equal(cluster.width,bounds.width);assert.equal(cluster.height,bounds.height);for(const child of await groupRow.locator('[class*=groupAvatar] > *').all()){const b=await child.boundingBox();assert(b.width>10&&b.height>10,'group tiles remain visible');assert(b.x>=bounds.x-.5&&b.y>=bounds.y-.5&&b.x+b.width<=bounds.x+bounds.width+.5&&b.y+b.height<=bounds.y+bounds.height+.5,'group tiles stay inside one square slot');}
   const copyX=await Promise.all([vault,groupRow,peer].map(row=>row.locator('[class*=navCopy]').boundingBox().then(b=>b.x)));assert(copyX.every(x=>Math.abs(x-copyX[0])<1),'identity labels share one leading alignment');
+  if(width>760){
+    await peer.click();
+    const workspace=p.locator('[data-chat-workspace]'),panel=workspace.locator(':scope > [class*=workPanel]'),thread=panel.locator(':scope > [class*=workspaceChat]'),work=workspace.getByLabel('Khu vực công việc',{exact:true});
+    await work.waitFor();const split=await panel.boundingBox(),rosterWidth=(await nav.boundingBox()).width;
+    await p.getByRole('button',{name:'Ẩn công việc',exact:true}).click();await p.waitForFunction(()=>document.querySelector('[data-chat-workspace]')?.getAttribute('data-work-visible')==='false');
+    assert.equal(await work.isVisible(),false);
+    const frame=await workspace.boundingBox(),expanded=await panel.boundingBox(),chat=await thread.boundingBox(),composer=await panel.locator('[class*=composerArea]').boundingBox();
+    assert(expanded.width>split.width+100,'hidden Work gives its full track back to chat');
+    assert(Math.abs(chat.x+chat.width-(frame.x+frame.width))<1,'chat reaches the available right edge without a leftover gutter');
+    assert(Math.abs(composer.x+composer.width-(frame.x+frame.width))<1,'composer grows with the chat');
+    assert(Math.abs(chat.height-frame.height)<1,'chat fills the bounded workspace height');
+    assert(composer.y+composer.height<=frame.y+frame.height+1,'composer stays inside the current display limit');
+    assert(Math.abs((await nav.boundingBox()).width-rosterWidth)<1,'roster width stays steady when work is toggled');
+    if(width===1920&&theme==='dark'){await fs.mkdir(path.join(root,'.generated/roster-262'),{recursive:true});await p.screenshot({path:path.join(root,'.generated/roster-262','desktop-expanded-1920.png')});}
+    await p.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await work.waitFor({state:'visible'});assert(Math.abs((await panel.boundingBox()).width-split.width)<1,'opening Work restores the split layout');
+    await groupRow.click();
+  }
   for(const [name,title]of [['Tạo nhóm','Tạo nhóm'],['Các nhóm bạn quản lý','Các nhóm bạn quản lý']]){
    const button=p.getByRole('button',{name,exact:true});await p.mouse.move(0,840);const before=await button.evaluate(e=>getComputedStyle(e).backgroundColor);await button.hover();await p.waitForTimeout(160);const after=await button.evaluate(e=>getComputedStyle(e).backgroundColor);assert.notEqual(after,before,'group tools show hover feedback');
    assert(await button.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e;}),'group tool is not covered');
@@ -35,5 +53,5 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
   if(width===1440&&theme==='dark'||width===390&&theme==='simple'){await fs.mkdir(path.join(root,'.generated/roster-262'),{recursive:true});await p.screenshot({path:path.join(root,'.generated/roster-262',`${theme}-${width}.png`)});}
   await p.close();
- }console.log('PASS equal person/Ben/group identity slots, bounded group cluster, aligned copy, real header hover/click/focus and group dialogs at 320/390/760/1024/1440 in Simple/Midnight');}finally{await browser.close();await new Promise(r=>server.close(r));}
+ }console.log('PASS desktop 36px identities/readable copy, unchanged mobile slots, full-width/full-height chat on Work collapse and split restore, bounded groups and header actions at 320/390/760/768/1024/1440/1920 in Simple/Midnight');}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1});

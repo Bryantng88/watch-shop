@@ -1473,3 +1473,26 @@
 .deliveryReaders .deliveryAvatar{height:18px;width:18px;min-width:18px;font-size:8px;}
 .deliveryRemaining{min-width:18px;font-size:9px;color:var(--chat-muted);text-align:center;}
 .receiptSeen{text-align:right;}.receiptSeen small{display:block;margin-top:3px;font-size:11px;line-height:16px;color:var(--chat-muted);}
+
+/* Desktop roster stays readable; hiding Work releases its complete track to chat. */
+@media(min-width:761px){
+ .workLayout[data-chat-workspace]{--chat-roster-width:240px;grid-template-columns:var(--chat-roster-width) minmax(0,1.4fr) minmax(350px,1fr);}
+ .workLayout[data-chat-workspace][data-work-visible=false]{grid-template-columns:var(--chat-roster-width) minmax(0,1fr);}
+ .workLayout[data-chat-workspace][data-work-visible=false] .workPanel{padding-right:0;}
+ .workLayout[data-chat-workspace] .workPanel>.workspaceChat{width:100%;max-width:none;}
+ .workspaceNavigation .conversationRow{min-height:60px;padding:9px;gap:10px;}
+ .workspaceNavigation .navAvatar{width:36px;min-width:36px;height:36px;}
+ .workspaceNavigation .navAvatar>.avatar{width:100%;height:100%;font-size:13px;}
+ .workspaceNavigation .navTop b{font-size:14px;line-height:20px;}
+ .workspaceNavigation .navCopy>small{font-size:12px;line-height:18px;}
+ .workspaceNavigation .navMeta time{font-size:10px;}
+ .workspaceNavigation .groupAvatar .avatar{font-size:10px;}
+ .workspaceNavigation .groupAvatarCount{font-size:8px;}
+ .workspaceNavigation .notificationAvatar svg{width:26px;height:26px;}
+ .workspaceChat .identityText b{font-size:14px;line-height:20px;}
+ .workspaceChat .identityText small{font-size:11px;line-height:16px;}
+ .workspaceChat .roomIcon>.avatar,.workspaceChat .roomIcon>.vaultAvatar{width:36px;height:36px;max-width:36px;}
+}
+@media(min-width:761px) and (max-width:1199px){
+ .workLayout[data-chat-workspace]{--chat-roster-width:220px;grid-template-columns:var(--chat-roster-width) minmax(0,1.2fr) minmax(300px,1fr);}
+}

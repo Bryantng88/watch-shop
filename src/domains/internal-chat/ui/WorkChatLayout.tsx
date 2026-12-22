@@ -68,7 +68,7 @@ export function WorkChatLayout({
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [mobile, mobileChat, mobileThread]);
+  }, [mobile, mobileChat, mobileThread, workVisible]);
   useEffect(()=>{if(canViewWork&&params.get("section")==="work")setMobileChat(false);},[params,canViewWork]);
   useEffect(()=>{if(mobileThread&&mobileChat&&state.selected!=="common"&&state.selected!=="ben"&&state.selected!=="ben-review")business.setConversation(state.selected);},[mobileThread,mobileChat,state.selected,business]);
   useEffect(() => {
