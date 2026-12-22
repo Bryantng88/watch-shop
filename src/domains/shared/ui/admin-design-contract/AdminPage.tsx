@@ -6,9 +6,10 @@ import clsx from "clsx";
 import headerStyles from "./AdminPageHeader.module.css";
 import { ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
 import { ADMIN_UI } from "./admin-ui.tokens";
+import { ADMIN_WORKSPACE_RHYTHM_STYLE } from "./admin-workspace-rhythm";
 
 export function AdminPageCanvas({ children, className, workspace = false }: { children: ReactNode; className?: string; workspace?: boolean }) {
-  return <div data-admin-management-flow={workspace || undefined} className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, workspace && headerStyles.workspaceCanvas, className)} style={{ fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
+  return <div data-admin-management-flow={workspace || undefined} className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, workspace && headerStyles.workspaceCanvas, className)} style={{ ...ADMIN_WORKSPACE_RHYTHM_STYLE, fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
 }
 
 export function AdminPageHeader({

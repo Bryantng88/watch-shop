@@ -2161,7 +2161,7 @@ export default function OperationCoordinationWorkspace({
                 {error ? <p className="mt-3 text-sm font-medium text-red-600">{error}</p> : null}
               </div>
             ) : null}
-            <div className="mt-3">
+            <div data-admin-workspace-controls={isUnifiedOperation || undefined} className={isUnifiedOperation ? "mt-4" : "mt-3"}>
               <SpaceFilterBar
                 frameless
                 filterBadgeCount={unreadMentionBadgeCount}

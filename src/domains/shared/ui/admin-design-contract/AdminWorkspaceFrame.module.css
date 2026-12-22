@@ -1,6 +1,10 @@
 .frame { width: 100%; max-width: var(--admin-workspace-max); margin-inline: auto; }
 @media(min-width: 1280px) { .frame { width: calc(100% - 2 * var(--admin-workspace-edge)); } }
 
+/* Main pages own their content padding. The topbar may keep its outer frame;
+   nesting that frame gutter around a padded page used to double the page inset. */
+main.frame { width: 100%; }
+
 .chatWorkspace { width:100%; min-width:0; margin:0; }
 
 /* Top-level split workspaces meet the shell edge, like the chat workspace. */

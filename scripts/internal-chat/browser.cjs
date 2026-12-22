@@ -170,6 +170,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname==="/ben/avatar.jpg"){res.setHeader("Content-Type","image/jpeg");return res.end(require("node:fs").readFileSync(path.join(root,"public/ben/avatar.jpg")));}
     if(url.pathname==="/fixture-watch.jpg"){res.setHeader("content-type","image/jpeg");return res.end(require("node:fs").readFileSync(process.env.CHAT_PREVIEW_IMAGE_PATH||path.join(root,"public/temp_watch.jpg")));}
     if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
     if(url.pathname==="/api/media/sign"){

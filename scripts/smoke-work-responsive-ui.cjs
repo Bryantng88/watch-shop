@@ -6,10 +6,10 @@ const http = require('node:http');
 const path = require('node:path');
 const esbuild = require('./lib/admin-fixture-esbuild.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
-async function buildFixture({ realFeedback = false, realDialogs = false, sharedChat = false } = {}) {
+async function buildFixture({ realFeedback = false, realDialogs = false, sharedChat = false, shellHeading = sharedChat } = {}) {
   const root = path.resolve(__dirname, '..');
   const photo='data:image/jpeg;base64,'+(await fs.readFile(path.join(root,'public/temp_watch.jpg'))).toString('base64');
-  const entry = `import BenPushControls from "./src/domains/ai-assistant/BenPushControls";import {MobileBusinessProvider} from "./src/domains/shared/ui/navigation/MobileBusinessNavigation";import {WATCHSHOP_WORK_KINDS} from './src/domains/personal-work/shared/watchshop-work-kinds';import {AppDialogProvider,useAppDialog as useFixtureDialog} from './src/domains/shared/feedback/AppDialogProvider';import {checklistScheduleRange} from './src/domains/personal-work/shared/checklist-schedule';import React from 'react';import {createRoot} from 'react-dom/client';import {PersonalWorkClient} from './src/domains/personal-work/ui/PersonalWorkClient';import {AppToastProvider} from './src/domains/shared/feedback/AppToastProvider';import {checklistOnlyWork} from './src/domains/personal-work/shared/checklist-share-projection';import {matchesWorkList,compareWorkList} from './src/domains/personal-work/shared/work-list-query';
+  const entry = `import {AdminShellHeadingProvider} from "./src/domains/shared/ui/admin-design-contract/AdminShellHeading";import BenPushControls from "./src/domains/ai-assistant/BenPushControls";import {MobileBusinessProvider} from "./src/domains/shared/ui/navigation/MobileBusinessNavigation";import {WATCHSHOP_WORK_KINDS} from './src/domains/personal-work/shared/watchshop-work-kinds';import {AppDialogProvider,useAppDialog as useFixtureDialog} from './src/domains/shared/feedback/AppDialogProvider';import {checklistScheduleRange} from './src/domains/personal-work/shared/checklist-schedule';import React from 'react';import {createRoot} from 'react-dom/client';import {PersonalWorkClient} from './src/domains/personal-work/ui/PersonalWorkClient';import {AppToastProvider} from './src/domains/shared/feedback/AppToastProvider';import {checklistOnlyWork} from './src/domains/personal-work/shared/checklist-share-projection';import {matchesWorkList,compareWorkList} from './src/domains/personal-work/shared/work-list-query';
 // Work-focused fixtures keep chat empty; scripts/internal-chat/browser.cjs covers its transport.
 const fixtureFetch=window.fetch.bind(window);if(!${sharedChat})window.fetch=(url,init)=>{if(String(url).startsWith('/api/admin/internal-chat')){const params=new URL(String(url),location.origin).searchParams;const result=params.has('conversationId')?{items:[],hasOlder:false,hasNewer:false,readStates:[],recipientIds:[]}:params.has('notifications')?[]:{userId:'long',people:[],conversations:[{id:'fixture-common',kind:'COMMON',name:'Chung',other:null,latestSequence:'0',lastReadSequence:'0',muted:false,unreadCount:0,lastMessage:null}]};return Promise.resolve(Response.json(result));}return fixtureFetch(url,init);};
 const workObject={type:'WATCH',id:'watch-fixture',label:'Seiko Diver',secondary:'SEI-001',href:'/admin/watches/product-fixture',imageUrl:${JSON.stringify(photo)}};
@@ -32,7 +32,7 @@ if(new URLSearchParams(location.search).has('pagination')){
 }
 if(window.__persistPreview)try{const created=JSON.parse(sessionStorage.getItem('work-create-preview-v1')||'[]');data.items=[...data.items,...created.filter(item=>!data.items.some(row=>row.id===item.id))];}catch{}
 if(window.__persistPreview)try{const saved=JSON.parse(sessionStorage.getItem('checklist-preview-v1')||'{}');window.__checklistPreviewChanges=saved.changes||{};window.__checklistPreviewHistory=saved.history||{};data.items=data.items.map(item=>{const checklist=item.checklist.map(entry=>({...entry,...saved.changes?.[item.id+':'+entry.id]}));const history=checklist.flatMap(entry=>saved.history?.[item.id+':'+entry.id]||[]);return {...item,checklist,activities:[...history,...item.activities].sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt)).slice(0,20),...(checklist.length?checklistScheduleRange(checklist):{})};});}catch{}
-const FixtureDialogBridge=()=>{const api=useFixtureDialog();React.useEffect(()=>{window.__dialogApi=api;},[api]);return null;};window.__fixture=data;const FixtureDialogProvider=${realDialogs}?AppDialogProvider:React.Fragment;const root=createRoot(document.getElementById('root'));window.__renderFixture=()=>root.render(<AppToastProvider><FixtureDialogProvider>${realDialogs?'<FixtureDialogBridge/>':''}<MobileBusinessProvider pushControls={${sharedChat}?<BenPushControls label="Thông báo chat"/>:undefined} permissions={${sharedChat}? ["TASK_VIEW","PRODUCT_VIEW","SERVICE_VIEW"]:["TASK_VIEW"]} admin={false}><PersonalWorkClient data={window.__fixture}/></MobileBusinessProvider></FixtureDialogProvider></AppToastProvider>);window.__renderFixture();`;
+const FixtureDialogBridge=()=>{const api=useFixtureDialog();React.useEffect(()=>{window.__dialogApi=api;},[api]);return null;};window.__fixture=data;const FixtureDialogProvider=${realDialogs}?AppDialogProvider:React.Fragment;const root=createRoot(document.getElementById('root'));window.__renderFixture=()=>root.render(<AppToastProvider><FixtureDialogProvider>${realDialogs?'<FixtureDialogBridge/>':''}<MobileBusinessProvider pushControls={${sharedChat}?<BenPushControls label="Thông báo chat"/>:undefined} permissions={${sharedChat}? ["TASK_VIEW","PRODUCT_VIEW","SERVICE_VIEW"]:["TASK_VIEW"]} admin={false}>${shellHeading?'<AdminShellHeadingProvider pathname="/admin/personal-work">':''}<PersonalWorkClient data={window.__fixture}/>${shellHeading?'</AdminShellHeadingProvider>':''}</MobileBusinessProvider></FixtureDialogProvider></AppToastProvider>);window.__renderFixture();`;
   const bundle = await esbuild.build({ stdin: { contents: entry, loader: 'tsx', resolveDir: root }, outfile: '/tmp/work-responsive/app.js', bundle: true, platform: 'browser', jsx: 'automatic', write: false, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [{ name: 'fixture', setup(build) {
     build.onResolve({ filter: /^next\/(navigation|link|image)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
     build.onResolve({ filter: /^@\/domains\/shared\/feedback$/ }, () => ({ path: 'feedback', namespace: 'fixture' }));
@@ -59,9 +59,11 @@ const FixtureDialogBridge=()=>{const api=useFixtureDialog();React.useEffect(()=>
 }
 module.exports = { buildFixture };
 if (require.main === module) (async () => {
+  const root=path.resolve(__dirname,'..');
   const built = await buildFixture();
   if (process.env.WORK_RESPONSIVE_EXPORT) { await fs.writeFile(process.env.WORK_RESPONSIVE_EXPORT + '.js', built.js); await fs.writeFile(process.env.WORK_RESPONSIVE_EXPORT + '.css', built.css); return; }
-  const css = (process.env.WORK_RESPONSIVE_CSS ? await fs.readFile(process.env.WORK_RESPONSIVE_CSS, 'utf8') : '') + '\n' + built.css;
+  const globalCss=process.env.WORK_RESPONSIVE_CSS?await fs.readFile(process.env.WORK_RESPONSIVE_CSS,'utf8'):(await require('postcss')([require('tailwindcss')({...require('../tailwind.config.js'),content:[path.join(root,'src/**/*.{ts,tsx}')]})]).process(await fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),{from:path.join(root,'src/app/globals.css')})).css;
+  const css = globalCss + '\n' + built.css;
   const server = http.createServer((req, res) => { if(new URL(req.url,'http://fixture').searchParams.has('embedded')){res.setHeader('content-type','text/html');res.end('<p>Media fixture</p>');return;} if (req.url.startsWith('/api/admin/personal-work/images') || req.url.startsWith('/api/admin/personal-work/files')) { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({items:[],canEdit:false,limit:20})); return; } if (req.url === '/app.js') { res.setHeader('content-type', 'text/javascript'); res.end(built.js); } else { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}\nbody{margin:0;font-family:Arial,sans-serif}</style><div id="root"></div><script src="/app.js"></script>`); } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -184,28 +186,29 @@ if (require.main === module) (async () => {
     const listWidth = (await page.getByRole('list', { name: 'Công việc', exact: true }).boundingBox()).width;
     assert.ok(chatWidth >= 350 && listWidth >= 280, 'Work list and shared chat both receive usable desktop width');
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-calendar-desktop.png'), fullPage: true });
-    const navigation = page.getByRole('navigation', { name: 'Hiển thị công việc' });
-    await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).click();
-    assert.equal(await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).getAttribute('aria-pressed'), 'true');
+    const navigation = page.getByRole('button', { name: 'Hiển thị công việc',exact:true });
+    const chooseView=async label=>{await navigation.click();await page.getByRole('menuitem',{name:new RegExp('^'+label+' · \\d+$')}).click();};
+    await chooseView('Tất cả');
+    assert.match(await navigation.innerText(),/^Tất cả/);
     assert.equal(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).count(),0);
     await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
     await page.getByPlaceholder('Việc cần làm...').fill('Bản nháp đang nhập');
-    await navigation.getByRole('button', { name: /^Quá hạn \d+$/ }).click();
+    await chooseView('Quá hạn');
     await row(28).waitFor(); assert.equal(await row(31).count(), 0);
-    await navigation.getByRole('button', { name: /^Sự kiện \d+$/ }).click();
+    await chooseView('Sự kiện');
     await row(26).waitFor(); assert.equal(await row(28).count(), 0);
-    await navigation.getByRole('button', { name: /^Tất cả \d+$/ }).click();
+    await chooseView('Tất cả');
     assert.equal(await page.getByPlaceholder('Việc cần làm...').inputValue(), 'Bản nháp đang nhập');
     assert.equal(await page.evaluate(() => (window.__actions || []).length), 0);
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.getByRole('link',{name:'Công việc',exact:true}).first().click();
       await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
-      await navigation.getByRole('button',{name:/^Quá hạn \d+$/}).click(); await row(28).waitFor();
+      await chooseView('Quá hạn'); await row(28).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-' + width + '.png'), fullPage: true });
       await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
-      await navigation.getByRole('button',{name:/^Tất cả \d+$/}).click();
+      await chooseView('Tất cả');
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
 

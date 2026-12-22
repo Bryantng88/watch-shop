@@ -54,7 +54,7 @@ export const ADMIN_UI_FOUNDATION = {
     splitGap: 28, formMaxWidth: 960, detailSidebarWidth: 320,
   },
   splitWorkspace: {
-    sidebarWidth: 220, sidebarInset: 16, collapseWidth: 960,
+    sidebarWidth: 220, sidebarInset: 16, headerHeight: 64, collapseWidth: 960,
     resize: { minSidebarWidth: 200, maxSidebarWidth: 240, minContentWidth: 600, collapseAt: 120, step: 16, hitArea: 12, touchHitArea: 24 },
   },
   focusPanel: {
