@@ -1501,7 +1501,7 @@
 @media(min-width:761px){
  .workLayout[data-chat-workspace] .workspaceNavigation {padding:12px 16px;}
  .workLayout[data-chat-workspace] .workPanel {padding:0;}
- .workLayout[data-chat-workspace] .workList {padding:12px 20px 16px;}
+ .workLayout[data-chat-workspace] .workList {padding:0 20px 16px;}
  .workspaceChat .roomHeader {padding:8px 20px;min-height:64px;}
  .workspaceChat .messages {padding-inline:20px;}
  .workspaceChat .composerArea {padding:12px 20px 16px;}

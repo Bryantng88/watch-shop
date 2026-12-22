@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');const path=require('node:path');const
   global.ResizeObserver=class{observe(){}disconnect(){}};
   const effect=(queue,fn,deps)=>{const at=cursor++;const old=slots[at];if(!old||deps.some((v,i)=>!Object.is(v,old[i]))){slots[at]=deps;queue.push(fn)}};
   global.__splitReact={useRef(value){const at=cursor++;return slots[at]??(slots[at]={current:value})},useState(value){const at=cursor++;if(!(at in slots))slots[at]=value;return[slots[at],next=>{const resolved=typeof next==='function'?next(slots[at]):next;if(!Object.is(slots[at],resolved)){slots[at]=resolved;pending=true}}]},useLayoutEffect(fn,deps){effect(layouts,fn,deps)},useEffect(fn,deps){effect(passives,fn,deps)}};
-  const node={clientWidth:scenario.width,dataset:{},style:{setProperty(){},removeProperty(){}}};let pane;
+  const node={clientWidth:scenario.width,dataset:{},hasAttribute(name){return name==='data-admin-workspace'&&this.dataset.adminWorkspace!==undefined;},style:{setProperty(){},removeProperty(){}}};let pane;
   const render=()=>{cursor=0;const ref=hooks.useAdminSplitWorkspace();pane=hooks.useAdminSplitResize(ref,'admin:trading:menu-width:v1');ref.current=node};render();
   // Commit/layout work runs before paint; passive work is deliberately held.
   let passes=0;do{pending=false;const effects=layouts;layouts=[];effects.forEach(fn=>fn());if(pending)render();assert.ok(++passes<10)}while(pending||layouts.length);
