@@ -2,3 +2,8 @@
 @media(min-width: 1280px) { .frame { width: calc(100% - 2 * var(--admin-workspace-edge)); } }
 
 .chatWorkspace { width:100%; min-width:0; margin:0; }
+
+/* Top-level split workspaces meet the shell edge, like the chat workspace. */
+@media(min-width:761px){
+ .frame:has([data-admin-management-flow] > [data-admin-workspace]) {width:100%;max-width:none;margin-inline:0;}
+}

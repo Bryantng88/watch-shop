@@ -6,8 +6,8 @@ import headerStyles from "./AdminPageHeader.module.css";
 import { ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
 import { ADMIN_UI } from "./admin-ui.tokens";
 
-export function AdminPageCanvas({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, className)} style={{ fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
+export function AdminPageCanvas({ children, className, workspace = false }: { children: ReactNode; className?: string; workspace?: boolean }) {
+  return <div data-admin-management-flow={workspace || undefined} className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, workspace && headerStyles.workspaceCanvas, className)} style={{ fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
 }
 
 export function AdminPageHeader({

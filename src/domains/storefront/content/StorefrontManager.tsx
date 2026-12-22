@@ -506,7 +506,7 @@ export default function StorefrontManager({
             </div>
           </div> : null;
   return (
-    <AdminPageCanvas className={`sfc ${homeOnly?"sfc-home":""}`}>
+    <AdminPageCanvas workspace={homeOnly} className={`sfc ${homeOnly?"sfc-home":""}`}>
       <AdminPageHeader variant={homeOnly ? "workspace" : "default"} eyebrow={homeOnly ? undefined : "Website"} title={homeOnly?"Trang chủ website":"Quản lý website"} description={homeOnly?"Chọn khối để chỉnh sửa nội dung trang chủ.":"Quản lý nội dung và hình ảnh website."} meta={homeOnly ? undefined : websiteLinks}/>
       {!homeOnly && (
         <div className="sfc-tabs">
@@ -578,7 +578,7 @@ export default function StorefrontManager({
         <>
 
           {!homeOnly && <AdminFlatToolbar variant="actions" className="sfc-document-actions">{documentActions}</AdminFlatToolbar>}
-          <fieldset ref={splitRef} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={home&&homeOnly?{...ADMIN_SPLIT_WORKSPACE_STYLE,...pane.style}:undefined} disabled={busy || uploading} className={`sfc-editor ${home&&homeOnly?`sfc-home-layout ${split.layout} ${resize.layout}`:""}`}>
+          <fieldset ref={splitRef} data-admin-workspace data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={home&&homeOnly?{...ADMIN_SPLIT_WORKSPACE_STYLE,...pane.style}:undefined} disabled={busy || uploading} className={`sfc-editor ${home&&homeOnly?`sfc-home-layout ${split.layout} ${resize.layout}`:""}`}>
             {home ? (
               <>
                 <section data-admin-pane="sidebar" className="sfc-section-nav" aria-label="Các khối trang chủ">
@@ -1095,4 +1095,3 @@ export default function StorefrontManager({
     </AdminPageCanvas>
   );
 }
-

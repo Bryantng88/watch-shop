@@ -11,7 +11,7 @@ const headingStyle = {
 
 /** Actions may wrap independently; the title itself stays on one line. */
 export function AdminWorkspaceHeadingRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clsx(s.row, className)} style={headingStyle}>{children}</div>;
+  return <div data-admin-workspace-heading className={clsx(s.row, className)} style={headingStyle}>{children}</div>;
 }
 
 export function AdminWorkspaceHeading({ children, navigation = false, compact = false, level }: {

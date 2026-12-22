@@ -9,4 +9,5 @@
 /* The section header owns the divider; navigation headings remain open. */
 @media(min-width:761px){
  .row {padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--admin-color-divider,#dce4ee) 55%,transparent);}
+ .row:has(.navigation) {padding-bottom:0;border-bottom:0;}
 }

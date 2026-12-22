@@ -326,6 +326,7 @@ export default function RolePermissionManager({
     >
       <div
         ref={layout}
+        data-admin-workspace
         className={`${split.layout} ${resize.layout} ${styles.workspace}`}
         data-sidebar-collapsed={pane.width === 0}
         data-resizing={pane.resizing}

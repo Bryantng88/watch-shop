@@ -102,3 +102,9 @@
 
 .mobileHiddenHeading {display:contents;}
 @media(max-width:760px){.mobileHiddenHeading{display:none;}}
+
+@media(min-width:761px){
+ .page:has(> .flow > [data-admin-workspace]) {padding:0;min-height:0;}
+ .page:has(> .flow > [data-admin-workspace]) > .flow {gap:0;}
+ .page:has(> .flow > [data-admin-workspace]) > .flow > header {padding:12px 20px;border-bottom:1px solid color-mix(in srgb,var(--admin-color-divider,#dce4ee) 55%,transparent);}
+}

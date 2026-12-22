@@ -20,7 +20,7 @@ export const ADMIN_MANAGEMENT_STYLE = {
 
 export function AdminManagementPage({ title, eyebrow, description, actions, children, className, hideHeadingOnMobile=false }: { className?:string; hideHeadingOnMobile?:boolean; title: string; eyebrow?: string; description?: string; actions?: ReactNode; children: ReactNode }) {
   return <div style={ADMIN_MANAGEMENT_STYLE}>
-    <AdminPageCanvas className={`${styles.page} ${className || ""}`}><div className={styles.flow}>
+    <AdminPageCanvas className={`${styles.page} ${className || ""}`}><div data-admin-management-flow className={styles.flow}>
       {hideHeadingOnMobile ? <div className={styles.mobileHiddenHeading}><AdminPageHeader variant="workspace" title={title} eyebrow={eyebrow} description={description} meta={actions} /></div> : <AdminPageHeader variant="workspace" title={title} eyebrow={eyebrow} description={description} meta={actions} />}
       {children}
     </div></AdminPageCanvas>
