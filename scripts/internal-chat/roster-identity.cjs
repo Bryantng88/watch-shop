@@ -38,7 +38,7 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
     assert(Math.abs(whole.y-(shellBounds.y+shellBounds.height))<1,'workspace seams meet the global header');
     assert(Math.abs(whole.y-side.y)<1&&Math.abs(side.y+side.height-(whole.y+whole.height))<1,'roster divider spans workspace height');
     assert(Math.abs(whole.y+whole.height-844)<1,'pane dividers reach viewport bottom');
-    const rosterHeader=await workspace.locator('[class*=workspaceRosterHeader]').boundingBox();assert(Math.abs(rosterHeader.y+rosterHeader.height-(room.y+room.height))<1,'roster and chat header dividers align '+JSON.stringify({width,rosterHeader,room}));
+    const rosterHeader=await workspace.locator('[class*=workspaceRosterHeader]').boundingBox(),firstRow=await nav.getByRole('button',{name:'Thông báo',exact:true}).boundingBox();assert.equal(rosterHeader.height,56,'roster heading stays compact');assert(Math.abs(firstRow.y-rosterHeader.y-rosterHeader.height-4)<1,'first conversation follows heading without a blank band');const title=await workspace.locator('[class*=workspaceRosterHeader] h2').boundingBox();assert(Math.abs(title.x-firstRow.x-9)<2,'heading and row identity share the leading inset');
     assert(Math.abs(room.x-(side.x+side.width))<1,'chat header divider meets roster divider');
     assert(Math.abs(room.x+room.width-(await work.boundingBox()).x)<1,'chat header divider meets Work divider');
     const split=await panel.boundingBox(),rosterWidth=(await nav.boundingBox()).width;
