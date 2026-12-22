@@ -1,4 +1,5 @@
 "use client";
+import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
@@ -1104,7 +1105,7 @@ export function InternalChatPanel({
                 )}
                 <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
                 <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
-                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
+                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
@@ -1167,14 +1168,14 @@ export function InternalChatPanel({
                     >
                       <AtSign />
                     </Button>}
-                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
+                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
                     <Button
                       className={styles.iconButton}
                       disabled={
                         !id ||
                         sending ||
                         uploading[id] ||
-                        draft.attachments.length >= 4
+                        draft.attachments.length >= CHAT_ATTACHMENT_LIMIT
                       }
                       aria-label="Đính kèm tệp"
                       title="Ảnh, PDF, DOCX, XLSX · Tối đa 10 MB"
