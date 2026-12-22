@@ -4,6 +4,7 @@ import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
@@ -134,7 +135,10 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <header className={`${styles.mobileRosterHeader} ${styles.workspaceRosterHeader} ${mobile?surfaces.header:""}`}><h2 className={styles.mobileRosterTitle}>{mobile?"Tin nhắn":"Trao đổi"}</h2><div className={styles.rosterHeaderActions}><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</div></header>
+          <header className={`${styles.mobileRosterHeader} ${styles.workspaceRosterHeader} ${mobile?surfaces.header:""}`}>
+            {mobile ? <h2 className={styles.mobileRosterTitle}>Tin nhắn</h2> : <AdminWorkspaceHeading level="area">Trao đổi</AdminWorkspaceHeading>}
+            <div className={styles.rosterHeaderActions}><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</div>
+          </header>
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>

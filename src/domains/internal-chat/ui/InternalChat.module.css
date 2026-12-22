@@ -1511,7 +1511,7 @@
 @media(min-width:761px){
  .workLayout[data-chat-workspace] .workspaceNavigation {padding:0;border-right-color:color-mix(in srgb,var(--chat-line) 55%,transparent);}
  .workLayout[data-chat-workspace] .workList {border-left-color:color-mix(in srgb,var(--chat-line) 55%,transparent);}
- .workspaceNavigation .workspaceRosterHeader {min-height:56px;margin:0 0 4px;padding:12px 24px;gap:8px;border-bottom:0;box-sizing:border-box;}
+ .workspaceNavigation .workspaceRosterHeader {min-height:64px;margin:0 0 4px;padding:8px 16px;gap:8px;border-bottom:0;box-sizing:border-box;}
  .workspaceNavigation .workspaceRosterHeader .rosterTools {gap:4px;}
  .workspaceNavigation .conversationNav {padding-inline:16px;}
  .workspaceNavigation .rosterStatus:not(:empty) {padding-inline:16px;}

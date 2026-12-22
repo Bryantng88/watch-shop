@@ -2582,3 +2582,8 @@ Notification conversation headers reuse the shared 64px header, title/metadata
 typography and gutters. Person/group avatars and line action icons stay separate.
 This extends the approved color identity treatment to module content headers,
 without adding decorative icons to arbitrary headings or changing record photos.
+
+The desktop chat roster uses the shared area heading for “Trao đổi”, with a 64px
+header and 16px navigation gutters. It does not repeat the content module icon.
+Conversation headers retain person/group avatars; the mobile roster retains its
+approved blue gradient and “Tin nhắn” title.
