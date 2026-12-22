@@ -2596,3 +2596,5 @@ line icons. The icon catalogue declares desktop-sidebar as a separate destinatio
 The chat roster header has one shared quiet action-menu trigger; it contains
 permission-filtered Create group and Managed groups actions. These are workspace
 actions, not extra options on each conversation row.
+
+Nested status, direction and period filters remain text/count only. Colored sidebar identities belong only to top-level module entries, never compact filter navigation.
