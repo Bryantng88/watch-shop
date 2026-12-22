@@ -1,4 +1,5 @@
-import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Workflow,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags,Link2} from "lucide-react";
+import type {SVGProps} from "react";
+import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Workflow,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags} from "lucide-react";
 import {ADMIN_UI_FOUNDATION as f} from "../admin-design-contract/admin-ui.foundation";
 export const SYSTEM_IDENTITY_ICONS = [
  {id:"notification",label:"Thông báo",description:"Bản tin và cập nhật hệ thống"},
@@ -24,7 +25,17 @@ export const SYSTEM_IDENTITY_ICONS = [
 ] as const;
 export type SystemIdentityIconId = typeof SYSTEM_IDENTITY_ICONS[number]["id"];
 export type SystemIconVariant = "line"|"soft"|"color";
-const lineGlyphs={notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:Link2};
+/** Two separate watch-strap halves: buckle/tang and a perforated pointed end. */
+function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
+ return <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+  <rect x="3" y="2" width="8" height="6" rx="1.5"/>
+  <path d="M7 2v5M4.5 8v12l2.5 2 2.5-2V8M15 3h5v16l-2.5 3-2.5-3Z"/>
+  <circle cx="17.5" cy="7.5" r=".6" fill="currentColor" stroke="none"/>
+  <circle cx="17.5" cy="11.5" r=".6" fill="currentColor" stroke="none"/>
+  <circle cx="17.5" cy="15.5" r=".6" fill="currentColor" stroke="none"/>
+ </svg>;
+}
+const lineGlyphs={notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
 export function SystemIdentityIcon({iconId,className,size,variant="color"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant}){
  const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
  if(variant!=="color")return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">{variant==="soft"&&<circle cx="32" cy="32" r="32" fill={color} opacity=".1"/>}<Glyph x={variant==="line"?4:14} y={variant==="line"?4:14} width={variant==="line"?56:36} height={variant==="line"?56:36} color={variant==="line"?f.colors.muted:color} strokeWidth={f.icon.strokeWidth}/></svg>;
@@ -38,6 +49,6 @@ export function SystemIdentityIcon({iconId,className,size,variant="color"}:{icon
  {iconId==="media"&&<><rect x="18" y="12" width="34" height="32" rx="5" fill="white" opacity=".25" stroke="none"/><rect x="12" y="20" width="35" height="31" rx="5"/><circle cx="23" cy="30" r="3" fill="white" stroke="none"/><path d="m15 45 9-9 7 6 6-6 8 9"/></>}
  {iconId==="order"&&<><path d="M17 23h30l3 28H14Z" fill="white" opacity=".2"/><path d="M17 23h30l3 28H14Zm8 0v-5a7 7 0 0 1 14 0v5"/><path d="m25 36 5 5 9-10"/></>}
  {iconId==="acquisition"&&<><path d="M13 35v15h38V35H40l-4 7h-8l-4-7Z" fill="white" opacity=".2"/><path d="M13 35v15h38V35H40l-4 7h-8l-4-7Zm19-23v20m-7-7 7 7 7-7"/></>}
- </g>{!["notification","work","watch","technical","media","order","acquisition"].includes(iconId)&&<><circle cx="32" cy="32" r="22" fill="white" opacity=".12"/><Glyph x={15} y={15} width={34} height={34} color="white" strokeWidth={f.icon.strokeWidth}/></>}</>}
+ </g>{!["notification","work","watch","technical","media","order","acquisition"].includes(iconId)&&<><circle cx="32" cy="32" r="22" fill="white" opacity=".12"/><Glyph x={iconId==="strap"?10:15} y={iconId==="strap"?10:15} width={iconId==="strap"?44:34} height={iconId==="strap"?44:34} color="white" strokeWidth={f.icon.strokeWidth}/></>}</>}
  </svg>;
 }
