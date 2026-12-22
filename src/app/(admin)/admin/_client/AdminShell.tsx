@@ -75,7 +75,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
             
         </main> : (
         <div className={`relative flex h-[100dvh] min-w-0 flex-col overflow-hidden ${hasSoftCanvas ? "bg-slate-50" : "bg-white"}`}>
-            <AdminShellHeadingProvider enabled={!isTechnicianWorkspace}><div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <AdminShellHeadingProvider pathname={pathname} enabled={!isTechnicianWorkspace}><div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <div className={isTechnicianWorkspace ? "hidden lg:block" : (isWorkWorkspace||mobileBusiness) ? "hidden min-[761px]:block" : undefined}>
                 <AdminTopbar
                     title={adminRouteTitle(pathname)}

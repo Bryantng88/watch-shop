@@ -1,4 +1,5 @@
 "use client";
+import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
 import { useAdminShellHeading } from "./AdminShellHeading";
 import type { ReactNode } from "react";
 import clsx from "clsx";
@@ -32,7 +33,7 @@ export function AdminPageHeader({
   return <header className={clsx("flex flex-wrap items-end justify-between gap-4", variant === "workspace" && headerStyles.workspace, className)}>
     <div>
       {eyebrow ? <p className={ADMIN_UI.eyebrow}>{eyebrow}</p> : null}
-      <h1 className={variant === "workspace" ? "m-0 text-xl font-bold leading-7 text-slate-950 sm:text-2xl sm:leading-8" : ADMIN_UI.pageTitle}>{title}</h1>
+      <h1 className={clsx(headerStyles.identityTitle,variant === "workspace" ? "m-0 text-xl font-bold leading-7 text-slate-950 sm:text-2xl sm:leading-8" : ADMIN_UI.pageTitle)}><AdminWorkspaceIcon/>{title}</h1>
       {description ? <p className={variant === "workspace" ? "mt-1 text-sm font-normal leading-5 text-slate-500" : ADMIN_UI.pageDescription}>{description}</p> : null}
     </div>
     {meta ? <div className="flex items-center gap-5 text-sm">{meta}</div> : null}

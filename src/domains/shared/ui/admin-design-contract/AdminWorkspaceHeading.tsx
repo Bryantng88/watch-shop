@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
+import type {SystemIdentityIconId} from "../icons/SystemIdentityIcon";
 import clsx from "clsx";
 import { ADMIN_UI_FOUNDATION as f } from "./admin-ui.foundation";
 import s from "./AdminWorkspaceHeading.module.css";
@@ -14,14 +16,18 @@ export function AdminWorkspaceHeadingRow({ children, className }: { children: Re
   return <div data-admin-workspace-heading className={clsx(s.row, className)} style={headingStyle}>{children}</div>;
 }
 
-export function AdminWorkspaceHeading({ children, navigation = false, compact = false, level }: {
-  children: ReactNode; navigation?: boolean; compact?: boolean; level?: "area" | "workspace" | "section" | "filter";
+export function AdminWorkspaceHeading({ children, navigation = false, compact = false, level, iconId, description }: {
+  children: ReactNode; navigation?: boolean; compact?: boolean; level?: "area" | "workspace" | "section" | "filter"; iconId?:SystemIdentityIconId | false; description?:ReactNode;
 }) {
   const role = level ?? (compact ? "filter" : navigation ? "area" : "workspace");
   const type = role === "area" ? f.typography.areaTitle : role === "workspace" ? f.typography.workspaceTitle : role === "section" ? f.typography.sectionTitle : f.typography.badge;
   return <h2 data-admin-heading={role} className={clsx(s.heading, navigation && s.navigation)}
     title={typeof children === "string" ? children : undefined}
-    style={{ ...headingStyle, fontSize: type.size, fontWeight: type.weight, lineHeight: `${type.lineHeight}px`, color: role === "workspace" ? f.colors.body : f.colors.text, ...(role === "filter" ? {minHeight:24} : {}) }}>
-    <span className={s.text}>{children}</span>
+    style={{ ...headingStyle, fontSize: type.size, fontWeight: type.weight, lineHeight: `${type.lineHeight}px`, color: `var(--workspace-heading-color, ${role === "workspace" ? f.colors.body : f.colors.text})`, ...(role === "filter" ? {minHeight:24} : {}) }}>
+    {role === "workspace" && iconId!==false && <AdminWorkspaceIcon iconId={iconId||undefined}/>}
+    <span className={s.copy}><span className={s.text}>{children}</span>{description&&<small className={s.description}>{description}</small>}</span>
   </h2>;
 }
+
+/** Same boundary and gutters as a top-level business workspace heading. */
+export function AdminWorkspaceHeader({children,className}:{children:ReactNode;className?:string}){return <header data-admin-workspace-heading className={clsx(s.paneHeader,className)} style={headingStyle}>{children}</header>;}
