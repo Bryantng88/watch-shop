@@ -358,7 +358,9 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
     assert.equal(await navigation.getByRole("button", { name: "Ben", exact: true }).count(),0,"Ben is activated through mentions, not a person in the roster");
     assert.equal(await navigation.getByRole("textbox").count(),0,"no people search in the conversation roster");
     await page.evaluate(()=>window.chatStore.select("ben-review"));
-    await page.getByText("Ben trong khu vực chat công việc").waitFor();
+    await page.getByRole("region", { name: "Chat nội bộ" }).first().getByRole("textbox", { name: "Nội dung tin nhắn" }).waitFor();
+    assert.equal(await page.evaluate(()=>window.chatStore.getSnapshot().selected), "room-vault", "legacy review entry opens the current private vault");
+    assert.equal(await page.getByText("Ben trong khu vực chat công việc").count(), 0, "retired Ben workspace is never mounted");
     assert.equal(
       await page
         .getByRole("complementary", { name: "Hộp hội thoại Ben" })
@@ -432,9 +434,9 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
       .getByRole("button", { name: "Đóng cửa sổ", exact: true })
       .click();
     await page.evaluate(()=>window.chatStore.select("ben-review"));
-    await dock
-      .getByText("Ben hiện có · Giữ các thao tác duyệt nghiệp vụ")
-      .waitFor();
+    await dock.getByRole("textbox", { name: "Nội dung tin nhắn" }).waitFor();
+    assert.equal(await page.evaluate(()=>window.chatStore.getSnapshot().selected), "room-vault", "dock uses the same current vault");
+    assert.equal(await dock.getByText("Ben hiện có · Giữ các thao tác duyệt nghiệp vụ").count(), 0, "dock never mounts the retired assistant");
     await dock.getByRole("button", { name: "Vintic", exact: true }).click();
     await page.screenshot({
       path: path.join(root, ".generated/chat-desktop.png"),
