@@ -29,3 +29,5 @@
 .task[data-progress-tone="neutral"] .taskTrack > span { background: var(--admin-color-tertiary, #94a3b8); }
 .task[data-progress-tone="success"] .taskTrack > span { background: var(--admin-color-success, #15803d); }
 @media(max-width:760px) { .taskTrack { width:24px; height:3px; } .taskPercent { display:none; } }
+
+.summary.complete .percentage{color:var(--admin-color-muted,#64748b);font-weight:400}

@@ -1,6 +1,9 @@
 "use client";
 import {AdminWorkspaceCreate,AdminWorkspaceControls,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
+import {roleDisplayName,roleDisplayNames} from "@/domains/shared/identity/role-presentation";
+import {AdminSearchField} from "@/domains/shared/ui/admin-design-contract/AdminSearchField";
+import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {UserAvatarField} from "@/domains/user/ui/UserAvatarField";
 import {accountEmailInput,isPlaceholderAccountEmail} from "@/domains/user/shared/login-identity";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
@@ -11,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { AdminRefreshAction } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
-import { Plus, Shield } from "lucide-react";
+import { Plus, Shield, Search } from "lucide-react";
 
 import { AdminManagementSection, AdminManagementField as Field, AdminManagementButton as Button, ADMIN_MANAGEMENT as s } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import { useAppDialog } from "@/domains/shared/feedback/AppDialogProvider";
@@ -102,7 +105,7 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
             <p className={s.metadata}>0 MB: chưa cho phép upload. Tệp đã lưu không tự xóa; giảm hạn mức chỉ chặn upload mới khi hết chỗ.</p>
             </>}
             <div className={s.editorHeading}><h3 className={s.sectionTitle}>Vai trò truy cập</h3><span className={s.metadata}>{state.roleIds.length} vai trò · {selectedPermissions} quyền hiệu lực</span></div>
-            <div className={s.checkList}>{roles.map(role => <label key={role.id} className={s.checkRow}><input type="checkbox" checked={state.roleIds.includes(role.id)} onChange={event => onChange({ roleIds: event.target.checked ? [...state.roleIds, role.id] : state.roleIds.filter(id => id !== role.id) })} /><span><strong>{role.name}</strong><span className={s.metadata}>{role.description || `${role.permissions.length} quyền`}</span></span></label>)}</div>
+            <div className={s.checkList}>{roles.map(role => <label key={role.id} className={s.checkRow}><input type="checkbox" checked={state.roleIds.includes(role.id)} onChange={event => onChange({ roleIds: event.target.checked ? [...state.roleIds, role.id] : state.roleIds.filter(id => id !== role.id) })} /><span><strong>{roleDisplayName(role.name,"Vai trò tùy chỉnh")}</strong><span className={s.metadata}>{role.description || `${role.permissions.length} quyền`}</span></span></label>)}</div>
         </fieldset>
         {error && <PageNotice title="Không thể lưu người dùng">{error}</PageNotice>}
         <div className={s.actions}><Button disabled={busy} onClick={onClose}>Hủy</Button><Button type="submit" primary pending={busy} pendingLabel="Đang lưu…">{state.id ? "Lưu thay đổi" : "Tạo tài khoản"}</Button></div>
@@ -210,16 +213,16 @@ export default function UserListPageClient(props: PageProps) {
         {canCreate && <AdminWorkspaceCreate><Button primary onClick={createUser}><Plus aria-hidden="true" />Tạo người dùng</Button></AdminWorkspaceCreate>}
     </>}>
         <AdminWorkspaceControls><form data-admin-form action="/admin/users" className={`${s.toolbar} ${s.plainToolbar}`} role="search">
-            <label className={s.searchField}><span className="sr-only">Tìm theo tên, username, email hoặc vai trò</span><input type="search" name="q" defaultValue={currentQuery ?? ""} className={s.input} placeholder="Tìm theo tên, username, email hoặc vai trò…" /></label>
-            <Button type="submit">Tìm</Button>{currentQuery && <AdminLinkAction variant="secondary" href="/admin/users" className={s.button}>Xóa tìm</AdminLinkAction>}
-            <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
+            <AdminSearchField name="q" defaultValue={currentQuery??""} aria-label="Tìm người dùng" placeholder="Tìm tên, tên đăng nhập, email hoặc vai trò…" action={<AdminButton variant="quiet" iconOnly type="submit" aria-label="Tìm người dùng"><Search size={16}/></AdminButton>}/>
+            {currentQuery&&<AdminLinkAction variant="quiet" href="/admin/users">Xóa tìm</AdminLinkAction>}
             <AdminRefreshAction onRefresh={() => router.refresh()} />
         </form></AdminWorkspaceControls>
         {editor && <UserEditor canManageAvatar={props.canManageAvatar} key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
-        <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
-        {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
+        <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow} ${props.canManageCollaboration?s.userWithStorage:""}`}><span>Người dùng</span><span>Vai trò</span>{props.canManageCollaboration&&<span>Kho riêng</span>}<span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
+        {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow} ${props.canManageCollaboration?s.userWithStorage:""}`}>
             <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={isPlaceholderAccountEmail(user.email)?undefined:user.email}>{isPlaceholderAccountEmail(user.email)?"Chưa cập nhật email thật":user.email}</p>{user.username&&<p className={s.metadata}>Tên đăng nhập: {user.username}</p>}</div></div>
-            <div><div className={`${s.metadata} ${s.roleList}`}>{user.roles.length ? user.roles.map(role => <span key={role.id} title={role.name}>{role.name}</span>) : "Chưa gán vai trò"}</div>{props.canManageCollaboration&&<><p className={s.metadata}>Kho riêng: {user.collaboration.quotaMb.toLocaleString("vi-VN")} MB</p>{canUpdate&&<Button aria-label={`Cấp hoặc đổi dung lượng cho ${user.name || user.email}`} onClick={()=>editUser(user,true)}>Cấp / đổi dung lượng</Button>}</>}</div>
+            <div className={s.roleList}>{user.roles.length?roleDisplayNames(user.roles,"Vai trò tùy chỉnh").map(label=><span key={label}>{label}</span>):<span className={s.metadata}>Chưa gán vai trò</span>}</div>
+            {props.canManageCollaboration&&<div><p className={s.metadata}>{user.collaboration.quotaMb.toLocaleString("vi-VN")} MB</p>{canUpdate&&<AdminButton variant="quiet" density="compact" aria-label={`Cấp hoặc đổi dung lượng cho ${user.name||user.email}`} onClick={()=>editUser(user,true)}>Đổi dung lượng</AdminButton>}</div>}
             <div><p className={`${s.metadata} ${s.status}`} data-active={user.isActive}>{user.isActive ? "Hoạt động" : "Đã khóa"}</p><p className={s.metadata}>Cập nhật {dateText(user.updatedAt)}</p></div>
             {canUpdate && <Button className={s.rowAction} aria-label={`Sửa ${user.name || user.email}`} onClick={() => editUser(user)}>Sửa</Button>}
         </li>)}</ul> : <p className={s.metadata}>{currentQuery ? "Không tìm thấy người dùng phù hợp." : "Chưa có người dùng."}</p>}

@@ -1,3 +1,4 @@
+import {roleDisplayNames} from "@/domains/shared/identity/role-presentation";
 import type { ChatMessage, ChatPerson } from "./chat.types";
 const zone = "Asia/Ho_Chi_Minh";
 const clock = new Intl.DateTimeFormat("vi-VN", {
@@ -77,32 +78,7 @@ export function chatPersonLabel(person: Pick<ChatPerson, "name" | "position">) {
   return person.position ? `${person.name} (${person.position})` : person.name;
 }
 export function chatPosition(roles: readonly { name: string }[]) {
-  const labels: Record<string, string> = {
-    ADMIN: "Quản trị",
-    MANAGER: "Quản lý",
-    STAFF: "Nhân viên",
-    SALES: "Bán hàng",
-    SALE: "Bán hàng",
-    SALE_ADMIN: "Quản lý bán hàng",
-    ACCESSORY_MANAGER: "Phụ kiện",
-    MEDIA: "Media",
-    TECHNICAL: "Kỹ thuật",
-    TECHNICIAN: "Kỹ thuật",
-    ACCOUNTANT: "Kế toán",
-    CONTENT: "Nội dung",
-  };
-  return [
-    ...new Set(
-      roles
-        .map((role) => {
-          const name = role.name.trim();
-          return labels[name.toUpperCase()] || (/^[A-Z][A-Z0-9_]*$/.test(name) ? "" : name);
-        })
-        .filter(Boolean),
-    ),
-  ]
-    .sort((a, b) => a.localeCompare(b, "vi"))
-    .join(" · ");
+  return roleDisplayNames(roles).join(" · ");
 }
 
 /** Last observed foreground interaction, not an online or read-receipt claim. */

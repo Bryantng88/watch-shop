@@ -111,10 +111,10 @@
   position: relative;
   width: min(100%, 640px);
   box-sizing: border-box;
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   padding: 12px 12px 12px 54px;
   background: transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 0;
 }
 .card[data-unread="true"] {
@@ -215,7 +215,7 @@
   text-decoration: none;
   font: inherit;
 }
-.open::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card:has(.open:hover) { background: var(--admin-color-focusSurface, #edf3fb); }
 .open:focus-visible { outline: none; }
 .card:has(.open:focus-visible) { outline: 2px solid var(--admin-color-link, #3478ca); outline-offset: -2px; }
@@ -327,3 +327,6 @@
 .readAction:hover .readCheck,.readAction:focus-visible .readCheck{opacity:1}
 .readAction:focus-visible{outline:2px solid var(--admin-color-link,#3478ca);outline-offset:2px}
 @media(pointer:coarse){.cardTop .readAction{width:44px;height:44px;min-height:44px;margin:-10px -10px -6px 0}}
+
+:global(html:not([data-admin-appearance="dark"])) .card{background:var(--admin-color-softSurface,#f6f8fb);border:1px solid var(--admin-color-divider,#e2e8f0)}
+:global(html:not([data-admin-appearance="dark"])) .card[data-unread="true"]{background:var(--admin-color-focusSurface,#edf3fb)}

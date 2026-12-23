@@ -2646,7 +2646,7 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses the shared ProgressMetric task appearance to match Work: normal-weight inline done/total, a 36px × 4px track and a secondary percentage. Mobile uses a 24px × 3px track and hides the percentage while preserving the fraction and accessible progress value. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Technical case list progress uses the shared ProgressMetric summary appearance:14px semibold done/total, a quiet12px percentage and a6px track, retaining the same readable summary on mobile. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and normal body-tone Đã xong without a check icon, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 
@@ -2833,3 +2833,23 @@ within16MP, orient and normalize to512px WebP without embedded metadata using
 the existing media storage. New references are target-user-bound managed keys;
 unchanged legacy references remain valid. Never delete an old/shared avatar.
 Regressions: node scripts/check-admin-user-avatar.cjs; node scripts/user-avatar/browser.cjs.
+
+### Visual regression corrections (2026-12-23)
+
+Operations navigation uses the same navigation font/line-height tokens for module
+labels and stage children; no independent13px override. Technical case progress
+uses the shared summary appearance:14px semibold fraction, quiet12px percentage,
+6px track. Only the completed track has a subtle success color; Đã xong stays
+normal body-colored text without a check icon. Preserve real done/total/stage.
+
+Users render friendly, deduplicated role labels through shared role presentation,
+never internal role codes; role IDs still own editing/authorization. Personal
+storage belongs in a separate named column, with its existing edit action.
+AdminSearchField is shared by Users and SpaceFilterBar; native search submission,
+controlled queries, permission guards and clearing remain owned by the caller.
+
+Simple notification items have a quiet soft surface and a1px semantic divider
+border. Unread items use the focus surface; read state and hit targets are kept.
+Mobile secondary quick filters sit on the content surface, inheriting body text,
+not the white text of the primary blue band. Keep visible shortcuts and one16px
+header-to-content gap; do not mask layout defects by removing functional filters.
