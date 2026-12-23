@@ -172,5 +172,5 @@
  .meta .schedule{font-size:12px;}
  .meta .progress{font-size:12px;}
  .meta .track{width:36px;height:4px;}
- .mobileIdentity{background:var(--admin-color-softSurface,#f8fafc);}
+ .mobileIdentity{background:transparent!important;}
 }

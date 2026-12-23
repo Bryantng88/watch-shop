@@ -2852,7 +2852,7 @@ Mobile Work list refinement: the header filter panel exposes Status, Scope and W
 category as direct labeled fields, without another filter popup or nested view
 menu. Desktop retains its existing tools. Mobile rows prioritize a two-line title,
 schedule/sharing and checklist progress; creation date and internal CV code stay
-in the detail/desktop view. Category identity uses the shared system line glyphs
+in the detail/desktop view. Category identity uses the shared circular color system glyphs, matching Notification
 (WatchShop/watch, cafe/coffee, event/calendar, known domain glyphs and a neutral
 work fallback), retaining an accessible category label. Do not create an unrelated
 colored avatar alphabet or hide actionable overdue/attachment/sharing indicators.
