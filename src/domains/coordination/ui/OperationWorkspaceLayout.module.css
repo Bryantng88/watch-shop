@@ -29,3 +29,6 @@
 @media(min-width:761px){
  .layout[data-admin-workspace][data-wide="true"] > .desktop {top:0;max-height:calc(100dvh - 49px);}
 }
+
+.layout[data-wide="false"] > .desktop{display:block;padding-bottom:0;border-bottom:0}
+.layout[data-wide="false"] > .desktop nav{display:none}

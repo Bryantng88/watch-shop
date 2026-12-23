@@ -1,15 +1,16 @@
 "use client";
+import {AdminWorkspaceNavigationHeader} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
-import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 
 export function WorkChatLayout({
   userId,
@@ -120,7 +121,7 @@ export function WorkChatLayout({
   const unread =
     (state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0)+(state.notificationPage?.unreadCount||0);
   return (
-    <>
+    <AdminWorkspaceChromeProvider onReveal={()=>{setWorkVisible(true);if(mobile)setMobileChat(false);}}>
       <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>
       <div
         ref={workspace}
@@ -135,10 +136,8 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <header className={`${styles.mobileRosterHeader} ${styles.workspaceRosterHeader} ${mobile?surfaces.header:""}`}>
-            {mobile ? <h2 className={styles.mobileRosterTitle}>Tin nhắn</h2> : <AdminWorkspaceHeading level="area">Trao đổi</AdminWorkspaceHeading>}
-            <div className={styles.rosterHeaderActions}><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</div>
-          </header>
+          <AdminWorkspaceNavigationHeader title={mobile?"Tin nhắn":"Trao đổi"} className={styles.chatNavigationHeader} actions={<><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</>}/>
+
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>
@@ -161,6 +160,6 @@ export function WorkChatLayout({
           {children}
         </div>}
       </div>
-    </>
+    </AdminWorkspaceChromeProvider>
   );
 }

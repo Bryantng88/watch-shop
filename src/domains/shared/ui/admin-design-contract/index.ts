@@ -25,3 +25,5 @@ export * from "./AdminFormSection";
 
 export { AdminPanel, ADMIN_PANEL } from "./AdminPanel";
 export type { AdminPanelProps } from "./AdminPanel";
+
+export * from "./AdminWorkspaceChrome";

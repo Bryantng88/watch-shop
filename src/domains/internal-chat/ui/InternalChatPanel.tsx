@@ -1,5 +1,7 @@
 "use client";
 import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
+import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
+import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
@@ -35,7 +37,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Plus,
-  Ellipsis,
   Camera,
   Loader2,
   Copy,
@@ -125,7 +126,7 @@ const kindNames = {
 const time=chatFullTime;
 function ConversationMeta({message,unread=0}:{message?:{createdAt:string}|null;unread?:number}) {
   if(!message&&!unread)return null;
-  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<small className={styles.unreadBadge} aria-label={`${unread} tin nhắn chưa đọc`}>{unread>99?"99+":unread}</small>}</span>;
+  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<UnreadBadge count={unread} label={`${unread} tin nhắn chưa đọc`}/>}</span>;
 }
 
 function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
@@ -617,13 +618,10 @@ export function InternalChatPanel({
   }
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
-  const rosterActions: AdminRowMenuAction[] = [
-    ...(state.bootstrap?.canCreateGroup ? [{key:"create",label:"Tạo nhóm",icon:<Plus/>,onSelect:()=>showModal({kind:"createGroup"})}] : []),
-    ...(state.bootstrap?.managedGroups?.length ? [{key:"manage",label:"Nhóm tôi quản lý",icon:<Users/>,onSelect:()=>showModal({kind:"groups"})}] : []),
-  ];
   const rosterTools = (<div className={styles.rosterTools}>
-    {rosterActions.length>0&&<AdminRowActionMenu label="Thao tác trao đổi" status="Thao tác" iconOnly triggerShape="circle" triggerIcon={<Ellipsis/>} actions={rosterActions}/>}
-  </div>);
+      {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceMoreActions label="Quản lý hội thoại" actions={[{key:"groups",label:"Các nhóm bạn quản lý",onSelect:()=>showModal({kind:"groups"})}]}/>}
+    </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
     <div className={styles.navPeople}>
@@ -722,7 +720,7 @@ export function InternalChatPanel({
                     </p>
                   </span>
                   {Boolean(chat?.unreadCount) && (
-                    <small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>
+                    <UnreadBadge count={chat?.unreadCount||0} label={`${chat?.unreadCount} tin nhắn chưa đọc`}/>
                   )}
                 </Button>
               );

@@ -1,7 +1,8 @@
 "use client";
+import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import { useAdminWorkspaceNavigationStyle } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import { AdminWorkspaceNavigationHeader } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useId, type ReactNode } from "react";
 import { SystemIdentityIcon } from "@/domains/shared/ui/icons/SystemIdentityIcon";
@@ -48,9 +49,9 @@ export function OperationWorkspaceLayout({
   const navigationStyle = useAdminWorkspaceNavigationStyle();
   if (!enabled) return <>{children}</>;
   const selected = groups.find((group) => group.key === activeGroup);
-  return <div ref={layoutRef} data-admin-workspace className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
+  return <AdminWorkspaceChromeProvider><div ref={layoutRef} data-admin-workspace className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
       <aside id={navigationId} data-admin-pane="sidebar" className={styles.desktop} style={navigationStyle} aria-label="Điều hướng vận hành">
-        <AdminWorkspaceHeading navigation>Khu vực vận hành</AdminWorkspaceHeading>
+        <AdminWorkspaceNavigationHeader title="Vận hành"/>
         <nav aria-label="Khu vực vận hành">
           {groups.map((group) => {
             const active = group.key === activeGroup;
@@ -90,5 +91,5 @@ export function OperationWorkspaceLayout({
       </div>
       <div {...pane.separatorProps} aria-controls={navigationId} className={resize.separator} />
       <div data-admin-pane="content" className={styles.content}><AdminWorkspaceIconProvider iconId={systemOperationWorkspaceIcon(selected?.domainKey ?? activeGroup)}>{children}</AdminWorkspaceIconProvider></div>
-  </div>;
+  </div></AdminWorkspaceChromeProvider>;
 }

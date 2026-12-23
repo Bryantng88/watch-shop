@@ -2606,3 +2606,40 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 ### Technical case progress summary
 
 Technical case list progress uses ProgressMetric summary: semibold row-sized done/total, a secondary percentage and a 6px track. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+
+### Split-workspace creation and query placement (owner approved, 2026-12-22)
+
+This replaces the earlier right-header placement of list Create commands. A shared
+64px navigation header holds the area title and meaningful creation commands in a
+flat plus menu. Secondary management commands use a quiet overflow menu only when
+needed. Existing permission conditions, domain callbacks, drafts and native links
+remain authoritative; no command is fabricated for a read-only surface. Mua bán
+projects supported creation links from the existing account permissions, including
+the existing financial-view prerequisites for consignment. Server checks remain
+unchanged. Nested editor additions and document Save/Cancel stay local.
+
+The content header owns the current title, search and filters. Shared scoped slots
+relocate these same controls rather than creating duplicate state or request owners.
+At narrow viewport or pane widths they open from a compact search/filter control;
+opening a filter does not increase header height. First-level content and navigation
+headers share a primary-title centerline. Optional metadata sits below that line.
+Work creation reveals the Work pane, and focus returns to the visible plus trigger.
+
+Apply through AdminWorkspaceChrome, the shared heading/navigation components and
+route/directory/operations/chat containers. Notification identity remains 32px;
+chat action SVG rules must not resize identity SVGs or their children. Acquisition
+uses muted teal from the shared foundation, reserving red for attention/errors.
+
+
+### Unread entry point (owner approved, 2026-12-23)
+
+The Quản lý công việc navigation item owns the shared coral unread dot for chat
+and the Thông báo conversation. The separate topbar bell is removed. The compact
+area selector keeps a direct unread-work link, so unread state remains reachable
+from other modules. Navigation subscribes to the shared per-user chat store without
+claiming a visible conversation or marking messages read. Reading and cross-tab
+updates use the existing store refresh path.
+
+UnreadBadge owns non-shrinking count/dot geometry and the common attention color.
+Single-digit counts are circular; larger counts grow as pills, capped at 99+. Chat
+rows and mobile business navigation reuse it; long labels must not squeeze badges.

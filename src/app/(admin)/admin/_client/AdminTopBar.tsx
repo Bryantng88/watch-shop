@@ -4,8 +4,6 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { ArrowLeft, Search, LogOut } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import {NotificationBell} from "@/domains/notification/ui/NotificationBell";
-import { useNotifications } from "../__hooks/useNotifications";
 import { useAdminNavigationHistory } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
 import { ADMIN_UI_FOUNDATION } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
@@ -40,7 +38,6 @@ export default function AdminTopbar({
     const [loading, setLoading] = useState(false);
     const { canGoBack, goBack } = useAdminNavigationHistory();
 
-    const {unreadCount,error:notificationError,setUnreadCount}=useNotifications();
 
     const handleLogout = async () => {
         if (loading) return;
@@ -83,7 +80,7 @@ export default function AdminTopbar({
                         />
                     </div>
 
-                    <NotificationBell userId={user?.id} unreadCount={unreadCount} summaryError={notificationError} onUnreadCount={setUnreadCount} className={styles.tool}/>
+
 
 
                     <div className={`flex items-center gap-2 rounded-full border px-3 py-1 ${styles.account}`}>

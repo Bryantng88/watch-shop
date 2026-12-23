@@ -17,3 +17,9 @@
 .icon { width: 15px; height: 15px; flex: none; stroke-width: 1.75; }
 
 .link:has([data-inline-navigation-pending]) > svg { visibility: hidden; }
+
+.compactUnread{display:none;align-self:center;align-items:center;justify-content:center;min-width:32px;min-height:32px;margin-left:4px;border-radius:6px}
+.compactUnread:focus-visible{outline:2px solid var(--nav-active,#93c5fd);outline-offset:2px}
+@media(max-width:1399px){.compactUnread{display:inline-flex}}
+
+.compactUnread:not(:has([data-unread-badge])){display:none}

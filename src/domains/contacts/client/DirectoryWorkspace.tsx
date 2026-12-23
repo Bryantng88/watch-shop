@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import { useId, useState, type ReactNode } from "react";
 import { UsersRound, ContactRound, Store } from "lucide-react";
@@ -20,11 +22,11 @@ export default function DirectoryWorkspace({ entries, selected, children }: { en
     "/admin/customers": <ContactRound strokeWidth={1.75} />,
     "/admin/vendors": <Store strokeWidth={1.75} />,
   };
-  return <DirectoryViewContext.Provider value={setNavigation}><AdminManagementPage title="Danh bạ" description="Tra cứu và quản lý thông tin người dùng, khách hàng, nhà cung cấp.">
+  return <AdminWorkspaceChromeProvider><DirectoryViewContext.Provider value={setNavigation}><AdminManagementPage title="Danh bạ" description="Tra cứu và quản lý thông tin người dùng, khách hàng, nhà cung cấp.">
     <div ref={ref} data-admin-workspace className={`${s.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
-      <aside id={navigationId} data-admin-pane="sidebar"><AdminWorkspaceNavigation label="Nhóm liên hệ" entries={entries.map(entry => ({ ...entry, icon: icons[entry.href] }))} selected={selected} selectedNavigation={selectedNavigation}/><div className={s.nestedMobile}>{selectedNavigation}</div></aside>
+      <aside id={navigationId} data-admin-pane="sidebar"><AdminWorkspaceNavigation label="Danh bạ" entries={entries.map(entry => ({ ...entry, icon: icons[entry.href] }))} selected={selected} selectedNavigation={selectedNavigation}/><div className={s.nestedMobile}>{selectedNavigation}</div></aside>
       <div {...pane.separatorProps} aria-label="Điều chỉnh độ rộng menu danh bạ" aria-controls={navigationId} className={resize.separator} />
       <div data-admin-pane="content" className={management.directoryPanel}>{children}</div>
     </div>
-  </AdminManagementPage></DirectoryViewContext.Provider>;
+  </AdminManagementPage></DirectoryViewContext.Provider></AdminWorkspaceChromeProvider>;
 }

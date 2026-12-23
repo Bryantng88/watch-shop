@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate,AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import React, {
   useCallback,
@@ -20,7 +22,7 @@ import {
   ADMIN_MANAGEMENT as shared,
 } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
 import {
-  AdminWorkspaceHeading,
+  AdminWorkspaceHeading,AdminWorkspaceNavigationHeader,
   AdminWorkspaceHeadingRow,
 } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {
@@ -312,7 +314,7 @@ export default function RolePermissionManager({
     }
   }
   return (
-    <AdminManagementPage
+    <AdminWorkspaceChromeProvider><AdminManagementPage
       title="Vai trò & quyền truy cập"
       description="Chọn vai trò để quản lý phạm vi làm việc của người dùng."
       actions={
@@ -334,9 +336,9 @@ export default function RolePermissionManager({
       >
         <aside id={navId} data-admin-pane="sidebar">
           <div className={styles.desktopNav}>
-            <AdminWorkspaceHeadingRow>
-              <AdminWorkspaceHeading navigation>Vai trò</AdminWorkspaceHeading>
-            </AdminWorkspaceHeadingRow>
+            <div>
+              <AdminWorkspaceNavigationHeader title="Vai trò"/>
+            </div>
             <nav aria-label="Danh sách vai trò" className={styles.roleList}>
               {roles.map((role) => (
                 <AdminButton
@@ -402,10 +404,10 @@ export default function RolePermissionManager({
                 {draft.id ? "Thông tin vai trò" : "Vai trò mới"}
               </AdminWorkspaceHeading>
               <div className={styles.actions}>
-                <AdminButton variant="quiet" type="button" disabled={busy} onClick={() => void choose()}>
+                <AdminWorkspaceCreate><AdminButton variant="quiet" type="button" disabled={busy} onClick={() => void choose()}>
                   <Plus size={16} aria-hidden="true" />
                   Tạo vai trò
-                </AdminButton>
+                </AdminButton></AdminWorkspaceCreate>
                 <PageEditingState dirty={dirty} saving={busy} />
                 {dirty && (
                   <AdminManagementButton
@@ -582,6 +584,6 @@ export default function RolePermissionManager({
           </AdminManagementSection>
         </section>
       </div>
-    </AdminManagementPage>
+    </AdminManagementPage></AdminWorkspaceChromeProvider>
   );
 }

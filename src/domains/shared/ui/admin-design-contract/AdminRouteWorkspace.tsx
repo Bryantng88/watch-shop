@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceChromeProvider} from "./AdminWorkspaceChrome";
+
 
 import { useId, type ReactNode } from "react";
 import { Package, Link2, BarChart3, ChartNoAxesCombined, Tags, ShoppingBag, BellRing, Activity, Palette } from "lucide-react";
@@ -19,7 +21,7 @@ export function AdminRouteWorkspace({ title, navigationLabel, storageKey, entrie
   const ref = useAdminSplitWorkspace<HTMLDivElement>();
   const pane = useAdminSplitResize(ref, storageKey);
   const id = useId();
-  return <AdminWorkspaceFilterProvider><AdminManagementPage title={title}>
+  return <AdminWorkspaceChromeProvider><AdminWorkspaceFilterProvider><AdminManagementPage title={title}>
     <div ref={ref} data-admin-workspace className={`${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
       <aside id={id} data-admin-pane="sidebar" className="space-y-6">
         <AdminWorkspaceNavigation label={navigationLabel} entries={entries.map(entry => {
@@ -32,5 +34,5 @@ export function AdminRouteWorkspace({ title, navigationLabel, storageKey, entrie
       <div {...pane.separatorProps} aria-label={`Điều chỉnh độ rộng menu ${title.toLocaleLowerCase("vi-VN")}`} aria-controls={id} className={resize.separator} />
       <div data-admin-pane="content">{children}</div>
     </div>
-  </AdminManagementPage></AdminWorkspaceFilterProvider>;
+  </AdminManagementPage></AdminWorkspaceFilterProvider></AdminWorkspaceChromeProvider>;
 }
