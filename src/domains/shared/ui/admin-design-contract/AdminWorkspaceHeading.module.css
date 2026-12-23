@@ -31,4 +31,4 @@
 
 .row{container-type:inline-size}
 
-.row{flex-wrap:nowrap}
+.row{flex-wrap:wrap}

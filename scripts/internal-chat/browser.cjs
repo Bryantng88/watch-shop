@@ -756,7 +756,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
         await mobile.screenshot({path:path.join(root,'.generated/personal-vault-mobile.png')});
         await vault.getByRole("button",{name:"\u0110\u00f3ng c\u1eeda s\u1ed5",exact:true}).click();
         await mobile.getByRole("button",{name:"V\u1ec1 danh s\u00e1ch h\u1ed9i tho\u1ea1i",exact:true}).click();
-        await mobile.getByRole("button",{name:"Thao tác trao đổi",exact:true}).click();await mobile.getByRole("menuitem",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
+        await mobile.getByRole("button",{name:"Tạo mới trong khu vực",exact:true}).click();await mobile.getByRole("menuitem",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
         const create=mobile.getByRole("dialog",{name:"T\u1ea1o nh\u00f3m",exact:true});
         await create.getByRole("textbox",{name:"T\u00ean nh\u00f3m"}).fill("Media team");
         await create.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();

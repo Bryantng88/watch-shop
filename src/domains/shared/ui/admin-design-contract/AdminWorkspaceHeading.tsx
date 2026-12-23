@@ -1,6 +1,6 @@
 
 import {AdminWorkspaceCreateMenu,AdminWorkspaceManagementMenu,AdminWorkspaceControlsTarget} from "./AdminWorkspaceChrome";
-import type { CSSProperties, ReactNode } from "react";
+import {useId,type CSSProperties,type ReactNode} from "react";
 import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
 import type {SystemIdentityIconId} from "../icons/SystemIdentityIcon";
 import clsx from "clsx";
@@ -21,13 +21,14 @@ export function AdminWorkspaceHeadingRow({ children, className, primary = false 
 export function AdminWorkspaceHeading({ children, navigation = false, compact = false, level, iconId, description }: {
   children: ReactNode; navigation?: boolean; compact?: boolean; level?: "area" | "workspace" | "section" | "filter"; iconId?:SystemIdentityIconId | false; description?:ReactNode;
 }) {
+  const descriptionId=useId();
   const role = level ?? (compact ? "filter" : navigation ? "area" : "workspace");
   const type = role === "area" ? f.typography.areaTitle : role === "workspace" ? f.typography.workspaceTitle : role === "section" ? f.typography.sectionTitle : f.typography.badge;
-  return <h2 data-admin-heading={role} className={clsx(s.heading, navigation && s.navigation)}
+  return <h2 data-admin-heading={role} aria-label={typeof children === "string" ? children : undefined} aria-describedby={description ? descriptionId : undefined} className={clsx(s.heading, navigation && s.navigation)}
     title={typeof children === "string" ? children : undefined}
     style={{ ...headingStyle, fontSize: type.size, fontWeight: type.weight, lineHeight: `${type.lineHeight}px`, color: `var(--workspace-heading-color, ${role === "workspace" ? f.colors.body : f.colors.text})`, ...(role === "filter" ? {minHeight:24} : {}) }}>
     {role === "workspace" && iconId!==false && <AdminWorkspaceIcon iconId={iconId||undefined}/>}
-    <span className={s.copy}><span className={s.text}>{children}</span>{description&&<small className={s.description} title={typeof description==="string"?description:undefined}>{description}</small>}</span>
+    <span className={s.copy}><span className={s.text}>{children}</span>{description&&<small id={descriptionId} className={s.description} title={typeof description==="string"?description:undefined}>{description}</small>}</span>
   </h2>;
 }
 

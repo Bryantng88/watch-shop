@@ -22,15 +22,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    await page.setViewportSize({width,height:900});await page.goto(origin+'/?full=1&section=work&theme='+theme);
    const header=page.locator('[data-workspace-header]');await header.waitFor();
    assert.equal(await header.locator('[data-system-icon]').getAttribute('data-system-icon'),'work');
-   const view=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
+   const view=page.getByRole('button',{name:'Hiển thị công việc',exact:true});const openTools=async()=>{if(!await view.isVisible())await header.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();};await openTools();
    if(width>760){
     assert.equal(Math.round((await header.boundingBox()).height),64,'Work header height');
     assert.equal(await header.evaluate(e=>getComputedStyle(e).borderBottomWidth),'1px');
-    assert.equal(await header.locator('h2').evaluate(e=>getComputedStyle(e).fontSize),'16px');
-    const button=await view.boundingBox(),h=await header.boundingBox();assert.equal(Math.round(button.y-h.y-h.height),16,'header → grouped controls');
-   }else{await header.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.equal(await header.locator('h2').evaluate(e=>getComputedStyle(e).fontSize),'20px');}
+    assert.equal(await header.getByRole('heading',{name:'Công việc',exact:true}).evaluate(e=>getComputedStyle(e).fontSize),'16px');
+    const button=await view.boundingBox(),h=await header.boundingBox();assert(button.y>=h.y&&button.y+button.height<=900,'grouped controls stay in inline header or bounded disclosure');
+   }else{assert.equal(await header.getByRole('heading',{name:'Công việc',exact:true}).evaluate(e=>getComputedStyle(e).fontSize),'20px');}
    await view.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();await header.getByText(/Quá hạn · \d+ việc/).waitFor();
-   if(width<=760)await header.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
+   await openTools();
    const filter=page.getByRole('button',{name:/^Bộ lọc công việc:/});await filter.click();
    const panel=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await panel.waitFor();
    const box=await panel.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,'filter stays in viewport');

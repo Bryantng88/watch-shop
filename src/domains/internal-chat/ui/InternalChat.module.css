@@ -1526,4 +1526,8 @@
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-heading-color:var(--admin-chat-header-text,#fff)}}
 
-@media(min-width:761px){.chatNavigationHeader{padding-inline-start:24px}.chatNavigationHeader h2{margin-inline-start:0}}
+@media(min-width:761px){.chatNavigationHeader{padding-inline-start:24px}.chatNavigationHeader.chatNavigationHeader h2{margin-inline-start:0}}
+
+@media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:rgb(255 255 255 / 14%);--workspace-overflow-active:rgb(255 255 255 / 24%)}}
+
+@media(min-width:761px){.workLayout[data-chat-workspace] .workList{overflow:visible;position:relative;z-index:1}}

@@ -2593,9 +2593,7 @@ colored identity as content headers, at 24px versus 32px in the header. Operatio
 resolves both from its selected domain because its four in-place views share a
 pathname. Sidebar area titles remain text only; mobile bottom navigation retains
 line icons. The icon catalogue declares desktop-sidebar as a separate destination.
-The chat roster header has one shared quiet action-menu trigger; it contains
-permission-filtered Create group and Managed groups actions. These are workspace
-actions, not extra options on each conversation row.
+The chat roster header uses the shared creation menu for permission-filtered Create group and a circular overflow trigger for Managed groups. These are workspace actions, not extra options on each conversation row.
 
 Nested status, direction and period filters remain text/count only. Colored sidebar identities belong only to top-level module entries, never compact filter navigation.
 

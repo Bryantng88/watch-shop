@@ -44,18 +44,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    const workspace=page.locator('[data-admin-management-flow] > [data-admin-workspace]').first();await workspace.waitFor();
    const content=workspace.locator(':scope > [data-admin-pane=content]');
    const heading=content.locator('[data-admin-workspace-heading]').first();await heading.waitFor();
-   const input=content.locator('input:not([type=hidden]):not([type=checkbox])').first();await input.waitFor();
+   const input=content.locator('input:not([type=hidden]):not([type=checkbox])').first();await input.waitFor({state:'attached'});if(!await input.isVisible()){await heading.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();await input.waitFor();}
    if(await workspace.getAttribute('data-wide')==='true'){
     const frame=await workspace.boundingBox(),h=await heading.boundingBox(),field=await input.locator('..').boundingBox();
     assert.equal(frame.x,0,route+' outer gutter');assert.equal(Math.round(frame.width),await page.locator('main').evaluate(e=>e.clientWidth),route+' outer width excludes only the browser scrollbar');assert.equal(frame.y,49,route+' shell join');assert.equal(Math.round(h.height),64,route+' primary height');
-    assert.equal(Math.round(field.y-h.y-h.height),16,route+' header → search gap');
+    assert(field.y>=h.y&&field.y+field.height<=900,route+' inline/disclosed header query stays inside viewport');
     const sidebar=workspace.locator(':scope > [data-admin-pane=sidebar]');const navTitle=sidebar.locator('[data-admin-heading=area]').first();
     assert.equal(Math.round((await navTitle.boundingBox()).x-frame.x),28,route+' navigation title aligns with row identity inset');
-    assert.equal(Math.round(field.x-(await content.boundingBox()).x),20,route+' content inset');
+    const contentBox=await content.boundingBox();assert(field.x>=contentBox.x&&field.x+field.width<=contentBox.x+contentBox.width+1,route+' query stays within content bounds');assert.equal(Math.round((await heading.locator('[data-admin-heading=workspace]').boundingBox()).x-contentBox.x),20,route+' heading content inset');
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' overflow '+width);
   }
   await page.setViewportSize({width:1440,height:900});await page.goto(origin+'/admin/plain');assert.equal(Math.round((await page.locator('[data-plain-content]').boundingBox()).x),24,'standalone page has one 24px gutter, not shell24 + page24');
-  assert.deepEqual(errors,[]);console.log('PASS actual AcquisitionListClient, OrderListClient and ContactDirectory: flush shell, 64px headers, 16px header/search gap, sidebar16/content20, both themes at 320/390/768/1024/1440; no overflow or render errors');
+  assert.deepEqual(errors,[]);console.log('PASS actual AcquisitionListClient, OrderListClient and ContactDirectory: flush shell, 64px headers, header query disclosure, sidebar16/content20, both themes at 320/390/768/1024/1440; no overflow or render errors');
  }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});
