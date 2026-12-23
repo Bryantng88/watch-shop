@@ -32,5 +32,3 @@
 .row{container-type:inline-size}
 
 .row{flex-wrap:wrap}
-:global([data-admin-workspace-controls]:empty){display:none}
-:global([data-operation-toolbar]:has([data-admin-primary-workspace-heading])){padding-bottom:var(--admin-workspace-header-gap,16px)}

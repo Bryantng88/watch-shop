@@ -26,6 +26,7 @@ async function main(){
   await page.getByRole('textbox',{name:'Tên công việc',exact:true}).waitFor();await page.getByRole('textbox',{name:'Tên công việc',exact:true}).fill('Bản nháp giữ khi kéo');
   const separators=page.getByRole('separator');
   if(width>760){
+   const header=heading.locator('xpath=ancestor::header'),h=await header.boundingBox(),icon=await header.locator('[data-workspace-icon]').boundingBox();assert.equal(Math.round(icon.x-h.x),20,'Work identity retains20px inset from the divider');const action=await menu.boundingBox();assert(Math.round(h.x+h.width-action.x-action.width)>=20,'overflow action retains20px trailing inset');
    assert.equal(await separators.count(),2);for(const separator of await separators.all()){
     const before=Number(await separator.getAttribute('aria-valuenow'));await separator.focus();await separator.press((await separator.getAttribute('aria-label')).includes('danh sách')?'ArrowLeft':'ArrowRight');const after=Number(await separator.getAttribute('aria-valuenow'));assert.notEqual(after,before);
     const box=await separator.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+100);await page.mouse.down();await page.mouse.move(box.x+box.width/2-32,box.y+100);await page.mouse.up();

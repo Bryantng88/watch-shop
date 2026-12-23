@@ -72,6 +72,7 @@
 .header{container-type:inline-size}
 .header[data-workspace-header] .identityCopy{position:static;gap:2px}
 .header[data-workspace-header] .summary{position:static;white-space:normal;line-height:16px}
+@media(min-width:761px){.header[data-compact][data-workspace-header]{padding:8px var(--admin-workspace-content-inset,20px)}}
 @media(max-width:760px){
  .header[data-workspace-header]{margin:0 -16px!important;padding:8px 12px 8px 16px;min-height:72px}
  .header .identity>[data-system-icon],.header .identity>[data-workspace-icon]{display:none}
