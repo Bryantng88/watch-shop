@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHAT_ATTACHMENT_LIMIT } from "./chat-limits";
 import {reviewBindingSchema} from "../../ai-assistant/review-approval";
 export const chatId = z
   .string()
@@ -15,7 +16,7 @@ export const sendChatInput = z
     body: z.string().trim().max(8000),
     mentions: z.array(chatId).max(30).default([]),
     references: z.array(chatReferenceInput).max(5).default([]),
-    attachmentIds: z.array(z.string().uuid()).max(4).default([]),
+    attachmentIds: z.array(z.string().uuid()).max(CHAT_ATTACHMENT_LIMIT).default([]),
     replyToId: chatId.nullable().optional(),
   })
   .strict()

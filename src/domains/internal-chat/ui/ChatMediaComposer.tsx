@@ -1,4 +1,5 @@
 "use client";
+import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import Image from "next/image";
 import { X, RotateCcw } from "lucide-react";
@@ -38,8 +39,8 @@ export const ChatMediaComposer = forwardRef<ChatMediaHandle,{
   function add(files:File[]){
     if(callbacks.current.disabled)return;
     if(running.current){callbacks.current.onError("Đang tải ảnh. Bạn có thể chọn thêm khi lượt này hoàn tất.");return;}
-    const slots=Math.max(0,4-callbacks.current.count-pending.current.length);
-    if(files.length>slots)callbacks.current.onError("Mỗi tin nhắn tối đa 4 ảnh hoặc tệp. Các tệp vượt giới hạn chưa được thêm.");
+    const slots=Math.max(0,CHAT_ATTACHMENT_LIMIT-callbacks.current.count-pending.current.length);
+    if(files.length>slots)callbacks.current.onError(`Mỗi tin nhắn tối đa ${CHAT_ATTACHMENT_LIMIT} ảnh hoặc tệp. Các tệp vượt giới hạn chưa được thêm.`);
     for(const file of files.slice(0,slots)){
       if(!file.size||file.size>10*1024*1024){callbacks.current.onError(`${file.name}: tối đa 10 MB mỗi ảnh/tệp.`);continue;}
       pending.current.push({id:crypto.randomUUID(),file,url:file.type.startsWith("image/")?URL.createObjectURL(file):null,status:"Đang chờ…",error:false});

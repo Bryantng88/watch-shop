@@ -1,4 +1,5 @@
 "use client";
+import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import { boundedMessageWindow } from "../shared/chat-window";
@@ -260,7 +261,7 @@ export function createChatStore(userId: string) {
                     a.url ===
                       `/api/admin/internal-chat/files/${encodeURIComponent(a.id)}`,
                 )
-                .slice(0, 4)
+                .slice(0, CHAT_ATTACHMENT_LIMIT)
             : [],
           replyTo:
             draft.replyTo && typeof draft.replyTo.id === "string"
@@ -817,9 +818,9 @@ export function createChatStore(userId: string) {
         { method: "POST", body: form },
       );
       const draft = store.draft(id);
-      if (draft.attachments.length >= 4) {
+      if (draft.attachments.length >= CHAT_ATTACHMENT_LIMIT) {
         await store.removeFile(id, attachment.id);
-        throw new ChatRequestError("Mỗi tin nhắn tối đa 4 tệp.", 400);
+        throw new ChatRequestError(`Mỗi tin nhắn tối đa ${CHAT_ATTACHMENT_LIMIT} ảnh hoặc tệp.`, 400);
       }
       store.updateDraft(id, {
         attachments: [...draft.attachments, attachment],
