@@ -2690,8 +2690,8 @@ background. Workspace selection stays fixed when the pointer passes over it.
 
 The owner retained three palettes and removed Teal. Old Teal/invalid stored
 preferences fall back to Gray without changing account scope or Dark preferences.
-Active text/underline trials use #0B2F6A on Blue and #174A8B on Purple. These are
-owner-requested visual-review exceptions to the 4.5:1 active text target on the
-current header backgrounds; do not claim active text contrast compliance.
+Active text/underline use #E6FBFF (ice blue) on Purple, meeting the 4.5:1 text
+contrast target. The owner-requested #0B2F6A active color on Blue remains a visual
+review exception to that target on the current Blue background.
 Keyboard focus remains independently high contrast. Active navigation has no
 background fill; workspace selection stays fixed on hover.
