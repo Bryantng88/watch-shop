@@ -2864,3 +2864,5 @@ meaning rather than repeating the generic watch glyph. Existing line/soft varian
 remain available for placements that require quieter navigation icons.
 
 Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.
+
+Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses a single centered watch illustration with a translucent rear layer, avoiding tiny storefront/badge details at list size.
