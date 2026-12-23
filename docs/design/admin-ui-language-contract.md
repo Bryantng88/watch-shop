@@ -2656,7 +2656,7 @@ Combined-release refinements: Work creation stays inline in the mobile Work head
 
 ### Simple palettes and interaction states (owner approved, 2026-12-23)
 
-Simple offers Gray, Blue, System Purple and Teal in the account appearance
+Simple offers Gray, Blue and System Purple in the account appearance
 settings. The choice is scoped to the account on the current browser and syncs
 between its tabs. Missing/invalid values use Gray; blocked browser storage keeps
 the choice for the session. Midnight Blue is unchanged and remembers the Simple
@@ -2681,17 +2681,17 @@ Simple-only adapters. Do not duplicate theme state inside a module.
 Run `python scripts/generate-admin-interaction-adapter.py --check` after changing
 interaction utilities. The inventory is generated into `.generated/` for review.
 Browser acceptance: `node scripts/check-admin-simple-palettes.cjs` exercises the
-four palettes, responsive geometry, hover/selection/focus, contrast, persistence,
+three palettes, responsive geometry, hover/selection/focus, contrast, persistence,
 account isolation, cross-tab updates and Midnight round trips. The local preview
 uses real shared/domain components with synthetic records.
 
 Active navigation is not a hover target: only inactive header items get a hover
 background. Workspace selection stays fixed when the pointer passes over it.
 
-Active header color trials requested by the owner: Blue uses orange #FFB74D,
-Purple uses black #000000, Teal uses dark blue #0B2F6A. These active text colors
-are experimental visual-review exceptions to the 4.5:1 text target on the current
-header backgrounds; do not report them as contrast-compliant. Keyboard focus has
-an independent high-contrast color. Teal inactive hover uses the owner's reference
-Teal 50 #E0F2F1 with dark blue text. Active navigation retains no fill; workspace
-selection remains fixed on hover.
+The owner retained three palettes and removed Teal. Old Teal/invalid stored
+preferences fall back to Gray without changing account scope or Dark preferences.
+Active text/underline trials use #0B2F6A on Blue and #174A8B on Purple. These are
+owner-requested visual-review exceptions to the 4.5:1 active text target on the
+current header backgrounds; do not claim active text contrast compliance.
+Keyboard focus remains independently high contrast. Active navigation has no
+background fill; workspace selection stays fixed on hover.
