@@ -1,3 +1,4 @@
+import {UserAvatarError} from "@/domains/user/shared/user-avatar";
 import {Prisma} from "@prisma/client";
 import {ZodError} from "zod";
 import { NextResponse } from "next/server";
@@ -30,6 +31,7 @@ export async function PATCH(
         const user = await updateUserService(id, body,auth);
         return NextResponse.json({ success: true, user });
     } catch (error) {
+        if(error instanceof UserAvatarError)return NextResponse.json({message:error.message},{status:error.status});
         if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002")return NextResponse.json({message:"Email hoặc tên đăng nhập đã được sử dụng"},{status:409});
         if(error instanceof ZodError)return NextResponse.json({message:error.issues[0]?.message||"Dữ liệu không hợp lệ"},{status:400});
         if(error instanceof ChatError)return NextResponse.json({message:error.message},{status:error.status});

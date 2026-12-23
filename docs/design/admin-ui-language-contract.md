@@ -2821,3 +2821,15 @@ Selection uses accent text and a2px underline; hover never adds a selected card.
 Exclude `.admin-view-tabs-item` from generic filled-selection adapters while
 retaining keyboard focus, pressed semantics and ordinary nested list selection.
 Regression: node scripts/system-health/tab-appearance.cjs.
+
+
+Admin user avatars: user list DTOs carry the existing avatar value into the shared
+AdminUserAvatar. Existing-user editors expose image preview, upload/replace and
+remove controls only for ADMIN; both staging and avatar-field updates enforce
+that role server-side. File selection stays local until Save; staging must not
+update the account. Cancel retains the saved avatar. Save retries reuse staged
+bytes after an account-update failure. Accept JPEG/PNG/WebP up to5MB, decode
+within16MP, orient and normalize to512px WebP without embedded metadata using
+the existing media storage. New references are target-user-bound managed keys;
+unchanged legacy references remain valid. Never delete an old/shared avatar.
+Regressions: node scripts/check-admin-user-avatar.cjs; node scripts/user-avatar/browser.cjs.

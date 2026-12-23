@@ -1,6 +1,7 @@
 "use client";
 import {AdminWorkspaceCreate,AdminWorkspaceControls,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
+import {UserAvatarField} from "@/domains/user/ui/UserAvatarField";
 import {accountEmailInput,isPlaceholderAccountEmail} from "@/domains/user/shared/login-identity";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -22,6 +23,7 @@ import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/Admin
 
 type Role = { id: string; name: string; description: string | null; permissions: string[] };
 type UserItem = {
+    avatarUrl?:string|null;
     collaboration:{manageGroups:boolean;quotaMb:number};
     id: string;
     email: string;
@@ -34,6 +36,8 @@ type UserItem = {
     updatedAt: string;
 };
 type EditorState = {
+    avatarUrl?:string|null;
+    avatarFile?:File|null;
     collaboration?:{manageGroups:boolean;quotaMb:number};
     id?: string;
     username: string;
@@ -55,6 +59,7 @@ type PageProps = {
     canUpdate: boolean;
     canManageRoles: boolean;
     canManageCollaboration:boolean;
+    canManageAvatar?:boolean;
 };
 
 function dateText(value: string) {
@@ -70,17 +75,18 @@ function paramsFromRecord(raw: PageProps["rawSearchParams"]) {
     return params;
 }
 
-function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave, passwordMinimum = 8, focusStorage = false }: {
+function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSave, passwordMinimum = 8, focusStorage = false,canManageAvatar=false }: {
     state: EditorState; roles: Role[]; busy: boolean; dirty: boolean; error: string;
     onChange: (patch: Partial<EditorState>) => void; onClose: () => void; onSave: () => void;
-    passwordMinimum?: number; focusStorage?: boolean;
+    passwordMinimum?: number; focusStorage?: boolean;canManageAvatar?:boolean;
 }) {
     const editorRef = useRef<HTMLFormElement>(null);
-    useEffect(() => { editorRef.current?.scrollIntoView({ block: "nearest" }); const input=editorRef.current?.querySelector<HTMLInputElement>(focusStorage?'input[name=personalStorageQuotaMb]':"input");input?.focus();input?.scrollIntoView({block:"nearest"}); }, [state.id,focusStorage]);
+    useEffect(() => { editorRef.current?.scrollIntoView({ block: "nearest" }); const input=editorRef.current?.querySelector<HTMLInputElement>(focusStorage?'input[name=personalStorageQuotaMb]':"input:not([type=file])");input?.focus();input?.scrollIntoView({block:"nearest"}); }, [state.id,focusStorage]);
     const selectedPermissions = useMemo(() => new Set(roles.filter(role => state.roleIds.includes(role.id)).flatMap(role => role.permissions)).size, [roles, state.roleIds]);
     return <form ref={editorRef} data-admin-form className={`${s.form} ${s.editor}`} aria-label={state.id ? "Chỉnh sửa người dùng" : "Tạo người dùng"} onSubmit={event => { event.preventDefault(); onSave(); }}>
         <div className={s.editorHeading}><h3 className={s.sectionTitle}>{state.id ? "Chỉnh sửa người dùng" : "Tạo người dùng"}</h3><PageEditingState dirty={dirty} saving={busy} /></div>
         <fieldset disabled={busy} className={s.form}>
+            {canManageAvatar&&state.id&&<UserAvatarField name={state.name} avatarUrl={state.avatarUrl} file={state.avatarFile} disabled={busy} onChange={onChange}/>}
             <div className={s.grid}>
                 <Field label="Tên hiển thị" value={state.name} onChange={event => onChange({ name: event.target.value })} autoComplete="off" />
                 <Field label="Tên đăng nhập" value={state.username} onChange={event => onChange({ username: event.target.value })} autoComplete="off" />
@@ -156,7 +162,7 @@ export default function UserListPageClient(props: PageProps) {
     }
 
     function editUser(user: UserItem, storage = false) {
-        openEditor({ id: user.id, username: user.username || "", email: isPlaceholderAccountEmail(user.email)?"":user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) },storage);
+        openEditor({ id: user.id, avatarUrl:user.avatarUrl??null,avatarFile:null,username: user.username || "", email: isPlaceholderAccountEmail(user.email)?"":user.email, name: user.name ?? "", password: "", roleIds: user.roles.map((role) => role.id), isActive: user.isActive,...(props.canManageCollaboration?{collaboration:user.collaboration}:{}) },storage);
     }
 
     async function saveUser() {
@@ -171,10 +177,21 @@ export default function UserListPageClient(props: PageProps) {
         if(email&&!email.success){setSaveError(email.error.issues[0]?.message||"Email không hợp lệ.");return;}
         busyRef.current = true; setBusy(true); setSaveError("");
         try {
+            let avatar=editor.avatarUrl;
+            if(props.canManageAvatar&&editor.id&&editor.avatarFile){
+                const form=new FormData();form.set("file",editor.avatarFile);
+                const uploaded=await fetch(`/api/admin/users/${editor.id}/avatar`,{method:"POST",body:form});
+                const result=await uploaded.json().catch(()=>null);
+                if(!uploaded.ok||typeof result?.avatarUrl!=="string")throw new Error(result?.message||"Chưa tải được ảnh đại diện.");
+                avatar=result.avatarUrl;
+                setEditor(current=>current?{...current,avatarUrl:avatar,avatarFile:null}:current);
+            }
+            const {avatarFile:_file,avatarUrl:_avatar,...fields}=editor;
+            void _file;void _avatar;
             const response = await fetch(editor.id ? `/api/admin/users/${editor.id}` : "/api/admin/users", {
                 method: editor.id ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({...editor,email:email?.success?email.data:undefined}),
+                body: JSON.stringify({...fields,email:email?.success?email.data:undefined,...(props.canManageAvatar&&editor.id?{avatarUrl:avatar}: {})}),
             });
             const data = await response.json().catch(() => null);
             if (!response.ok) throw new Error(data?.message || "Không thể lưu người dùng");
@@ -198,7 +215,7 @@ export default function UserListPageClient(props: PageProps) {
             <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
             <AdminRefreshAction onRefresh={() => router.refresh()} />
         </form></AdminWorkspaceControls>
-        {editor && <UserEditor key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
+        {editor && <UserEditor canManageAvatar={props.canManageAvatar} key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>
             <div className={s.identity}><AdminUserAvatar user={user} size="sm" /><div><h3 className={s.rowTitle}>{user.name || "Chưa đặt tên"}</h3><p className={`${s.metadata} ${s.secondaryText}`} title={isPlaceholderAccountEmail(user.email)?undefined:user.email}>{isPlaceholderAccountEmail(user.email)?"Chưa cập nhật email thật":user.email}</p>{user.username&&<p className={s.metadata}>Tên đăng nhập: {user.username}</p>}</div></div>

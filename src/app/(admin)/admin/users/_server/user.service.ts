@@ -1,3 +1,4 @@
+import {userAvatarChange} from "@/domains/user/server/user-avatar.service";
 import { usernameInput, optionalAccountEmail, accountEmailInput } from "@/domains/user/shared/login-identity";
 import { vendorPasswordInput } from "@/domains/service/shared/vendor-account";
 // src/app/(admin)/admin/users/_server/user.service.ts
@@ -43,6 +44,7 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
         email: u.email || "",
         username: u.username,
         name: u.name,
+        avatarUrl:u.avatarUrl,
         isActive: u.isActive,
         collaboration:{manageGroups:u.chatGroupManage,quotaMb:Number(u.personalStorageQuotaBytes)/1048576},
         isVendorAccount: !!u.vendorTechnicalAccount,
@@ -109,6 +111,7 @@ export async function updateUserService(
         email?: string;
         username?: string;
         name?: string;
+        avatarUrl?:string|null;
         isActive?: boolean;
         password?: string;
         roleIds?: string[];
@@ -116,6 +119,7 @@ export async function updateUserService(
     },
     actor:ChatActor
 ) {
+    const avatar=input.avatarUrl!==undefined?await userAvatarChange(userId,input.avatarUrl,actor):{};
     const collaboration=await userCollaborationChanges(input.collaboration,actor);
     let email: string | undefined;
     if(input.email!==undefined){
@@ -145,6 +149,7 @@ export async function updateUserService(
 
     return userRepo.updateUserRepo(prisma, userId, {
         ...collaboration,
+        ...avatar,
         ...(email !== undefined ? { email } : {}),
         ...(username ? { username } : {}),
         ...(input.name !== undefined ? { name: input.name.trim() || username || "" } : {}),
