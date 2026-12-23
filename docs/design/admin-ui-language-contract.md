@@ -2753,3 +2753,16 @@ to Work must not replace or fade the bar, including during slow content loading.
 Open-thread hide/back, permissions, badge counts and reduced motion remain intact.
 The shell's unread subscription is passive and must not mark conversations read.
 Regression: node scripts/check-mobile-navigation-persistence.cjs.
+
+
+
+### Desktop palette boundary / mobile restoration (2026-12-23)
+
+The three Simple palettes apply only above 760px. On phones, retain the existing
+blue headers, blue interaction/focus colors and unfilled bottom-tab active state.
+Do not attach data-admin-palette or apply desktop palette variables on mobile.
+Changing or retaining a desktop preference must not recolor a phone. Palette
+controls are desktop-only; Simple/Dark mode controls retain their previous scope.
+Crossing the viewport breakpoint must remove/restore the desktop variables without
+erasing the preference. Dark and persistent bottom-navigation ownership remain
+unchanged.
