@@ -2,7 +2,7 @@
 import {AdminWorkspaceNavigationHeader} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -25,6 +25,7 @@ export function WorkChatLayout({
   children: ReactNode;
 }) {
   const business=useMobileBusiness();
+  const params=useSearchParams();
   const [headerActionsTarget,setHeaderActionsTarget]=useState<HTMLDivElement|null>(null);
   const [mobileThread,setMobileThread]=useState(false);
   const [retrying,setRetrying]=useState(false);
@@ -33,14 +34,13 @@ export function WorkChatLayout({
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
   );
-  const [mobileChat, setMobileChat] = useState(true),
+  const [mobileChat, setMobileChat] = useState(()=>!(canViewWork&&params.get("section")==="work")),
     [mobile, setMobile] = useState(false),
     { store, state } = useInternalChat(
       userId,
       !disabled,
     );
-  const params = useSearchParams(),
-    handled = useRef("");
+  const handled = useRef("");
   useEffect(() => {
     const media = matchMedia("(max-width:760px)"),
       update = () => setMobile(media.matches);
@@ -118,12 +118,17 @@ export function WorkChatLayout({
       if (timer) clearTimeout(timer);
     };
   }, [disabled, store]);
-  if (disabled) return <>{children}</>;
   const unread =
     (state.bootstrap?.conversations.reduce((n, c) => n + c.unreadCount, 0) || 0)+(state.notificationPage?.unreadCount||0);
+  const showMessages=useCallback(()=>{setMobileChat(true);setMobileThread(false);},[]);
+  const showWork=useCallback(()=>setMobileChat(false),[]);
+  const chatNavigation=useMemo(()=>({active:mobileChat?"messages" as const:"work" as const,hidden:mobileChat&&mobileThread,unread,onMessages:showMessages,onWork:showWork}),[mobileChat,mobileThread,unread,showMessages,showWork]);
+  const {navigationInShell,registerChatNavigation}=business;
+  useLayoutEffect(()=>{if(!disabled&&navigationInShell)return registerChatNavigation(chatNavigation);},[disabled,navigationInShell,registerChatNavigation,chatNavigation]);
+  if (disabled) return <>{children}</>;
   return (
     <AdminWorkspaceChromeProvider onReveal={()=>{setWorkVisible(true);if(mobile)setMobileChat(false);}}>
-      <MobileBusinessNavigation active={mobileChat?"messages":"work"} hidden={mobileChat&&mobileThread} unread={unread} onMessages={()=>{setMobileChat(true);setMobileThread(false);}} onWork={()=>setMobileChat(false)}/>
+      {!navigationInShell&&<MobileBusinessNavigation {...chatNavigation}/>}
       <div
         ref={workspace}
         className={styles.workLayout}

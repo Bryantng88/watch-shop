@@ -2,7 +2,7 @@
 import {AdminWorkspaceCreationPolicy} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import {UserActivityHeartbeat} from "@/domains/shared/ui/navigation/UserActivityHeartbeat";
 import {AuthSessionKeeper} from "@/domains/shared/ui/navigation/AuthSessionKeeper";
-import {MobileBusinessProvider,MobileBusinessNavigation,MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
+import {MobileBusinessProvider,MobileBusinessShellNavigation,MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
 import {mobileBusinessSection,mobileBusinessReturn} from "@/domains/shared/ui/navigation/mobile-business-routes";
 import BenPwaRuntime from "@/domains/ai-assistant/BenPwaRuntime";
@@ -14,7 +14,7 @@ import { ADMIN_CHAT_WORKSPACE_FRAME, ADMIN_WORKSPACE_FRAME, ADMIN_WORKSPACE_FRAM
 import type {BenEnvironment} from "@/domains/ai-assistant/environment";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import {useEffect,useState,type ReactNode} from "react";
+import type {ReactNode} from "react";
 import AdminTopbar from "./AdminTopBar";
 import { AdminTopNavigation } from "./AdmidSideBar";
 import { AdminNavigationHistoryProvider } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
@@ -39,12 +39,12 @@ type AdminShellProps = {
     children: ReactNode;
 };
 
-function BusinessNavigation({userId,active}:{userId:string;active:NonNullable<ReturnType<typeof mobileBusinessSection>>}){
- const [mobile,setMobile]=useState(false);
- useEffect(()=>{const query=matchMedia("(max-width:760px)"),update=()=>setMobile(query.matches);update();query.addEventListener("change",update);return()=>query.removeEventListener("change",update);},[]);
- const {state}=useInternalChat(userId,mobile);
- return <MobileBusinessNavigation active={active} unread={(state.bootstrap?.conversations.reduce((sum,c)=>sum+c.unreadCount,0)||0)+(state.notificationPage?.unreadCount||0)}/>;
+function BusinessNavigation({userId,active}:{userId:string;active:"messages"|"work"|NonNullable<ReturnType<typeof mobileBusinessSection>>}){
+ // A navigation summary must not claim that a conversation is visible/read.
+ const {state}=useInternalChat(userId,false);
+ return <MobileBusinessShellNavigation active={active} unread={(state.bootstrap?.conversations.reduce((sum,c)=>sum+c.unreadCount,0)||0)+(state.notificationPage?.unreadCount||0)}/>;
 }
+
 export default function AdminShell({ user, children, assistantSimulation = false, assistantLive = false, assistantEnvironment, assistantImageSearch = false }: AdminShellProps) {
     const searchParams = useSearchParams();
     const pathname = usePathname();
@@ -70,7 +70,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
     }
 
     return (
-        <MobileBusinessProvider key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><UserActivityHeartbeat/><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
+        <MobileBusinessProvider navigationInShell key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls label="Thông báo chat"/>}><UserActivityHeartbeat/><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
         {isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
             {mobileBusiness&&!isBenWatchList&&!isBenMediaList&&<div className="min-[761px]:hidden"><MobileChatReturn className="mx-4"/></div>}{children}
             
@@ -100,7 +100,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
         {!isWorkWorkspace && <InternalChatDock userId={user.id} live={assistantLive} assistant={active=>(assistantSimulation||assistantLive)?<BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN")||user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN")||user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_MANAGE")} embedded visible={active}/>:<p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}
 
         </div>
-        {mobileBusiness&&mobileSection&&(isBenWatchList||isBenMediaList||isTechnicianWorkspace)&&<BusinessNavigation userId={user.id} active={mobileSection}/>}
+        {(isWorkWorkspace||mobileBusiness&&mobileSection&&(isBenWatchList||isBenMediaList||isTechnicianWorkspace))&&<BusinessNavigation userId={user.id} active={isWorkWorkspace?(searchParams.get("section")==="work"?"work":"messages"):mobileSection!}/>}
         {(isWorkWorkspace||mobileBusiness)&&<BenPwaRuntime/>}
         </AdminNavigationHistoryProvider></AdminNavigationProfileProvider></MobileBusinessProvider>
     );

@@ -2691,7 +2691,22 @@ background. Workspace selection stays fixed when the pointer passes over it.
 The owner retained three palettes and removed Teal. Old Teal/invalid stored
 preferences fall back to Gray without changing account scope or Dark preferences.
 Active text/underline use #E6FBFF (ice blue) on Purple, meeting the 4.5:1 text
-contrast target. The owner-requested #0B2F6A active color on Blue remains a visual
-review exception to that target on the current Blue background.
+contrast target. The owner-requested #0B2F6A active color on Blue remains a owner-approved
+contrast exception to that target on the current Blue background.
 Keyboard focus remains independently high contrast. Active navigation has no
 background fill; workspace selection stays fixed on hover.
+
+
+### Persistent mobile business navigation (2026-12-23)
+
+The admin shell owns one bottom navigation node for Messages, Work, Watches,
+Technical and Media. It stays outside routed content and loading boundaries;
+route entry effects apply to content only. WorkChatLayout registers its active
+message/work mode, callbacks, unread count and intentional thread hiding through
+MobileBusinessProvider. Standalone workspaces keep their local fallback.
+
+Entering ?section=work selects Work synchronously. Switching from right-hand tabs
+to Work must not replace or fade the bar, including during slow content loading.
+Open-thread hide/back, permissions, badge counts and reduced motion remain intact.
+The shell's unread subscription is passive and must not mark conversations read.
+Regression: node scripts/check-mobile-navigation-persistence.cjs.
