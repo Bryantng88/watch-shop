@@ -1,0 +1,22 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Standalone mention policy regression. */
+const {buildSync}=require("esbuild"),vm=require("node:vm"),assert=require("node:assert/strict");
+const port={exports:{}};
+vm.runInNewContext(buildSync({entryPoints:["src/domains/internal-chat/shared/chat-mentions.ts"],bundle:true,platform:"node",format:"cjs",write:false}).outputFiles[0].text,{module:port,exports:port.exports});
+const {chatMentionIds:resolve,insertChatMention:insert}=port.exports;
+const people=[{id:"dat",name:"Đạt"},{id:"vi",name:"Vi"},{id:"long",name:"Long"},{id:"long2",name:"Long Nguyễn"},{id:"minh1",name:"Minh"},{id:"minh2",name:"Minh"},{id:"special",name:"An (Sale)"}];
+const ids=(text,selected=[])=>Array.from(resolve(text,people,selected));
+assert.deepEqual(ids("@Đạt nay có qua ko Đạt"),["dat"]);
+assert.deepEqual(ids("@đạt, @Vi!"),["dat","vi"]);
+assert.deepEqual(ids("@Đạt".normalize("NFD")),["dat"]);
+assert.deepEqual(ids("mail@Vi test @Vietnam @Longer"),[]);
+assert.deepEqual(ids("@Long Nguyễn xem nhé"),["long2"]);
+assert.deepEqual(ids("@Minh xem nhé"),[]);
+assert.deepEqual(ids("@Minh xem nhé",["minh2"]),["minh2"]);
+assert.deepEqual(ids("Không nhắc ai",["vi"]),[]);
+assert.deepEqual(ids("@Người ngoài @Ben"),[]);
+assert.deepEqual(ids("@An (Sale), xem nhé"),["special"]);
+assert.deepEqual(ids("@Vi @Vi @Đạt"),["vi","dat"]);
+const body="Nhờ @Đạ xem giúp",token={start:4,end:7,value:"@Đạ"};
+const result=insert(body,"Đạt",token);assert.equal(result.body,"Nhờ @Đạt xem giúp");assert.equal(result.caret,9);
+assert.equal(insert("Nội dung", "Vi",null).body,"Nội dung @Vi ");
+console.log("PASS typed/selected mentions: Vietnamese normalization, exact boundaries, longest names, duplicate disambiguation, current participants, removal, multi-mention and caret replacement");

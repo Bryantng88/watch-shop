@@ -87,6 +87,7 @@ jobs:
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221140000_auth_device_sessions/migration.sql
           npx prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261221170000_notification_policy_console/migration.sql
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
+      - run: node scripts/internal-chat/mentions.cjs
       - run: node scripts/internal-chat/policy.cjs
       - run: node scripts/notification-conversation/policy.cjs
       - run: node --import tsx --test src/domains/notification/server/business-inbox-policy.test.ts

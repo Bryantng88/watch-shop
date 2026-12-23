@@ -373,6 +373,18 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
       .getByRole("button", { name: "Vintic", exact: true })
       .click();
     const work = page.getByRole("region", { name: "Chat nội bộ" }).first();
+    const mentionComposer=work.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+    await mentionComposer.fill("@Vi xem giúp nhé");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),["vi"],"typed exact name resolves to the participant");
+    assert.equal(await work.getByRole("button",{name:"Đóng gợi ý",exact:true}).count(),0,"completed typed mention closes suggestions");
+    await mentionComposer.fill("Nhờ @V");
+    await work.locator('[class*=pickerRow]').filter({hasText:/Vi$/}).click();
+    assert.equal(await mentionComposer.inputValue(),"Nhờ @Vi ","selected person replaces the partial query");
+    assert.equal(await work.getByRole("button",{name:"Đóng gợi ý",exact:true}).count(),0,"selection closes suggestions");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),["vi"]);
+    await mentionComposer.fill("Không nhắc ai");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),[],"deleting mention clears its recipient");
+
     await work
       .getByRole("textbox", { name: "Nội dung tin nhắn" })
       .fill("Nháp đồng bộ");
