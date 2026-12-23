@@ -87,3 +87,5 @@
  .header[data-mobile-tab-header] .identity>span:first-child{display:none}
  .header[data-mobile-tab-header] .summary .shortcut[aria-pressed=true]{color:var(--admin-color-link,#2563eb);font-weight:600;text-decoration-color:currentColor}
 }
+
+@media(max-width:760px){.header [data-hide-mobile-actions]{display:none!important;}}

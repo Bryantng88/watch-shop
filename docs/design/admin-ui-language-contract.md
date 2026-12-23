@@ -23,7 +23,7 @@ preserves the saved price preference rather than overwriting it from a stale tab
 Workspace chrome correction (2026-12-23): each area has one circular `…` command
 menu containing both creation and management commands, retaining the caller's
 permission conditions. Do not render an adjacent standalone `+` for the same area.
-The chat roster and Work pane own separate command/control contexts. On desktop, Work view, scope/type filters and merge tools stay visible below its header. On mobile, use the dedicated header filter button; creation stays in the separate command menu. The roster/chat
+The chat roster and Work pane own separate command/control contexts. On desktop, Work view, scope/type filters and merge tools stay visible below its header. On mobile Work, use Search and Filter in the header, matching the other business tabs; quick creation has a separate bottom action above navigation. Desktop retains its command menu. The roster/chat
 and chat/Work separators support independent pointer/keyboard resizing and saved
 widths; mobile renders a single pane without resize controls. On mobile business
 headers, retain the blue surface and plain title, without the decorative desktop
@@ -2866,3 +2866,5 @@ remain available for placements that require quieter navigation icons.
 Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.
 
 Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses a single centered watch illustration with a translucent rear layer, avoiding tiny storefront/badge details at list size.
+
+Mobile Work title search shares the authorized list predicate and pagination query/cache key, with a120-character limit. Search combines with status/scope/category and refreshes counts; it does not search only the currently loaded page.

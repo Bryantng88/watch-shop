@@ -47,3 +47,13 @@ test("open shortcut excludes events, recurring work and finished work, with scop
  assert.equal(workViewCounts(rows,{...query,scope:"SHARED"}).OPEN,1);
  assert.equal(workViewCounts(rows,{...query,domain:"MEDIA"}).OPEN,0);
 });
+
+test("title search ignores case and accents while preserving scope and view",()=>{
+ const task=item({title:"Kiểm tra đồng hồ Seiko"});
+ assert.equal(matchesWorkList(task,{...query,q:" KIEM TRA "}),true);
+ assert.equal(matchesWorkList(task,{...query,q:"Rolex"}),false);
+ assert.equal(matchesWorkList(task,{...query,q:"Seiko",scope:"SHARED"}),false);
+ assert.equal(matchesWorkList(task,{...query,q:"Seiko",view:"DONE"}),false);
+ const rows=[task,item({id:"other",title:"Rolex"})];
+ assert.equal(workViewCounts(rows,{...query,q:"Seiko"}).ALL,1);
+});

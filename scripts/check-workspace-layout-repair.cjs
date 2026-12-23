@@ -24,7 +24,7 @@ async function main(){
   await filters.getByLabel('Phạm vi công việc').selectOption('MINE');await filters.getByLabel('Loại công việc').selectOption('GENERAL');
   await page.keyboard.press('Escape');assert.equal(await filters.count(),0);
   }
-  const menu=pane.getByRole('button',{name:'Thao tác khu vực',exact:true});await menu.click();await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
+  const menu=pane.getByRole('button',{name:'Thao tác khu vực',exact:true});if(width<=760){await page.getByRole('button',{name:'Tạo việc nhanh',exact:true}).click();}else{await menu.click();await page.getByRole('button',{name:'Tạo việc',exact:true}).click();}
   await page.getByRole('textbox',{name:'Tên công việc',exact:true}).waitFor();await page.getByRole('textbox',{name:'Tên công việc',exact:true}).fill('Bản nháp giữ khi kéo');
   const separators=page.getByRole('separator');
   if(width>760){
@@ -38,7 +38,7 @@ async function main(){
   }else{
    for(const separator of await separators.all())assert.equal(await separator.isVisible(),false);
    const header=heading.locator('xpath=ancestor::header');const box=await header.boundingBox();assert(Math.abs(box.x)<1&&Math.abs(box.width-width)<1,'mobile header spans viewport');
-   const title=await heading.boundingBox(),action=await menu.boundingBox();assert(title.x+title.width<=action.x,'title and actions do not overlap');
+   const title=await heading.boundingBox(),action=await header.getByRole("button",{name:"Mở tìm kiếm",exact:true}).boundingBox();assert(title.x+title.width<=action.x,'title and actions do not overlap');
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no viewport overflow');assert.deepEqual(errors,[]);
   if([390,1440].includes(width))await page.screenshot({path:`.generated/layout-repair/work-${width}-${theme}.png`});await page.close();

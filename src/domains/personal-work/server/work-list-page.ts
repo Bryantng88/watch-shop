@@ -4,7 +4,7 @@ import { compareWorkList, matchesWorkList, workViewCounts, WORK_LIST_VIEWS, WORK
 import type {PersonalWorkPageData} from "../shared/personal-work.types";
 
 export async function getWorkListPage(input: WorkListQuery & {cursor?: string | null}, auth: unknown, preloaded?: PersonalWorkPageData) {
-  if (!input || !WORK_LIST_VIEWS.includes(input.view) || !["ALL", "MINE", "SHARED"].includes(input.scope) || typeof input.domain !== "string" || input.domain.length > 160 || !/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !Number.isFinite(Date.parse(input.day + "T00:00:00+07:00")) || input.cursor && !/^[\w:-]{1,160}$/.test(input.cursor)) throw new Error("Bộ lọc không hợp lệ.");
+  if (!input || input.q !== undefined && (typeof input.q !== "string" || input.q.length > 120) || !WORK_LIST_VIEWS.includes(input.view) || !["ALL", "MINE", "SHARED"].includes(input.scope) || typeof input.domain !== "string" || input.domain.length > 160 || !/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !Number.isFinite(Date.parse(input.day + "T00:00:00+07:00")) || input.cursor && !/^[\w:-]{1,160}$/.test(input.cursor)) throw new Error("Bộ lọc không hợp lệ.");
   // The index is owner/share projected before filtering. It carries calendar/count
   // fields only; history, object hydration and Codex runs are fetched for 30 IDs.
   const index = preloaded ?? await getPersonalWorkPageData(auth, {summary: true});
