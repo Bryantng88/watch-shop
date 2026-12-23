@@ -187,7 +187,7 @@ if (require.main === module) (async () => {
     assert.ok(chatWidth >= 350 && listWidth >= 280, 'Work list and shared chat both receive usable desktop width');
     if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-calendar-desktop.png'), fullPage: true });
     const navigation = page.getByRole('button', { name: 'Hiển thị công việc',exact:true });
-    const chooseView=async label=>{if(!await navigation.isVisible())await page.getByRole('button',{name:/^(Tìm kiếm và lọc|Bộ lọc và thao tác)$/}).click();await navigation.click();await page.getByRole('menuitem',{name:new RegExp('^'+label+' · \\d+$')}).click();};
+    const chooseView=async label=>{if(page.viewportSize().width<=760){const select=page.getByRole('combobox',{name:'Trạng thái công việc',exact:true});if(!await select.isVisible())await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();const option=select.locator('option').filter({hasText:label}).first();await select.selectOption(await option.getAttribute('value'));await page.keyboard.press('Escape');}else{if(!await navigation.isVisible())await page.getByRole('button',{name:/^(Tìm kiếm và lọc|Bộ lọc và thao tác)$/}).click();await navigation.click();await page.getByRole('menuitem',{name:new RegExp('^'+label+' · \\d+$')}).click();}};
     await chooseView('Tất cả');
     assert.match(await navigation.innerText(),/^Tất cả/);
     assert.equal(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).count(),0);
