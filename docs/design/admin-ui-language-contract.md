@@ -2663,11 +2663,11 @@ the choice for the session. Midnight Blue is unchanged and remembers the Simple
 choice when switching back.
 
 AdminSimplePalette owns complete header and content recipes. Header text,
-metadata, active menu surface/underline, hover, focus and search belong to the
+metadata, active menu text/underline, hover, focus and search belong to the
 header recipe; saturated-header white text must never leak into workspace menus
-on white. Content links, selected surfaces, selected-hover, row hover, controls,
-primary actions and focus derive from the content recipe. Selection remains
-stronger than hover; keyboard focus has an explicit outline. Text contrast is
+on white. Content links, selected surfaces, row hover, controls,
+primary actions and focus derive from the content recipe. Selected items retain their selection styling on hover. The global header uses
+active text and an underline without an active/hover fill; keyboard focus has an explicit outline. Text contrast is
 at least 4.5:1 and the focus indicator is at least 3:1 against the canvas.
 
 AdminNavigationProfile applies Simple tokens at the admin root. Shared workspace
@@ -2684,3 +2684,10 @@ Browser acceptance: `node scripts/check-admin-simple-palettes.cjs` exercises the
 four palettes, responsive geometry, hover/selection/focus, contrast, persistence,
 account isolation, cross-tab updates and Midnight round trips. The local preview
 uses real shared/domain components with synthetic records.
+
+Active navigation is not a hover target: only inactive header items get a hover
+background. Workspace selection stays fixed when the pointer passes over it.
+
+Active header text and underline use blue on Gray and warm cream on the three
+saturated Simple headers, meeting 4.5:1 text contrast. Inactive hover text keeps
+the idle header color; it must not replace the active color on pointer entry.

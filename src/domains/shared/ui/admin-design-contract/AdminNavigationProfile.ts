@@ -87,5 +87,5 @@ export function useAdminNavigationTheme() {
 export function useAdminHeaderTheme(userId?:string){
  const {profile}=useAdminNavigationProfile(userId),{palette}=useAdminSimplePalette(userId),p=ADMIN_SIMPLE_PALETTES[palette];
  const dark=ADMIN_UI_FOUNDATION.navigationProfiles.dark;
- return profile==="dark"?{...dark,indicator:dark.active,focus:dark.active,search:"transparent",selectedSurface:"transparent"}:{background:p.header,text:p.headerText,muted:p.headerMuted,active:p.headerActive,indicator:p.headerActive,hover:p.headerHover,border:p.headerBorder,scheme:"light",focus:p.headerActive,search:p.search,selectedSurface:p.headerSelected};
+ return profile==="dark"?{...dark,indicator:dark.active,hoverText:dark.active,focus:dark.active,search:"transparent",selectedSurface:"transparent"}:{background:p.header,text:p.headerText,muted:p.headerMuted,active:p.headerActive,indicator:p.headerActive,hoverText:p.headerText,hover:p.headerHover,border:p.headerBorder,scheme:"light",focus:p.headerActive,search:p.search,selectedSurface:"transparent"};
 }

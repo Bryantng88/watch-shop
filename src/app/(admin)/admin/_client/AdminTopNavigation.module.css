@@ -1,7 +1,7 @@
 .nav { flex: 1; min-width: 0; display: flex; align-self: stretch; align-items: stretch; }
 .links { display: flex; gap: 6px; align-items: stretch; }
 .links .link.link { min-height: 40px; height: auto; padding: 0 6px; gap: 6px; border-radius: 6px; font-size: 13px; color: var(--nav-text, #e2e8f0); white-space: nowrap; }
-.links .link.link:hover { color: var(--nav-active, #93c5fd); background: var(--nav-hover, #1e3044); }
+.links .link.link:hover { color: var(--nav-hover-text,var(--nav-active, #93c5fd)); background: var(--nav-hover, #1e3044); }
 .links .link.link::after { content: ""; position: absolute; inset-inline: 6px; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; pointer-events: none; }
 .links .active.active::after { background: var(--nav-indicator, #7c3aed); }
 .links .active.active { color: var(--nav-indicator, #7c3aed); background: var(--nav-selected,transparent); font-weight: 600; }
@@ -25,5 +25,5 @@
 .compactUnread:not(:has([data-unread-badge])){display:none}
 
 
-.links .active.active:hover{background:var(--nav-selected,transparent)}
+.links .active.active:hover{background:var(--nav-selected,transparent);color:var(--nav-indicator)}
 :global(html[data-admin-appearance="simple"]) .links .link:focus-visible{outline-offset:-3px}
