@@ -51,3 +51,7 @@ jobs:
       - run: node scripts/check-workspace-header-icons.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
+
+      - run: node scripts/check-workspace-layout-repair.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright

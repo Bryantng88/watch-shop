@@ -3,7 +3,7 @@ import type {DB} from "@/server/db/client";
 import {randomUUID} from "node:crypto";
 import {prisma} from "@/server/db/client";
 import {expandPermissions} from "@/server/auth/permission-implications";
-import {copyVaultToMediaSource} from "@/domains/media/application/vault-source-transfer";
+import {copyVaultToMediaSource,releaseTransferredVaultSource} from "@/domains/media/application/vault-source-transfer";
 import {mediaSourceRoot} from "@/domains/media/core/media-source-path";
 import {readVaultTransfer,vaultTransferIntent,type VaultTransferReview} from "../shared/vault-transfer";
 import {assertChatConversation,assertChatStaff,ChatError,type ChatActor} from "./chat-access";
@@ -86,13 +86,21 @@ export async function drainVaultTransfers(){
    if(plan?.status!=="APPROVED"||!current.assistantConversationId)return;
    await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
    const sourceKeys:string[]=[];
+   const transferred:{fileId:string;mediaObjectId:string;destinationKey:string}[]=[];
    for(const id of plan.attachmentIds){
     await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
     const file=await tx.personalVaultFile.findFirst({where:{id,userId:current.requesterId,ready:true,mimeType:"image/webp"}});if(!file)throw new ChatError("Ảnh không còn khả dụng.",404);
     const copied=await copyVaultToMediaSource({id:current.id,fileId:file.id,userId:current.requesterId,name:file.name,destination:plan.destination,segment:plan.segment});
     sourceKeys.push(copied.storageKey);
+    transferred.push({fileId:file.id,mediaObjectId:file.mediaObjectId,destinationKey:copied.storageKey});
    }
    await authority(tx,current.requesterId);await sourceAccess(tx,current.assistantConversationId,current.requesterId);
+   // Never release sources on a partial batch. Serialize quota changes with uploads.
+   await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id"=${current.requesterId} FOR UPDATE`;
+   for(const file of transferred){
+    await releaseTransferredVaultSource({...file,transferId:current.id,userId:current.requesterId});
+    await tx.personalVaultFile.deleteMany({where:{id:file.fileId,userId:current.requesterId,mediaObjectId:file.mediaObjectId}});
+   }
    await tx.internalChatBenInvocation.update({where:{id:current.id},data:{vaultTransfer:{...plan,sourceKeys,status:"SUCCEEDED"}}});
   },{timeout:60000});
  }catch{

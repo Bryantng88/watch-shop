@@ -2,7 +2,7 @@
 import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
 import {ChatImageAttachment} from "./ChatImageAttachment";
 import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
-import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+import {AdminWorkspaceCreate,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
@@ -622,7 +622,7 @@ export function InternalChatPanel({
   const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
       {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceMoreActions label="Quản lý hội thoại" actions={[{key:"groups",label:"Các nhóm bạn quản lý",onSelect:()=>showModal({kind:"groups"})}]}/>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceManagement><AdminButton variant="quiet" onClick={()=>showModal({kind:"groups"})}>Các nhóm bạn quản lý</AdminButton></AdminWorkspaceManagement>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}

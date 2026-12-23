@@ -11,5 +11,5 @@ export function AdminWorkspaceIconProvider({pathname,iconId,children}:{pathname?
 /** Module identity only; user/group avatars and action icons have separate owners. */
 export function AdminWorkspaceIcon({iconId}:{iconId?:SystemIdentityIconId}){
  const current=useContext(WorkspaceIconContext);
- return <span className={styles.icon}><SystemIdentityIcon iconId={iconId||current} size={f.identityIcon.headerSize}/></span>;
+ return <span data-workspace-icon className={styles.icon}><SystemIdentityIcon iconId={iconId||current} size={f.identityIcon.headerSize}/></span>;
 }

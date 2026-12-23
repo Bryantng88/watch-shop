@@ -53,6 +53,7 @@ type Props = {
   canEditPrice: boolean;
   defaultOpen?: boolean;
   actions?: React.ReactNode;
+  priceVisibilityControl?: React.ReactNode;
   collapsible?: boolean;
   surface?: "card" | "flat";
 };
@@ -250,6 +251,7 @@ export default function WatchBasicSection({
   canEditPrice,
   defaultOpen = false,
   actions,
+  priceVisibilityControl,
   collapsible = true,
   surface = "card",
 }: Props) {
@@ -1016,6 +1018,7 @@ export default function WatchBasicSection({
               placeholder="VD: 18500000"
               disabled={!canEditPrice}
             />
+            {priceVisibilityControl}
           </div>
         </FormSection>
 

@@ -191,7 +191,7 @@ if (require.main === module) (async () => {
     await chooseView('Tất cả');
     assert.match(await navigation.innerText(),/^Tất cả/);
     assert.equal(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).count(),0);
-    await page.getByRole('button',{name:'Tạo mới trong khu vực',exact:true}).click();await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
+    await page.getByRole('button',{name:'Thao tác khu vực',exact:true}).click();await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
     await page.getByPlaceholder('Việc cần làm...').fill('Bản nháp đang nhập');
     await chooseView('Quá hạn');
     await row(28).waitFor(); assert.equal(await row(31).count(), 0);
@@ -203,11 +203,11 @@ if (require.main === module) (async () => {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.getByRole('link',{name:'Công việc',exact:true}).first().click();
-      await page.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();
+
       await chooseView('Quá hạn'); await row(28).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-' + width + '.png'), fullPage: true });
-      await page.getByRole('button',{name:'Đóng tìm kiếm và lọc',exact:true}).click();
+
       await chooseView('Tất cả');
     }
     await page.setViewportSize({ width: 1440, height: 1000 });

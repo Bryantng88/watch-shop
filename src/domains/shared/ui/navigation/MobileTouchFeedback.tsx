@@ -20,8 +20,9 @@ export function MobileTouchFeedback(){
   const move=(event:PointerEvent)=>{if(press&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>10)clear();};
   const up=(event:PointerEvent)=>{
    if(!press||press.pointer!==event.pointerId)return;
-   const rect=press.row.getBoundingClientRect();clear();
-   if(rect.width&&rect.height)setFlash({id:++sequence.current,left:rect.left,top:rect.top,width:rect.width,height:rect.height});
+   const chatRow=press.row.hasAttribute("data-mobile-row"),rect=press.row.getBoundingClientRect();clear();
+   // A conversation opens in place: never paint its old row over the new thread.
+   if(!chatRow&&rect.width&&rect.height)setFlash({id:++sequence.current,left:rect.left,top:rect.top,width:rect.width,height:rect.height});
   };
   document.addEventListener("pointerdown",down,true);document.addEventListener("pointermove",move,true);document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",clear,true);window.addEventListener("blur",clear);
   return()=>{clear();document.removeEventListener("pointerdown",down,true);document.removeEventListener("pointermove",move,true);document.removeEventListener("pointerup",up,true);document.removeEventListener("pointercancel",clear,true);window.removeEventListener("blur",clear);};

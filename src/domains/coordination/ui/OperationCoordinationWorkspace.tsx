@@ -3819,7 +3819,8 @@ function TechnicalIssueBoardView({
 
   return (
     <div className={cn(
-      "min-w-0 max-w-full px-3 pb-4 sm:px-4",
+      "min-w-0 max-w-full pb-4",
+      (layout !== "list" || stageNavigation !== "external") && "px-3 sm:px-4",
       layout === "list" ? "bg-white" : "border-t border-slate-100 bg-slate-50/80",
       // The external search toolbar already owns the leading 16px gap.
       (layout !== "list" || stageNavigation !== "external") && "pt-4",

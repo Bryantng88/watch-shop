@@ -38,6 +38,7 @@ import type { WatchFormValues } from "./form/watch-form.types";
 
 import WatchMediaDailyWorkButton from "../ui/edit/WatchMediaDailyWorkButton";
 import WatchEditHeader from "../ui/edit/WatchEditHeader";
+import {StorefrontPriceControl} from "../ui/edit/StorefrontPriceControl";
 import WatchBasicSection from "../ui/edit/WatchBasicSection";
 import WatchSpecModal from "../ui/edit/WatchSpecModal";
 import WatchContentSection from "../ui/edit/WatchContentSection";
@@ -365,6 +366,8 @@ export default function WatchFormClient({
   );
 
   const [values, setValues] = useState<WatchFormValues>(initialValues);
+  const [storefrontShowPrice,setStorefrontShowPrice]=useState(detail?.priceVisibility!=="HIDE");
+  useEffect(()=>setStorefrontShowPrice(detail?.priceVisibility!=="HIDE"),[detail?.productId,detail?.priceVisibility]);
   const [savedValues, setSavedValues] =
     useState<WatchFormValues>(initialValues);
 
@@ -1833,6 +1836,7 @@ export default function WatchFormClient({
       canEditPrice={canEditPrice}
       defaultOpen={isMediaMode}
       actions={mediaDoneAction("profile")}
+      priceVisibilityControl={<StorefrontPriceControl productId={values.productId} showPrice={storefrontShowPrice} priceMayBeShown={!["HOLD","SOLD"].includes(values.basic.saleState)&&!["HOLD","SOLD"].includes(values.header.status)} onSaved={setStorefrontShowPrice}/>}
       collapsible={!isMediaMode}
       surface={isMediaMode ? "flat" : "card"}
     />
@@ -1872,7 +1876,8 @@ export default function WatchFormClient({
         saleStage={values.basic.saleState}
         serviceStage={values.basic.serviceState}
         salePrice={values.pricing.salePrice}
-        showPrice={detail?.priceVisibility !== "HIDE"}
+        showPrice={storefrontShowPrice}
+        profileCompleted={!mediaStatusUnknown && mediaWorkDone.profile}
         storefrontVisible={Boolean(detail?.publishedAt)}
         onStorefrontSlugChange={(slug) => setFormValues((prev) => ({ ...prev, basic: { ...prev.basic, slug } }))}
         inlineImage={inlineImage}
@@ -2053,7 +2058,8 @@ export default function WatchFormClient({
             saleStage={values.basic.saleState}
             serviceStage={values.basic.serviceState}
             salePrice={values.pricing.salePrice}
-            showPrice={detail?.priceVisibility !== "HIDE"}
+            showPrice={storefrontShowPrice}
+        profileCompleted={!mediaStatusUnknown && mediaWorkDone.profile}
             storefrontVisible={Boolean(detail?.publishedAt)}
             onStorefrontSlugChange={(slug) => setFormValues((prev) => ({ ...prev, basic: { ...prev.basic, slug } }))}
             inlineImage={inlineImage}
