@@ -2847,3 +2847,12 @@ controlled queries, permission guards and clearing remain owned by the caller.
 Simple notification items have a quiet soft surface and a1px semantic divider
 border. Unread items use the focus surface; read state and hit targets are kept.
 Mobile uses one64px header without a secondary quick-filter/count row. All status/view controls are reached from the header filter button. Collapsed panels reserve no space; retain one header-to-content gap and preserve desktop summaries.
+
+Mobile Work list refinement: the header filter panel exposes Status, Scope and Work
+category as direct labeled fields, without another filter popup or nested view
+menu. Desktop retains its existing tools. Mobile rows prioritize a two-line title,
+schedule/sharing and checklist progress; creation date and internal CV code stay
+in the detail/desktop view. Category identity uses the shared system line glyphs
+(WatchShop/watch, cafe/coffee, event/calendar, known domain glyphs and a neutral
+work fallback), retaining an accessible category label. Do not create an unrelated
+colored avatar alphabet or hide actionable overdue/attachment/sharing indicators.

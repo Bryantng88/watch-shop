@@ -154,3 +154,23 @@
 :global(html[data-admin-appearance="simple"][data-admin-palette]) .listViewport:focus-visible{outline-color:var(--admin-color-focusRing)}
 .workspaceWorkTools{flex:none;padding:16px 0 12px;min-height:56px;gap:4px 8px}
 @media(max-width:760px){.workspaceWorkTools{padding:12px 0 8px}.workspaceWorkTools button{min-height:44px}.workspaceWorkTools .toolbar{margin:0;padding:0}}
+
+/* Mobile work uses direct fields, matching the other business filter panels. */
+.mobileFilterFields{display:none;}
+@media(max-width:760px){
+ .workspaceWorkTools{align-items:stretch;flex-direction:column;gap:8px;padding:0;}
+ .workspaceWorkTools>button[aria-label="Hiển thị công việc"],.workspaceWorkTools>.toolbar>button{display:none!important;}
+ .workspaceWorkTools>.toolbar{display:block;width:100%;}
+ .workspaceWorkTools>button{align-self:flex-start;}
+ .workspaceWorkTools>.toolbar>.mobileFilterFields{display:flex;gap:12px;}
+ .workspaceWorkTools>.toolbar>.mobileFilterFields>button{align-self:flex-start;}
+ .body{display:block;}
+ .headline .title{height:auto;min-height:20px;}
+ .titleText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:none;white-space:normal;}
+ .createdAt,.meta .code,.meta .updateLabel{display:none;}
+ .meta{font-size:12px;line-height:20px;gap:4px 8px;}
+ .meta .schedule{font-size:12px;}
+ .meta .progress{font-size:12px;}
+ .meta .track{width:36px;height:4px;}
+ .mobileIdentity{background:var(--admin-color-softSurface,#f8fafc);}
+}

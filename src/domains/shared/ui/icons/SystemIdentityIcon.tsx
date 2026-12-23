@@ -1,7 +1,9 @@
 import type {SVGProps} from "react";
-import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Workflow,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags} from "lucide-react";
+import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Workflow,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags,Coffee,CalendarDays} from "lucide-react";
 import {ADMIN_UI_FOUNDATION as f} from "../admin-design-contract/admin-ui.foundation";
 export const SYSTEM_IDENTITY_ICONS = [
+ {id:"coffee",label:"Cà phê",description:"Công việc quán cà phê"},
+ {id:"event",label:"Sự kiện",description:"Lịch và sự kiện"},
  {id:"notification",label:"Thông báo",description:"Bản tin và cập nhật hệ thống"},
  {id:"work",label:"Công việc",description:"Đầu việc, checklist và lịch nhắc"},
  {id:"watch",label:"Đồng hồ",description:"Sản phẩm và kho đồng hồ"},
@@ -35,7 +37,7 @@ function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
   <circle cx="17.5" cy="15.5" r=".6" fill="currentColor" stroke="none"/>
  </svg>;
 }
-const lineGlyphs={notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
+const lineGlyphs={coffee:Coffee,event:CalendarDays,notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
 export function SystemIdentityIcon({iconId,className,size,variant="color"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant}){
  const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
  if(variant!=="color")return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">{variant==="soft"&&<circle cx="32" cy="32" r="32" fill={color} opacity=".1"/>}<Glyph x={variant==="line"?4:14} y={variant==="line"?4:14} width={variant==="line"?56:36} height={variant==="line"?56:36} color={variant==="line"?f.colors.muted:color} strokeWidth={f.icon.strokeWidth}/></svg>;

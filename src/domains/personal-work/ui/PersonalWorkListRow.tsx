@@ -17,6 +17,7 @@ import { personalWorkUpdateLabel } from "../shared/personal-work-update-label";
 import { PersonalWorkUpdateHint } from "./PersonalWorkUpdateHint";
 import { workRowObject, workRowPresentation } from "../shared/work-row-presentation";
 import styles from "./PersonalWorkList.module.css";
+import { SystemIdentityIcon, type SystemIdentityIconId } from "@/domains/shared/ui/icons/SystemIdentityIcon";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 
 export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, onOpen }: {
@@ -40,13 +41,14 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   // A media batch is a work container, never represented by its first watch.
   const rowObject=workRowObject(item);
   const groupLabel=event?"Sự kiện":item.category.label;
-  const groupWords=groupLabel.trim().split(/\s+/);
-  const groupCode=groupLabel.toLowerCase()==="watchshop"?"WS":groupWords.length>1?groupWords.map(word=>word[0]).join("").slice(0,2).toLocaleUpperCase("vi-VN"):groupLabel.slice(0,2).toLocaleUpperCase("vi-VN");
+  const categoryName=`${item.category.key} ${item.category.label}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watch",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"system",GENERAL:"work",WORK:"work"};
+  const groupIcon:SystemIdentityIconId=event?"event":/cafe|coffee|ca phe/.test(categoryName)?"coffee":categoryIcons[item.category.parentKey||item.category.key]||categoryIcons[item.category.domain]||"work";
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
     {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
-    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}>{groupCode}</span>
+    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}><SystemIdentityIcon iconId={groupIcon} variant="line" size={26}/></span>
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}

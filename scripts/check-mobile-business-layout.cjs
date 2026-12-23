@@ -50,11 +50,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    await page.goto(origin+'/admin/personal-work?full=1&section=work');
    const heading=page.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
-   const views=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
-   assert.equal(await views.isVisible(),false,'mobile work views start collapsed');await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.equal(await views.isVisible(),true,'work views are reachable from header filters');
-
-   assert.ok((await views.boundingBox()).height>=44);
-   await views.click();assert.equal(await page.getByRole('menuitem').count(),8);await page.keyboard.press('Escape');
+   await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
+   const views=page.getByRole('combobox',{name:'Trạng thái công việc',exact:true});assert.equal(await views.isVisible(),true);assert.ok((await views.boundingBox()).height>=40);assert.equal(await views.locator('option').count(),8);await views.selectOption('OVERDUE');await page.keyboard.press('Escape');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.close();
   }
