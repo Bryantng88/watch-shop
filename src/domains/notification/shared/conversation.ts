@@ -9,5 +9,4 @@ export const NOTIFICATION_CATEGORIES = [
   { value: "media", label: "Media" },
   { value: "stock", label: "Kho hàng" },
   { value: "payments", label: "Thanh toán" },
-  { value: "system", label: "Hệ thống" },
 ] as const;

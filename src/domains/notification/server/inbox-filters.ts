@@ -1,3 +1,4 @@
+import {SYSTEM_HEALTH_PREFIXES} from "../shared/system-health-source";
 import {Prisma} from "@prisma/client";
 import {SYSTEM_SOURCE,ACTIVITY_SOURCE,BUSINESS_SOURCE,FAILURE_SOURCE,GROUP_RULES,type SourceRule} from "../shared/inbox-classification";
 type Where=Prisma.NotificationWhereInput;
@@ -13,3 +14,5 @@ export function groupFilter(value:string):Where|undefined{
  if(index>=0)return {AND:[{NOT:system},...(index?[{NOT:{OR:GROUP_RULES.slice(0,index).map(group=>source(group.rule))}}]:[]),source(GROUP_RULES[index].rule)]};
  if(value==="other")return {OR:[system,{NOT:{OR:GROUP_RULES.map(group=>source(group.rule))}}]};
 }
+
+export function systemHealthWhere():Where{return {OR:SYSTEM_HEALTH_PREFIXES.map(prefix=>({type:{startsWith:prefix,mode:"insensitive" as const}}))};}

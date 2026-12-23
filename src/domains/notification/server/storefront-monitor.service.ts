@@ -18,10 +18,10 @@ async function queueTransition(db: DB, event: StorefrontTransition) {
     await db.notification.upsert({ where: { dedupeKey }, update: {}, create: {
       id: randomUUID(), userId, dedupeKey, type: `SYSTEM_STOREFRONT_${event.kind}`, title, message,
       priority: event.kind === "FAILED" ? "HIGH" : "NORMAL",
-      metadata: { route: "/admin/notifications", adminOnly: true, monitor: "storefront", observedAt: event.sample.observedAt },
+      metadata: { route: "/admin/system/health", incidentId: event.incidentId, adminOnly: true, monitor: "storefront", observedAt: event.sample.observedAt },
     } });
     const subscriptions = await db.benPushSubscription.findMany({ where: { userId } });
-    await db.workPushDelivery.createMany({ data: subscriptions.map(subscription => ({ notificationKey: dedupeKey, userId, kind: "SYSTEM_STOREFRONT", route: "/admin/ben", endpoint: subscription.endpoint, subscriptionVersion: subscription.updatedAt })), skipDuplicates: true });
+    await db.workPushDelivery.createMany({ data: subscriptions.map(subscription => ({ notificationKey: dedupeKey, userId, kind: "SYSTEM_STOREFRONT", route: "/admin/system/health", endpoint: subscription.endpoint, subscriptionVersion: subscription.updatedAt })), skipDuplicates: true });
   }
 }
 

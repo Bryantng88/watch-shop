@@ -1031,9 +1031,8 @@ export default function FlowItemListView({
                         value={(item.mediaWorkProgress.completed / item.mediaWorkProgress.total) * 100}
                         numerator={item.mediaWorkProgress.completed}
                         denominator={item.mediaWorkProgress.total}
-                        appearance={isCompact ? "quiet" : "default"}
+                        appearance="task"
                         layout="compact"
-                        className={isCompact ? "w-full" : "w-36"}
                         label={`Tiến độ Media: ${item.mediaWorkProgress.completed}/${item.mediaWorkProgress.total} đầu việc`}
                       />
                     ) : <span className="text-xs text-slate-400">-</span>}

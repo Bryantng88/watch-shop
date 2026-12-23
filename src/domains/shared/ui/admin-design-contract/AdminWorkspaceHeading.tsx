@@ -1,3 +1,4 @@
+import mobileHeader from "../navigation/MobileTabHeader.module.css";
 
 import {AdminWorkspaceManagementMenu,AdminWorkspaceControlsTarget} from "./AdminWorkspaceChrome";
 import {useId,type CSSProperties,type ReactNode} from "react";
@@ -35,4 +36,5 @@ export function AdminWorkspaceHeading({ children, navigation = false, compact = 
 /** Same boundary and gutters as a top-level business workspace heading. */
 export function AdminWorkspaceHeader({children,className}:{children:ReactNode;className?:string}){return <header data-admin-workspace-heading className={clsx(s.paneHeader,className)} style={headingStyle}>{children}</header>;}
 
-export function AdminWorkspaceNavigationHeader({title,actions,className}:{title:ReactNode;actions?:ReactNode;className?:string}){return <header data-admin-navigation-header className={clsx(s.navigationHeader,className)} style={headingStyle}><AdminWorkspaceHeading navigation>{title}</AdminWorkspaceHeading><div className={s.navigationActions}><AdminWorkspaceManagementMenu/>{actions}</div></header>;}
+export function AdminWorkspaceNavigationHeader({title,actions,className,mobileTab=false}:{title:ReactNode;actions?:ReactNode;className?:string;mobileTab?:boolean}){return <header data-admin-navigation-header data-mobile-tab-header={mobileTab||undefined} className={clsx(s.navigationHeader,className,mobileTab&&mobileHeader.root)} style={headingStyle}><AdminWorkspaceHeading navigation>{title}</AdminWorkspaceHeading><div data-mobile-header-actions className={s.navigationActions}>{actions&&<div className={s.additionalActions}>{actions}</div>}<AdminWorkspaceManagementMenu/></div></header>;}
+

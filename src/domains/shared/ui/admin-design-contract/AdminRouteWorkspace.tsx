@@ -3,15 +3,13 @@ import {AdminWorkspaceChromeProvider} from "./AdminWorkspaceChrome";
 
 
 import { useId, type ReactNode } from "react";
-import { Package, Link2, BarChart3, ChartNoAxesCombined, Tags, ShoppingBag, BellRing, Activity, Palette } from "lucide-react";
 import { AdminWorkspaceFilterProvider, AdminWorkspaceFilterTarget } from "./AdminWorkspaceFilters";
 import { AdminManagementPage } from "./AdminManagement";
 import { AdminWorkspaceNavigation } from "./AdminWorkspaceNavigation";
 import { ADMIN_SPLIT_WORKSPACE as split, ADMIN_SPLIT_WORKSPACE_STYLE, useAdminSplitWorkspace } from "./AdminSplitWorkspace";
 import { ADMIN_SPLIT_RESIZE as resize, useAdminSplitResize } from "./AdminSplitResize";
 
-export type AdminRouteEntry = { href: string; label: string };
-const icons = { "/admin/system/icons": Palette, "/admin/system/channels": BellRing, "/admin/activity": Activity, "/admin/watches": Package, "/admin/straps": Link2, "/admin/reports/overview": BarChart3, "/admin/reports/finance": BarChart3, "/admin/reports/sales": ChartNoAxesCombined, "/admin/acquisitions": Tags, "/admin/orders": ShoppingBag };
+export type AdminRouteEntry = { href: string; label: string; badge?:ReactNode;count?:number };
 
 /** Presentation only: callers retain permission policy, URLs and domain state. */
 export function AdminRouteWorkspace({ title, navigationLabel, storageKey, entries, selected, extraNavigation, selectedNavigation, filtersUnderSelected = false, children }: {
@@ -24,10 +22,7 @@ export function AdminRouteWorkspace({ title, navigationLabel, storageKey, entrie
   return <AdminWorkspaceChromeProvider><AdminWorkspaceFilterProvider><AdminManagementPage title={title}>
     <div ref={ref} data-admin-workspace className={`${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
       <aside id={id} data-admin-pane="sidebar" className="space-y-6">
-        <AdminWorkspaceNavigation label={navigationLabel} entries={entries.map(entry => {
-          const Icon = icons[entry.href as keyof typeof icons];
-          return { ...entry, icon: Icon ? <Icon /> : undefined };
-        })} selected={selected} selectedNavigation={filtersUnderSelected ? <>{selectedNavigation}<AdminWorkspaceFilterTarget /></> : selectedNavigation} nestedWide={pane.wide} />
+        <AdminWorkspaceNavigation label={navigationLabel} entries={entries} selected={selected} selectedNavigation={filtersUnderSelected ? <>{selectedNavigation}<AdminWorkspaceFilterTarget /></> : selectedNavigation} nestedWide={pane.wide} />
         {extraNavigation}
         {!filtersUnderSelected && <AdminWorkspaceFilterTarget />}
       </aside>

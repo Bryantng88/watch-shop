@@ -14,3 +14,6 @@
 .switch[data-on=true] {background:var(--admin-color-link,#2563eb);justify-content:flex-end;}
 
 .trigger.trigger {color:inherit;}
+
+
+.menuTrigger{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:44px;padding:8px;color:var(--admin-color-body,#334155);background:transparent;border:0;text-align:left}

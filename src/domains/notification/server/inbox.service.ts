@@ -1,3 +1,5 @@
+import {isSystemHealthType} from "../shared/system-health-source";
+import {systemHealthWhere} from "./inbox-filters";
 import {notificationVisibility} from "./policy.service";
 import {resolveProductDisplayImage} from "@/domains/shared/media/server/display-image";
 import { chatNotificationAccessMap } from "@/domains/internal-chat/server/chat-notifications";
@@ -14,7 +16,7 @@ type User={id:string;roles?:string[];permissions?:string[]};
 const select={id:true,type:true,title:true,message:true,priority:true,isRead:true,metadata:true,taskId:true,dedupeKey:true,createdAt:true,updatedAt:true} as const;
 type Row=Prisma.NotificationGetPayload<{select:typeof select}>;
 export function inboxWhere(userId:string,params:URLSearchParams):Prisma.NotificationWhereInput{
- const AND:Prisma.NotificationWhereInput[]=[{userId}];
+ const AND:Prisma.NotificationWhereInput[]=[{userId},{NOT:systemHealthWhere()}];
  if(![null,"0","1"].includes(params.get("archive")))throw new InboxError("Chế độ lưu trữ không hợp lệ.");
  const channel=params.get("channel")||"all";if(!["all","system"].includes(channel))throw new InboxError("Kênh thông báo không hợp lệ.");
  if(channel==="system")AND.push({NOT:{type:{startsWith:"INTERNAL_CHAT_",mode:"insensitive"}}});
@@ -31,7 +33,7 @@ export function inboxWhere(userId:string,params:URLSearchParams):Prisma.Notifica
 }
 export async function inboxUnreadCount(userId:string,channel="all"){
  if(!["all","system"].includes(channel))throw new InboxError("Kênh thông báo không hợp lệ.");
- return prisma.notification.count({where:{AND:[{userId,isRead:false},await notificationVisibility(userId)],...(channel==="system"?{NOT:{type:{startsWith:"INTERNAL_CHAT_",mode:"insensitive" as const}}}:{})}});
+ return prisma.notification.count({where:{AND:[{userId,isRead:false},{NOT:systemHealthWhere()},await notificationVisibility(userId)],...(channel==="system"?{NOT:{type:{startsWith:"INTERNAL_CHAT_",mode:"insensitive" as const}}}:{})}});
 }
 
 // Resolve identities in batches; never return raw metadata or entire task records to the browser.
@@ -103,6 +105,7 @@ export async function listInbox(user:User,params:URLSearchParams):Promise<InboxP
 }
 export async function inboxDetail(user:User,id:string){
  const row=await prisma.notification.findFirst({where:{id,userId:user.id},select});if(!row)throw new InboxError("Không tìm thấy thông báo.",404);
+ if(isSystemHealthType(row.type))throw new InboxError("Thông báo tình trạng hệ thống đã chuyển sang System.",404);
  let result=(await presentRows([row],user))[0];
  if(result.title==="Thông báo không còn khả dụng")return result;
  if(inboxClassification(row).kind==="system"&&inboxClassification(row).severity==="error")result={...result,detailBody:inboxDisplay(row).message};
@@ -116,7 +119,7 @@ export async function inboxDetail(user:User,id:string){
  return result;
 }
 export async function setInboxRead(userId:string,id:string,isRead:boolean){const result=await prisma.notification.updateMany({where:{id,userId},data:{isRead}});if(!result.count)throw new InboxError("Không tìm thấy thông báo.",404);return {ok:true,userId,unreadCount:await inboxUnreadCount(userId)};}
-export async function readAllInbox(userId:string){await prisma.notification.updateMany({where:{AND:[{userId,isRead:false},await notificationVisibility(userId)]},data:{isRead:true}});return {ok:true,userId,unreadCount:await inboxUnreadCount(userId)};}
+export async function readAllInbox(userId:string){await prisma.notification.updateMany({where:{AND:[{userId,isRead:false},{NOT:systemHealthWhere()},await notificationVisibility(userId)]},data:{isRead:true}});return {ok:true,userId,unreadCount:await inboxUnreadCount(userId)};}
 
 /** Counts use the same predicates as the table, in one repeatable snapshot; no row contents are loaded. */
 export async function inboxCounts(user:User,params:URLSearchParams){

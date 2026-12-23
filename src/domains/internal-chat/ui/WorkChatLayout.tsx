@@ -1,6 +1,6 @@
 "use client";
 import {AdminWorkspaceNavigationHeader} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
-import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+import {AdminWorkspaceManagement,AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {useAdminSplitResize} from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
@@ -132,6 +132,7 @@ export function WorkChatLayout({
   return (
     <AdminWorkspaceChromeProvider onReveal={()=>{setWorkVisible(true);if(mobile)setMobileChat(false);}}>
       {!navigationInShell&&<MobileBusinessNavigation {...chatNavigation}/>}
+      {mobile&&business.pushControls&&<AdminWorkspaceManagement>{business.pushControls}</AdminWorkspaceManagement>}
       <div
         ref={workspace}
         className={styles.workLayout}
@@ -146,7 +147,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <AdminWorkspaceNavigationHeader title={mobile?"Tin nhắn":"Trao đổi"} className={`${styles.chatNavigationHeader} ${mobile ? surfaces.header : ""}`} actions={<><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</>}/>
+          <AdminWorkspaceNavigationHeader mobileTab title={mobile?"Tin nhắn":"Trao đổi"} className={`${styles.chatNavigationHeader} ${mobile ? surfaces.header : ""}`} actions={<><div ref={setHeaderActionsTarget}/></>}/>
 
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
@@ -175,3 +176,4 @@ export function WorkChatLayout({
     </AdminWorkspaceChromeProvider>
   );
 }
+

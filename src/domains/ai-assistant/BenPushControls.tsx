@@ -1,5 +1,6 @@
 "use client";
 
+import {AdminPanel} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Bell, BellRing, Loader2, X } from "lucide-react";
@@ -24,7 +25,7 @@ async function updateSubscription(body: unknown) {
   if (!response.ok) throw new Error("Ben chưa lưu được cài đặt thông báo.");
   return response.json();
 }
-export default function BenPushControls({label="Thông báo Ben"}:{label?:string}={}) {
+export default function BenPushControls({label="Thông báo Ben",menuItem=false}:{label?:string;menuItem?:boolean}={}) {
   const [open,setOpen]=useState(false),[state,setState]=useState<PushState>("checking");
   const [key,setKey]=useState<string>(),[subscription,setSubscription]=useState<PushSubscription|null>(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -72,15 +73,15 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
     return()=>{cancelPending();if("serviceWorker" in navigator)navigator.serviceWorker.removeEventListener("controllerchange",refresh);};
   },[check,cancelPending]);
   useEffect(()=>{
-    if(!open)return;
+    if(!open||menuItem)return;
     panel.current?.focus();
     const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};
     const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}};
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape,true);
     return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);};
-  },[open]);
-  function close(){setOpen(false);trigger.current?.focus();}
+  },[open,menuItem]);
+  function close(){setOpen(false);if(!menuItem)trigger.current?.focus();}
   async function toggle(){
     setBusy(true);setNotice("");
     let stage: "permission" | "device" | "server" = "permission";
@@ -99,13 +100,7 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
     }catch{setNotice(stage==="device"?"Trình duyệt chưa tạo được đăng ký nhận tin trên thiết bị. Thử lại bằng Chrome và kiểm tra kết nối.":stage==="server"?"Thiết bị đã tạo đăng ký nhưng hệ thống chưa lưu được. Bấm Bật thông báo để thử lưu lại.":"Chưa đổi được quyền thông báo. Kiểm tra kết nối rồi thử lại.");}
     finally{setBusy(false);}
   }
-  return <div ref={root} className={styles.root}>
-    <AdminButton iconOnly variant="quiet" ref={trigger} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(v=>!v);if(!open)void check();}} className={styles.trigger}>
-      {state==="on"?<BellRing size={19}/>:<Bell size={19}/>}
-      <span aria-hidden="true" className={styles.dot} data-state={state}/>
-    </AdminButton>
-    {open&&<div ref={panel} tabIndex={-1} id={id} role="dialog" aria-label="Cài đặt thông báo Ben" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}} className={styles.panel}>
-      <div className={styles.heading}><h3 className={styles.title}>Thông báo</h3><AdminButton iconOnly variant="quiet" type="button" aria-label="Đóng cài đặt thông báo" onClick={close} className="rounded p-1 text-slate-400 hover:bg-slate-50"><X size={15}/></AdminButton></div>
+  const content=<>
       <p role="status" className={styles.status}>{labels[state]}</p>
       {descriptions[state]&&<p className={styles.description}>{descriptions[state]}</p>}
       <div className={styles.actions}>
@@ -115,6 +110,17 @@ export default function BenPushControls({label="Thông báo Ben"}:{label?:string
       </div>
       <AdminButton variant="quiet" density="compact" type="button" onClick={()=>{if(matchMedia("(display-mode: standalone)").matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone)){setNotice("Ứng dụng đã được cài trên thiết bị này.");return;}close();window.dispatchEvent(new Event("ben-open-install"));}}>Cài ứng dụng trên thiết bị</AdminButton>
       {notice&&<p role="status" className={styles.description}>{notice}</p>}
+  </>;
+  return <div ref={root} className={styles.root}>
+    <AdminButton iconOnly={!menuItem} variant="quiet" ref={trigger} type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={menuItem?undefined:id} onClick={()=>{setOpen(v=>!v);if(!open)void check();}} className={menuItem?styles.menuTrigger:styles.trigger}>
+      {state==="on"?<BellRing size={19}/>:<Bell size={19}/>}
+      {menuItem?<span>{label}</span>:<span aria-hidden="true" className={styles.dot} data-state={state}/>}
+    </AdminButton>
+    {open&&menuItem&&<AdminPanel title="Thông báo" onClose={close} closeLabel="Đóng cài đặt thông báo">{content}</AdminPanel>}
+    {open&&!menuItem&&<div ref={panel} tabIndex={-1} id={id} role="dialog" aria-label="Cài đặt thông báo Ben" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}} className={styles.panel}>
+      <div className={styles.heading}><h3 className={styles.title}>Thông báo</h3><AdminButton iconOnly variant="quiet" type="button" aria-label="Đóng cài đặt thông báo" onClick={close} className="rounded p-1 text-slate-400 hover:bg-slate-50"><X size={15}/></AdminButton></div>
+      {content}
     </div>}
   </div>;
 }
+

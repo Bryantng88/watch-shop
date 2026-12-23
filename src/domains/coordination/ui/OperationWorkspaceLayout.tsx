@@ -5,7 +5,6 @@ import { useAdminWorkspaceNavigationStyle } from "@/domains/shared/ui/admin-desi
 import { AdminWorkspaceNavigationHeader } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useId, type ReactNode } from "react";
-import { SystemIdentityIcon } from "@/domains/shared/ui/icons/SystemIdentityIcon";
 import { systemOperationWorkspaceIcon } from "@/domains/shared/ui/icons/system-workspace-icons";
 import { AdminWorkspaceIconProvider } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceIcon";
 import { ADMIN_SPLIT_WORKSPACE as split, ADMIN_SPLIT_WORKSPACE_STYLE, useAdminSplitWorkspace } from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
@@ -55,12 +54,10 @@ export function OperationWorkspaceLayout({
         <nav aria-label="Khu vực vận hành">
           {groups.map((group) => {
             const active = group.key === activeGroup;
-            const iconId = systemOperationWorkspaceIcon(group.domainKey ?? group.key);
             return <div key={group.key} className={styles.group}>
               <AdminButton variant="contextual" type="button" aria-current={active ? "page" : undefined}
-                className={styles.groupButton} data-has-stages={active && stages.length > 0 || undefined}
+                className={`${split.navigationLink} ${styles.groupButton}`} data-navigation-level="area" data-has-stages={active && stages.length > 0 || undefined}
                 onClick={() => onGroupChange(group.key)}>
-                <SystemIdentityIcon iconId={iconId} size={24} className={styles.icon} />
                 <span>{group.label}</span>
               </AdminButton>
               {active && stages.length > 0 && <div className={styles.stages} role="group" aria-label={`Giai đoạn ${group.label}`}>

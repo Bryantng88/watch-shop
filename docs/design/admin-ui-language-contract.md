@@ -2766,3 +2766,51 @@ controls are desktop-only; Simple/Dark mode controls retain their previous scope
 Crossing the viewport breakpoint must remove/restore the desktop variables without
 erasing the preference. Dark and persistent bottom-navigation ownership remain
 unchanged.
+
+
+### Shared mobile tab header band (2026-12-23)
+
+Messages, Work, Watches, Technical and Media share MobileTabHeader.module.css: a
+64px blue primary band, 20px/28px bold title, 16px title inset, 12px trailing
+action inset and 44px touch targets. Business filters/counts stay in their own
+secondary row below the band rather than changing its height. Existing summary
+controls are moved by layout without duplicating their state or callbacks.
+Desktop heading layout is unchanged.
+
+Messages keeps 12px of space before the first conversation. Push settings live
+inside the existing overflow menu rather than as a separate header bell; the
+notification conversation remains in the list. The push menu action opens the
+shared native AdminPanel outside the closing menu and returns focus to the
+overflow trigger. Subscription/permission flows remain in BenPushControls.
+
+Acceptance: node scripts/check-mobile-tab-headers.cjs covers all five bands at
+320/390/760, secondary filters, no overflow, push-menu/dialog/focus and retained
+group creation.
+
+
+### Minimal workspace sidebar (2026-12-23)
+
+Workspace area menus use plain text without module icons. Area-level selection
+retains ARIA/current-route semantics but has no filled selected card, including
+hover over the selected parent. Only nested filters/stages receive a selected
+surface. Apply this in shared route/view navigation and the Operations workspace;
+keep destination icons in the content header and mobile bottom navigation.
+
+
+### System health destination (2026-12-23)
+
+Technical status notifications (`SYSTEM_` / `JOB_`) belong to System → Tình trạng
+hệ thống, including historical records; they are excluded from the user's business
+inbox, its summary and mark-all-read scope. Personal Ben permission requests stay
+in the user inbox. Keep the existing staff/System permission boundary and scope
+notification history to its recipient; admin-only history remains admin-only.
+
+System's global menu shows the shared badge as an orange dot. The health menu
+entry shows the same active-incident total as a red count badge. Counts represent
+unresolved incidents, not unread messages: opening/reading the page never clears
+them. Pair failure/recovery by explicit incident identity (including legacy
+storefront dedupe keys); unrelated jobs must not collapse by title/time. Monitor
+state can confirm recovery when notification delivery/history is incomplete.
+Stale/missing observations must never be presented as healthy. User inbox archival
+must not hide unresolved technical alerts. Push links lead to System health;
+Zalo rules and business notification recipients remain unchanged.

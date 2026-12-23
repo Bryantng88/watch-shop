@@ -18,7 +18,7 @@ export async function pushSystemJobNotification(input: {
                 title: input.title,
                 message: input.message,
                 priority: input.priority ?? "NORMAL",
-                //metadata: input.metadata ?? {},
+                metadata: { route: "/admin/system/health", ...(typeof input.metadata?.incidentId === "string" ? {incidentId:input.metadata.incidentId} : {}) },
             },
         });
     } catch (e) {
