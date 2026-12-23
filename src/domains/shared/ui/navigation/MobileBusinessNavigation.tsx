@@ -1,4 +1,5 @@
 "use client";
+import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
 import Link from "next/link";
 import {ArrowLeft,MessageCircle,ClipboardList,Watch,Wrench,Images} from "lucide-react";
@@ -39,7 +40,7 @@ export const useMobileBusiness=()=>useContext(Context);
 export function MobileChatReturn({className=""}:{className?:string}){return <Link href="/admin/ben" className={`${styles.desktopReturn} ${className}`}><ArrowLeft size={14}/>Ben</Link>;}
 export function MobileBusinessNavigation({active,unread=0,onMessages,onWork,hidden=false}:{active:"messages"|"work"|MobileBusinessKey;unread?:number;onMessages?:()=>void;onWork?:()=>void;hidden?:boolean}){
   const {allowed,canViewWork,counts}=useMobileBusiness();
-  const badge=(count:number|undefined|null,label:string)=>typeof count==="number"&&count>0?<small aria-label={`${count} ${label}`}>{count>99?"99+":count}</small>:null;const icons={watches:Watch,technical:Wrench,media:Images};
+  const badge=(count:number|undefined|null,label:string)=>typeof count==="number"&&count>0?<UnreadBadge count={count} label={`${count} ${label}`} className={styles.unread}/>:null;const icons={watches:Watch,technical:Wrench,media:Images};
   const base=(key:"messages"|"work",label:string,Icon:typeof Watch,onClick:(()=>void)|undefined)=><Link key={key} href={key==="messages"?"/admin/personal-work":"/admin/personal-work?section=work"} aria-current={active===key?"page":undefined} onClick={event=>{if(onClick){event.preventDefault();onClick();}}}><Icon size={20}/><span>{label}</span>{key==="messages"?badge(unread,"tin nhắn chưa đọc"):badge(counts.work,"công việc chưa làm")}</Link>;
   return <nav className={styles.tabs} hidden={hidden} aria-label="Điều hướng chính">{base("messages","Tin nhắn",MessageCircle,onMessages)}{canViewWork&&base("work","Công việc",ClipboardList,onWork)}{MOBILE_BUSINESS_TABS.filter(tab=>allowed.includes(tab.key)).map(tab=>{const Icon=icons[tab.key];return <Link key={tab.key} href={tab.href} aria-current={active===tab.key?"page":undefined}><Icon size={20}/><span>{tab.label}</span>{tab.key==="technical"?badge(counts.technical,"phiếu kỹ thuật quá hạn"):tab.key==="media"?badge(counts.media,"mục media chờ xử lý"):null}</Link>;})}</nav>;
 }

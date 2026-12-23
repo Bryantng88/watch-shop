@@ -1,4 +1,5 @@
 "use client";
+import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
@@ -124,7 +125,7 @@ const kindNames = {
 const time=chatFullTime;
 function ConversationMeta({message,unread=0}:{message?:{createdAt:string}|null;unread?:number}) {
   if(!message&&!unread)return null;
-  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<small className={styles.unreadBadge} aria-label={`${unread} tin nhắn chưa đọc`}>{unread>99?"99+":unread}</small>}</span>;
+  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<UnreadBadge count={unread} label={`${unread} tin nhắn chưa đọc`}/>}</span>;
 }
 
 function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
@@ -730,7 +731,7 @@ export function InternalChatPanel({
                     </p>
                   </span>
                   {Boolean(chat?.unreadCount) && (
-                    <small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>
+                    <UnreadBadge count={chat?.unreadCount||0} label={`${chat?.unreadCount} tin nhắn chưa đọc`}/>
                   )}
                 </Button>
               );

@@ -2597,3 +2597,17 @@ Apply through AdminWorkspaceChrome, the shared heading/navigation components and
 route/directory/operations/chat containers. Notification identity remains 32px;
 chat action SVG rules must not resize identity SVGs or their children. Acquisition
 uses muted teal from the shared foundation, reserving red for attention/errors.
+
+
+### Unread entry point (owner approved, 2026-12-23)
+
+The Quản lý công việc navigation item owns the shared coral unread dot for chat
+and the Thông báo conversation. The separate topbar bell is removed. The compact
+area selector keeps a direct unread-work link, so unread state remains reachable
+from other modules. Navigation subscribes to the shared per-user chat store without
+claiming a visible conversation or marking messages read. Reading and cross-tab
+updates use the existing store refresh path.
+
+UnreadBadge owns non-shrinking count/dot geometry and the common attention color.
+Single-digit counts are circular; larger counts grow as pills, capped at 99+. Chat
+rows and mobile business navigation reuse it; long labels must not squeeze badges.
