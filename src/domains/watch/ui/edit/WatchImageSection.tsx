@@ -73,6 +73,7 @@ type Props = {
     serviceStage?: string | null;
     salePrice?: string | null;
     showPrice?: boolean;
+    profileCompleted?: boolean;
     storefrontVisible?: boolean | null;
     onStorefrontSlugChange?: (slug: string) => void;
     isFormDirty?: boolean;
@@ -130,6 +131,7 @@ export default function WatchImageSection({
     saleStage,
     salePrice,
     showPrice = true,
+    profileCompleted = false,
     storefrontVisible,
     onStorefrontSlugChange,
     imageReviewStatus,
@@ -156,8 +158,7 @@ export default function WatchImageSection({
     const saleStatus = String(saleStage ?? "").toUpperCase();
     const productSaleStatus = String(productStatus ?? "").toUpperCase();
     const priceMayBeShown = !["HOLD", "SOLD"].includes(saleStatus) && !["HOLD", "SOLD"].includes(productSaleStatus);
-    const [quickShowPrice, setQuickShowPrice] = useState(showPrice && priceMayBeShown);
-    const effectiveShowPrice = quickShowPrice && priceMayBeShown;
+    const effectiveShowPrice = showPrice && priceMayBeShown;
     const initiallyVisibleByStandardFlow =
         Boolean(getMediaKey(coverImage ?? ({} as PickedMediaItem))) &&
         Boolean(storefrontSlug?.trim()) &&
@@ -240,6 +241,7 @@ export default function WatchImageSection({
     const [currentUserId, setCurrentUserId] = useState<string>("");
     const [taskContext, setTaskContext] = useState<TaskQuickCreateContext | null>(null);
     const storefrontChecks = [
+        { label: "Hoàn tất mục Thông tin", ok: profileCompleted },
         { label: "Title sản phẩm", ok: Boolean(watchTitle?.trim()) },
         { label: "Cover storefront", ok: Boolean(getMediaKey(coverImage ?? ({} as PickedMediaItem))) },
         { label: "Đường dẫn storefront", ok: Boolean(storefrontSlug?.trim()) },
@@ -475,6 +477,10 @@ export default function WatchImageSection({
     const handleQuickPublish = async (nextPublished: boolean) => {
         if (publishPending) return;
 
+        if (nextPublished && !profileCompleted) {
+            await dialog.alert({title:"Chưa thể đưa lên storefront",message:"Hoàn tất mục Thông tin trước khi bật hiển thị storefront.",tone:"warning"});
+            return;
+        }
         if (nextPublished && !currentCoverKey) {
             await dialog.alert({
                 title: "Chưa thể đưa lên storefront",
@@ -484,25 +490,12 @@ export default function WatchImageSection({
             return;
         }
 
-        const unsavedNotice = isFormDirty
-            ? " Form đang có thay đổi chưa lưu; storefront sẽ dùng dữ liệu đã lưu gần nhất."
-            : "";
-        const confirmed = await dialog.confirm({
-            title: nextPublished ? "Đưa Watch lên storefront?" : "Ẩn Watch khỏi storefront?",
-            message: nextPublished
-                ? `Watch sẽ hiển thị ngay với title, spec và Cover đã lưu. Giá: ${effectiveShowPrice ? "hiển thị" : "Liên hệ"}. Content và gallery có thể bổ sung sau.${unsavedNotice}`
-                : `Watch sẽ được ẩn khỏi storefront. Dữ liệu title, spec, content và gallery vẫn được giữ nguyên.${unsavedNotice}`,
-            confirmText: nextPublished ? "Đưa lên storefront" : "Ẩn khỏi storefront",
-            cancelText: "Hủy",
-        });
-        if (!confirmed) return;
-
         setPublishPending(true);
         try {
             const res = await fetch(`/api/admin/watches/${productId}/storefront-publish`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ showPrice: effectiveShowPrice, published: nextPublished }),
+                body: JSON.stringify({ published: nextPublished }),
             });
             const json = await res.json().catch(() => null);
             if (!res.ok) throw new Error(json?.error || "Không thể đưa Watch lên storefront.");
@@ -517,33 +510,6 @@ export default function WatchImageSection({
         } catch (error) {
             notify.error({
                 title: "Chưa thể đưa lên storefront",
-                message: error instanceof Error ? error.message : "Có lỗi xảy ra.",
-            });
-        } finally {
-            setPublishPending(false);
-        }
-    };
-
-    const handlePriceVisibilityChange = async (nextShowPrice: boolean) => {
-        if (publishPending || !priceMayBeShown) return;
-        setPublishPending(true);
-        try {
-            const res = await fetch(`/api/admin/watches/${productId}/storefront-publish`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ visibilityOnly: true, showPrice: nextShowPrice }),
-            });
-            const json = await res.json().catch(() => null);
-            if (!res.ok) throw new Error(json?.error || "Không thể cập nhật cách hiển thị giá.");
-            notifyParentOfWorkspaceRefresh();
-            setQuickShowPrice(nextShowPrice);
-            notify.success({
-                title: "Đã cập nhật hiển thị giá",
-                message: nextShowPrice ? "Storefront sẽ hiển thị giá bán." : "Storefront sẽ hiển thị Liên hệ.",
-            });
-        } catch (error) {
-            notify.error({
-                title: "Chưa thể cập nhật hiển thị giá",
                 message: error instanceof Error ? error.message : "Có lỗi xảy ra.",
             });
         } finally {
@@ -840,7 +806,7 @@ export default function WatchImageSection({
                         </div>
                     </div> : null}
 
-                    {showCover && <StorefrontVisibilityPanel checks={storefrontChecks} showPrice={effectiveShowPrice} priceMayBeShown={priceMayBeShown} published={quickPublished} pending={publishPending} dirty={isFormDirty} onPriceChange={value=>void handlePriceVisibilityChange(value)} onPublishedChange={value=>void handleQuickPublish(value)}/> }
+                    {showCover && <StorefrontVisibilityPanel checks={storefrontChecks} published={quickPublished} pending={publishPending} dirty={isFormDirty} onPublishedChange={value=>handleQuickPublish(value)}/> }
 
                     {showGallery ? <div
                         className={[

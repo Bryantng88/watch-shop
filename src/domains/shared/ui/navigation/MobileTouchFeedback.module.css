@@ -2,3 +2,4 @@
 @keyframes acknowledge{from{opacity:.18;}to{opacity:0;}}
 @media(max-width:760px){.pressed{background-color:var(--admin-color-focusSurface,#edf3fb)!important;box-shadow:inset 3px 0 var(--admin-color-link,#2563eb);}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none;opacity:.12;}}
+@media(max-width:760px){.pressed[data-mobile-row]{background-color:var(--admin-color-rowHover,#f1f5f9)!important;box-shadow:none}}

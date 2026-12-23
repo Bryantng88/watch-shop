@@ -7,6 +7,7 @@ import { requirePermissionApi } from "@/server/auth/requirePermissionApi";
 import { rebuildWatchListProjectionRows } from "@/domains/projection/server/watch-list";
 import { findStorefrontEligibleProductIds } from "@/domains/storefront/server/public-catalog.repo";
 import { invalidatePublicCatalogFacets } from "@/domains/storefront/server/public-catalog-facet-cache";
+import { assertStorefrontProfileComplete } from "@/domains/watch/application/assert-storefront-profile-complete";
 
 async function updateProductAndProjection(
   productId: string,
@@ -14,6 +15,7 @@ async function updateProductAndProjection(
   options: { requireEligible?: boolean } = {},
 ) {
   const result = await prisma.$transaction(async (tx) => {
+    if (options.requireEligible) await assertStorefrontProfileComplete(tx, productId);
     const product = await tx.product.update({
       where: { id: productId },
       data,
@@ -73,6 +75,7 @@ export async function POST(
             slug: true,
             status: true,
             storefrontImageKey: true,
+            priceVisibility: true,
             productImage: {
               where: { role: { in: ["COVER", "GALLERY"] }, isForStorefront: true },
               select: { role: true },
@@ -107,13 +110,14 @@ export async function POST(
     if (!["AVAILABLE", "IN_SERVICE", "HOLD", "SOLD"].includes(watch.product.status)) {
       throw new Error("Trạng thái sản phẩm chưa đủ điều kiện hiển thị storefront.");
     }
-    if (body?.showPrice !== false && Number(watch.watchPrice?.salePrice ?? 0) <= 0) {
+    const showPrice = typeof body?.showPrice === "boolean" ? body.showPrice : watch.product.priceVisibility !== "HIDE";
+    if (showPrice && Number(watch.watchPrice?.salePrice ?? 0) <= 0) {
       throw new Error("Cần có giá bán hợp lệ hoặc chọn không hiển thị giá trước khi đưa lên storefront.");
     }
 
     const product = await updateProductAndProjection(id, {
       publishedAt: new Date(),
-      priceVisibility: body?.showPrice === false ? "HIDE" : "SHOW",
+      ...(typeof body?.showPrice === "boolean" ? { priceVisibility: body.showPrice ? "SHOW" : "HIDE" } : {}),
     }, { requireEligible: true });
 
     return NextResponse.json({ ok: true, data: product });

@@ -54,6 +54,12 @@ export async function prepareWorkImageUpload(file: File): Promise<File> {
       if (size === previousSize) continue;
       previousSize = size;
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      // Camera JPEGs are opaque: avoid an expensive WebP encode before the
+      // server performs its mandatory WebP normalization anyway.
+      if (file.type === "image/jpeg") {
+        const blob = await encode("image/jpeg", 0.85);
+        if (blob?.type === "image/jpeg" && blob.size && blob.size <= WORK_IMAGE_UPLOAD_BYTES) return prepared(blob);
+      }
       let fallbackPng: Blob | null = null;
       if (webpSupported) for (const quality of [0.9, 0.8, 0.7]) {
         const blob = await encode("image/webp", quality);

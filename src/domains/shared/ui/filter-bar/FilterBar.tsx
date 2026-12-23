@@ -3,7 +3,7 @@ import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/
 
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bookmark, Filter, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type {
     FilterBarField,
@@ -146,6 +146,14 @@ export default function FilterBar({
 }) {
     const root = useRef<HTMLDivElement>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
+    useEffect(() => {
+        if (!advancedOpen) return;
+        const close = (event: PointerEvent) => { if (event.target instanceof Node && !root.current?.contains(event.target)) setAdvancedOpen(false); };
+        const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); setAdvancedOpen(false); root.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus(); } };
+        document.addEventListener("pointerdown", close);
+        document.addEventListener("keydown", escape, true);
+        return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape, true); };
+    }, [advancedOpen]);
     const activeFields = [...primaryFields, ...advancedFields].filter((field) =>
         activeFieldValue(field, values),
     );

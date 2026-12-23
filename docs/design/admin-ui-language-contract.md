@@ -12,6 +12,38 @@ cho storefront. Contract này không thay đổi quyền, dữ liệu hoặc ngh
 
 ## 1. Cách sử dụng và nguồn chuẩn
 
+Watch storefront controls: the Cover section uses a compact transparent visibility
+row, without a surrounding card. Enabling requires the saved Thông tin/profile
+completion receipt plus existing storefront eligibility, and one shared confirmation
+dialog before mutation. The price visibility switch belongs beside Giá bán in the
+Thông tin section, saves independently and never publishes the product. Publication
+preserves the saved price preference rather than overwriting it from a stale tab.
+
+
+Workspace chrome correction (2026-12-23): each area has one circular `…` command
+menu containing both creation and management commands, retaining the caller's
+permission conditions. Do not render an adjacent standalone `+` for the same area.
+The chat roster and Work pane own separate command/control contexts. Work view,
+scope/type filters and merge tools stay visible in a compact row below its header;
+opening the command menu is not required to discover filtering. The roster/chat
+and chat/Work separators support independent pointer/keyboard resizing and saved
+widths; mobile renders a single pane without resize controls. On mobile business
+headers, retain the blue surface and plain title, without the decorative desktop
+module tile. Descriptive headings center their complete title/subtitle stack;
+subtitles participate in layout instead of overflowing an absolute text slot.
+Relocating a query into a header must remove its empty old wrapper, preserving
+exactly the shared 16px header-to-content gap rather than two accumulated gaps.
+
+The `…` action popup is an action menu, not a tooltip. Workspace menus and row
+menus share `AdminOperationList.actionMenu` and its foundation tokens:4px surface
+padding,8px corners,288px preferred width bounded by16px viewport gutters,
+12px/16px labels and32px rows (44px for coarse pointers). Existing primary
+commands become neutral left-aligned menu rows with the same subtle hover/focus
+surface, never a primary button/card nested inside the popup. Keep callbacks,
+disabled states, permissions, native links and focus restoration unchanged.
+List content inherits the outer workspace gutter once; the external Technical
+list must not add another12/16px horizontal inset inside that content pane.
+
 Hai mẫu tham chiếu về tinh thần và thứ bậc thông tin:
 
 - **Công việc** `/admin/personal-work`: thao tác nhanh, hàng phẳng, metadata
@@ -966,6 +998,17 @@ semantics/component khi có feedback, còn trạng thái nghiệp vụ khác nha
 
 
 ### Document commands belong in a footer, not the workspace header
+
+Watch acquisition intake recap reuses `AdminDetailSection`, the shared
+`ProgressMetric` summary appearance and `PageNotice`, with commands in
+`AdminDocumentFooter` and amounts in `AdminMoney`. Count the same populated
+rows sent in the draft payload; exclude untouched blank rows. Show separate
+fractions for valid positive purchase prices, sale prices and non-placeholder
+titles. A missing-field warning names the original row numbers. Preserve existing
+required title/positive-total guards and the draft/approval flow; incomplete
+optional per-row prices require a shared confirmation before saving the draft.
+These completeness fractions are not an approval or inventory-posting status.
+
 
 Vùng đầu trang dùng cấu trúc chung: page title → mô tả → split workspace; không
 chèn thêm một hàng Lưu nháp/Xem trước/Xuất bản hoặc trạng thái xuất bản giữa

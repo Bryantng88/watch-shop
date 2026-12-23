@@ -1,5 +1,5 @@
 
-import {AdminWorkspaceCreateMenu,AdminWorkspaceManagementMenu,AdminWorkspaceControlsTarget} from "./AdminWorkspaceChrome";
+import {AdminWorkspaceManagementMenu,AdminWorkspaceControlsTarget} from "./AdminWorkspaceChrome";
 import {useId,type CSSProperties,type ReactNode} from "react";
 import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
 import type {SystemIdentityIconId} from "../icons/SystemIdentityIcon";
@@ -35,4 +35,4 @@ export function AdminWorkspaceHeading({ children, navigation = false, compact = 
 /** Same boundary and gutters as a top-level business workspace heading. */
 export function AdminWorkspaceHeader({children,className}:{children:ReactNode;className?:string}){return <header data-admin-workspace-heading className={clsx(s.paneHeader,className)} style={headingStyle}>{children}</header>;}
 
-export function AdminWorkspaceNavigationHeader({title,actions,className}:{title:ReactNode;actions?:ReactNode;className?:string}){return <header data-admin-navigation-header className={clsx(s.navigationHeader,className)} style={headingStyle}><AdminWorkspaceHeading navigation>{title}</AdminWorkspaceHeading><div className={s.navigationActions}><AdminWorkspaceCreateMenu/><AdminWorkspaceManagementMenu/>{actions}</div></header>;}
+export function AdminWorkspaceNavigationHeader({title,actions,className}:{title:ReactNode;actions?:ReactNode;className?:string}){return <header data-admin-navigation-header className={clsx(s.navigationHeader,className)} style={headingStyle}><AdminWorkspaceHeading navigation>{title}</AdminWorkspaceHeading><div className={s.navigationActions}><AdminWorkspaceManagementMenu/>{actions}</div></header>;}

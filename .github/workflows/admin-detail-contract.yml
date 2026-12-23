@@ -31,6 +31,10 @@ on:
       - 'src/domains/personal-work/ui/PersonalWorkShareEditor*'
       - 'src/domains/personal-work/ui/PersonalWorkClient.tsx'
       - 'scripts/check-storefront-visibility-ui.cjs'
+      - 'scripts/check-storefront-publication-gate.cjs'
+      - 'src/domains/watch/ui/edit/StorefrontPriceControl.tsx'
+      - 'src/domains/watch/application/assert-storefront-profile-complete.ts'
+      - 'src/app/api/admin/watches/**/storefront-publish/route.ts'
       - 'src/domains/shared/ui/admin-design-contract/AdminAppearance.css'
       - 'src/domains/shared/ui/admin-design-contract/AdminGroupedPanel.tsx'
       - 'src/domains/shared/ui/admin-design-contract/AdminTechnicalList.module.css'
@@ -103,6 +107,7 @@ jobs:
       - run: node scripts/check-admin-surface-rhythm.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
+      - run: node scripts/check-storefront-publication-gate.cjs
       - run: node scripts/check-storefront-visibility-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright

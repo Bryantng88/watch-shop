@@ -1,10 +1,12 @@
 "use client";
 import {createContext,isValidElement,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useId,useRef,useState,type ReactNode,type RefObject} from "react";
 import {createPortal} from "react-dom";
-import {Plus,Search,X,MoreHorizontal} from "lucide-react";
+import {Search,X,MoreHorizontal} from "lucide-react";
 import {AdminRowActionMenu,type AdminRowMenuAction} from "./AdminRowActionMenu";
 import {AdminLinkAction} from "./AdminLinkAction";
 import {AdminButton} from "./AdminButton";
+import {ADMIN_OPERATION_LIST,ADMIN_OPERATION_LIST_STYLE} from "./AdminOperationList";
+import {ADMIN_UI_FOUNDATION as F} from "./admin-ui.foundation";
 import styles from "./AdminWorkspaceChrome.module.css";
 
 type CreateLink={href:string;label:string};
@@ -51,15 +53,16 @@ export function AdminWorkspaceControls({children}:{children:ReactNode}){
  return chrome?chrome.controls?createPortal(children,chrome.controls):null:<>{children}</>;
 }
 /** A flat, accessible header menu. The host stays mounted so moving commands never owns form state. */
-function WorkspaceCommandMenu({managementMode=false}:{managementMode?:boolean}){
+function WorkspaceCommandMenu(){
  const id=useId(),chrome=useContext(Context),[mounted,setMounted]=useState(false),[open,setOpen]=useState(false),[position,setPosition]=useState({top:0,left:0});
- const fallbackTrigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement|null>(null),trigger=(managementMode?chrome?.managementTrigger:chrome?.trigger)||fallbackTrigger;
+ const fallbackTrigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement|null>(null),trigger=chrome?.trigger||fallbackTrigger;
  useLayoutEffect(()=>setMounted(true),[]);
- const attach=managementMode?chrome?.setManagement:chrome?.setCreate;
- const ref=useCallback((node:HTMLDivElement|null)=>{menu.current=node;attach?.(node);},[attach]);
- useEffect(()=>{if(!open)return;const close=(event:Event)=>{if(event.target instanceof Node&&(menu.current?.contains(event.target)||trigger.current?.contains(event.target)))return;setOpen(false);};const key=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();setOpen(false);trigger.current?.focus();}};document.addEventListener("pointerdown",close,true);document.addEventListener("focusin",close);document.addEventListener("keydown",key);window.addEventListener("resize",close);window.addEventListener("scroll",close,true);const first=menu.current?.querySelector<HTMLElement>('button:not(:disabled),a[href]');first?.focus();return()=>{document.removeEventListener("pointerdown",close,true);document.removeEventListener("focusin",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",close);window.removeEventListener("scroll",close,true);};},[open,trigger]);
+ useLayoutEffect(()=>{if(!open||!menu.current||!trigger.current)return;const box=trigger.current.getBoundingClientRect(),gutter=F.floating.viewportGutter;setPosition({top:Math.max(gutter,Math.min(box.bottom+F.floating.popoverGap,innerHeight-menu.current.offsetHeight-gutter)),left:Math.max(gutter,Math.min(box.right-menu.current.offsetWidth,innerWidth-menu.current.offsetWidth-gutter))});},[open,trigger]);
+ const attach=chrome?.setCreate,attachManagement=chrome?.setManagement;
+ const ref=useCallback((node:HTMLDivElement|null)=>{menu.current=node;},[]);
+ useEffect(()=>{if(!open)return;const close=(event:Event)=>{if(event.target instanceof Node&&(menu.current?.contains(event.target)||trigger.current?.contains(event.target)))return;setOpen(false);};const key=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();setOpen(false);trigger.current?.focus({preventScroll:true});}};document.addEventListener("pointerdown",close,true);document.addEventListener("focusin",close);document.addEventListener("keydown",key);window.addEventListener("resize",close);window.addEventListener("scroll",close,true);const first=menu.current?.querySelector<HTMLElement>('button:not(:disabled),a[href]');first?.focus({preventScroll:true});return()=>{document.removeEventListener("pointerdown",close,true);document.removeEventListener("focusin",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",close);window.removeEventListener("scroll",close,true);};},[open,trigger]);
  if(!chrome)return null;
- return <><AdminButton ref={trigger} hidden={managementMode?!chrome.managementCount:!chrome.createCount&&!chrome.links.length} className={styles.flatAction} variant="quiet" shape={managementMode?"circle":undefined} iconOnly type="button" aria-label={managementMode?"Quản lý khu vực":"Tạo mới trong khu vực"} aria-controls={id} aria-expanded={open} onClick={()=>{const box=trigger.current!.getBoundingClientRect();setPosition({top:box.bottom+8,left:Math.max(8,Math.min(box.right-240,innerWidth-248))});setOpen(v=>!v);}}>{managementMode?<MoreHorizontal/>:<Plus/>}</AdminButton>{mounted&&createPortal(<div id={id} ref={ref} hidden={!open} className={styles.createMenu} style={position} role="group" aria-label={managementMode?"Quản lý khu vực":"Tạo mới trong khu vực"} onClickCapture={event=>{if((event.target as HTMLElement).closest('button,a[href]'))trigger.current?.focus();}} onClick={event=>{if((event.target as HTMLElement).closest('button,a[href]'))setOpen(false);}} onKeyDown={event=>{const items=Array.from(menu.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')||[]);const current=items.indexOf(document.activeElement as HTMLElement);const next=event.key==="ArrowDown"?(current+1)%items.length:event.key==="ArrowUp"?(current-1+items.length)%items.length:event.key==="Home"?0:event.key==="End"?items.length-1:-1;if(next>=0){event.preventDefault();items[next]?.focus();}}}>{!managementMode&&chrome.links.map(link=><AdminLinkAction key={link.href} variant="quiet" href={link.href}>{link.label}</AdminLinkAction>)}</div>,document.body)}</>;
+ return <><AdminButton ref={trigger} hidden={!chrome.managementCount&&!chrome.createCount&&!chrome.links.length} className={styles.flatAction} variant="quiet" shape="circle" iconOnly type="button" aria-label="Thao tác khu vực" aria-controls={id} aria-expanded={open} onClick={()=>{const box=trigger.current!.getBoundingClientRect();setPosition({top:box.bottom+8,left:Math.max(8,Math.min(box.right-240,innerWidth-248))});setOpen(v=>!v);}}>{<MoreHorizontal/>}</AdminButton>{mounted&&createPortal(<div id={id} ref={ref} hidden={!open} className={`${ADMIN_OPERATION_LIST.actionMenu} ${styles.createMenu}`} data-command-menu style={{...ADMIN_OPERATION_LIST_STYLE,...position,zIndex:F.layers.popover}} role="group" aria-label="Thao tác khu vực" onClickCapture={event=>{if((event.target as HTMLElement).closest('button,a[href]'))trigger.current?.focus({preventScroll:true});}} onClick={event=>{if((event.target as HTMLElement).closest('button,a[href]'))setOpen(false);}} onKeyDown={event=>{const items=Array.from(menu.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')||[]);const current=items.indexOf(document.activeElement as HTMLElement);const next=event.key==="ArrowDown"?(current+1)%items.length:event.key==="ArrowUp"?(current-1+items.length)%items.length:event.key==="Home"?0:event.key==="End"?items.length-1:-1;if(next>=0){event.preventDefault();items[next]?.focus({preventScroll:true});}}}>{chrome.links.map(link=><AdminLinkAction key={link.href} variant="quiet" href={link.href}>{link.label}</AdminLinkAction>)}<div ref={attach} data-workspace-create-commands/><div ref={attachManagement} data-workspace-management-commands/></div>,document.body)}</>;
 }
 export function AdminWorkspaceControlsTarget(){
  const chrome=useContext(Context),claim=chrome?.claimControls,ref=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),root=useRef<HTMLDivElement>(null),[open,setOpen]=useState(false);
@@ -74,5 +77,5 @@ export function AdminWorkspaceMoreActions({label,actions}:{label:string;actions:
 export function useWorkspaceChromeActive(){return useContext(Context)!==null;}
 
 export function AdminWorkspaceCreateMenu(){return <WorkspaceCommandMenu/>;}
-export function AdminWorkspaceManagementMenu(){return <WorkspaceCommandMenu managementMode/>;}
+export function AdminWorkspaceManagementMenu(){return <WorkspaceCommandMenu/>;}
 export function AdminWorkspaceManagement({children}:{children:ReactNode}){const chrome=useContext(Context),register=chrome?.registerManagement;useLayoutEffect(()=>register?register():undefined,[register]);return chrome?chrome.management?createPortal(children,chrome.management):null:<>{children}</>;}

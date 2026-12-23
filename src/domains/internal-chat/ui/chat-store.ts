@@ -102,6 +102,8 @@ const uniqueMessages = (rows: ChatMessage[]) => {
 };
 
 export function createChatStore(userId: string) {
+  // Requests overlap, but draft attachments commit in picker order.
+  const uploadCommits = new Map<string, Promise<void>>();
   let selectionIntent=0;
   let state = initial(),
     listeners = new Set<() => void>(),
@@ -810,6 +812,11 @@ export function createChatStore(userId: string) {
     async upload(id: string, file: File, uploadId = crypto.randomUUID()) {
       if (file.size > 10 * 1024 * 1024)
         throw new ChatRequestError("Tệp đính kèm tối đa 10 MB.", 413);
+      const previous = uploadCommits.get(id) || Promise.resolve();
+      let release!: () => void;
+      const commit = new Promise<void>(resolve => { release = resolve; });
+      uploadCommits.set(id, commit);
+      try {
       const form = new FormData();
       form.set("file", file);
       form.set("uploadId", uploadId);
@@ -817,6 +824,7 @@ export function createChatStore(userId: string) {
         `${endpoint}/files?conversationId=${encodeURIComponent(id)}`,
         { method: "POST", body: form },
       );
+      await previous;
       const draft = store.draft(id);
       if (draft.attachments.length >= CHAT_ATTACHMENT_LIMIT) {
         await store.removeFile(id, attachment.id);
@@ -826,6 +834,11 @@ export function createChatStore(userId: string) {
         attachments: [...draft.attachments, attachment],
       });
       return attachment;
+      } finally {
+        await previous;
+        release();
+        if (uploadCommits.get(id) === commit) uploadCommits.delete(id);
+      }
     },
     async removeFile(id: string, attachmentId: string) {
       await request(`${endpoint}/files/${encodeURIComponent(attachmentId)}`, {

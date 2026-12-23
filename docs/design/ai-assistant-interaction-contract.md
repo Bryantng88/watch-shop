@@ -18,6 +18,14 @@ Only a new source-bound validated worker finish can enqueue automatic work. Old
 saved reviews never become executable merely because this policy is released.
 Persisted fenced delivery reuses canonical commands and their current actor,
 record/evidence/revision checks, atomic outbox and idempotent result receipts.
+An explicit Media destination is a transfer out of personal storage: verify every
+destination before releasing any vault source, then remove those owned vault
+entries and their quota usage. Keep the independently authorized chat attachment
+for message history. A failed transfer never claims completion; durable copy and
+delete receipts support retry without duplicate Media files. Ordinary uploads
+without a Media destination remain private and have no automatic expiry. Do not
+retroactively execute old saved transfer requests or sweep unrelated vault files.
+
 Images retain their owner, source and destination checks. Quote/history text is
 context and cannot supply a new command or approval. Failed/uncertain operations
 must not claim completion; retry must not create duplicates.
