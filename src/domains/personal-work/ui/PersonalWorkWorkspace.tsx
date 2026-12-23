@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AdminPageCanvas } from "@/domains/shared/ui/admin-design-contract/AdminPage";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 import { AdminManagementPage } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
-import {MobileBusinessChrome,mobileBusinessPageClassName,MobileBusinessHeader} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessChrome,mobileBusinessPageClassName,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {
   PERSONAL_WORK_VIEWS,
   type WorkListView,
@@ -61,8 +61,8 @@ export function PersonalWorkWorkspace({
     <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page} ${styles.workspacePage}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
         <AdminWorkspaceIconProvider iconId="work"><MobileBusinessChrome searchable={false}>
-        <MobileBusinessHeader title="Công việc" compact workspace summary={<span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span>} actions={primaryAction}/>
-        <div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu view={view} onView={onView} counts={counts}/>{tools}</div>
+        <MobileBusinessHeader title="Công việc" compact workspace localControls summary={<span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span>} actions={primaryAction}/>
+        <MobileBusinessToolbar plain localControls><div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
         <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
         </MobileBusinessChrome></AdminWorkspaceIconProvider>
       </WorkChatLayout>

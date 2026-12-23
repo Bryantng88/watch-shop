@@ -22,21 +22,21 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    await page.setViewportSize({width,height:900});await page.goto(origin+'/?full=1&section=work&theme='+theme);
    const header=page.locator('[data-workspace-header]');await header.waitFor();
    assert.equal(await header.locator('[data-system-icon]').getAttribute('data-system-icon'),'work');
-   const view=page.getByRole('button',{name:'Hiển thị công việc',exact:true});const openTools=async()=>{if(!await view.isVisible())await header.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();};await openTools();
+   const view=page.getByRole('button',{name:'Hiển thị công việc',exact:true});const openTools=async()=>{if(!await view.isVisible())await header.getByRole('button',{name:/^(Tìm kiếm và lọc|Bộ lọc và thao tác)$/}).click();};await openTools();
    if(width>760){
     assert.equal(Math.round((await header.boundingBox()).height),64,'Work header height');
     assert.equal(await header.evaluate(e=>getComputedStyle(e).borderBottomWidth),'1px');
     assert.equal(await header.getByRole('heading',{name:'Công việc',exact:true}).evaluate(e=>getComputedStyle(e).fontSize),'16px');
     const button=await view.boundingBox(),h=await header.boundingBox();assert(button.y>=h.y&&button.y+button.height<=900,'grouped controls stay in inline header or bounded disclosure');
    }else{assert.equal(await header.getByRole('heading',{name:'Công việc',exact:true}).evaluate(e=>getComputedStyle(e).fontSize),'20px');}
-   await view.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();await header.getByText(/Quá hạn · \d+ việc/).waitFor();
+   await view.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();await openTools();assert.match(await view.innerText(),/Quá hạn/);
    await openTools();
    const filter=page.getByRole('button',{name:/^Bộ lọc công việc:/});await filter.click();
    const panel=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await panel.waitFor();
    const box=await panel.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,'filter stays in viewport');
    await panel.getByRole('combobox',{name:'Phạm vi công việc',exact:true}).selectOption('MINE');
    await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});assert.equal(await filter.getAttribute('aria-expanded'),'false');
-   await filter.click();assert.equal(await page.getByRole('group',{name:'Bộ lọc công việc',exact:true}).getByRole('combobox',{name:'Phạm vi công việc',exact:true}).inputValue(),'MINE');await page.keyboard.press('Escape');
+   await openTools();await filter.click();assert.equal(await page.getByRole('group',{name:'Bộ lọc công việc',exact:true}).getByRole('combobox',{name:'Phạm vi công việc',exact:true}).inputValue(),'MINE');await page.keyboard.press('Escape');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no overflow '+width);
    if(process.env.WORKSPACE_SCREENSHOT_DIR&&width===1440){await fs.mkdir(process.env.WORKSPACE_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.WORKSPACE_SCREENSHOT_DIR,'work-header-'+theme+'.png')});}
   }

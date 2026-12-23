@@ -16,9 +16,9 @@ async function main(){
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<=760}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/admin/personal-work?full=1&section=work&appearance='+theme);
   const pane=page.getByLabel('Khu vực công việc',{exact:true}),heading=pane.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
-  const toolbar=pane.locator('[data-work-toolbar]');assert(await toolbar.isVisible(),'work tools remain discoverable');
+  const toolbar=pane.locator('[data-work-toolbar]');if(width<=760){assert.equal(await toolbar.isVisible(),false,'mobile tools start collapsed');await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();}assert(await toolbar.isVisible(),'work tools are reachable from the header filter');
   const views=toolbar.getByRole('button',{name:'Hiển thị công việc',exact:true});await views.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();
-  assert.match(await views.innerText(),/Quá hạn/);
+  if(width<=760)await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.match(await views.innerText(),/Quá hạn/);
   await toolbar.getByRole('button',{name:/^Bộ lọc công việc:/}).click();const filters=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await filters.waitFor();
   await filters.getByLabel('Phạm vi công việc').selectOption('MINE');await filters.getByLabel('Loại công việc').selectOption('GENERAL');
   await page.keyboard.press('Escape');assert.equal(await filters.count(),0);

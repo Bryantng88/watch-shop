@@ -51,7 +51,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    const heading=page.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
    const views=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
-   assert.equal(await views.isVisible(),true,'work views remain visible below the header');
+   assert.equal(await views.isVisible(),false,'mobile work views start collapsed');await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.equal(await views.isVisible(),true,'work views are reachable from header filters');
 
    assert.ok((await views.boundingBox()).height>=44);
    await views.click();assert.equal(await page.getByRole('menuitem').count(),8);await page.keyboard.press('Escape');

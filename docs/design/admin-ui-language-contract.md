@@ -23,9 +23,7 @@ preserves the saved price preference rather than overwriting it from a stale tab
 Workspace chrome correction (2026-12-23): each area has one circular `…` command
 menu containing both creation and management commands, retaining the caller's
 permission conditions. Do not render an adjacent standalone `+` for the same area.
-The chat roster and Work pane own separate command/control contexts. Work view,
-scope/type filters and merge tools stay visible in a compact row below its header;
-opening the command menu is not required to discover filtering. The roster/chat
+The chat roster and Work pane own separate command/control contexts. On desktop, Work view, scope/type filters and merge tools stay visible below its header. On mobile, use the dedicated header filter button; creation stays in the separate command menu. The roster/chat
 and chat/Work separators support independent pointer/keyboard resizing and saved
 widths; mobile renders a single pane without resize controls. On mobile business
 headers, retain the blue surface and plain title, without the decorative desktop
@@ -2772,9 +2770,7 @@ unchanged.
 
 Messages, Work, Watches, Technical and Media share MobileTabHeader.module.css: a
 64px blue primary band, 20px/28px bold title, 16px title inset, 12px trailing
-action inset and 44px touch targets. Business filters/counts stay in their own
-secondary row below the band rather than changing its height. Existing summary
-controls are moved by layout without duplicating their state or callbacks.
+action inset and 44px touch targets. On mobile there is no secondary status/count/quick-filter row. Move all business views and statuses into the existing header filter panel. Work uses the same dedicated filter button and collapses its tools beneath it; desktop keeps its existing summaries and visible tools. Preserve query values, counts, callbacks and permissions.
 Desktop heading layout is unchanged.
 
 Messages keeps 12px of space before the first conversation. Push settings live
@@ -2850,6 +2846,4 @@ controlled queries, permission guards and clearing remain owned by the caller.
 
 Simple notification items have a quiet soft surface and a1px semantic divider
 border. Unread items use the focus surface; read state and hit targets are kept.
-Mobile secondary quick filters sit on the content surface, inheriting body text,
-not the white text of the primary blue band. Keep visible shortcuts and one16px
-header-to-content gap; do not mask layout defects by removing functional filters.
+Mobile uses one64px header without a secondary quick-filter/count row. All status/view controls are reached from the header filter button. Collapsed panels reserve no space; retain one header-to-content gap and preserve desktop summaries.
