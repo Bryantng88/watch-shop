@@ -2865,6 +2865,6 @@ remain available for placements that require quieter navigation icons.
 
 Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.
 
-Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses a layered white storefront with the original striped awning on warm reddish brown, with a translucent rear layer, a simple awning and one door/window; no watch or secondary badge at list size.
+Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses the original layered white storefront with its striped awning and a small watch dial at the lower right, on a warm terracotta-red brown background.
 
 Mobile Work title search shares the authorized list predicate and pagination query/cache key, with a120-character limit. Search combines with status/scope/category and refreshes counts; it does not search only the currently loaded page.
