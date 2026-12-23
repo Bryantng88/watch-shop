@@ -12,6 +12,14 @@ cho storefront. Contract này không thay đổi quyền, dữ liệu hoặc ngh
 
 ## 1. Cách sử dụng và nguồn chuẩn
 
+Watch storefront controls: the Cover section uses a compact transparent visibility
+row, without a surrounding card. Enabling requires the saved Thông tin/profile
+completion receipt plus existing storefront eligibility, and one shared confirmation
+dialog before mutation. The price visibility switch belongs beside Giá bán in the
+Thông tin section, saves independently and never publishes the product. Publication
+preserves the saved price preference rather than overwriting it from a stale tab.
+
+
 Workspace chrome correction (2026-12-23): each area has one circular `…` command
 menu containing both creation and management commands, retaining the caller's
 permission conditions. Do not render an adjacent standalone `+` for the same area.
