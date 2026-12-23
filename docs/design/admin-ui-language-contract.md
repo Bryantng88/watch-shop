@@ -2611,3 +2611,12 @@ updates use the existing store refresh path.
 UnreadBadge owns non-shrinking count/dot geometry and the common attention color.
 Single-digit counts are circular; larger counts grow as pills, capped at 99+. Chat
 rows and mobile business navigation reuse it; long labels must not squeeze badges.
+
+
+### Chat image preview (2026-12-23)
+
+Tapping or clicking a chat image opens the shared AdminImagePreviewDialog rather
+than downloading or opening another tab. Retain the authorized file endpoint with
+inline=1 for image display; an explicit download action keeps the original URL.
+Native modal focus containment, Escape/close and focus return must remain usable
+on desktop and touch. Render the modal outside the transcript clipping surface.
