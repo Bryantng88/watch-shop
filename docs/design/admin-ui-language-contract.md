@@ -2862,3 +2862,5 @@ using the Notification family: solid circular domain tone, a translucent rear
 layer and a white foreground pictogram. Category illustrations must carry distinct
 meaning rather than repeating the generic watch glyph. Existing line/soft variants
 remain available for placements that require quieter navigation icons.
+
+Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.

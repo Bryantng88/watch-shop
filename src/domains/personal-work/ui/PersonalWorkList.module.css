@@ -174,3 +174,6 @@
  .meta .track{width:36px;height:4px;}
  .mobileIdentity{background:transparent!important;}
 }
+
+/* Advanced work administration belongs on desktop; mobile prioritizes daily work. */
+@media(max-width:760px){.desktopWorkAction.desktopWorkAction{display:none!important;}}

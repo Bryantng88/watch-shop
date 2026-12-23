@@ -27,7 +27,6 @@ export function PersonalWorkListToolbar({ inline = false, hideViews = false, vie
       <label>Trạng thái<select aria-label="Trạng thái công việc" value={view} onChange={event=>onView(event.target.value as WorkListView)}>{PERSONAL_WORK_VIEWS.map(([value,label])=><option key={value} value={value}>{label} · {counts?.[value]??0}</option>)}</select></label>
       <label>Phạm vi<select aria-label="Phạm vi công việc" value={scope} onChange={event=>onScope(event.target.value as typeof scope)}><option value="MINE">Của tôi</option><option value="SHARED">Được chia sẻ</option><option value="ALL">Tất cả công việc</option></select></label>
       <label>Loại công việc<select aria-label="Loại công việc" value={domain} onChange={event=>onDomain(event.target.value)}><option value="ALL">Tất cả loại</option>{categories.map(category=><option key={category.key} value={category.key}>{category.parentKey?`WatchShop / ${category.label}`:category.label}</option>)}</select></label>
-      <AdminButton variant="quiet" density="compact" type="button" onClick={onManage}><Settings2 aria-hidden="true"/>Loại việc & màu</AdminButton>
     </div>
     <AdminButton variant="quiet" density="compact" ref={trigger} type="button" aria-label={`Bộ lọc công việc: ${filterLabel}`} aria-controls={open?panelId:undefined} aria-expanded={open} onClick={() => setOpen(value => !value)}><SlidersHorizontal aria-hidden="true"/>Bộ lọc{(domain !== "ALL" || scope !== "ALL") && <span aria-label="Đang lọc công việc">{Number(domain!=="ALL")+Number(scope!=="ALL")}</span>}</AdminButton>
     {open && <PersonalWorkFloatingPanel anchor={trigger.current} onClose={close} label="Bộ lọc công việc" id={panelId} className={styles.filters}>
@@ -36,7 +35,7 @@ export function PersonalWorkListToolbar({ inline = false, hideViews = false, vie
       {summary}
       <label>Phạm vi công việc<select value={scope} onChange={event => onScope(event.target.value as typeof scope)}><option value="MINE">Của tôi</option><option value="SHARED">Được chia sẻ</option><option value="ALL">Tất cả công việc</option></select></label>
       <label>Loại công việc<select value={domain} onChange={event => onDomain(event.target.value as typeof domain)}><option value="ALL">Tất cả loại</option>{categories.map(category => <option value={category.key} key={category.key}>{category.parentKey?`WatchShop / ${category.label}`:category.label}</option>)}</select></label>
-      <div className={styles.filterFooter}><AdminButton variant="quiet" density="compact" type="button" onClick={() => { setOpen(false); onManage(); }}><Settings2 aria-hidden="true" />Loại việc & màu</AdminButton></div>
+      <div className={`${styles.filterFooter} ${styles.desktopWorkAction}`}><AdminButton variant="quiet" density="compact" type="button" onClick={() => { setOpen(false); onManage(); }}><Settings2 aria-hidden="true" />Loại việc & màu</AdminButton></div>
       </div>
     </PersonalWorkFloatingPanel>}
   </div>;
