@@ -660,11 +660,11 @@ function QueueProgressCell({ progress }: { progress: QueueRowProgress }) {
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
   return (
     <ProgressMetric
+      appearance="task"
       value={percent}
       numerator={completed}
       denominator={total}
       layout="compact"
-      className="min-w-[150px] max-w-[170px]"
       label={`Tiến độ Media: ${completed}/${total} đầu việc, ${percent}%`}
     />
   );

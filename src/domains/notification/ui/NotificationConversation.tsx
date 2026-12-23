@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowUpRight,
   Bell,
   Check,
   ChevronDown,
@@ -532,7 +531,6 @@ export function NotificationConversation({
                 data-notification-id={item.id}
                 data-unread={!item.isRead || undefined}
                 className={styles.card}
-                tabIndex={0}
               >
                 <div className={styles.cardTop}>
                   {item.imageUrl ? (
@@ -556,14 +554,12 @@ export function NotificationConversation({
                           <span className={styles.attention}> · Cần xử lý</span>
                         )}
                     </small>
-                    <h3>{item.title}</h3>
+                    <h3>{item.destination ? <Link className={styles.open} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.title}</Link> : item.title}</h3>
                   </div>
-                  <i
-                    className={styles.dot}
-                    data-read={item.isRead || undefined}
-                    aria-hidden={item.isRead || undefined}
-                    aria-label={item.isRead ? undefined : "Chưa đọc"}
-                  />
+                  {!item.isRead&&<AdminButton {...button} className={styles.readAction} aria-label={`Đánh dấu đã đọc: ${item.title}`} title="Đánh dấu đã đọc" onClick={()=>markRead(item.id,true)}>
+                    <i className={styles.dot} aria-hidden="true"/>
+                    <Check size={16} className={styles.readCheck} aria-hidden="true"/>
+                  </AdminButton>}
                 </div>
                 <p>{item.message}</p>
                 <footer>
@@ -576,33 +572,9 @@ export function NotificationConversation({
                       {chatClock(item.createdAt)}
                     </time>
                   </span>
-                  {!item.isRead && (
-                    <AdminButton
-                      {...button}
-                      aria-label={`Đánh dấu đã đọc: ${item.title}`}
-                      onClick={() => markRead(item.id, true)}
-                    >
-                      <Check size={16} />
-                    </AdminButton>
-                  )}
+
                 </footer>
-                {item.destination ? (
-                  <Link
-                    className={styles.open}
-                    href={item.destination}
-                    onClick={() => {
-                      if (!item.isRead)
-                        void writeRead(item.id, true).catch(() => {});
-                    }}
-                  >
-                    Xem chi tiết
-                    <ArrowUpRight size={14} />
-                  </Link>
-                ) : (
-                  <small className={styles.unavailable}>
-                    {item.unavailableReason || "Không có liên kết chi tiết."}
-                  </small>
-                )}
+                {!item.destination&&<small className={styles.unavailable}>{item.unavailableReason || "Không có liên kết chi tiết."}</small>}
               </article>
             </div>
           );

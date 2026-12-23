@@ -13,13 +13,17 @@ async function main(){
  const suffix=randomUUID();const owner=await prisma.user.create({data:{email:`inbox-${suffix}@example.invalid`}}),other=await prisma.user.create({data:{email:`inbox-other-${suffix}@example.invalid`}});
  const user={id:owner.id,roles:[],permissions:[]};
  // Explicit settings isolate pagination/classification tests from the product's quiet defaults.
- const policyKeys=["SYSTEM_TEST","WORK_UPDATED","watch.media.ready_for_publish","SYSTEM_JOB","ORDER_CREATED","PAYMENT_RECEIVED","ACQUISITION_CREATED","LEGACY_UNKNOWN","CUSTOMER_AI_test","TASK_TECHNICAL","payment.paid"];
+ const policyKeys=["BEN_PERMISSION_TEST","BEN_PERMISSION_FAILED","WORK_UPDATED","watch.media.ready_for_publish","SYSTEM_JOB","ORDER_CREATED","PAYMENT_RECEIVED","ACQUISITION_CREATED","LEGACY_UNKNOWN","CUSTOMER_AI_test","TASK_TECHNICAL","payment.paid"];
  const previousPolicies=await prisma.notificationEventPolicy.findMany({where:{eventKey:{in:policyKeys}}});
  for(const eventKey of policyKeys)await prisma.notificationEventPolicy.upsert({where:{eventKey},create:{eventKey,inboxEnabled:true,pushEnabled:false,updatedByUserId:owner.id},update:{inboxEnabled:true,pushEnabled:false,recipientMode:"ELIGIBLE",roleNames:[],userIds:[]}});
 
  try{
-  const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,createdAt:new Date(1700000000000+i),updatedAt:new Date(1700000000000+i)}})));
-  const foreign=await prisma.notification.create({data:{userId:other.id,type:"SYSTEM_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
+  const created=await Promise.all(Array.from({length:61},(_,i)=>prisma.notification.create({data:{userId:owner.id,type:"BEN_PERMISSION_TEST",title:`Thông báo ${i}`,message:`Nội dung ${i}`,createdAt:new Date(1700000000000+i),updatedAt:new Date(1700000000000+i)}})));
+  const foreign=await prisma.notification.create({data:{userId:other.id,type:"BEN_PERMISSION_TEST",title:"PRIVATE_OTHER",message:"PRIVATE_OTHER"}});
+  const healthOnly=await prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_JOB",title:"System incident",message:"Technical-only incident"}});
+  assert.equal((await listInbox(user,new URLSearchParams())).items.some(item=>item.id===healthOnly.id),false,"technical alerts do not leak into the business inbox");
+  await assert.rejects(inboxDetail(user,healthOnly.id),/đã chuyển sang System/);
+  assert.equal((await prisma.notification.findUniqueOrThrow({where:{id:healthOnly.id}})).isRead,false,"excluding technical alerts never deletes or marks them read");
   assert.equal(await inboxUnreadCount(owner.id),61);
   const initialCounts=await inboxCounts(user,new URLSearchParams());assert.deepEqual(initialCounts.states,{all:61,read:0,unread:61});assert.equal(initialCounts.navigation.all,61);assert.equal(initialCounts.navigation.system,61);assert.equal(initialCounts.navigation.business,0);assert.deepEqual(initialCounts.categoryStates.system,initialCounts.states);
   const searched=await inboxCounts(user,new URLSearchParams({q:"Thông báo 1",kind:"system"}));assert.equal(searched.total,11);assert.equal(searched.navigation.all,11);assert.equal(searched.navigation.work,0);
@@ -50,10 +54,10 @@ async function main(){
   const watch=await prisma.watch.create({data:{productId:product.id,movementType:"AUTOMATIC"}});
   const legacy=await prisma.notification.create({data:{userId:owner.id,type:"watch.media.ready_for_publish",title:"Watch",message:"Ready",metadata:{targetType:"WATCH",targetId:watch.id}}});
   assert.equal((await inboxDetail(user,legacy.id)).destination,`/admin/watches/${product.id}`);
-  const unsafe=await prisma.notification.create({data:{userId:owner.id,type:"SYSTEM_TEST",title:"Unknown",message:"No route",metadata:{route:"javascript:alert(1)"}}});assert.equal((await inboxDetail(user,unsafe.id)).destination,null);
-  const types=[{type:"SYSTEM_JOB",priority:"URGENT",metadata:null},{type:"ORDER_CREATED",priority:"HIGH",metadata:null},{type:"PAYMENT_RECEIVED",metadata:{targetType:"ORDER"}},{type:"ACQUISITION_CREATED",metadata:null},{type:"LEGACY_UNKNOWN",metadata:null},{type:"CUSTOMER_AI_test",metadata:{technicalIssueId:"x"}},{type:"TASK_TECHNICAL",metadata:{taskItemId:task.id,technicalIssueId:"x"}}];
+  const unsafe=await prisma.notification.create({data:{userId:owner.id,type:"BEN_PERMISSION_TEST",title:"Unknown",message:"No route",metadata:{route:"javascript:alert(1)"}}});assert.equal((await inboxDetail(user,unsafe.id)).destination,null);
+  const types=[{type:"BEN_PERMISSION_FAILED",priority:"URGENT",metadata:null},{type:"ORDER_CREATED",priority:"HIGH",metadata:null},{type:"PAYMENT_RECEIVED",metadata:{targetType:"ORDER"}},{type:"ACQUISITION_CREATED",metadata:null},{type:"LEGACY_UNKNOWN",metadata:null},{type:"CUSTOMER_AI_test",metadata:{technicalIssueId:"x"}},{type:"TASK_TECHNICAL",metadata:{taskItemId:task.id,technicalIssueId:"x"}}];
   const fixtures=[];for(const item of types)fixtures.push(await prisma.notification.create({data:{...item,metadata:item.metadata??undefined,userId:owner.id,title:"Filter fixture",message:"Transaction API error: complete diagnostic"}}));
-  const all=await prisma.notification.findMany({where:{userId:owner.id}});
+  const all=(await prisma.notification.findMany({where:{userId:owner.id}})).filter(row=>row.id!==healthOnly.id);
   for(const key of ["kind","group","severity"] as const){const values=key==="kind"?["system","activity","business","other"]:key==="group"?["work","orders","payments","stock","technical","media","other"]:["error","attention"];
    for(const value of values){const expected=all.filter(row=>inboxClassification(row)[key]===value).map(row=>row.id).sort();let cursor:string|null=null;const actual:string[]=[];do{const page=await listInbox(user,new URLSearchParams({[key]:value,...(cursor?{cursor}:{})}));actual.push(...page.items.map(row=>row.id));cursor=page.nextCursor;}while(cursor);assert.deepEqual(actual.sort(),expected,`${key}=${value} matches DTO classification including missing JSON`);}}
   const businessExpected=all.filter(row=>{const c=inboxClassification(row);return c.kind==="business"||!["work","other"].includes(c.group);}).map(row=>row.id).sort();

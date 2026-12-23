@@ -44,19 +44,25 @@ export function useAdminSimplePalette(userId?:string){
  return {palette,setPalette};
 }
 
-const NavigationProfileContext = createContext<{profile:NavigationProfile;palette:AdminSimplePalette}>({profile:"simple",palette:"gray"});
+const desktopPaletteQuery="(min-width: 761px)";
+const subscribeDesktopPalette=(notify:()=>void)=>{const query=window.matchMedia(desktopPaletteQuery);query.addEventListener("change",notify);return()=>query.removeEventListener("change",notify);};
+/** Simple palette choices belong to desktop; mobile retains its existing blue UI. */
+export function useAdminDesktopPalette(){return useSyncExternalStore(subscribeDesktopPalette,()=>window.matchMedia(desktopPaletteQuery).matches,()=>false);}
+
+const NavigationProfileContext = createContext<{profile:NavigationProfile;palette:AdminSimplePalette;desktop:boolean}>({profile:"simple",palette:"gray",desktop:false});
 
 /** One user-scoped preference drives every navigation surface in the shell. */
 export function AdminNavigationProfileProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const { profile } = useAdminNavigationProfile(userId);
   const { palette } = useAdminSimplePalette(userId);
+  const desktop=useAdminDesktopPalette();
   useLayoutEffect(() => {
     const root = document.documentElement;
     const previous = root.getAttribute("data-admin-appearance");
-    const colors:Record<string,string>=profile==="dark"?ADMIN_DARK_COLORS:simplePaletteColors(palette);
+    const colors:Record<string,string>=profile==="dark"?ADMIN_DARK_COLORS:desktop?simplePaletteColors(palette):{};
     const keys=Array.from(new Set([...Object.keys(ADMIN_DARK_COLORS),...Object.keys(simplePaletteColors(palette))]));
     const previousPalette=root.getAttribute("data-admin-palette");
-    if(profile==="simple")root.setAttribute("data-admin-palette",palette);else root.removeAttribute("data-admin-palette");
+    if(profile==="simple"&&desktop)root.setAttribute("data-admin-palette",palette);else root.removeAttribute("data-admin-palette");
     const prior = keys.map(key => root.style.getPropertyValue(`--admin-color-${key}`));
     root.setAttribute("data-admin-appearance", profile);
     for (const key of keys) {
@@ -72,20 +78,24 @@ export function AdminNavigationProfileProvider({ userId, children }: { userId: s
         else root.style.removeProperty(`--admin-color-${key}`);
       });
     };
-  }, [profile,palette]);
-  return createElement(NavigationProfileContext.Provider, { value: {profile,palette} }, children);
+  }, [profile,palette,desktop]);
+  return createElement(NavigationProfileContext.Provider, { value: {profile,palette,desktop} }, children);
 }
 
 export function useAdminNavigationTheme() {
-  const {profile,palette} = useContext(NavigationProfileContext);
+  const {profile,palette,desktop} = useContext(NavigationProfileContext);
   const p=ADMIN_SIMPLE_PALETTES[palette];
-  return { profile, palette, theme: profile==="dark"?ADMIN_UI_FOUNDATION.navigationProfiles.dark:{...ADMIN_UI_FOUNDATION.navigationProfiles.simple,active:p.accent,selected:p.selected,hover:p.hover} };
+  return { profile, palette, theme: profile==="dark"?ADMIN_UI_FOUNDATION.navigationProfiles.dark:!desktop?ADMIN_UI_FOUNDATION.navigationProfiles.simple:{...ADMIN_UI_FOUNDATION.navigationProfiles.simple,active:p.accent,selected:p.selected,hover:p.hover} };
 }
 
 
 /** Only the global header gets the saturated surface. Workspace navigation stays on the canvas. */
 export function useAdminHeaderTheme(userId?:string){
  const {profile}=useAdminNavigationProfile(userId),{palette}=useAdminSimplePalette(userId),p=ADMIN_SIMPLE_PALETTES[palette];
+ const desktop=useAdminDesktopPalette();
  const dark=ADMIN_UI_FOUNDATION.navigationProfiles.dark;
+ const mobile=ADMIN_UI_FOUNDATION.navigationProfiles.simple;
+ if(profile==="simple"&&!desktop)return {...mobile,indicator:mobile.active,hoverLine:"transparent",indicatorHeight:"2px",hoverText:mobile.active,focus:mobile.active,search:"transparent",selectedSurface:"transparent"};
  return profile==="dark"?{...dark,indicator:dark.active,hoverLine:"transparent",indicatorHeight:"2px",hoverText:dark.active,focus:dark.active,search:"transparent",selectedSurface:"transparent"}:{background:p.header,text:p.headerText,muted:p.headerMuted,active:p.headerActive,indicator:p.headerActive,hoverLine:p.headerHoverLine,indicatorHeight:p.indicatorHeight,hoverText:p.headerHoverText,hover:p.headerHover,border:p.headerBorder,scheme:"light",focus:p.headerFocus,search:p.search,selectedSurface:"transparent"};
 }
+

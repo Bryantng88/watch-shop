@@ -12,7 +12,7 @@ type ProgressMetricProps = {
   label?: string;
   semantic?: "completion" | "ratio";
   size?: "sm" | "md";
-  appearance?: "default" | "quiet" | "summary";
+  appearance?: "default" | "quiet" | "summary" | "task";
   layout?: "stacked" | "inline" | "compact";
   className?: string;
 };
@@ -35,6 +35,15 @@ export function ProgressMetric({
   const isComplete = normalized === 100;
   const fractionLabel = semantic === "ratio" ? "đang ở đây" : "đầu việc";
   const accessibleLabel = label ?? (hasFraction ? `${numerator}/${denominator} · ${normalized}%` : `${normalized}%`);
+
+  if (appearance === "task") {
+    return <span role="progressbar" aria-label={accessibleLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={normalized}
+      title={hasFraction ? `${numerator}/${denominator} ${fractionLabel} · ${normalized}%` : `${normalized}%`}
+      data-progress-tone={tone} className={cn(styles.task, className)}>
+      <span className={styles.taskTrack}><span style={{width:`${normalized}%`}} /></span>
+      <span>{hasFraction ? <>{numerator}/{denominator}<span className={styles.taskPercent}> · {normalized}%</span></> : `${normalized}%`}</span>
+    </span>;
+  }
 
   if (appearance === "quiet" || appearance === "summary") {
     const quietStyle = {

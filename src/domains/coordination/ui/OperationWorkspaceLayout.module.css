@@ -10,8 +10,7 @@
 .groupButton, .stageButton { display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; min-height: 40px; border: 0; border-radius: 8px; background: transparent; padding: 10px 12px; text-align: left; font: inherit; font-size: 13px; line-height: 20px; color: var(--am-body); cursor: pointer; }
 .groupButton > span, .stageButton > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .groupButton:hover, .stageButton:hover { background: var(--am-soft); color: var(--am-text); }
-.groupButton[aria-current="page"] { font-weight: 600; color: var(--admin-nav-accent); }
-.groupButton[aria-current="page"]:not([data-has-stages]), .stageButton[aria-pressed="true"] { background: var(--admin-nav-selected); color: var(--admin-nav-accent); font-weight: 600; }
+.stageButton[aria-pressed="true"] { background: var(--admin-nav-selected); color: var(--admin-nav-accent); font-weight: 600; }
 .icon { width: 24px; height: 24px; flex-shrink: 0; }
 .stages { margin: 4px 0 8px 20px; padding-left: 8px; border-left: 1px solid var(--admin-color-divider, #f1f5f9); }
 .stageButton { gap: 12px; justify-content: space-between; padding: 8px 10px; font-size: 13px; line-height: 20px; }
@@ -36,4 +35,4 @@
 
 
 /* Simple palette state adapter; Midnight recipes above stay unchanged. */
-:global(html[data-admin-appearance="simple"][data-admin-palette]) .groupButton:hover, :global(html[data-admin-appearance="simple"][data-admin-palette]) .stageButton:hover{background:var(--admin-color-rowHover)}
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .groupButton:hover:not([aria-current="page"]), :global(html[data-admin-appearance="simple"][data-admin-palette]) .stageButton:hover{background:var(--admin-color-rowHover)}

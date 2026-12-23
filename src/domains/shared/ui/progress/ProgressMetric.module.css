@@ -18,3 +18,14 @@
 .summary[data-progress-tone="neutral"] .values { color: var(--admin-color-muted, #64748b); }
 
 .summary[data-progress-tone="success"] .fill { background: var(--admin-color-success, #15803d); }
+
+/* Operations lists mirror the quiet inline checklist indicator in Work. */
+.task.task { display: inline-flex; flex-direction: row; align-items: center; align-self: center; gap: 5px; flex-shrink: 0; padding: 0; margin-top: 0; color: var(--admin-color-body, #475569); font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.taskTrack { display: block; flex: none; width: 36px; height: 4px; overflow: hidden; border-radius: 4px; background: var(--admin-color-softSurface, #f1f5f9); }
+.taskTrack > span { display: block; height: 100%; border-radius: inherit; background: #2563eb; }
+@media(max-width:760px) { .task.task { font-size: 10px; } }
+
+.taskPercent { color: #2563eb; }
+.task[data-progress-tone="neutral"] .taskTrack > span { background: var(--admin-color-tertiary, #94a3b8); }
+.task[data-progress-tone="success"] .taskTrack > span { background: var(--admin-color-success, #15803d); }
+@media(max-width:760px) { .taskTrack { width:24px; height:3px; } .taskPercent { display:none; } }

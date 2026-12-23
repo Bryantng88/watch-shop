@@ -703,7 +703,6 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
       <section className={`${listStyles.pane} order-1 flex min-h-0 flex-col bg-transparent`}>
           {listOnly && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><PersonalWorkListToolbar hideViews={!listOnly} view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />{mediaMergeAction}</div>}
           <div role="list" aria-label="Công việc" data-work-scroll={listOnly || undefined} tabIndex={0} className={listStyles.listViewport}>
-            {items.length > 0 && <div className={listStyles.columns} data-work-list-columns aria-hidden="true"><span>Công việc</span><span>Ngày tạo</span></div>}
             {items.length ? (
               items.map((item) => {
                 const late = !isContinuousWork(item.workType) && !isPersonalEvent(item.workType) && item.status !== "DONE" && isPastDueDate(item.scheduledEndAt || item.dueAt, now);

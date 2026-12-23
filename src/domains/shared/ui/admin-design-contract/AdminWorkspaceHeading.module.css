@@ -26,9 +26,14 @@
 .row{align-items:center}
 @media(max-width:760px){.navigationHeader{margin:0 0 12px;padding:8px 0}}
 
-.copy{position:relative;justify-content:center}
-.description{position:static;max-width:100%;line-height:16px}
+.copy{position:relative}
+.description{position:absolute;top:100%;left:0;max-width:100%;line-height:16px}
 
 .row{container-type:inline-size}
 
 .row{flex-wrap:wrap}
+
+/* Empty portal hosts must not displace the trailing workspace menu. */
+.navigationActions { margin-inline-start:auto; }
+.additionalActions { display:flex; align-items:center; gap:4px; }
+.additionalActions:not(:has(button,a,input,select,textarea,[role="button"])) { display:none; }

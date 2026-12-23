@@ -174,7 +174,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         // Resolve non-update work labels only after current access has been checked.
         const display = businessDisplay || chatDisplay || monitorDisplay || presentation || (item && fullRead ? {title:notificationText(`${item.personalWorkNumber?`CV-${item.personalWorkNumber} · `:""}${item.title}`,110),body:notificationText(notification.title,220),actor:""} : undefined);
         await send({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
-          JSON.stringify({type:"work",kind:row.kind,route:row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:chatDelivery&&metadata?.internalChatId?`chat:${row.userId}:${metadata.internalChatId}`:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
+          JSON.stringify({type:"work",kind:row.kind,route:systemMonitor?"/admin/system/health":row.route,tag:row.notificationKey,...(display?{presentation:{version:1,title:display.title,body:display.body,actor:display.actor},group:chatDelivery&&metadata?.internalChatId?`chat:${row.userId}:${metadata.internalChatId}`:row.kind==="UPDATED"?`work-update:${row.userId}:${row.taskItemId}:${presentation?.scope==="ENTRY"?row.checklistItemId:"full"}`:undefined}:{})}), {vapidDetails:vapid,TTL:900,timeout:5000});
         sent++;
       }
       await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});

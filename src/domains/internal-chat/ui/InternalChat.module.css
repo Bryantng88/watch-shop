@@ -1525,7 +1525,7 @@
 @media(pointer:coarse){.deliveryStatus{min-height:44px;}}
 
 .workspaceNavigation .chatNavigationHeader{margin:0 0 12px;padding:8px 16px}
-@media(max-width:760px){.workspaceNavigation .chatNavigationHeader{margin:0;padding:8px 12px;background-color:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
+@media(max-width:760px){.workspaceNavigation .chatNavigationHeader{margin:0 0 12px;padding:8px 12px;background-color:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
 
 .rosterTools .createLabel{display:none}
 
@@ -1558,3 +1558,25 @@
 @media(max-width:760px){
  .root .messages{box-sizing:border-box;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));}
 }
+
+
+@media(max-width:760px){.workspaceNavigation .chatNavigationHeader{--mobile-tab-header-outset:0px}}
+
+@media(max-width:760px){.workLayout[data-chat-workspace] .workList{padding-top:0}}
+
+/* Images use their own silhouette rather than nested message/photo cards. */
+.message[data-media] .messageBody,
+.workspaceChat .message[data-media] .messageBody {
+  padding: 0;
+  background: transparent;
+}
+.message[data-media] .body:not(:empty) {
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--chat-surface);
+}
+.message[data-media][data-own=true] .body:not(:empty) { background: var(--chat-hover); }
+.message[data-media] .photo { margin-top: 0; margin-bottom: 6px; width: fit-content; }
+.message[data-media] .photo img { width: auto; height: auto; max-width: min(280px,100%); max-height: 360px; background: transparent; }
+.message[data-media] .photo { max-width: min(280px,100%); }

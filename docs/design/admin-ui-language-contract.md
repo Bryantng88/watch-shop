@@ -2646,7 +2646,7 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses ProgressMetric summary: semibold row-sized done/total, a secondary percentage and a 6px track. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Technical case list progress uses the shared ProgressMetric task appearance to match Work: normal-weight inline done/total, a 36px × 4px track and a secondary percentage. Mobile uses a 24px × 3px track and hides the percentage while preserving the fraction and accessible progress value. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 
@@ -2753,3 +2753,83 @@ to Work must not replace or fade the bar, including during slow content loading.
 Open-thread hide/back, permissions, badge counts and reduced motion remain intact.
 The shell's unread subscription is passive and must not mark conversations read.
 Regression: node scripts/check-mobile-navigation-persistence.cjs.
+
+
+
+### Desktop palette boundary / mobile restoration (2026-12-23)
+
+The three Simple palettes apply only above 760px. On phones, retain the existing
+blue headers, blue interaction/focus colors and unfilled bottom-tab active state.
+Do not attach data-admin-palette or apply desktop palette variables on mobile.
+Changing or retaining a desktop preference must not recolor a phone. Palette
+controls are desktop-only; Simple/Dark mode controls retain their previous scope.
+Crossing the viewport breakpoint must remove/restore the desktop variables without
+erasing the preference. Dark and persistent bottom-navigation ownership remain
+unchanged.
+
+
+### Shared mobile tab header band (2026-12-23)
+
+Messages, Work, Watches, Technical and Media share MobileTabHeader.module.css: a
+64px blue primary band, 20px/28px bold title, 16px title inset, 12px trailing
+action inset and 44px touch targets. Business filters/counts stay in their own
+secondary row below the band rather than changing its height. Existing summary
+controls are moved by layout without duplicating their state or callbacks.
+Desktop heading layout is unchanged.
+
+Messages keeps 12px of space before the first conversation. Push settings live
+inside the existing overflow menu rather than as a separate header bell; the
+notification conversation remains in the list. The push menu action opens the
+shared native AdminPanel outside the closing menu and returns focus to the
+overflow trigger. Subscription/permission flows remain in BenPushControls.
+
+Acceptance: node scripts/check-mobile-tab-headers.cjs covers all five bands at
+320/390/760, secondary filters, no overflow, push-menu/dialog/focus and retained
+group creation.
+
+
+### Minimal workspace sidebar (2026-12-23)
+
+Workspace area menus use plain text without module icons. Area-level selection
+retains ARIA/current-route semantics but has no filled selected card, including
+hover over the selected parent. Only nested filters/stages receive a selected
+surface. Apply this in shared route/view navigation and the Operations workspace;
+keep destination icons in the content header and mobile bottom navigation.
+
+
+### System health destination (2026-12-23)
+
+Technical status notifications (`SYSTEM_` / `JOB_`) belong to System → Tình trạng
+hệ thống, including historical records; they are excluded from the user's business
+inbox, its summary and mark-all-read scope. Personal Ben permission requests stay
+in the user inbox. Keep the existing staff/System permission boundary and scope
+notification history to its recipient; admin-only history remains admin-only.
+
+System's global menu shows the shared badge as an orange dot. The health menu
+entry shows the same active-incident total as a red count badge. Counts represent
+unresolved incidents, not unread messages: opening/reading the page never clears
+them. Pair failure/recovery by explicit incident identity (including legacy
+storefront dedupe keys); unrelated jobs must not collapse by title/time. Monitor
+state can confirm recovery when notification delivery/history is incomplete.
+Stale/missing observations must never be presented as healthy. User inbox archival
+must not hide unresolved technical alerts. Push links lead to System health;
+Zalo rules and business notification recipients remain unchanged.
+
+
+Shared view-filter tabs keep a transparent surface in every palette and appearance.
+Selection uses accent text and a2px underline; hover never adds a selected card.
+Exclude `.admin-view-tabs-item` from generic filled-selection adapters while
+retaining keyboard focus, pressed semantics and ordinary nested list selection.
+Regression: node scripts/system-health/tab-appearance.cjs.
+
+
+Admin user avatars: user list DTOs carry the existing avatar value into the shared
+AdminUserAvatar. Existing-user editors expose image preview, upload/replace and
+remove controls only for ADMIN; both staging and avatar-field updates enforce
+that role server-side. File selection stays local until Save; staging must not
+update the account. Cancel retains the saved avatar. Save retries reuse staged
+bytes after an account-update failure. Accept JPEG/PNG/WebP up to5MB, decode
+within16MP, orient and normalize to512px WebP without embedded metadata using
+the existing media storage. New references are target-user-bound managed keys;
+unchanged legacy references remain valid. Never delete an old/shared avatar.
+Regressions: node scripts/check-admin-user-avatar.cjs; node scripts/user-avatar/browser.cjs.

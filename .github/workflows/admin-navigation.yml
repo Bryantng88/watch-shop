@@ -56,3 +56,18 @@ jobs:
       - run: node scripts/check-mobile-navigation-persistence.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
+
+      - run: node scripts/check-system-health.cjs
+      - run: node scripts/check-admin-user-avatar.cjs
+      - run: node scripts/check-mobile-theme-boundary.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
+      - run: node scripts/check-mobile-tab-headers.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
+      - run: node scripts/system-health/browser.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
+      - run: node scripts/user-avatar/browser.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright

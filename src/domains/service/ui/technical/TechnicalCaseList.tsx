@@ -188,7 +188,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
         width: 160,
         cell: (row) => (
           <div className={styles.progressSummary}>
-            {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "success" : "default"}
+            {row.total > 0 ? <ProgressMetric appearance="task" tone={row.stage === "DONE" ? "success" : "default"}
               value={row.done / row.total * 100} numerator={row.done} denominator={row.total}
               caption={`${row.done}/${row.total} hoàn thành`} label={`Tiến độ ${row.refNo || row.title}: ${row.done}/${row.total} hạng mục hoàn thành`} />
               : <span className="text-xs text-slate-500">Chưa có hạng mục</span>}

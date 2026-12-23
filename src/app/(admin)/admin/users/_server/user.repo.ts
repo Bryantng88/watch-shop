@@ -23,6 +23,7 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
                 email: true,
                 username: true,
                 name: true,
+                avatarUrl:true,
                 isActive: true,
                 chatGroupManage:true,
                 personalStorageQuotaBytes:true,
@@ -92,6 +93,7 @@ export async function updateUserRepo(
         email?: string | null;
         username?: string;
         name?: string;
+        avatarUrl?:string|null;
         isActive?: boolean;
         passwordHash?: string;
         roleIds?: string[];
@@ -101,12 +103,13 @@ export async function updateUserRepo(
 ) {
     return db.user.update({
         where: { id },
-        select:{id:true,email:true,name:true},
+        select:{id:true,email:true,name:true,avatarUrl:true},
         data: {
             ...(data.chatGroupManage!==undefined?{chatGroupManage:data.chatGroupManage}:{}),
             ...(data.personalStorageQuotaBytes!==undefined?{personalStorageQuotaBytes:data.personalStorageQuotaBytes}:{}),
             ...(data.email !== undefined ? { email: data.email } : {}),
             ...(data.username !== undefined ? { username: data.username } : {}),
+            ...(data.avatarUrl!==undefined?{avatarUrl:data.avatarUrl}:{}),
             ...(data.name !== undefined ? { name: data.name } : {}),
             ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
             ...(data.passwordHash !== undefined ? { passwordHash: data.passwordHash } : {}),

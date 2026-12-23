@@ -10,8 +10,6 @@
   font-size: 13px;
 }
 .header { color:inherit; }
-.identity {flex:1;min-width:0;}
-.header h2 {min-height:40px;}
 .header > button {
   display: flex;
   align-items: center;
@@ -97,7 +95,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: auto;
-  padding: 0 8px 16px 0;
+  padding: 0 16px 16px;
 }
 .day {
   width: fit-content;
@@ -110,21 +108,22 @@
   line-height: 18px;
 }
 .card {
-  width: min(100%, 480px);
+  position: relative;
+  width: min(100%, 640px);
   box-sizing: border-box;
-  margin: 0 0 12px;
-  padding: 14px 16px;
-  background: var(--admin-color-softSurface, #f6f8fb);
-  border-radius: 12px;
-  border: 1px solid transparent;
+  margin: 0 0 4px;
+  padding: 12px 12px 12px 54px;
+  background: transparent;
+  border-radius: 10px;
+  border: 0;
 }
 .card[data-unread="true"] {
-  border-color: var(--admin-color-divider, #dce4ee);
+  background: var(--admin-color-softSurface, #f6f8fb);
 }
 .cardTop {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
 }
 .cardTop > div {
   min-width: 0;
@@ -145,15 +144,17 @@
 }
 .kindIcon,
 .photo {
+  position: absolute;
+  top: 14px;
+  left: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--admin-color-canvas, #fff);
+  background: var(--admin-color-focusSurface, #edf3fb);
   color: var(--admin-color-link, #3478ca);
 }
 .kindIcon svg,
@@ -168,11 +169,12 @@
 }
 .card > p {
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin: 10px 0;
-  line-height: 1.6;
+  margin: 4px 0 6px;
+  line-height: 1.5;
+  color: var(--admin-color-muted, #6b7b8f);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -194,9 +196,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 28px;
+  min-height: 24px;
   color: var(--admin-color-muted, #6b7b8f);
-  font-size: 10px;
+  font-size: 11px;
 }
 .card footer button {
   display: grid;
@@ -209,21 +211,16 @@
   cursor: pointer;
 }
 .open {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--admin-color-divider, #dce4ee);
-  color: var(--admin-color-link, #3478ca);
+  color: inherit;
   text-decoration: none;
-  font-size: 11px;
-  min-height: 24px;
+  font: inherit;
 }
-.open:hover {
-  text-decoration: underline;
-}
+.open::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.card:has(.open:hover) { background: var(--admin-color-focusSurface, #edf3fb); }
+.open:focus-visible { outline: none; }
+.card:has(.open:focus-visible) { outline: 2px solid var(--admin-color-link, #3478ca); outline-offset: -2px; }
+.card footer button { position: relative; z-index: 1; }
+.cardTop .dot { margin-top: 6px; }
 .unavailable {
   display: block;
   color: var(--admin-color-muted, #6b7b8f);
@@ -299,7 +296,7 @@
     padding: 0 16px 12px;
   }
   .card {
-    padding: 12px 14px;
+    padding: 12px 12px 12px 54px;
   }
   .cardTop h3 {
     font-size: 14px;
@@ -313,10 +310,7 @@
   .card footer {
     font-size: 11px;
   }
-  .open {
-    font-size: 12px;
-    min-height: 32px;
-  }
+  .card footer button { min-width: 44px; min-height: 44px; margin: -10px -8px -10px 0; }
   .systemNote {
     padding: 12px 8px max(12px, env(safe-area-inset-bottom));
     font-size: 11px;
@@ -324,3 +318,12 @@
 }
 
 @media(max-width:760px){.header{--workspace-heading-color:var(--admin-chat-header-text,#fff)}}
+
+/* One read-state position: unread dot becomes its action on hover/focus. */
+.cardTop .readAction{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:28px;padding:0;margin:-4px -4px 0 0;border:0;border-radius:50%;background:transparent;color:var(--admin-color-link,#3478ca);cursor:pointer}
+.readAction .dot,.readAction .readCheck{grid-area:1/1;margin:0}
+.readAction .readCheck{opacity:0}
+.readAction:hover .dot,.readAction:focus-visible .dot{opacity:0}
+.readAction:hover .readCheck,.readAction:focus-visible .readCheck{opacity:1}
+.readAction:focus-visible{outline:2px solid var(--admin-color-link,#3478ca);outline-offset:2px}
+@media(pointer:coarse){.cardTop .readAction{width:44px;height:44px;min-height:44px;margin:-10px -10px -6px 0}}

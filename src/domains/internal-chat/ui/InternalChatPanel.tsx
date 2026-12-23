@@ -825,6 +825,7 @@ export function InternalChatPanel({
                   data-own={!message.ben && message.sender?.id === userId || undefined}
                   data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
                   aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
+                  data-media={message.attachments.length>0&&message.attachments.every(file=>file.mimeType.startsWith("image/"))&&!message.references.length&&!message.replyTo||undefined}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
@@ -1349,4 +1350,5 @@ export function InternalChatPanel({
     </section>
   );
 }
+
 
