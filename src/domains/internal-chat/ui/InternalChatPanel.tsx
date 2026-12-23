@@ -1,5 +1,6 @@
 "use client";
 import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
+import {ChatImageAttachment} from "./ChatImageAttachment";
 import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
@@ -885,23 +886,7 @@ export function InternalChatPanel({
                     )}
                     {message.attachments.map((file) =>
                       file.mimeType.startsWith("image/") ? (
-                        <a
-                          className={styles.photo}
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          key={file.id}
-                          aria-label={`Tải ${file.name}`}
-                        >
-                          <Image
-                            src={`${file.url}?inline=1`}
-                            loading="lazy"
-                            alt={file.name}
-                            width={220}
-                            height={200}
-                            unoptimized
-                          />
-                        </a>
+                        <ChatImageAttachment key={file.id} file={file}/>
                       ) : (
                         <a
                           className={styles.attachment}

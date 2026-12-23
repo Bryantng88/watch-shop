@@ -120,6 +120,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
+          node scripts/check-chat-image-preview.cjs
           node scripts/internal-chat/browser.cjs
           node scripts/notification-conversation/browser.cjs
           node scripts/internal-chat/vault-navigation.cjs

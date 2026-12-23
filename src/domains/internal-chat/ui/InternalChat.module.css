@@ -364,6 +364,11 @@
 }
 .photo {
   display: block;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: transparent;
+  cursor: zoom-in;
   margin-top: 8px;
   max-width: 220px;
   border-radius: 7px;
