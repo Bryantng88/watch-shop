@@ -80,7 +80,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     await page.getByRole('heading', { name: 'Trang chủ website', exact: true }).waitFor();
     const nav = page.getByRole('region', { name: 'Các khối trang chủ' });
     const bar = page.locator('.sfc-document-actions');
-    await bar.waitFor();
+    await bar.waitFor().catch(async error=>{
+      console.error('Document action geometry:',await bar.evaluate(el=>{const nodes=[];for(let node=el;node&&nodes.length<8;node=node.parentElement){const s=getComputedStyle(node),r=node.getBoundingClientRect();nodes.push({tag:node.tagName,classes:node.className,hidden:node.hidden,display:s.display,visibility:s.visibility,container:s.containerType,width:r.width,height:r.height});}return nodes;}));
+      if(process.env.HOME_LAYOUT_SCREENSHOT_DIR){await fs.mkdir(process.env.HOME_LAYOUT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOME_LAYOUT_SCREENSHOT_DIR,'document-actions-failure.png'),fullPage:true});}
+      throw error;
+    });
     assert.equal(await bar.evaluate(el => el.tagName), 'DIV');
     assert.equal(await bar.evaluate(el => Boolean(el.closest('.sfc-heading-links'))), true);
     assert.equal(await page.getByText(/lưu ý về cách hiển thị ảnh/).count(), 0);

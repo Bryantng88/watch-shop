@@ -616,5 +616,5 @@ html[data-admin-appearance="dark"] .sfc-home .sfc-product-results > button { bor
 .sfc-section-nav > [data-admin-heading="area"] { margin-inline-start: 0; }
 
 /* Document actions retain intrinsic width and wrap; they are not a query container. */
-.sfc-section-heading {container-type:normal;flex-wrap:wrap;}
-.sfc-section-heading > .sfc-heading-links {flex:0 0 auto;max-width:100%;}
+.sfc-home .sfc-section-heading {container-type:normal;flex-wrap:wrap;}
+.sfc-home .sfc-section-heading > .sfc-heading-links {flex:0 0 auto;max-width:100%;}
