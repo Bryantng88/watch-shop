@@ -12,7 +12,7 @@ type ProgressMetricProps = {
   label?: string;
   semantic?: "completion" | "ratio";
   size?: "sm" | "md";
-  appearance?: "default" | "quiet";
+  appearance?: "default" | "quiet" | "summary";
   layout?: "stacked" | "inline" | "compact";
   className?: string;
 };
@@ -36,9 +36,14 @@ export function ProgressMetric({
   const fractionLabel = semantic === "ratio" ? "đang ở đây" : "đầu việc";
   const accessibleLabel = label ?? (hasFraction ? `${numerator}/${denominator} · ${normalized}%` : `${normalized}%`);
 
-  if (appearance === "quiet") {
+  if (appearance === "quiet" || appearance === "summary") {
     const quietStyle = {
       "--progress-gap": `${F.progress.quietGap}px`,
+      "--progress-summary-height": `${F.progress.summaryTrackHeight}px`,
+      "--progress-summary-width": `${F.progress.summaryWidth}px`,
+      "--progress-summary-size": `${F.typography.rowTitle.size}px`,
+      "--progress-summary-line": `${F.typography.rowTitle.lineHeight}px`,
+      "--progress-summary-weight": F.typography.rowTitle.weight,
       "--progress-font-size": `${F.typography.metadata.size}px`,
       "--progress-line": `${F.typography.metadata.lineHeight}px`,
       "--progress-muted": F.colors.muted,
@@ -54,7 +59,7 @@ export function ProgressMetric({
       <span role="progressbar" aria-label={accessibleLabel} aria-valuemin={0}
         aria-valuemax={100} aria-valuenow={normalized}
         aria-valuetext={hasFraction ? `${numerator}/${denominator} · ${normalized}%` : `${normalized}%`}
-        className={cn(styles.quiet, isComplete && styles.complete, className)} style={quietStyle}>
+        className={cn(styles.quiet, appearance === "summary" && styles.summary, isComplete && styles.complete, className)} style={quietStyle} data-progress-tone={tone}>
         <span className={styles.values} aria-hidden="true">
           <span className={styles.caption}>{caption || (hasFraction ? `${numerator}/${denominator}` : "Tiến độ")}</span>
           <span className={styles.percentage}>{normalized}%</span>

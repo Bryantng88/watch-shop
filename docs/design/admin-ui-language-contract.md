@@ -2602,3 +2602,7 @@ Nested status, direction and period filters remain text/count only. Colored side
 ### Navigation title alignment and circular roster actions
 
 Area titles align with the leading icon/avatar or label inside their navigation rows, not the row background edge. Shared navigation titles use the same 12px inner inset as links; conversation headers use their row identity inset. Checkbox-led Website section navigation retains its zero inset. The conversation header action uses the opt-in shared quiet circular button shape, with a subtle theme surface, keyboard focus, hover/pressed feedback and the existing touch target. Other quiet actions retain their existing shape.
+
+### Technical case progress summary
+
+Technical case list progress uses ProgressMetric summary: semibold row-sized done/total, a secondary percentage and a 6px track. Active case progress is blue, classification uses an amber stage dot, and completed cases retain neutral counts/fill/status without a badge or success flash. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.

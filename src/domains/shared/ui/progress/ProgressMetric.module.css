@@ -6,3 +6,13 @@
 .fill { display: block; height: 100%; border-radius: inherit; background: var(--progress-fill); }
 .complete .fill { background: var(--progress-success); }
 .complete .percentage { color: var(--progress-success-text); }
+
+/* A stronger table summary, without introducing a card or a completion badge. */
+.summary { gap: var(--progress-gap); max-width: var(--progress-summary-width); }
+.summary .values { color: var(--admin-color-body, #334155); }
+.summary .caption { font-size: var(--progress-summary-size); line-height: var(--progress-summary-line); font-weight: var(--progress-summary-weight); }
+.summary .percentage { color: var(--admin-color-muted, #64748b); font-size: 12px; font-weight: 400; }
+.summary .track { height: var(--progress-summary-height); background: var(--admin-color-divider, #e2e8f0); }
+.summary .fill { background: var(--admin-color-link, #2563eb); }
+.summary[data-progress-tone="neutral"] .fill { background: var(--admin-color-tertiary, #94a3b8); }
+.summary[data-progress-tone="neutral"] .values { color: var(--admin-color-muted, #64748b); }

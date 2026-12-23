@@ -29,7 +29,7 @@ import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 
 import { TechnicalBulkVendor } from "./TechnicalBulkVendor";
 const labels={ALL:"Tất cả",INSPECT:"Kiểm tra phân loại",PROCESSING:"Đang xử lý",DONE:"Đã xong"};
-function Stage({stage}:{stage:keyof typeof labels|"CANCELED"}){return <VisualStatusSignal variant="dot" label={stage==="CANCELED"?"Đã hủy":labels[stage]} tone={stage==="PROCESSING"?"blue":"slate"} indicator={stage==="PROCESSING"}/>;}
+function Stage({stage,attention=false}:{stage:keyof typeof labels|"CANCELED";attention?:boolean}){return <VisualStatusSignal variant="dot" label={stage==="CANCELED"?"Đã hủy":labels[stage]} tone={stage==="PROCESSING"?"blue":attention&&stage==="INSPECT"?"amber":"slate"} indicator={stage==="PROCESSING"||attention&&stage==="INSPECT"}/>;}
 const date=(value:string|null)=>value?new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value)):"Chưa có hạn";
 function Photo({src,title}:{src:string|null;title:string}){const [failed,setFailed]=useState(false);const url=resolveMediaPreviewSrc(src);return url&&!failed?
  // eslint-disable-next-line @next/next/no-img-element -- Existing authenticated media URL; no new image access surface.
@@ -187,12 +187,13 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
         label: "Tiến độ",
         width: 160,
         cell: (row) => (
-          <>
-            <span className="mb-2 block tabular-nums text-slate-600">
-              {row.done}/{row.total} hoàn thành
-            </span>
-            <Stage stage={row.stage} />
-          </>
+          <div className={styles.progressSummary}>
+            {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "neutral" : "default"}
+              value={row.done / row.total * 100} numerator={row.done} denominator={row.total}
+              caption={`${row.done}/${row.total} hoàn thành`} label={`Tiến độ ${row.refNo || row.title}: ${row.done}/${row.total} hạng mục hoàn thành`} />
+              : <span className="text-xs text-slate-500">Chưa có hạng mục</span>}
+            <Stage stage={row.stage} attention />
+          </div>
         ),
       },
       {
