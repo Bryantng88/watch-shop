@@ -18,4 +18,3 @@
 .summary[data-progress-tone="neutral"] .values { color: var(--admin-color-muted, #64748b); }
 
 .summary[data-progress-tone="success"] .fill { background: var(--admin-color-success, #15803d); }
-.summary[data-progress-tone="success"] .caption { color: var(--admin-color-success, #15803d); }
