@@ -22,11 +22,11 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
   const p=await browser.newPage({viewport:{width,height:844}});await p.goto(origin);const roster=p.getByRole('navigation',{name:'Danh sách hội thoại'});
   await roster.getByRole('button',{name:'Vintic',exact:true}).getByText('Bạn: Tin cuối do tôi gửi',{exact:true}).waitFor();assert.equal(await roster.getByRole('button',{name:'Nhắn riêng với Đạt',exact:true}).getByText('Bạn: Tin cuối do tôi gửi',{exact:true}).count(),1);assert.equal(await roster.getByRole('button',{name:'Kho riêng',exact:true}).getByText('Ben: Ben đã trả lời yêu cầu này.',{exact:true}).count(),1);
   for(const name of ['Vintic','Nhắn riêng với Đạt','Kho riêng']){
-   const row=roster.getByRole('button',{name,exact:true}),meta=row.locator('[class*=navMeta]'),time=await meta.locator('time').boundingBox(),badge=await meta.locator('small').boundingBox(),box=await row.boundingBox();
+   const row=roster.getByRole('button',{name,exact:true}),meta=row.locator('[class*=navMeta]'),time=await meta.locator('time').boundingBox(),badge=await meta.locator('[data-unread-badge]').boundingBox(),box=await row.boundingBox();
    assert(time.y+time.height<=badge.y,'time stays above unread count');assert(Math.abs(time.x+time.width-badge.x-badge.width)<1,'time and count share a right edge');assert(box.x+box.width-badge.x-badge.width<12,'metadata stays at the trailing row edge');
-   assert.equal(await meta.locator('small').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 91, 99)');
+   assert.equal(await meta.locator('[data-unread-badge]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 91, 99)');
   }
-  assert.equal(await roster.getByRole('button',{name:'Kho riêng',exact:true}).locator('[class*=navMeta] small').textContent(),'99+');
+  assert.equal(await roster.getByRole('button',{name:'Kho riêng',exact:true}).locator('[class*=navMeta] [data-unread-badge]').textContent(),'99+');
   await roster.getByRole('button',{name:'Vintic',exact:true}).click();await p.getByRole('article').last().waitFor();
   const typing=p.getByRole('status').filter({hasText:'Đạt đang soạn tin'});await typing.waitFor();assert.match(await typing.innerText(),/Đạt đang soạn tin/);assert.equal(await typing.locator('img,[title="Đạt"]').count(),0,'typing status does not repeat the participant avatar');assert(!(await typing.innerText()).includes('…'),'no literal ellipsis beside animation');assert.equal(await typing.locator('[class*=typingDots] i').count(),3,'one animated ellipsis, no duplicate punctuation');
   const scroller=p.locator('[class*=messages]').filter({has:p.getByRole('article')}).first(),input=p.getByRole('textbox',{name:'Nội dung tin nhắn',exact:true});

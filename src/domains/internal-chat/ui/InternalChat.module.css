@@ -1525,7 +1525,7 @@
 @media(pointer:coarse){.deliveryStatus{min-height:44px;}}
 
 .chatNavigationHeader{margin:0 0 12px;padding:8px 16px}
-@media(max-width:760px){.chatNavigationHeader{margin:0;padding:8px 12px;background:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
+@media(max-width:760px){.chatNavigationHeader{margin:0;padding:8px 12px;background-color:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
 
 .rosterTools .createLabel{display:none}
 

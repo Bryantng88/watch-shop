@@ -18,7 +18,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  try{
   for(const width of [320,390,760]){
-   const page=await browser.newPage({viewport:{width,height:844}});
+   const page=await browser.newPage({viewport:{width,height:844},hasTouch:true});
    for(const [route,title] of [['/admin/ben/watches','Đồng hồ'],['/admin/services/technician?from=ben','Phiếu kỹ thuật'],['/admin/ben/media','Media']]){
     await page.goto(origin+route);
     const heading=page.getByRole('heading',{name:title,exact:true});await heading.waitFor();
@@ -49,7 +49,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
    const views=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
    assert.equal(await views.isVisible(),false,'work views live in the menu');
-   await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
+   await page.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();
    assert.ok((await views.boundingBox()).height>=44);
    await views.click();assert.equal(await page.getByRole('menuitem').count(),8);await page.keyboard.press('Escape');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

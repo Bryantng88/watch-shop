@@ -10,6 +10,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
+import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 
 export function WorkChatLayout({
@@ -136,7 +137,7 @@ export function WorkChatLayout({
           className={styles.workspaceNavigation}
           aria-label="Menu hội thoại"
         >
-          <AdminWorkspaceNavigationHeader title={mobile?"Tin nhắn":"Trao đổi"} className={styles.chatNavigationHeader} actions={<><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</>}/>
+          <AdminWorkspaceNavigationHeader title={mobile?"Tin nhắn":"Trao đổi"} className={`${styles.chatNavigationHeader} ${mobile ? surfaces.header : ""}`} actions={<><div ref={setHeaderActionsTarget}/>{mobile&&business.pushControls}</>}/>
 
           <div className={styles.rosterStatus}>
             {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
