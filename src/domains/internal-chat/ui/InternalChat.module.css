@@ -1555,3 +1555,6 @@
  .workspaceNavigation .navCopy{justify-content:center;gap:2px}
 }
 .rosterTools .createLabel{display:inline}
+@media(max-width:760px){
+ .root .messages{box-sizing:border-box;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));}
+}
