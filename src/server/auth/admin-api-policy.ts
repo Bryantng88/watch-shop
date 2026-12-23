@@ -229,7 +229,7 @@ export function getAdminApiPolicy(pathname: string, method: string): AdminAccess
         return anyOf(read ? PERMISSIONS.TASK_VIEW : PERMISSIONS.ACTIVITY_EDIT);
     }
 
-    if (/^\/api\/admin\/system\/jobs(\/|$)/.test(pathname)) {
+    if (/^\/api\/admin\/system\/(jobs|health)(\/|$)/.test(pathname)) {
         return anyOf(PERMISSIONS.SYSTEM_JOB_VIEW);
     }
     if (/^\/api\/admin\/system\/(workflows|blueprints)(\/|$)/.test(pathname)) {
@@ -284,7 +284,7 @@ export function getAdminPagePolicy(pathname: string): AdminAccessPolicy | null {
     if (/^\/admin\/straps(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.ACCESSORY_VIEW);
     if (/^\/admin\/(tasks|task-items|work-cases|workflows|coordination)(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.TASK_VIEW);
     if (/^\/admin\/activity(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.ACTIVITY_READ);
-    if (/^\/admin\/system\/(jobs|job-logs|channels)(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.SYSTEM_JOB_VIEW);
+    if (/^\/admin\/system\/(jobs|job-logs|channels|health)(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.SYSTEM_JOB_VIEW);
     if (/^\/admin\/system\/(workflows|blueprints)(\/|$)/.test(pathname)) return anyOf(PERMISSIONS.TASK_VIEW, PERMISSIONS.WORK_CASE_MANAGE);
     if (pathname === "/admin/users/new") return anyOf(PERMISSIONS.USER_CREATE, PERMISSIONS.USER_MANAGE);
     if (pathname === "/admin/users/roles") return anyOf(PERMISSIONS.USER_MANAGE);

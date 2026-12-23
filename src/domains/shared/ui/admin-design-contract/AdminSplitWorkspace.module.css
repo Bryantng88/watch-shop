@@ -68,3 +68,5 @@ button.navigationLink:disabled { opacity: .5; cursor: default; }
   color: var(--am-body);
   font-weight: 400;
 }
+
+.navigationGroupLabel{margin:8px 12px 4px;font:500 12px/16px var(--am-font);color:var(--am-muted)}

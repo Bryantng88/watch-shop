@@ -1,6 +1,7 @@
 .layout { min-width: 0; }
 .desktop { display: none; }
 .content { min-width: 0; }
+.content :global([data-admin-workspace-controls]:empty){display:none}
 .mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--admin-color-divider, #f1f5f9); }
 .mobile > label:only-child { grid-column: 1 / -1; }
 .mobile label { display: flex; min-width: 0; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: var(--am-muted); }
