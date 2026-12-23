@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { prepareWorkImageUpload } from "@/domains/work-media/ui/prepare-work-image-upload";
 import styles from "./InternalChat.module.css";
 export type ChatMediaHandle = { camera:()=>void; choose:()=>void; add:(files:File[])=>void };
-type Pending = {id:string;file:File;url:string|null;status:string;error:boolean;prepared?:File};
+type Pending = {id:string;file:File;url:string|null;status:string;error:boolean;prepared?:File;active?:boolean};
 type Queue = {pending:{current:Pending[]};running:{current:boolean};listeners:Set<()=>void>};
 const queues = new WeakMap<object,Map<string,Queue>>();
 function mediaQueue(scope:object,id:string){let rooms=queues.get(scope);if(!rooms){rooms=new Map();queues.set(scope,rooms);}let queue=rooms.get(id);if(!queue){queue={pending:{current:[]},running:{current:false},listeners:new Set()};rooms.set(id,queue);}return queue;}
@@ -24,7 +24,7 @@ export const ChatMediaComposer = forwardRef<ChatMediaHandle,{
   useEffect(()=>{const listener=()=>{render(n=>n+1);callbacks.current.onBusy(queue.pending.current.length>0);};queue.listeners.add(listener);callbacks.current.onBusy(queue.pending.current.length>0);return()=>{queue.listeners.delete(listener);};},[queue]);
   async function drain(){
     if(running.current)return;running.current=true;
-    try {for(;;){const row=pending.current.find(r=>!r.error);if(!row)break;
+    async function worker(){for(;;){const row=pending.current.find(r=>!r.error&&!r.active);if(!row)break;row.active=true;
       try {
         row.status="Đang chuẩn bị…";update();
         row.prepared ||= row.file.type.startsWith("image/") ? await prepareWorkImageUpload(row.file) : row.file;
@@ -32,9 +32,11 @@ export const ChatMediaComposer = forwardRef<ChatMediaHandle,{
         await callbacks.current.upload(row.prepared,row.id);
         if(row.url)URL.revokeObjectURL(row.url);
         pending.current=pending.current.filter(r=>r.id!==row.id);
-      } catch(error){row.error=true;row.status=error instanceof Error?error.message:"Chưa tải được. Hãy thử lại.";}
+      } catch(error){row.error=true;row.status=error instanceof Error?error.message:"Chưa tải được. Hãy thử lại.";}finally{row.active=false;}
       update();
-    }} finally {running.current=false;update();}
+    }}
+    // Bound concurrency: overlap network uploads without flooding a phone/NAS.
+    try {await Promise.all([worker(),worker()]);}finally {running.current=false;update();}
   }
   function add(files:File[]){
     if(callbacks.current.disabled)return;

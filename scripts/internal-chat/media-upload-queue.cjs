@@ -1,0 +1,21 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Real composer with controlled upload promises; no storage writes. */
+const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path');
+(async()=>{
+ const root=path.resolve(__dirname,'../..');
+ const built=await build({stdin:{resolveDir:root,loader:'tsx',contents:`import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';import{ChatMediaComposer}from'./src/domains/internal-chat/ui/ChatMediaComposer';
+ const scope={};window.jobs=[];window.completed=[];window.errors=[];window.active=0;window.maxActive=0;
+ function Fixture(){const ref=useRef(null),[count,setCount]=useState(0),[shown,setShown]=useState(true);window.add=names=>ref.current.add(names.map(name=>new File(['fixture'],name,{type:'application/pdf'})));window.toggle=()=>setShown(value=>!value);return <>{shown&&<ChatMediaComposer ref={ref} scope={scope} conversationId="room" count={count} disabled={false} onBusy={value=>window.busy=value} onError={error=>window.errors.push(error)} upload={(file,id)=>new Promise((resolve,reject)=>{window.active++;window.maxActive=Math.max(window.maxActive,window.active);window.jobs.push({name:file.name,id,finish:(fail=false)=>{window.active--;if(fail)reject(Error('Fixture upload failed'));else{window.completed.push(id);setCount(value=>value+1);resolve({id});}}});})}/>}</>};createRoot(document.getElementById('root')).render(<Fixture/>);`},bundle:true,write:false,format:'iife',jsx:'automatic',plugins:[{name:'image-port',setup(b){b.onResolve({filter:/^next\/image$/},()=>({path:'image',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'tsx',resolveDir:root,contents:`import React from'react';export default function Image({unoptimized,...props}){return <img {...props}/>}`}));}}]});
+ const server=http.createServer((_req,res)=>{res.setHeader('content-type','text/html');res.end('<meta charset="utf-8"><div id="root"></div><script>'+built.outputFiles.find(f=>f.path.endsWith('.js')).text+'</script>');});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true});
+ try{const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>Boolean(window.add));
+  await page.evaluate(()=>window.add(['one.pdf','two.pdf','three.pdf']));await page.waitForFunction(()=>window.jobs.length===2);assert.equal(await page.evaluate(()=>window.active),2);
+  await page.evaluate(()=>window.add(['blocked.pdf']));assert.equal(await page.evaluate(()=>window.errors.length),1);
+  await page.evaluate(()=>window.jobs[0].finish());await page.waitForFunction(()=>window.jobs.length===3);assert.equal(await page.evaluate(()=>window.active),2);
+  await page.evaluate(()=>{window.jobs[1].finish(true);window.jobs[2].finish();});await page.getByRole('button',{name:'Thử tải lại two.pdf'}).waitFor();
+  assert.equal(await page.evaluate(()=>window.busy),true,'failed pending attachment still blocks send');
+  await page.getByRole('button',{name:'Thử tải lại two.pdf'}).click();await page.waitForFunction(()=>window.jobs.length===4);assert.equal(await page.evaluate(()=>window.jobs[1].id===window.jobs[3].id),true,'retry retains stable upload identity');
+  await page.evaluate(()=>window.toggle());await page.waitForFunction(()=>document.querySelector('input')===null);await page.evaluate(()=>window.toggle());await page.getByRole('status').waitFor();assert.equal(await page.evaluate(()=>window.jobs.length),4,'remount does not duplicate running uploads');
+  await page.evaluate(()=>window.jobs[3].finish());await page.waitForFunction(()=>window.busy===false);assert.equal(await page.evaluate(()=>window.maxActive),2);assert.equal(await page.evaluate(()=>new Set(window.completed).size),3);assert.equal(await page.getByRole('status').count(),0);
+  console.log('PASS bounded two-upload concurrency, queue progress, failed-send blocking, stable retry ID and in-flight remount without duplication. Controlled uploads; no throughput claim.');
+ }finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(error=>{console.error(error);process.exitCode=1;});

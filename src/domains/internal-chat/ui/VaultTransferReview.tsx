@@ -16,7 +16,7 @@ export function VaultTransferReview({review}:{review:Review}){
  return <div className={styles.refFields} onClick={e=>e.stopPropagation()}><strong>{current.label}</strong>
  {current.status==="PREPARED"&&<small>Yêu cầu chưa được thực hiện. Nhắn lại đích đến trong chat để tiếp tục; không cần duyệt riêng.</small>}
  {current.status==="APPROVED"&&<small role="status">Đang đưa ảnh vào Media…</small>}
- {current.status==="SUCCEEDED"&&<small role="status">Đã đưa vào Media · Bản gốc vẫn ở Kho riêng.</small>}
+ {current.status==="SUCCEEDED"&&<small role="status">Đã đưa vào Media.</small>}
  {current.location&&<small className={styles.vaultLocation}>Thư mục trong “Tìm ảnh NAS”: <code>{current.location}</code></small>}
  {current.status==="FAILED"&&<><small>Chưa hoàn tất. Thử lại sẽ tiếp tục cùng yêu cầu.</small><AdminButton disabled={busy} onClick={()=>void approve()}>Thử lại</AdminButton></>}
  {error&&<p role="alert" className={styles.error}>{error}</p>}</div>;
