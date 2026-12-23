@@ -2814,3 +2814,10 @@ state can confirm recovery when notification delivery/history is incomplete.
 Stale/missing observations must never be presented as healthy. User inbox archival
 must not hide unresolved technical alerts. Push links lead to System health;
 Zalo rules and business notification recipients remain unchanged.
+
+
+Shared view-filter tabs keep a transparent surface in every palette and appearance.
+Selection uses accent text and a2px underline; hover never adds a selected card.
+Exclude `.admin-view-tabs-item` from generic filled-selection adapters while
+retaining keyboard focus, pressed semantics and ordinary nested list selection.
+Regression: node scripts/system-health/tab-appearance.cjs.
