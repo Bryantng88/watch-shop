@@ -1,5 +1,5 @@
 "use client";
-import {NotificationAvatar} from "./NotificationAvatar";
+import {AdminWorkspaceHeader,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {NotificationPreferencesDialog} from "./NotificationPreferencesDialog";
 import {Settings2} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -389,7 +389,7 @@ export function NotificationConversation({
   return (
     <section className={styles.root} aria-label="Hội thoại Thông báo">
       {preferencesOpen&&<NotificationPreferencesDialog userId={userId} onClose={()=>setPreferencesOpen(false)} onChanged={()=>{void onRefreshSummary();}}/>}
-      <header className={styles.header}>
+      <AdminWorkspaceHeader className={styles.header}>
         {onBack && (
           <AdminButton
             {...button}
@@ -399,18 +399,8 @@ export function NotificationConversation({
             <ArrowLeft />
           </AdminButton>
         )}
-        <span className={styles.avatar}>
-          <NotificationAvatar />
-        </span>
         <div className={styles.identity}>
-          <b>Thông báo</b>
-          <small>
-            {view==="archived"?"Lịch sử đã lưu trữ · không tính badge":unread === undefined
-              ? "Từ hệ thống"
-              : unread
-                ? `${unread} chưa đọc`
-                : "Đã đọc tất cả"}
-          </small>
+          <AdminWorkspaceHeading iconId="notification" description={view==="archived"?"Lịch sử đã lưu trữ · không tính badge":unread===undefined?"Từ hệ thống":unread?`${unread} chưa đọc`:"Đã đọc tất cả"}>Thông báo</AdminWorkspaceHeading>
         </div>
         <AdminButton {...button} aria-label="Tùy chọn nhận thông báo" onClick={()=>setPreferencesOpen(true)}><Settings2/></AdminButton>
         <AdminButton
@@ -429,7 +419,7 @@ export function NotificationConversation({
         >
           <SlidersHorizontal />
         </AdminButton>
-      </header>
+      </AdminWorkspaceHeader>
       <div className={styles.tools}>
         <AdminButton
           variant="contextual"

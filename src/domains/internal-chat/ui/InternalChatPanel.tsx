@@ -1,4 +1,9 @@
 "use client";
+import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
+import {ChatImageAttachment} from "./ChatImageAttachment";
+import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
+import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
@@ -123,7 +128,7 @@ const kindNames = {
 const time=chatFullTime;
 function ConversationMeta({message,unread=0}:{message?:{createdAt:string}|null;unread?:number}) {
   if(!message&&!unread)return null;
-  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<small className={styles.unreadBadge} aria-label={`${unread} tin nhắn chưa đọc`}>{unread>99?"99+":unread}</small>}</span>;
+  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<UnreadBadge count={unread} label={`${unread} tin nhắn chưa đọc`}/>}</span>;
 }
 
 function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
@@ -512,28 +517,16 @@ export function InternalChatPanel({
     setModal(next);
     setPicker(null);
   };
+  const [mentionQuery,setMentionQuery] = useState("");
   const referenceToken = useRef<{start:number;end:number;value:string}|null>(null);
   const [referenceQuery,setReferenceQuery] = useState("");
   const chooseReferenceKind = (kind:ChatReferenceInput["type"]) => {setModalError("");setReferenceQuery("");setPicker(kind);};
   const insertMention = (person: ChatPerson | "ben") => {
-    const current = store.draft(id),
-      name = person === "ben" ? "Ben" : person.name;
-    store.updateDraft(id, {
-      body:
-        current.body.replace(/(?:^|\s)@$/, "") +
-        (current.body &&
-        !current.body.endsWith(" ") &&
-        !current.body.endsWith("@")
-          ? " "
-          : "") +
-        `@${name} `,
-      mentions:
-        person === "ben"
-          ? current.mentions
-          : [...new Set([...current.mentions, person.id])],
-    });
-    setPicker(null);
-    textarea.current?.focus();
+    const current = store.draft(id), name = person === "ben" ? "Ben" : person.name;
+    const next = insertChatMention(current.body,name,referenceToken.current);
+    store.updateDraft(id, {body:next.body,mentions:person === "ben" ? current.mentions : [...new Set([...current.mentions,person.id])]});
+    referenceToken.current=null;setMentionQuery("");setPicker(null);
+    requestAnimationFrame(()=>{textarea.current?.focus();textarea.current?.setSelectionRange(next.caret,next.caret);});
   };
   const send = async (retryMessage?: ChatMessage) => {
     if (!id || sending || uploading[id]) return;
@@ -596,7 +589,7 @@ export function InternalChatPanel({
   const renderText = (message: ChatMessage) => {
     const names = people
       .filter((p) => message.mentionedUserIds.includes(p.id))
-      .map((p) => p.name)
+      .map((p) => p.name.normalize("NFC"))
       .concat(/@Ben/.test(message.body) ? ["Ben"] : [])
       .sort((a, b) => b.length - a.length);
     if (!names.length) return message.body;
@@ -605,10 +598,10 @@ export function InternalChatPanel({
     );
     const pattern = new RegExp(
       `(@(?:${escaped.join("| ").replace(/\| /g, "|")}))`,
-      "g",
+      "giu",
     );
-    return message.body.split(pattern).map((part, index) =>
-      part.startsWith("@") && names.includes(part.slice(1)) ? (
+    return message.body.normalize("NFC").split(pattern).map((part, index) =>
+      part.startsWith("@") && names.some(name=>name.normalize("NFC").toLocaleLowerCase("vi")===part.slice(1).toLocaleLowerCase("vi")) ? (
         <span className={styles.mention} key={index}>
           {part}
         </span>
@@ -628,8 +621,8 @@ export function InternalChatPanel({
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+      {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceMoreActions label="Quản lý hội thoại" actions={[{key:"groups",label:"Các nhóm bạn quản lý",onSelect:()=>showModal({kind:"groups"})}]}/>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
@@ -729,7 +722,7 @@ export function InternalChatPanel({
                     </p>
                   </span>
                   {Boolean(chat?.unreadCount) && (
-                    <small className={styles.unreadBadge} aria-label={`${chat?.unreadCount} tin nhắn chưa đọc`}>{(chat?.unreadCount || 0) > 99 ? "99+" : chat?.unreadCount}</small>
+                    <UnreadBadge count={chat?.unreadCount||0} label={`${chat?.unreadCount} tin nhắn chưa đọc`}/>
                   )}
                 </Button>
               );
@@ -893,23 +886,7 @@ export function InternalChatPanel({
                     )}
                     {message.attachments.map((file) =>
                       file.mimeType.startsWith("image/") ? (
-                        <a
-                          className={styles.photo}
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          key={file.id}
-                          aria-label={`Tải ${file.name}`}
-                        >
-                          <Image
-                            src={`${file.url}?inline=1`}
-                            loading="lazy"
-                            alt={file.name}
-                            width={220}
-                            height={200}
-                            unoptimized
-                          />
-                        </a>
+                        <ChatImageAttachment key={file.id} file={file}/>
                       ) : (
                         <a
                           className={styles.attachment}
@@ -1001,7 +978,7 @@ export function InternalChatPanel({
                         {(["WATCH","ORDER","WORK","SERVICE"] as const).map(kind=><Button key={kind} className={styles.pickerRow} onClick={()=>chooseReferenceKind(kind)}>{kindNames[kind]}<small>@{({WATCH:"watch",ORDER:"order",WORK:"task",SERVICE:"service"})[kind]}</small></Button>)}
                       </div>}
                       <div className={styles.infoTabs}><Button onClick={()=>showModal({kind:"history",section:"files"})}>Tệp đã chia sẻ</Button>{!vault&&<Button onClick={()=>showModal({kind:"history",section:"references"})}>Nghiệp vụ đã gắn</Button>}</div>
-              {(vault?[]:eligiblePeople).map((person) => (
+              {(vault?[]:eligiblePeople).filter(person=>person.name.toLocaleLowerCase("vi").startsWith(mentionQuery.toLocaleLowerCase("vi"))).map((person) => (
                         <Button
                           className={styles.pickerRow}
                           key={person.id}
@@ -1104,7 +1081,7 @@ export function InternalChatPanel({
                 )}
                 <ChatMediaComposer key={id} scope={store} conversationId={id} ref={mediaComposer} count={draft.attachments.length} disabled={!id||sending||state.expired} upload={(file,uploadId)=>store.upload(id,file,uploadId)} onBusy={value=>setUploading(current=>current[id]===value?current:({...current,[id]:value}))} onError={error=>fail(id,new Error(error))}/>
                 <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
-                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
+                <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
@@ -1130,14 +1107,19 @@ export function InternalChatPanel({
                   onBlur={()=>{composerPinned.current=false;store.typing(id,false);}}
                   onChange={(e) => {
                     if(active)store.typing(id,Boolean(e.target.value.trim()));
-                    mutateDraft({ body: e.target.value });
+                    mutateDraft({ body: e.target.value, mentions:vault?[]:chatMentionIds(e.target.value,eligiblePeople,draft.mentions) });
                     const before=e.target.value.slice(0,e.target.selectionStart);
                     const token=/(?:^|\s)(@(watch|order|task|service)\b([^@\n]*))$/i.exec(before);
                     if(token&&!vault) {
                       referenceToken.current={start:before.length-token[1].length,end:before.length,value:token[1]};
                       setReferenceQuery(token[3].trim());
                       setPicker(({watch:"WATCH",order:"ORDER",task:"WORK",service:"SERVICE"} as const)[token[2].toLowerCase() as "watch"|"order"|"task"|"service"]);
-                    } else if (/(?:^|\s)@$/.test(before)) {referenceToken.current={start:before.length-1,end:before.length,value:"@"};setPicker("people");}
+                    } else {
+                      const mention=/(?:^|\s)(@([^@\n]*))$/.exec(before), search=mention?.[2]||"";
+                      const matches=[...(vault?[]:eligiblePeople).map(person=>person.name),"Ben"].filter(name=>name.toLocaleLowerCase("vi").startsWith(search.toLocaleLowerCase("vi")));
+                      if(mention&&matches.length){referenceToken.current={start:before.length-mention[1].length,end:before.length,value:mention[1]};setMentionQuery(search);setPicker("people");}
+                      else {referenceToken.current=null;setMentionQuery("");setPicker(null);}
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (
@@ -1162,19 +1144,19 @@ export function InternalChatPanel({
                       aria-label={vault?"Nhắc Ben":"Nhắc người hoặc gắn nghiệp vụ"}
                       title={vault?"Nhờ Ben hỗ trợ ảnh hoặc tài liệu":"Người, Ben, @watch, @order, @task"}
                       onClick={() =>
-                        {referenceToken.current=null;setPicker(picker === "people" ? null : "people");}
+                        {referenceToken.current=null;setMentionQuery("");setPicker(picker === "people" ? null : "people");}
                       }
                     >
                       <AtSign />
                     </Button>}
-                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=4} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
+                    <Button className={`${styles.iconButton} ${styles.cameraButton}`} aria-label="Chụp ảnh" title="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera/></Button>
                     <Button
                       className={styles.iconButton}
                       disabled={
                         !id ||
                         sending ||
                         uploading[id] ||
-                        draft.attachments.length >= 4
+                        draft.attachments.length >= CHAT_ATTACHMENT_LIMIT
                       }
                       aria-label="Đính kèm tệp"
                       title="Ảnh, PDF, DOCX, XLSX · Tối đa 10 MB"

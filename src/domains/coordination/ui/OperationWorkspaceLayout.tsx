@@ -1,10 +1,13 @@
 "use client";
+import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import { useAdminWorkspaceNavigationStyle } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceNavigation";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import { AdminWorkspaceNavigationHeader } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useId, type ReactNode } from "react";
-import { operationalDomainPresentation } from "@/domains/shared/ui/signals/operational-domain-presentation";
+import { SystemIdentityIcon } from "@/domains/shared/ui/icons/SystemIdentityIcon";
+import { systemOperationWorkspaceIcon } from "@/domains/shared/ui/icons/system-workspace-icons";
+import { AdminWorkspaceIconProvider } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceIcon";
 import { ADMIN_SPLIT_WORKSPACE as split, ADMIN_SPLIT_WORKSPACE_STYLE, useAdminSplitWorkspace } from "@/domains/shared/ui/admin-design-contract/AdminSplitWorkspace";
 import { ADMIN_SPLIT_RESIZE as resize, useAdminSplitResize } from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
 import styles from "./OperationWorkspaceLayout.module.css";
@@ -46,18 +49,18 @@ export function OperationWorkspaceLayout({
   const navigationStyle = useAdminWorkspaceNavigationStyle();
   if (!enabled) return <>{children}</>;
   const selected = groups.find((group) => group.key === activeGroup);
-  return <div ref={layoutRef} data-admin-workspace className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
+  return <AdminWorkspaceChromeProvider><div ref={layoutRef} data-admin-workspace className={`${styles.layout} ${split.layout} ${resize.layout}`} data-sidebar-collapsed={pane.width === 0} data-resizing={pane.resizing} style={{ ...ADMIN_SPLIT_WORKSPACE_STYLE, ...pane.style }}>
       <aside id={navigationId} data-admin-pane="sidebar" className={styles.desktop} style={navigationStyle} aria-label="Điều hướng vận hành">
-        <AdminWorkspaceHeading navigation>Khu vực vận hành</AdminWorkspaceHeading>
+        <AdminWorkspaceNavigationHeader title="Vận hành"/>
         <nav aria-label="Khu vực vận hành">
           {groups.map((group) => {
             const active = group.key === activeGroup;
-            const Icon = operationalDomainPresentation(group.domainKey ?? group.key).icon;
+            const iconId = systemOperationWorkspaceIcon(group.domainKey ?? group.key);
             return <div key={group.key} className={styles.group}>
               <AdminButton variant="contextual" type="button" aria-current={active ? "page" : undefined}
                 className={styles.groupButton} data-has-stages={active && stages.length > 0 || undefined}
                 onClick={() => onGroupChange(group.key)}>
-                <Icon className={styles.icon} aria-hidden="true" />
+                <SystemIdentityIcon iconId={iconId} size={24} className={styles.icon} />
                 <span>{group.label}</span>
               </AdminButton>
               {active && stages.length > 0 && <div className={styles.stages} role="group" aria-label={`Giai đoạn ${group.label}`}>
@@ -87,6 +90,6 @@ export function OperationWorkspaceLayout({
         </label>}
       </div>
       <div {...pane.separatorProps} aria-controls={navigationId} className={resize.separator} />
-      <div data-admin-pane="content" className={styles.content}>{children}</div>
-  </div>;
+      <div data-admin-pane="content" className={styles.content}><AdminWorkspaceIconProvider iconId={systemOperationWorkspaceIcon(selected?.domainKey ?? activeGroup)}>{children}</AdminWorkspaceIconProvider></div>
+  </div></AdminWorkspaceChromeProvider>;
 }

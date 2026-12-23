@@ -54,7 +54,7 @@ export const ADMIN_UI_FOUNDATION = {
     splitGap: 28, formMaxWidth: 960, detailSidebarWidth: 320,
   },
   splitWorkspace: {
-    sidebarWidth: 220, sidebarInset: 16, collapseWidth: 960,
+    sidebarWidth: 220, sidebarInset: 16, headerHeight: 64, collapseWidth: 960,
     resize: { minSidebarWidth: 200, maxSidebarWidth: 240, minContentWidth: 600, collapseAt: 120, step: 16, hitArea: 12, touchHitArea: 24 },
   },
   focusPanel: {
@@ -91,7 +91,7 @@ export const ADMIN_UI_FOUNDATION = {
   },
   row: { paddingY: 12, paddingX: 0, gap: 12, metadataGap: 6, titleMetadataGap: 4, workDensePaddingY: 10, minHeight: 56, objectMinHeight: 64 },
   table: { headerHeight: 36, cellPaddingX: 12, cellPaddingY: 12, minRowHeight: 44, selectionWidth: 40 },
-  identityIcon: { size: 44, colors: { notification: "#1d4ed8", work: "#4338ca", watch: "#047857", technical: "#1d4ed8", media: "#6d28d9", order: "#b45309", acquisition: "#be123c" } },
+  identityIcon: { size: 44, headerSize: 32, colors: { notification: "#1d4ed8", work: "#4338ca", watch: "#047857", technical: "#1d4ed8", media: "#6d28d9", order: "#b45309", acquisition: "#0f766e", home:"#4338ca", operations:"#0369a1", contacts:"#0f766e", users:"#4338ca", consignment:"#b45309", shipment:"#0369a1", payment:"#047857", report:"#6d28d9", website:"#0f766e", system:"#475569", activity:"#0369a1", category:"#6d28d9", strap:"#047857" } },
   icon: { metadata: 14, inline: 16, heading: 20, strokeWidth: 1.75, tileSize: 32, tileRadius: 8 },
   badge: { minHeight: 24, paddingX: 8, paddingY: 4, gap: 4, dotSize: 6, denseMinHeight: 20 },
   avatar: { xs: 20, sm: 28, md: 32, lg: 40, stackOverlap: 4, stackMax: 3, inlineMax: 2, nameGap: 4, groupGap: 8 },
@@ -103,7 +103,7 @@ export const ADMIN_UI_FOUNDATION = {
     drawerWidth: 480, drawerWideWidth: 640, overlayOpacity: 0.25,
     overlayBlur: 1, maxHeightViewportGutter: 32,
   },
-  progress: { quietTrackHeight: 4, quietGap: 6, fill: "#2563eb", successFill: "#10b981" },
+  progress: { summaryTrackHeight: 6, summaryWidth: 144, quietTrackHeight: 4, quietGap: 6, fill: "#2563eb", successFill: "#10b981" },
   motion: { fastMs: 150, panelMs: 200 },
   layers: { base: 0, sticky: 10, navigation: 20, popover: 30, overlay: 40, dialog: 50, dialogPopover: 60, toast: 70, tooltip: 80 },
   breakpoints: { mobileMax: 639, tabletMin: 640, desktopMin: 1024, wideMin: 1280 },

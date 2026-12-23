@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),esbuild=require('esbuild'),React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 (async()=>{
- const wrappers=['MobileBusinessProvider','AdminNavigationProfileProvider','AdminNavigationHistoryProvider','AdminShellHeadingProvider'];
+ const wrappers=['MobileBusinessProvider','AdminNavigationProfileProvider','AdminNavigationHistoryProvider','AdminShellHeadingProvider','AdminWorkspaceCreationPolicy'];
  const empty=['AuthSessionKeeper','UserActivityHeartbeat','MobileBusinessNavigation','MobileChatReturn','BenPushControls','AdminTopNavigation','InternalChatDock','BenAssistantConversation'];
  const built=await esbuild.build({entryPoints:['src/app/(admin)/admin/_client/AdminShell.tsx'],bundle:true,jsx:'automatic',platform:'node',format:'cjs',packages:'external',write:false,plugins:[{name:'shell-ports',setup(b){
   b.onResolve({filter:/^(?:@\/|\.\/|next\/)/},a=>a.kind==='entry-point'?undefined:({path:a.path,namespace:'ports'}));

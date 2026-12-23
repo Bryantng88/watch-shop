@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate,AdminWorkspaceControls,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 import {accountEmailInput,isPlaceholderAccountEmail} from "@/domains/user/shared/login-identity";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -187,15 +189,15 @@ export default function UserListPageClient(props: PageProps) {
     }
 
     return <AdminManagementSection title="Người dùng" actions={<>
-        {canManageRoles && <AdminLinkAction variant="secondary" href="/admin/users/roles" className={s.button}><Shield aria-hidden="true" /><span>Vai trò & quyền</span></AdminLinkAction>}
-        {canCreate && <Button primary onClick={createUser}><Plus aria-hidden="true" />Tạo người dùng</Button>}
+        {canManageRoles && <AdminWorkspaceManagement><AdminLinkAction variant="secondary" href="/admin/users/roles" className={s.button}><Shield aria-hidden="true" /><span>Vai trò & quyền</span></AdminLinkAction></AdminWorkspaceManagement>}
+        {canCreate && <AdminWorkspaceCreate><Button primary onClick={createUser}><Plus aria-hidden="true" />Tạo người dùng</Button></AdminWorkspaceCreate>}
     </>}>
-        <form data-admin-form action="/admin/users" className={`${s.toolbar} ${s.plainToolbar}`} role="search">
+        <AdminWorkspaceControls><form data-admin-form action="/admin/users" className={`${s.toolbar} ${s.plainToolbar}`} role="search">
             <label className={s.searchField}><span className="sr-only">Tìm theo tên, username, email hoặc vai trò</span><input type="search" name="q" defaultValue={currentQuery ?? ""} className={s.input} placeholder="Tìm theo tên, username, email hoặc vai trò…" /></label>
             <Button type="submit">Tìm</Button>{currentQuery && <AdminLinkAction variant="secondary" href="/admin/users" className={s.button}>Xóa tìm</AdminLinkAction>}
             <span className={`${s.metadata} ${s.resultCount}`} role="status">{total.toLocaleString("vi-VN")} người dùng</span>
             <AdminRefreshAction onRefresh={() => router.refresh()} />
-        </form>
+        </form></AdminWorkspaceControls>
         {editor && <UserEditor key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}
         <div aria-hidden="true" className={`${s.columnHeader} ${s.userRow}`}><span>Người dùng</span><span>Vai trò</span><span>Trạng thái</span><span>{canUpdate ? "Thao tác" : ""}</span></div>
         {items.length ? <ul className={s.list} aria-label="Danh sách người dùng">{items.map(user => <li key={user.id} className={`${s.row} ${s.userRow}`}>

@@ -1,13 +1,15 @@
 "use client";
+import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
 import { useAdminShellHeading } from "./AdminShellHeading";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import headerStyles from "./AdminPageHeader.module.css";
 import { ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
 import { ADMIN_UI } from "./admin-ui.tokens";
+import { ADMIN_WORKSPACE_RHYTHM_STYLE } from "./admin-workspace-rhythm";
 
 export function AdminPageCanvas({ children, className, workspace = false }: { children: ReactNode; className?: string; workspace?: boolean }) {
-  return <div data-admin-management-flow={workspace || undefined} className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, workspace && headerStyles.workspaceCanvas, className)} style={{ fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
+  return <div data-admin-management-flow={workspace || undefined} className={clsx(ADMIN_UI.page, ADMIN_UI.pageFlow, workspace && headerStyles.workspaceCanvas, className)} style={{ ...ADMIN_WORKSPACE_RHYTHM_STYLE, fontFamily: ADMIN_UI_FOUNDATION.fontFamily }}>{children}</div>;
 }
 
 export function AdminPageHeader({
@@ -32,7 +34,7 @@ export function AdminPageHeader({
   return <header className={clsx("flex flex-wrap items-end justify-between gap-4", variant === "workspace" && headerStyles.workspace, className)}>
     <div>
       {eyebrow ? <p className={ADMIN_UI.eyebrow}>{eyebrow}</p> : null}
-      <h1 className={variant === "workspace" ? "m-0 text-xl font-bold leading-7 text-slate-950 sm:text-2xl sm:leading-8" : ADMIN_UI.pageTitle}>{title}</h1>
+      <h1 className={clsx(headerStyles.identityTitle,variant === "workspace" ? "m-0 text-xl font-bold leading-7 text-slate-950 sm:text-2xl sm:leading-8" : ADMIN_UI.pageTitle)}><AdminWorkspaceIcon/>{title}</h1>
       {description ? <p className={variant === "workspace" ? "mt-1 text-sm font-normal leading-5 text-slate-500" : ADMIN_UI.pageDescription}>{description}</p> : null}
     </div>
     {meta ? <div className="flex items-center gap-5 text-sm">{meta}</div> : null}

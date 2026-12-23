@@ -15,3 +15,8 @@
  .header [data-admin-button="quiet"] {color:var(--admin-chat-header-text)!important;background:transparent!important;}
  .header [data-admin-button="quiet"]:hover {background:rgb(255 255 255 / 12%)!important;}
 }
+
+@media(max-width:760px){
+ .header [data-admin-button="quiet"][data-admin-shape="circle"] {background:rgb(255 255 255 / 14%)!important;}
+ .header [data-admin-button="quiet"][data-admin-shape="circle"]:is(:hover,:active,[aria-expanded="true"]) {background:rgb(255 255 255 / 24%)!important;}
+}

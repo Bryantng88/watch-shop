@@ -13,8 +13,8 @@ export function AdminButtonProvider({ children }: { children: ReactNode }) {
   return <AdminButtonContext.Provider value={true}>{children}</AdminButtonContext.Provider>;
 }
 
-export type AdminButtonAppearance = { variant?: AdminButtonVariant; density?: AdminButtonDensity; iconOnly?: boolean };
-export function useAdminButtonAppearance({ variant = "secondary", density = "default", iconOnly = false, className, style }: AdminButtonAppearance & { className?: string; style?: React.CSSProperties }) {
+export type AdminButtonAppearance = { variant?: AdminButtonVariant; density?: AdminButtonDensity; iconOnly?: boolean; shape?: "default" | "circle" };
+export function useAdminButtonAppearance({ variant = "secondary", density = "default", iconOnly = false, shape = "default", className, style }: AdminButtonAppearance & { className?: string; style?: React.CSSProperties }) {
   const admin = useContext(AdminButtonContext);
   // Existing inline colors cannot bypass the action system. Retain geometry and domain CSS variables.
   const safeStyle = admin && variant !== "contextual" && style
@@ -26,20 +26,21 @@ export function useAdminButtonAppearance({ variant = "secondary", density = "def
     "data-admin-button": admin ? variant : undefined,
     "data-admin-density": admin ? density : undefined,
     "data-admin-icon": admin && iconOnly ? "true" : undefined,
+    "data-admin-shape": admin && shape === "circle" ? "circle" : undefined,
   };
 }
 
 /** Preserve native type, formAction, refs, events, disabled and ARIA semantics. */
 export const AdminButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & AdminButtonAppearance>(
-  function AdminButton({ variant, density, iconOnly, className, style, ...props }, ref) {
-    const appearance = useAdminButtonAppearance({ variant, density, iconOnly, className, style });
+  function AdminButton({ variant, density, iconOnly, shape, className, style, ...props }, ref) {
+    const appearance = useAdminButtonAppearance({ variant, density, iconOnly, shape, className, style });
     return <button {...props} {...appearance} ref={ref} />;
   },
 );
 
 export const AdminAnchorAction = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement> & AdminButtonAppearance>(
-  function AdminAnchorAction({ variant, density, iconOnly, className, style, ...props }, ref) {
-    const appearance = useAdminButtonAppearance({ variant, density, iconOnly, className, style });
+  function AdminAnchorAction({ variant, density, iconOnly, shape, className, style, ...props }, ref) {
+    const appearance = useAdminButtonAppearance({ variant, density, iconOnly, shape, className, style });
     return <a {...props} {...appearance} ref={ref} />;
   },
 );

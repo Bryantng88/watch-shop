@@ -53,3 +53,20 @@
 @media(max-width:760px){.header[data-compact]{margin-top:-12px!important;}.summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}}
 
 @media(min-width:761px){.header[data-compact]{padding-top:16px;}}
+
+.identity{flex-direction:row;align-items:center;gap:12px}
+.identityCopy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.identityCopy h1,.identityCopy h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.identityCopy{gap:2px}}
+
+/* A Work pane uses the same header boundary as the adjacent conversation pane. */
+@media(min-width:761px){
+ .header[data-workspace-header]{box-sizing:border-box;min-height:var(--admin-workspace-header-height,64px);margin:0 calc(-1 * var(--admin-workspace-content-inset,20px));padding:8px var(--admin-workspace-content-inset,20px);align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--admin-color-divider,#f1f5f9);}
+ .header[data-workspace-header] h2{font-size:16px;line-height:24px;font-weight:600;}
+ .header[data-workspace-header] .identityCopy{gap:0;}
+ .header[data-workspace-header] .summary{line-height:16px;}
+ .controls[data-workspace-tools]{padding-top:var(--admin-workspace-header-gap,16px);padding-bottom:var(--admin-workspace-related-gap,12px);}
+}
+@media(min-width:761px){.header[data-compact]{height:64px;min-height:64px;padding:8px 0;align-items:center;flex-wrap:nowrap}.header[data-compact] h2{font-size:16px;line-height:24px;font-weight:600}.header[data-compact] .identityCopy{position:relative;gap:0}.header[data-compact] .summary{position:absolute;top:100%;left:0;white-space:nowrap;flex-wrap:nowrap;font-size:12px;line-height:16px}}
+
+.header{container-type:inline-size}

@@ -1,4 +1,7 @@
 "use client";
+import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
+import Link from "next/link";
+import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
@@ -32,6 +35,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 
 type Props = {
     user: {
+        id?: string;
         permissions: string[];
         name?: string | null;
         roles?: string[];
@@ -90,12 +94,19 @@ function buildAllowedNav(user: Props["user"]) {
     });
 }
 
+/** Subscribe without declaring a visible conversation: navigation must never mark messages read. */
+function WorkUnread({userId}:{userId:string}) {
+ const {state}=useInternalChat(userId,false);
+ const unread=(state.bootstrap?.conversations.reduce((sum,c)=>sum+c.unreadCount,0)||0)+(state.notificationPage?.unreadCount||0);
+ return <UnreadBadge count={unread} label={`${unread} tin nhắn hoặc thông báo chưa đọc`} dot/>;
+}
+
 /** Same permission/route catalog as the former sidebar. */
 export function AdminTopNavigation({user}: Pick<Props,"user">) {
  const allowed=buildAllowedNav(user), pathname=usePathname(), ref=useRef<HTMLElement>(null);
  const selected=allowed.find(item=>(item.activePaths??[item.href]).some(route=>pathname===route||pathname.startsWith(route+"/")))?.href??"";
- return <nav ref={ref} className={topStyles.nav} aria-label="Điều hướng quản trị"><div className={topStyles.links}>{allowed.map(item=>{const Icon=item.icon;return <ActiveLink feedback="inline" key={item.href} href={item.href} label={item.label} activePaths={item.activePaths} exact={item.exact} expanded className={topStyles.link} activeClassName={topStyles.active}><Icon size={15} className={topStyles.icon}/><span>{item.label}</span></ActiveLink>;})}</div>
- <select className={topStyles.select} aria-label="Khu vực quản trị" value={selected} onChange={event=>{Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("a[href]")??[]).find(link=>link.getAttribute("href")===event.target.value)?.click();}}>{!selected&&<option value="" disabled>Chọn khu vực</option>}{allowed.map(item=><option key={item.href} value={item.href}>{item.label}</option>)}</select></nav>;
+ return <nav ref={ref} className={topStyles.nav} aria-label="Điều hướng quản trị"><div className={topStyles.links}>{allowed.map(item=>{const Icon=item.icon;return <ActiveLink feedback="inline" key={item.href} href={item.href} label={item.label} activePaths={item.activePaths} exact={item.exact} expanded className={topStyles.link} activeClassName={topStyles.active}><Icon size={15} className={topStyles.icon}/><span>{item.label}</span>{item.href==="/admin/personal-work"&&user.id&&<WorkUnread userId={user.id}/>}</ActiveLink>;})}</div>
+ <select className={topStyles.select} aria-label="Khu vực quản trị" value={selected} onChange={event=>{Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("a[href]")??[]).find(link=>link.getAttribute("href")===event.target.value)?.click();}}>{!selected&&<option value="" disabled>Chọn khu vực</option>}{allowed.map(item=><option key={item.href} value={item.href}>{item.label}</option>)}</select>{allowed.some(item=>item.href==="/admin/personal-work")&&user.id&&<Link href="/admin/personal-work" className={topStyles.compactUnread} aria-label="Mở tin nhắn và thông báo chưa đọc"><WorkUnread userId={user.id}/></Link>}</nav>;
 }
 
 export default function AdminSidebar({

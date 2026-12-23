@@ -18,12 +18,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  try{
   for(const width of [320,390,760]){
-   const page=await browser.newPage({viewport:{width,height:844}});
+   const page=await browser.newPage({viewport:{width,height:844},hasTouch:true});
    for(const [route,title] of [['/admin/ben/watches','Đồng hồ'],['/admin/services/technician?from=ben','Phiếu kỹ thuật'],['/admin/ben/media','Media']]){
     await page.goto(origin+route);
     const heading=page.getByRole('heading',{name:title,exact:true});await heading.waitFor();
     assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
-    assert.equal(await heading.evaluate(el=>Math.round(el.getBoundingClientRect().left)),16,'shared mobile outer gutter');
+    assert.equal(await heading.locator('xpath=ancestor::header').locator('[data-system-icon]').evaluate(el=>Math.round(el.getBoundingClientRect().left)),16,'shared mobile identity gutter; title follows the 32px module icon');
     assert.equal(await page.getByRole('link',{name:'Về tin nhắn',exact:true}).count(),0);
     assert.equal(await page.getByRole('search').isVisible(),false,'search is collapsed by default');
     await page.getByRole('button',{name:'Mở tìm kiếm',exact:true}).click();
@@ -47,11 +47,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    await page.goto(origin+'/admin/personal-work?full=1&section=work');
    const heading=page.getByRole('heading',{name:'Công việc',exact:true});await heading.waitFor();
    assert.equal(await heading.evaluate(el=>getComputedStyle(el).fontSize),'20px');
-   const views=page.getByRole('navigation',{name:'Hiển thị công việc',exact:true});
+   const views=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
    assert.equal(await views.isVisible(),false,'work views live in the menu');
-   await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();
-   assert.equal(await views.evaluate(el=>getComputedStyle(el).flexWrap),'wrap');
-   assert.ok(await views.getByRole('button').evaluateAll(elements=>elements.every(el=>el.getBoundingClientRect().height>=44)));
+   await page.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();
+   assert.ok((await views.boundingBox()).height>=44);
+   await views.click();assert.equal(await page.getByRole('menuitem').count(),8);await page.keyboard.press('Escape');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.close();
   }

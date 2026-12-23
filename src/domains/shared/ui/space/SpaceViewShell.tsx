@@ -1,5 +1,6 @@
 "use client";
 import { useAdminShellHeading } from "../admin-design-contract/AdminShellHeading";
+import { AdminPageCanvas } from "../admin-design-contract/AdminPage";
 import headerStyles from "../admin-design-contract/AdminPageHeader.module.css";
 import type { ReactNode } from "react";
 import { ADMIN_UI_FOUNDATION } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
@@ -14,6 +15,7 @@ type SpaceViewPageProps = {
   actions?: ReactNode;
   headerIcon?: ReactNode;
   headerVariant?: "default" | "compact" | "workspace";
+  splitWorkspace?: boolean;
   children: ReactNode;
 };
 
@@ -56,15 +58,14 @@ export function SpaceViewPage({
   actions,
   headerIcon,
   headerVariant = "default",
+  splitWorkspace = false,
   children,
 }: SpaceViewPageProps) {
   const shellHeading = useAdminShellHeading();
   const compactHeader = headerVariant === "compact";
   const workspaceHeader = headerVariant === "workspace";
 
-  return (
-    <main style={workspaceHeader ? { fontFamily: ADMIN_UI_FOUNDATION.fontFamily } : undefined} className={workspaceHeader ? `${ADMIN_OPERATION_PAGE_CLASS} min-w-0 bg-white px-4 py-3 font-sans text-slate-950 sm:px-6 sm:py-5` : `${ADMIN_OPERATION_PAGE_CLASS} bg-[#f6f7fb] px-3 py-5 text-[#111a3d] sm:px-4 lg:px-5 xl:px-6 2xl:px-8`}>
-      <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4">
+  const content = <>
         {breadcrumbs}
         {shellHeading ? ((actions || status) ? <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">{status}{actions}</div> : null) : <section
           className={
@@ -116,9 +117,11 @@ export function SpaceViewPage({
           ) : null}
         </section>}
         {children}
-      </div>
-    </main>
-  );
+  </>;
+  if (splitWorkspace) return <AdminPageCanvas workspace className={`${ADMIN_OPERATION_PAGE_CLASS} min-w-0 bg-white px-4 py-3 font-sans text-slate-950 sm:px-6 sm:py-5`}>{content}</AdminPageCanvas>;
+  return <main style={workspaceHeader ? { fontFamily: ADMIN_UI_FOUNDATION.fontFamily } : undefined} className={workspaceHeader ? `${ADMIN_OPERATION_PAGE_CLASS} min-w-0 bg-white px-4 py-3 font-sans text-slate-950 sm:px-6 sm:py-5` : `${ADMIN_OPERATION_PAGE_CLASS} bg-[#f6f7fb] px-3 py-5 text-[#111a3d] sm:px-4 lg:px-5 xl:px-6 2xl:px-8`}>
+    <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4">{content}</div>
+  </main>;
 }
 
 export function SpaceViewPanel({ children }: { children: ReactNode }) {

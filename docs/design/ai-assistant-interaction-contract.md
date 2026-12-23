@@ -709,3 +709,7 @@ photos on the selected owner message can be used through the existing private
 vault flow; transferring still requires the existing explicit review approval.
 Quoted reply permissions, task scopes, admin-only and repository restrictions
 propagate to generated replies and are rechecked before completion.
+
+## Internal chat person mentions
+
+Typing an exact participant display name after @ resolves the same recipient as choosing a suggestion; the server resolves against current authorized participants. Names use NFC and case-insensitive comparison, whole-name boundaries and longest-name matching. Duplicate display names require an explicit participant choice. Deleting the token removes its mention. Choosing a person replaces the query at the caret, retains following text, closes suggestions and restores composer focus. Personal Vault continues to allow Ben only. This does not change membership or notification mute rules.

@@ -2328,6 +2328,15 @@ Dialog tài khoản vendor có quyền công nợ riêng và chọn hồ sơ Kh�
 
 ### Area and workspace title hierarchy
 
+Top-level Operations uses `SpaceViewPage splitWorkspace` so its real page root
+participates in the shared `AdminPageCanvas workspace` shell-boundary recipe.
+Its primary heading sits inside the operation toolbar; mark that row with
+`AdminWorkspaceHeadingRow primary` to join the content divider to the sidebar
+and right shell edge. Secondary and nested record headings retain their own
+spacing. Keep the default Space page layout for non-unified legacy routes.
+Verify this wrapper and toolbar nesting for Technical, Payments, Media and
+Shipping; a generic management-page fixture is not sufficient acceptance.
+
 Accepted on 2026-12-14 after the Technical/Media preview: keep the white, flat surface. An area title above the left navigation uses `typography.areaTitle` (20px/28px, 700). The current screen title in the content pane uses `typography.workspaceTitle` (16px/24px, 600, body tone). Both remain one line at every viewport; ellipsis is a last resort for unusually long/localized labels, preserving full text in the DOM and a native title tooltip. Actions may wrap independently. No decorative icon, gradient, card or extra eyebrow is required for identification.
 
 Use `AdminWorkspaceHeading navigation` for an area and the default heading for a workspace. `level="section"` retains 14px section headings; compact/filter groups retain 12px. On narrow layouts, the area title remains visible above native navigation instead of being hidden with desktop links. Record names, dialog titles and report headings retain their own semantic scales; do not style all h1/h2 selectors globally. This applies through shared admin navigation and workspace components across domain screens.
@@ -2421,7 +2430,7 @@ completion, shipment portals, Operations column variants, NCC reporting and the
 technical classify/start/complete flow against actual UI with synthetic ports.
 
 ### Chat-first work workspace (2026-12-18)
-The full Work workspace uses one conversation rail for the named group and direct conversations, the larger chat pane on its left, and a smaller Work pane on its right. Ben is invoked with @Ben inside the source conversation. Work views are compact horizontal filters above the list, with counts and one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show the conversation roster first, then a separate thread with Back; use the shared bottom navigation described below. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
+The full Work workspace uses one conversation rail for the named group and direct conversations, the larger chat pane on its left, and a smaller Work pane on its right. Ben is invoked with @Ben inside the source conversation. Work views are selected through one compact counted view menu above the list. Scope/category filters share one disclosure, with grouping and category management inside it; keep one Tạo việc action that reveals the existing create form. Keep structural pane/header dividers; avoid extra cards around the list. On small screens show the conversation roster first, then a separate thread with Back; use the shared bottom navigation described below. Embedded Ben reuses the existing assistant and approval flows; do not open a second dock on this page. List-only Work and other pages retain their current hosts. Preserve membership, drafts, attachments, read cursors, ordering, paging and task editing.
 
 ### Chat: inline @ references
 
@@ -2552,7 +2561,7 @@ The notification policy console uses this variant and spacing between sections.
 The icon catalogue must declare its destination before choosing a visual style.
 `SYSTEM_ICON_PLACEMENTS` defines surface names, allowed styles and recommendations.
 Three comparable variants are available: line, soft and color. Mobile bottom
-navigation permits line only; chat/system identity may use color; record-list
+mobile navigation permits line only; chat/system identity may use color; record-list
 fallbacks use line/soft and do not replace product photos. Actions retain line
 icons. Catalogue links include icon, placement and variant. Proposed surfaces
 are labelled separately from integrated ones; selection is not a runtime rollout.
@@ -2561,3 +2570,85 @@ Android Web Push status icons are a separate destination in the icon library.
 Use a versioned white alpha-mask PNG as badge, never a color identity, opaque
 logo or launcher/maskable asset. Label simulated previews and pending physical
 verification. See [Android badge acceptance](android-notification-badge.md).
+
+### Module identities in content headers (2026-12-22)
+
+Workspace content titles use the shared 32px color identity from
+`SystemIdentityIcon`, resolved by the shell pathname through
+`SYSTEM_WORKSPACE_ICONS`. Navigation, section and filter headings do not repeat it.
+System icon library includes a Header phân hệ placement, live usage links and
+a preview of the same heading component; preview selection remains URL-only.
+Notification conversation headers reuse the shared 64px header, title/metadata
+typography and gutters. Person/group avatars and line action icons stay separate.
+This extends the approved color identity treatment to module content headers,
+without adding decorative icons to arbitrary headings or changing record photos.
+
+The desktop chat roster uses the shared area heading for “Trao đổi”, with a 64px
+header and 16px navigation gutters. It does not repeat the content module icon.
+Conversation headers retain person/group avatars; the mobile roster retains its
+approved blue gradient and “Tin nhắn” title.
+
+Owner-approved desktop navigation refinement: workspace menu entries use the same
+colored identity as content headers, at 24px versus 32px in the header. Operations
+resolves both from its selected domain because its four in-place views share a
+pathname. Sidebar area titles remain text only; mobile bottom navigation retains
+line icons. The icon catalogue declares desktop-sidebar as a separate destination.
+The chat roster header uses the shared creation menu for permission-filtered Create group and a circular overflow trigger for Managed groups. These are workspace actions, not extra options on each conversation row.
+
+Nested status, direction and period filters remain text/count only. Colored sidebar identities belong only to top-level module entries, never compact filter navigation.
+
+### Navigation title alignment and circular roster actions
+
+Area titles align with the leading icon/avatar or label inside their navigation rows, not the row background edge. Shared navigation titles use the same 12px inner inset as links; conversation headers use their row identity inset. Checkbox-led Website section navigation retains its zero inset. The conversation header action uses the opt-in shared quiet circular button shape, with a subtle theme surface, keyboard focus, hover/pressed feedback and the existing touch target. Other quiet actions retain their existing shape.
+
+### Technical case progress summary
+
+Technical case list progress uses ProgressMetric summary: semibold row-sized done/total, a secondary percentage and a 6px track. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+
+### Split-workspace creation and query placement (owner approved, 2026-12-22)
+
+This replaces the earlier right-header placement of list Create commands. A shared
+64px navigation header holds the area title and meaningful creation commands in a
+flat plus menu. Secondary management commands use a quiet overflow menu only when
+needed. Existing permission conditions, domain callbacks, drafts and native links
+remain authoritative; no command is fabricated for a read-only surface. Mua bán
+projects supported creation links from the existing account permissions, including
+the existing financial-view prerequisites for consignment. Server checks remain
+unchanged. Nested editor additions and document Save/Cancel stay local.
+
+The content header owns the current title, search and filters. Shared scoped slots
+relocate these same controls rather than creating duplicate state or request owners.
+At narrow viewport or pane widths they open from a compact search/filter control;
+opening a filter does not increase header height. First-level content and navigation
+headers share a primary-title centerline. Optional metadata sits below that line.
+Work creation reveals the Work pane, and focus returns to the visible plus trigger.
+
+Apply through AdminWorkspaceChrome, the shared heading/navigation components and
+route/directory/operations/chat containers. Notification identity remains 32px;
+chat action SVG rules must not resize identity SVGs or their children. Acquisition
+uses muted teal from the shared foundation, reserving red for attention/errors.
+
+
+### Unread entry point (owner approved, 2026-12-23)
+
+The Quản lý công việc navigation item owns the shared coral unread dot for chat
+and the Thông báo conversation. The separate topbar bell is removed. The compact
+area selector keeps a direct unread-work link, so unread state remains reachable
+from other modules. Navigation subscribes to the shared per-user chat store without
+claiming a visible conversation or marking messages read. Reading and cross-tab
+updates use the existing store refresh path.
+
+UnreadBadge owns non-shrinking count/dot geometry and the common attention color.
+Single-digit counts are circular; larger counts grow as pills, capped at 99+. Chat
+rows and mobile business navigation reuse it; long labels must not squeeze badges.
+
+
+### Chat image preview (2026-12-23)
+
+Tapping or clicking a chat image opens the shared AdminImagePreviewDialog rather
+than downloading or opening another tab. Retain the authorized file endpoint with
+inline=1 for image display; an explicit download action keeps the original URL.
+Native modal focus containment, Escape/close and focus return must remain usable
+on desktop and touch. Render the modal outside the transcript clipping surface.
+
+Combined-release refinements: Work creation stays inline in the mobile Work header while desktop creation remains in the navigation plus menu, so switching to the mobile Work tab never hides its create action. Website document headings retain intrinsic action width, wrapping and no query-container containment. Nested filter/view portals are owned by their header disclosure; interacting with or escaping a child popup must not dismiss the parent. Empty query hosts render no search button.

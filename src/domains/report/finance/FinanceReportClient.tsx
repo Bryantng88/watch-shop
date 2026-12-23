@@ -3,7 +3,7 @@ import { ADMIN_REPORT as reportStyles, ADMIN_REPORT_STYLE } from "@/domains/shar
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 
 import { AdminWorkspaceFilter, useWorkspaceFilterHost } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceFilters";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import { AdminWorkspaceHeading,AdminWorkspaceHeadingRow } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useMemo, useState } from "react";
@@ -302,11 +302,11 @@ export function FinanceReportClient({ initialProjection, embedded = false }: { i
         </Link>
       </section>}
 
-      <header className={embedded ? "flex flex-wrap items-start justify-between gap-4" : "flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4"}>
+      <AdminWorkspaceHeadingRow>
         <div>
 
           {embedded ? <AdminWorkspaceHeading>Hiệu quả tài chính</AdminWorkspaceHeading> : <AdminPageHeading className="mt-2 text-2xl font-bold tracking-[-0.025em] text-slate-950">Hiệu quả tài chính</AdminPageHeading>}
-          <p className="mt-1 text-sm text-slate-500">Đọc nhanh sức khoẻ kinh doanh và giải trình được từng con số.</p>
+          <p className={embedded?"sr-only":"mt-1 text-sm text-slate-500"}>Đọc nhanh sức khoẻ kinh doanh và giải trình được từng con số.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!hosted && (
@@ -323,7 +323,7 @@ export function FinanceReportClient({ initialProjection, embedded = false }: { i
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           </div>)}
         </div>
-      </header>
+      </AdminWorkspaceHeadingRow>
 
       <section className="flex flex-wrap items-center justify-between gap-3 py-2">
         <div className="flex min-w-0 items-center gap-1" role="tablist" aria-label="Kênh kinh doanh">

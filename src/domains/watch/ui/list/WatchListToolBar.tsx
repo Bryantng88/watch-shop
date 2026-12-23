@@ -1,4 +1,5 @@
 "use client";
+import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import { MediaProcessingIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
@@ -69,7 +70,7 @@ export default function WatchListToolbar({
             }
             icon={<WatchIcon className="h-5 w-5" />}
             actions={
-                <>
+                <AdminWorkspaceControls><>
                 <div
                     className="inline-flex items-center gap-1 text-sm"
                     aria-label="Chọn danh sách Watch"
@@ -164,7 +165,7 @@ export default function WatchListToolbar({
                         {selectedCount}
                     </div>
                 </div> : null}
-                </>
+                </></AdminWorkspaceControls>
             }
         />
     );

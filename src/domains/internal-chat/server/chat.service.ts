@@ -1,3 +1,4 @@
+import {chatMentionIds} from "../shared/chat-mentions";
 import { recordChatActivity } from "./chat-presence.service";
 import {chatTypingPeople} from "./chat-typing.service";
 import {waitingVaultBenConversation} from "./vault-ben-continuation";
@@ -407,10 +408,7 @@ export async function sendChat(
         throw new ChatError(
           "Tin nhắn được trả lời không thuộc cuộc hội thoại.",
         );
-      const mentions = normalized.mentions.filter((id) => {
-        const person = participants.find((p) => p.id === id);
-        return person?.name && input.body.includes("@" + person.name);
-      });
+      const mentions = privateVault ? [] : chatMentionIds(input.body, participants, normalized.mentions);
       const attachments = await tx.internalChatAttachment.findMany({
         where: {
           id: { in: normalized.attachmentIds },

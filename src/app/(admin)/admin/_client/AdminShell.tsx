@@ -1,4 +1,5 @@
 "use client";
+import {AdminWorkspaceCreationPolicy} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import {UserActivityHeartbeat} from "@/domains/shared/ui/navigation/UserActivityHeartbeat";
 import {AuthSessionKeeper} from "@/domains/shared/ui/navigation/AuthSessionKeeper";
 import {MobileBusinessProvider,MobileBusinessNavigation,MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
@@ -75,7 +76,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
             
         </main> : (
         <div className={`relative flex h-[100dvh] min-w-0 flex-col overflow-hidden ${hasSoftCanvas ? "bg-slate-50" : "bg-white"}`}>
-            <AdminShellHeadingProvider enabled={!isTechnicianWorkspace}><div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <AdminWorkspaceCreationPolicy actor={user} pathname={pathname}><AdminShellHeadingProvider pathname={pathname} enabled={!isTechnicianWorkspace}><div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <div className={isTechnicianWorkspace ? "hidden lg:block" : (isWorkWorkspace||mobileBusiness) ? "hidden min-[761px]:block" : undefined}>
                 <AdminTopbar
                     title={adminRouteTitle(pathname)}
@@ -93,7 +94,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
                     {mobileBusiness&&!isTechnicianWorkspace&&<div className="min-[761px]:hidden"><MobileChatReturn/></div>}
                     <InternalChatAssistantContext.Provider value={active => (assistantSimulation || assistantLive) ? <BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN") || user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN") || user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN") || user.permissions.includes("TASK_MANAGE")} embedded visible={active}/> : <p>Trợ lý Ben chưa được bật.</p>}>{children}</InternalChatAssistantContext.Provider>
                 </main>
-            </div></AdminShellHeadingProvider>
+            </div></AdminShellHeadingProvider></AdminWorkspaceCreationPolicy>
         </div>)}
         <div hidden={isWorkWorkspace || isEmbedded || isBenWorkList || isTechnicianWorkspace || isBenWatchList || isBenMediaList}>
         {!isWorkWorkspace && <InternalChatDock userId={user.id} live={assistantLive} assistant={active=>(assistantSimulation||assistantLive)?<BenAssistantConversation userId={user.id} userProfile={{name:user.name,avatarUrl:user.avatarUrl}} live={assistantLive} environment={assistantEnvironment} imageSearch={assistantImageSearch} canViewWatches={!!user.roles?.includes("ADMIN")||user.permissions.includes("PRODUCT_VIEW")} canViewMedia={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_VIEW")} canViewTechnical={!!user.roles?.includes("ADMIN")||user.permissions.includes("SERVICE_VIEW")} canManage={!!user.roles?.includes("ADMIN")||user.permissions.includes("TASK_MANAGE")} embedded visible={active}/>:<p hidden={!active} className="p-6 text-sm">Trợ lý Ben chưa được bật ở môi trường này. Bạn vẫn có thể trao đổi trong Chung và Riêng.</p>}/>}

@@ -74,3 +74,15 @@
 
 .control.control.control.control[data-admin-button="quiet"][aria-pressed="true"] { background: var(--admin-color-focusSurface, #eff6ff); color: var(--admin-color-link, #1d4ed8); }
 .control.control.control.control[data-admin-button="quiet"][aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--admin-color-rowHover, #dbeafe); color: var(--admin-color-link, #1d4ed8); }
+
+/* Opt-in circular utility action; retain shared focus, touch size and disabled states. */
+.control.control.control.control[data-admin-button="quiet"][data-admin-shape="circle"] {
+  border-radius: 50%; aspect-ratio: 1; flex-shrink: 0;
+  height: var(--admin-button-compact-height);
+  background: var(--admin-color-softSurface, #f1f5f9);
+}
+.control.control.control.control[data-admin-button="quiet"][data-admin-shape="circle"]:is(:hover,:active,[aria-expanded="true"]):not(:disabled) {
+  background: var(--admin-color-focusSurface, #e2e8f0);
+}
+
+@media(pointer:coarse) { .control.control.control.control[data-admin-button="quiet"][data-admin-shape="circle"] {height:var(--admin-button-touch-height);} }

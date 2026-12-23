@@ -170,6 +170,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://fixture");
     res.setHeader("Content-Type", "application/json");
+    if(url.pathname==="/ben/avatar.jpg"){res.setHeader("Content-Type","image/jpeg");return res.end(require("node:fs").readFileSync(path.join(root,"public/ben/avatar.jpg")));}
     if(url.pathname==="/fixture-watch.jpg"){res.setHeader("content-type","image/jpeg");return res.end(require("node:fs").readFileSync(process.env.CHAT_PREVIEW_IMAGE_PATH||path.join(root,"public/temp_watch.jpg")));}
     if(url.pathname.startsWith("/avatars/")){rawAvatarRequests++;res.statusCode=404;return res.end();}
     if(url.pathname==="/api/media/sign"){
@@ -372,6 +373,18 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
       .getByRole("button", { name: "Vintic", exact: true })
       .click();
     const work = page.getByRole("region", { name: "Chat nội bộ" }).first();
+    const mentionComposer=work.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true});
+    await mentionComposer.fill("@Vi xem giúp nhé");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),["vi"],"typed exact name resolves to the participant");
+    assert.equal(await work.getByRole("button",{name:"Đóng gợi ý",exact:true}).count(),0,"completed typed mention closes suggestions");
+    await mentionComposer.fill("Nhờ @V");
+    await work.locator('[class*=pickerRow]').filter({hasText:/Vi$/}).click();
+    assert.equal(await mentionComposer.inputValue(),"Nhờ @Vi ","selected person replaces the partial query");
+    assert.equal(await work.getByRole("button",{name:"Đóng gợi ý",exact:true}).count(),0,"selection closes suggestions");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),["vi"]);
+    await mentionComposer.fill("Không nhắc ai");
+    assert.deepEqual(await page.evaluate(()=>window.chatStore.draft("room-common").mentions),[],"deleting mention clears its recipient");
+
     await work
       .getByRole("textbox", { name: "Nội dung tin nhắn" })
       .fill("Nháp đồng bộ");
@@ -743,7 +756,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
         await mobile.screenshot({path:path.join(root,'.generated/personal-vault-mobile.png')});
         await vault.getByRole("button",{name:"\u0110\u00f3ng c\u1eeda s\u1ed5",exact:true}).click();
         await mobile.getByRole("button",{name:"V\u1ec1 danh s\u00e1ch h\u1ed9i tho\u1ea1i",exact:true}).click();
-        await mobile.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
+        await mobile.getByRole("button",{name:"Tạo mới trong khu vực",exact:true}).click();await mobile.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();
         const create=mobile.getByRole("dialog",{name:"T\u1ea1o nh\u00f3m",exact:true});
         await create.getByRole("textbox",{name:"T\u00ean nh\u00f3m"}).fill("Media team");
         await create.getByRole("button",{name:"T\u1ea1o nh\u00f3m",exact:true}).click();

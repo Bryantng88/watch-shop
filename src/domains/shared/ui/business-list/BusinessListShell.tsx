@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ADMIN_OPERATION_CONTENT_CLASS } from "@/domains/shared/ui/layout/admin-content";
+import { ADMIN_OPERATION_CONTENT_BASE_CLASS } from "@/domains/shared/ui/layout/admin-content";
+import styles from "./BusinessListShell.module.css";
 
 export default function BusinessListShell({
     header,
@@ -15,10 +16,10 @@ export default function BusinessListShell({
     className?: string;
 }) {
     return (
-        <div className={`${ADMIN_OPERATION_CONTENT_CLASS} ${className}`}>
+        <div data-admin-business-list className={`${ADMIN_OPERATION_CONTENT_BASE_CLASS} ${styles.flow} ${className}`}>
             {header}
             {filters ? (
-                <div className="space-y-0">
+                <div className={styles.filters}>
                     {filters}
                     {children}
                 </div>

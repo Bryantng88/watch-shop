@@ -29,7 +29,7 @@ export function AdminManagementPage({ title, eyebrow, description, actions, chil
 /** A workspace pane owns its heading/actions; the surrounding page owns padding. */
 export function AdminManagementSection({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
   return <section className={styles.flow} aria-label={title}>
-    <AdminWorkspaceHeadingRow><div><AdminWorkspaceHeading>{title}</AdminWorkspaceHeading>{description && <p className={styles.metadata}>{description}</p>}</div>{actions && <div className={styles.actions}>{actions}</div>}</AdminWorkspaceHeadingRow>
+    <AdminWorkspaceHeadingRow><AdminWorkspaceHeading description={description}>{title}</AdminWorkspaceHeading>{actions && <div className={styles.actions}>{actions}</div>}</AdminWorkspaceHeadingRow>
     {children}
   </section>;
 }

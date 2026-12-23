@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceHeadingRow,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import {AdminWorkspaceCreate,AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import { ConsignmentStatusSignal } from "./ConsignmentStatusSignal";
 import { useEffect, useState } from "react";
@@ -227,8 +229,8 @@ export default function ConsignmentClient({ data }: { data: Data }) {
   }
   return (
     <div className="min-w-0 text-sm">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">
+      <AdminWorkspaceHeadingRow>
+        <AdminWorkspaceHeading>
           {newDirection === "IN"
             ? "Nhận ký gửi"
             : newDirection === "OUT"
@@ -236,7 +238,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
               : item
                 ? item.refNo || "Hồ sơ ký gửi"
                 : "Ký gửi"}
-        </h2>
+        </AdminWorkspaceHeading>
         <div className="flex flex-wrap gap-2">
           {selectedId || newDirection ? (
             <AdminButton
@@ -250,7 +252,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
             </AdminButton>
           ) : (
             data.capabilities.create && (
-              <>
+              <AdminWorkspaceCreate>
                 <AdminButton
                   variant="secondary"
                   type="button"
@@ -267,11 +269,11 @@ export default function ConsignmentClient({ data }: { data: Data }) {
                   <Plus className="h-4 w-4" />
                   Nhận ký gửi
                 </AdminButton>
-              </>
+              </AdminWorkspaceCreate>
             )
           )}
         </div>
-      </div>
+      </AdminWorkspaceHeadingRow>
       {error && (
         <p role="alert" className="mb-4 text-sm text-rose-700">
           {error}
@@ -369,7 +371,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
         </p>
       ) : (
         <>
-          <form
+          <AdminWorkspaceControls><form
             className="mb-4 flex flex-wrap gap-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -396,7 +398,7 @@ export default function ConsignmentClient({ data }: { data: Data }) {
               <RefreshCw className="h-4 w-4" />
               Làm mới
             </AdminButton>
-          </form>
+          </form></AdminWorkspaceControls>
           <p className="mb-2 text-xs text-slate-500">{data.total} hồ sơ</p>
           {!data.items.length ? (
             <p className="py-12 text-center text-slate-500">
