@@ -50,5 +50,6 @@ if '--check' in sys.argv:
  if target.read_text()!=output:raise SystemExit('Interaction adapter is stale. Run python scripts/generate-admin-interaction-adapter.py')
 else:target.write_text(output)
 report={'utilityVariants':len(found),'files':len(set().union(*found.values())),'variants':{k:sorted(v)for k,v in sorted(found.items())}}
+(root/'.generated').mkdir(exist_ok=True)
 (root/'.generated/admin-interaction-audit.json').write_text(json.dumps(report,indent=2))
 print(f'Interaction audit: {report["utilityVariants"]} variants across {report["files"]} files; adapter '+('verified' if '--check' in sys.argv else 'generated'))
