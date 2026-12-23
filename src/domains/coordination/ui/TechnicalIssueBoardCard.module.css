@@ -10,3 +10,7 @@
   transition: border-color 150ms, background-color 150ms;
 }
 .card:hover { border-color: #93c5fd; background: var(--admin-color-focusSurface, #eff6ff); }
+
+
+/* Simple palette state adapter; Midnight recipes above stay unchanged. */
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .card:hover{background:var(--admin-color-rowHover);border-color:var(--admin-color-focusDivider)}

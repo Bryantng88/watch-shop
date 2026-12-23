@@ -57,3 +57,7 @@ button.navigationLink:disabled { opacity: .5; cursor: default; }
  [data-admin-management-flow] > .layout[data-admin-workspace][data-wide="true"] > [data-admin-pane="content"] [data-admin-primary-workspace-heading] {box-sizing:border-box;min-height:var(--admin-workspace-header-height,64px);margin-inline:calc(-1 * var(--admin-workspace-content-inset,20px));padding:8px var(--admin-workspace-content-inset,20px);align-items:center;}
  [data-admin-management-flow] > .layout[data-admin-workspace][data-wide="true"]:has(> [role="separator"]) > [data-admin-pane="sidebar"] {border-right-color:transparent;}
 }
+
+
+/* Simple palette state adapter; Midnight recipes above stay unchanged. */
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .navigationLink:hover{background:var(--admin-color-rowHover)}

@@ -6,12 +6,11 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useAdminNavigationHistory } from "@/domains/shared/ui/navigation/AdminNavigationHistory";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
-import { ADMIN_UI_FOUNDATION } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import { ADMIN_WORKSPACE_FRAME, ADMIN_WORKSPACE_FRAME_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceFrame";
 
 import styles from "./AdminTopBar.module.css";
 
-import { useAdminNavigationProfile } from "@/domains/shared/ui/admin-design-contract/AdminNavigationProfile";
+import { useAdminHeaderTheme } from "@/domains/shared/ui/admin-design-contract/AdminNavigationProfile";
 
 type AdminTopbarProps = {
     navigation?: ReactNode;
@@ -32,9 +31,8 @@ export default function AdminTopbar({
     navigation,
     user,
 }: AdminTopbarProps) {
-    const { profile } = useAdminNavigationProfile(user?.id);
-    const navTheme = ADMIN_UI_FOUNDATION.navigationProfiles[profile];
-    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": navTheme.active, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
+    const navTheme = useAdminHeaderTheme(user?.id);
+    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": navTheme.indicator, "--nav-hover-line":navTheme.hoverLine, "--nav-indicator-height":navTheme.indicatorHeight, "--nav-selected":navTheme.selectedSurface, "--nav-focus":navTheme.focus, "--nav-search":navTheme.search, "--nav-hover-text":navTheme.hoverText, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
     const [loading, setLoading] = useState(false);
     const { canGoBack, goBack } = useAdminNavigationHistory();
 
@@ -52,7 +50,7 @@ export default function AdminTopbar({
 
 
     return (
-        <header className={`sticky top-0 z-40 shrink-0 ${styles.header}`} style={navStyle}>
+        <header data-admin-topbar className={`sticky top-0 z-40 shrink-0 ${styles.header}`} style={navStyle}>
             <div className={`flex items-center gap-3 px-4 py-3 ${ADMIN_WORKSPACE_FRAME}`} style={ADMIN_WORKSPACE_FRAME_STYLE}>
                 {canGoBack ? (
                     <AdminButton variant="contextual" density="compact"
@@ -114,3 +112,4 @@ export default function AdminTopbar({
         </header>
     );
 }
+

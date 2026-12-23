@@ -618,3 +618,8 @@ html[data-admin-appearance="dark"] .sfc-home .sfc-product-results > button { bor
 /* Document actions retain intrinsic width and wrap; they are not a query container. */
 .sfc-home .sfc-section-heading {container-type:normal;flex-wrap:wrap;}
 .sfc-home .sfc-section-heading > .sfc-heading-links {flex:0 0 auto;max-width:100%;}
+
+
+html[data-admin-appearance="simple"][data-admin-palette] .sfc button.primary:hover{background:var(--admin-color-actionSolidHover)}
+html[data-admin-appearance="simple"][data-admin-palette] .sfc :is(button,input,textarea,select,summary):focus-visible{outline-color:var(--admin-color-focusRing)}
+html[data-admin-appearance="simple"][data-admin-palette] .sfc-featured-image-choices button[aria-pressed="true"]{border-color:var(--admin-color-link)}

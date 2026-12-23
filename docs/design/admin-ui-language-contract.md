@@ -2695,3 +2695,61 @@ Native modal focus containment, Escape/close and focus return must remain usable
 on desktop and touch. Render the modal outside the transcript clipping surface.
 
 Combined-release refinements: Work creation stays inline in the mobile Work header while desktop creation remains in the navigation plus menu, so switching to the mobile Work tab never hides its create action. Website document headings retain intrinsic action width, wrapping and no query-container containment. Nested filter/view portals are owned by their header disclosure; interacting with or escaping a child popup must not dismiss the parent. Empty query hosts render no search button.
+
+
+### Simple palettes and interaction states (owner approved, 2026-12-23)
+
+Simple offers Gray, Blue and System Purple in the account appearance
+settings. The choice is scoped to the account on the current browser and syncs
+between its tabs. Missing/invalid values use Gray; blocked browser storage keeps
+the choice for the session. Midnight Blue is unchanged and remembers the Simple
+choice when switching back.
+
+AdminSimplePalette owns complete header and content recipes. Header text,
+metadata, active menu text/underline, hover, focus and search belong to the
+header recipe; saturated-header white text must never leak into workspace menus
+on white. Content links, selected surfaces, row hover, controls,
+primary actions and focus derive from the content recipe. Selected items retain their selection styling on hover. The global header uses
+active text and an underline without an active/hover fill; keyboard focus has an explicit outline. Text contrast is
+at least 4.5:1 and the focus indicator is at least 3:1 against the canvas.
+
+AdminNavigationProfile applies Simple tokens at the admin root. Shared workspace
+navigation, primary/button surfaces and mobile/chat headers consume the same
+source. The generated AdminSimpleInteractions adapter covers audited legacy
+Tailwind interaction utilities and actual control/row selection; static domain
+identities, warning/error/status colors, media and the public storefront retain
+their meaning. CSS modules with literal or neutral interaction overrides have
+Simple-only adapters. Do not duplicate theme state inside a module.
+
+Run `python scripts/generate-admin-interaction-adapter.py --check` after changing
+interaction utilities. The inventory is generated into `.generated/` for review.
+Browser acceptance: `node scripts/check-admin-simple-palettes.cjs` exercises the
+three palettes, responsive geometry, hover/selection/focus, contrast, persistence,
+account isolation, cross-tab updates and Midnight round trips. The local preview
+uses real shared/domain components with synthetic records.
+
+Active navigation is not a hover target: only inactive header items get a hover
+background. Workspace selection stays fixed when the pointer passes over it.
+
+The owner retained three palettes and removed Teal. Old Teal/invalid stored
+preferences fall back to Gray without changing account scope or Dark preferences.
+Active text/underline use #E6FBFF (ice blue) on Purple, meeting the 4.5:1 text
+contrast target. The owner-requested #0B2F6A active color on Blue remains a owner-approved
+contrast exception to that target on the current Blue background.
+Keyboard focus remains independently high contrast. Active navigation has no
+background fill; workspace selection stays fixed on hover.
+
+
+### Persistent mobile business navigation (2026-12-23)
+
+The admin shell owns one bottom navigation node for Messages, Work, Watches,
+Technical and Media. It stays outside routed content and loading boundaries;
+route entry effects apply to content only. WorkChatLayout registers its active
+message/work mode, callbacks, unread count and intentional thread hiding through
+MobileBusinessProvider. Standalone workspaces keep their local fallback.
+
+Entering ?section=work selects Work synchronously. Switching from right-hand tabs
+to Work must not replace or fade the bar, including during slow content loading.
+Open-thread hide/back, permissions, badge counts and reduced motion remain intact.
+The shell's unread subscription is passive and must not mark conversations read.
+Regression: node scripts/check-mobile-navigation-persistence.cjs.

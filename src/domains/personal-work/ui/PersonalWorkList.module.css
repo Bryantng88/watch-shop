@@ -147,5 +147,10 @@
 }
 
 .filterHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;}@media(max-width:760px){.filterHeading{display:none;}}
+
+
+/* Simple palette state adapter; Midnight recipes above stay unchanged. */
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .row:hover, :global(html[data-admin-appearance="simple"][data-admin-palette]) .schedule:hover{background:var(--admin-color-rowHover)}
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .listViewport:focus-visible{outline-color:var(--admin-color-focusRing)}
 .workspaceWorkTools{flex:none;padding:16px 0 12px;min-height:56px;gap:4px 8px}
 @media(max-width:760px){.workspaceWorkTools{padding:12px 0 8px}.workspaceWorkTools button{min-height:44px}.workspaceWorkTools .toolbar{margin:0;padding:0}}

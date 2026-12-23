@@ -74,3 +74,8 @@
 
 .attentionBadge { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--admin-color-attention, #c2410c); }
 @media (pointer: coarse) { .queueRow a { min-height: 44px; } }
+
+
+/* Simple palette state adapter; Midnight recipes above stay unchanged. */
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .attentionSummary:hover{background:var(--admin-color-rowHover)}
+:global(html[data-admin-appearance="simple"][data-admin-palette]) .attentionSummary:focus-visible{outline-color:var(--admin-color-focusRing)}
