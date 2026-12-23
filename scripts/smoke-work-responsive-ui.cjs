@@ -207,7 +207,7 @@ if (require.main === module) (async () => {
       await chooseView('Quá hạn'); await row(28).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       if (process.env.WORK_RESPONSIVE_SHOTS) await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, 'work-workspace-' + width + '.png'), fullPage: true });
-      await page.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();
+      await page.getByRole('button',{name:'Đóng tìm kiếm và lọc',exact:true}).click();
       await chooseView('Tất cả');
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
