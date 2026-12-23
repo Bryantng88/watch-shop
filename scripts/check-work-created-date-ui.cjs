@@ -123,27 +123,12 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
           date = row.locator("[data-work-created-at]");
         assert.equal(await row.locator("[data-work-meta]").getByText(/^Tạo /).count(),0,"creation date is not duplicated in metadata");
         assert.equal(await date.locator("time").evaluate(el => getComputedStyle(el).color), await row.getByRole("button", { name: /^Mở CV/ }).evaluate(el => getComputedStyle(el).color), "creation date has title contrast");
+        assert.equal(await page.locator("[data-work-list-columns]").count(),0,"redundant column headings stay removed");
         if (width < 520) {
-          assert.equal(
-            await page
-              .locator("[data-work-list-columns]")
-              .evaluate((el) => getComputedStyle(el).display),
-            "none",
-          );
           assert(await date.getByText("Tạo", { exact: true }).isVisible());
         } else {
-          const heading = await page
-              .locator("[data-work-list-columns] > span")
-              .last()
-              .boundingBox(),
-            box = await date.boundingBox(),
-            title = await row
-              .getByRole("button", { name: /^Mở CV/ })
-              .boundingBox();
-          assert(
-            Math.abs(heading.x + heading.width - box.x - box.width) < 2,
-            "column header aligns",
-          );
+          const box = await date.boundingBox(),
+            title = await row.getByRole("button", { name: /^Mở CV/ }).boundingBox();
           assert(
             title.x + title.width <= box.x,
             "title does not collide with creation date",
