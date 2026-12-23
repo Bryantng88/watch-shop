@@ -1524,14 +1524,14 @@
 
 @media(pointer:coarse){.deliveryStatus{min-height:44px;}}
 
-.chatNavigationHeader{margin:0 0 12px;padding:8px 16px}
-@media(max-width:760px){.chatNavigationHeader{margin:0;padding:8px 12px;background-color:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
+.workspaceNavigation .chatNavigationHeader{margin:0 0 12px;padding:8px 16px}
+@media(max-width:760px){.workspaceNavigation .chatNavigationHeader{margin:0;padding:8px 12px;background-color:var(--admin-chat-header-surface);color:var(--admin-chat-header-text)}}
 
 .rosterTools .createLabel{display:none}
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-heading-color:var(--admin-chat-header-text,#fff)}}
 
-@media(min-width:761px){.chatNavigationHeader{padding-inline-start:24px}.chatNavigationHeader.chatNavigationHeader h2{margin-inline-start:0}}
+@media(min-width:761px){.workspaceNavigation .chatNavigationHeader{padding-inline-start:24px}.chatNavigationHeader.chatNavigationHeader h2{margin-inline-start:0}}
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:rgb(255 255 255 / 14%);--workspace-overflow-active:rgb(255 255 255 / 24%)}}
 

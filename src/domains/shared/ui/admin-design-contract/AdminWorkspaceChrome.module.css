@@ -1,8 +1,6 @@
 .flatAction{background:transparent!important;border:0!important;box-shadow:none!important;flex:none}
 .flatAction[hidden],.createMenu[hidden]{display:none!important}
-.createMenu{position:fixed;z-index:40;width:min(240px,calc(100vw - 16px));padding:8px;border:1px solid var(--admin-color-divider,#dce4ee);border-radius:8px;background:var(--admin-color-canvas,#fff);color:var(--admin-color-text,#18283c);box-shadow:0 8px 24px #0002}
-.createMenu>*,.createMenu button,.createMenu a{width:100%;justify-content:flex-start;text-align:left;background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;min-height:40px}
-.createMenu button:hover,.createMenu a:hover{background:var(--admin-color-rowHover,#f1f5f9)!important}
+.createMenu{box-sizing:border-box}
 .controls{min-width:0;max-width:560px;flex:1 1 280px;position:relative;margin-left:auto}
 .controlHost{min-width:0;display:flex;align-items:center;gap:8px}
 .controlHost>*{min-width:0;flex:1}
@@ -24,6 +22,4 @@
 .flatAction[data-admin-shape="circle"]{background:var(--workspace-overflow-background,var(--admin-color-softSurface,#f1f5f9))!important}
 .flatAction[data-admin-shape="circle"]:is(:hover,:active,[aria-expanded="true"]){background:var(--workspace-overflow-active,var(--admin-color-focusSurface,#e2e8f0))!important}
 .createMenu:empty,.createMenu [data-workspace-create-commands]:empty,.createMenu [data-workspace-management-commands]:empty{display:none}
-.createMenu [data-workspace-create-commands]:not(:empty)+[data-workspace-management-commands]:not(:empty){border-top:1px solid var(--admin-color-divider,#dce4ee);margin-top:4px;padding-top:4px}
-.createMenu svg{width:18px;height:18px;flex:none}
-@media(max-width:760px){.flatAction.flatAction{width:44px;height:44px;min-width:44px;min-height:44px}.createMenu button,.createMenu a{min-height:44px}}
+@media(max-width:760px){.flatAction.flatAction{width:44px;height:44px;min-width:44px;min-height:44px}}

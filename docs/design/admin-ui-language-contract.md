@@ -26,6 +26,16 @@ subtitles participate in layout instead of overflowing an absolute text slot.
 Relocating a query into a header must remove its empty old wrapper, preserving
 exactly the shared 16px header-to-content gap rather than two accumulated gaps.
 
+The `…` action popup is an action menu, not a tooltip. Workspace menus and row
+menus share `AdminOperationList.actionMenu` and its foundation tokens:4px surface
+padding,8px corners,288px preferred width bounded by16px viewport gutters,
+12px/16px labels and32px rows (44px for coarse pointers). Existing primary
+commands become neutral left-aligned menu rows with the same subtle hover/focus
+surface, never a primary button/card nested inside the popup. Keep callbacks,
+disabled states, permissions, native links and focus restoration unchanged.
+List content inherits the outer workspace gutter once; the external Technical
+list must not add another12/16px horizontal inset inside that content pane.
+
 Hai mẫu tham chiếu về tinh thần và thứ bậc thông tin:
 
 - **Công việc** `/admin/personal-work`: thao tác nhanh, hàng phẳng, metadata
