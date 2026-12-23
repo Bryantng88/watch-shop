@@ -32,7 +32,7 @@ export default function AdminTopbar({
     user,
 }: AdminTopbarProps) {
     const navTheme = useAdminHeaderTheme(user?.id);
-    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": navTheme.indicator, "--nav-selected":navTheme.selectedSurface, "--nav-focus":navTheme.focus, "--nav-search":navTheme.search, "--nav-hover-text":navTheme.hoverText, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
+    const navStyle = { "--nav-bg": navTheme.background, "--nav-text": navTheme.text, "--nav-muted": navTheme.muted, "--nav-active": navTheme.active, "--nav-indicator": navTheme.indicator, "--nav-hover-line":navTheme.hoverLine, "--nav-indicator-height":navTheme.indicatorHeight, "--nav-selected":navTheme.selectedSurface, "--nav-focus":navTheme.focus, "--nav-search":navTheme.search, "--nav-hover-text":navTheme.hoverText, "--nav-hover": navTheme.hover, "--nav-border": navTheme.border, "--nav-scheme": navTheme.scheme } as CSSProperties;
     const [loading, setLoading] = useState(false);
     const { canGoBack, goBack } = useAdminNavigationHistory();
 

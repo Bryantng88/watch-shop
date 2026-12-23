@@ -2688,6 +2688,7 @@ uses real shared/domain components with synthetic records.
 Active navigation is not a hover target: only inactive header items get a hover
 background. Workspace selection stays fixed when the pointer passes over it.
 
-Active header text and underline use blue on Gray and warm cream on the three
-saturated Simple headers, meeting 4.5:1 text contrast. Inactive hover text keeps
-the idle header color; it must not replace the active color on pointer entry.
+Active header text/underline use blue on Gray, cream on Blue and white on
+Purple/Teal, meeting 4.5:1 text contrast. Purple/Teal use a 3px active underline;
+inactive hover brightens the label and adds a 1px translucent underline without
+a background fill. Hover must not replace active styling.
