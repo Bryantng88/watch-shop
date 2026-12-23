@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 type ProgressMetricProps = {
   value: number;
-  tone?: "default" | "neutral";
+  tone?: "default" | "neutral" | "success";
   numerator?: number;
   denominator?: number;
   caption?: string;

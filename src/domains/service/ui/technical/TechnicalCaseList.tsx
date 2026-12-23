@@ -4,7 +4,7 @@ import { AdminOverdueIcon } from "@/domains/shared/ui/admin-design-contract/Admi
 import styles from "./TechnicalCaseList.module.css";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, Plus, Pencil, Loader2, RefreshCw, Wrench } from "lucide-react";
+import { Check, ChevronRight, Plus, Pencil, Loader2, RefreshCw, Wrench } from "lucide-react";
 import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract/admin-ui.tokens";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
@@ -188,11 +188,11 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
         width: 160,
         cell: (row) => (
           <div className={styles.progressSummary}>
-            {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "neutral" : "default"}
+            {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "success" : "default"}
               value={row.done / row.total * 100} numerator={row.done} denominator={row.total}
               caption={`${row.done}/${row.total} hoàn thành`} label={`Tiến độ ${row.refNo || row.title}: ${row.done}/${row.total} hạng mục hoàn thành`} />
               : <span className="text-xs text-slate-500">Chưa có hạng mục</span>}
-            <Stage stage={row.stage} attention />
+            {row.stage === "DONE" ? <span className={styles.completedStage}><Check size={14} aria-hidden="true" />Đã xong</span> : <Stage stage={row.stage} attention />}
           </div>
         ),
       },
