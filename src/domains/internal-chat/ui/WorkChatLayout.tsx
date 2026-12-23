@@ -2,7 +2,8 @@
 import {AdminWorkspaceNavigationHeader} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {AdminWorkspaceChromeProvider} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {useAdminSplitResize} from "@/domains/shared/ui/admin-design-contract/AdminSplitResize";
 import { MobileBusinessNavigation,useMobileBusiness } from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -29,6 +30,8 @@ export function WorkChatLayout({
   const [mobileThread,setMobileThread]=useState(false);
   const [retrying,setRetrying]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
+  const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
+  const workPane=useAdminSplitResize(workspace,"admin:chat:work-width:v1",canViewWork,{initialWidth:360,minWidth:260,maxWidth:800,minContentWidth:rosterPane.width+260,collapseWidth:761,collapsible:false,direction:-1,label:"Điều chỉnh độ rộng công việc"});
   const [workVisible,setWorkVisible] = useState(true);
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
@@ -127,7 +130,8 @@ export function WorkChatLayout({
       <div
         ref={workspace}
         className={styles.workLayout}
-        style={ADMIN_CHAT_SURFACE_STYLE}
+        style={{...ADMIN_CHAT_SURFACE_STYLE,"--chat-roster-width":`${rosterPane.width}px`,"--chat-work-width":`${workPane.width}px`} as CSSProperties}
+        data-resizing={rosterPane.resizing||workPane.resizing||undefined}
         data-work-visible={canViewWork&&workVisible}
         data-chat-workspace
         data-mobile-chat={mobileChat}
@@ -144,6 +148,7 @@ export function WorkChatLayout({
           </div>
           <div ref={setNavigationTarget} />
         </aside>
+        <div {...rosterPane.separatorProps} className={`${styles.paneResize} ${styles.rosterResize}`}/>
         <div className={styles.workPanel}>
           <InternalChatPanel
             userId={userId}
@@ -157,8 +162,9 @@ export function WorkChatLayout({
             onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
           />
         </div>
+        {canViewWork&&<div {...workPane.separatorProps} className={`${styles.paneResize} ${styles.workResize}`}/>}
         {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">
-          {children}
+          <AdminWorkspaceChromeProvider>{children}</AdminWorkspaceChromeProvider>
         </div>}
       </div>
     </AdminWorkspaceChromeProvider>

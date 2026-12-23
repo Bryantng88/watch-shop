@@ -12,6 +12,20 @@ cho storefront. Contract này không thay đổi quyền, dữ liệu hoặc ngh
 
 ## 1. Cách sử dụng và nguồn chuẩn
 
+Workspace chrome correction (2026-12-23): each area has one circular `…` command
+menu containing both creation and management commands, retaining the caller's
+permission conditions. Do not render an adjacent standalone `+` for the same area.
+The chat roster and Work pane own separate command/control contexts. Work view,
+scope/type filters and merge tools stay visible in a compact row below its header;
+opening the command menu is not required to discover filtering. The roster/chat
+and chat/Work separators support independent pointer/keyboard resizing and saved
+widths; mobile renders a single pane without resize controls. On mobile business
+headers, retain the blue surface and plain title, without the decorative desktop
+module tile. Descriptive headings center their complete title/subtitle stack;
+subtitles participate in layout instead of overflowing an absolute text slot.
+Relocating a query into a header must remove its empty old wrapper, preserving
+exactly the shared 16px header-to-content gap rather than two accumulated gaps.
+
 Hai mẫu tham chiếu về tinh thần và thứ bậc thông tin:
 
 - **Công việc** `/admin/personal-work`: thao tác nhanh, hàng phẳng, metadata

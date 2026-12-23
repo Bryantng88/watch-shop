@@ -1536,3 +1536,22 @@
 @media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:rgb(255 255 255 / 14%);--workspace-overflow-active:rgb(255 255 255 / 24%)}}
 
 @media(min-width:761px){.workLayout[data-chat-workspace] .workList{overflow:visible;position:relative;z-index:1}}
+
+/* The two seams share the workspace resize behavior; mobile remains a single pane. */
+.paneResize{display:none}
+@media(min-width:761px){
+ .workLayout[data-chat-workspace]{position:relative;grid-template-columns:var(--chat-roster-width,240px) minmax(0,1fr) var(--chat-work-width,360px)}
+ .workLayout[data-chat-workspace][data-work-visible=false]{grid-template-columns:var(--chat-roster-width,240px) minmax(0,1fr)}
+ .workLayout[data-chat-workspace]>.workspaceNavigation{grid-column:1;grid-row:1}
+ .workLayout[data-chat-workspace]>.workPanel{grid-column:2;grid-row:1}
+ .workLayout[data-chat-workspace]>.workList{grid-column:3;grid-row:1}
+ .paneResize{display:block;position:absolute;top:0;bottom:0;width:12px;z-index:5;cursor:col-resize;touch-action:none;outline:none}
+ .rosterResize{left:calc(var(--chat-roster-width) - 6px)}
+ .workResize{right:calc(var(--chat-work-width) - 6px)}
+ .workLayout[data-work-visible=false]>.workResize{display:none}
+ .paneResize::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--chat-line) 55%,transparent)}
+ .paneResize:is(:hover,:focus-visible)::before,.workLayout[data-resizing=true]>.paneResize::before{width:2px;background:var(--admin-color-focusRing,#60a5fa)}
+ .workLayout[data-resizing=true]{user-select:none;cursor:col-resize}
+ .workspaceNavigation .navCopy{justify-content:center;gap:2px}
+}
+.rosterTools .createLabel{display:inline}

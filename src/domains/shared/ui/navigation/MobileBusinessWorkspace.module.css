@@ -70,3 +70,12 @@
 @media(min-width:761px){.header[data-compact]{height:64px;min-height:64px;padding:8px 0;align-items:center;flex-wrap:nowrap}.header[data-compact] h2{font-size:16px;line-height:24px;font-weight:600}.header[data-compact] .identityCopy{position:relative;gap:0}.header[data-compact] .summary{position:absolute;top:100%;left:0;white-space:nowrap;flex-wrap:nowrap;font-size:12px;line-height:16px}}
 
 .header{container-type:inline-size}
+.header[data-workspace-header] .identityCopy{position:static;gap:2px}
+.header[data-workspace-header] .summary{position:static;white-space:normal;line-height:16px}
+@media(max-width:760px){
+ .header[data-workspace-header]{margin:0 -16px!important;padding:8px 12px 8px 16px;min-height:72px}
+ .header .identity>[data-system-icon],.header .identity>[data-workspace-icon]{display:none}
+ .header[data-workspace-header] .identity>span:first-child{display:none}
+ .header .actions{gap:4px}
+ .header .actions button[data-admin-shape=circle]{background:rgb(255 255 255 / 14%)!important;border-radius:50%;}
+}

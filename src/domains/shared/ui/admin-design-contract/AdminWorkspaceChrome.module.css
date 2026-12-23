@@ -23,3 +23,7 @@
 
 .flatAction[data-admin-shape="circle"]{background:var(--workspace-overflow-background,var(--admin-color-softSurface,#f1f5f9))!important}
 .flatAction[data-admin-shape="circle"]:is(:hover,:active,[aria-expanded="true"]){background:var(--workspace-overflow-active,var(--admin-color-focusSurface,#e2e8f0))!important}
+.createMenu:empty,.createMenu [data-workspace-create-commands]:empty,.createMenu [data-workspace-management-commands]:empty{display:none}
+.createMenu [data-workspace-create-commands]:not(:empty)+[data-workspace-management-commands]:not(:empty){border-top:1px solid var(--admin-color-divider,#dce4ee);margin-top:4px;padding-top:4px}
+.createMenu svg{width:18px;height:18px;flex:none}
+@media(max-width:760px){.flatAction.flatAction{width:44px;height:44px;min-width:44px;min-height:44px}.createMenu button,.createMenu a{min-height:44px}}
