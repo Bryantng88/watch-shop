@@ -1,3 +1,5 @@
+
+import {AdminWorkspaceCreateMenu,AdminWorkspaceManagementMenu,AdminWorkspaceControlsTarget} from "./AdminWorkspaceChrome";
 import type { CSSProperties, ReactNode } from "react";
 import {AdminWorkspaceIcon} from "./AdminWorkspaceIcon";
 import type {SystemIdentityIconId} from "../icons/SystemIdentityIcon";
@@ -13,7 +15,7 @@ const headingStyle = {
 
 /** Actions may wrap independently; the title itself stays on one line. */
 export function AdminWorkspaceHeadingRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div data-admin-workspace-heading className={clsx(s.row, className)} style={headingStyle}>{children}</div>;
+  return <div data-admin-workspace-heading className={clsx(s.row, className)} style={headingStyle}>{children}<AdminWorkspaceControlsTarget/></div>;
 }
 
 export function AdminWorkspaceHeading({ children, navigation = false, compact = false, level, iconId, description }: {
@@ -25,9 +27,11 @@ export function AdminWorkspaceHeading({ children, navigation = false, compact = 
     title={typeof children === "string" ? children : undefined}
     style={{ ...headingStyle, fontSize: type.size, fontWeight: type.weight, lineHeight: `${type.lineHeight}px`, color: `var(--workspace-heading-color, ${role === "workspace" ? f.colors.body : f.colors.text})`, ...(role === "filter" ? {minHeight:24} : {}) }}>
     {role === "workspace" && iconId!==false && <AdminWorkspaceIcon iconId={iconId||undefined}/>}
-    <span className={s.copy}><span className={s.text}>{children}</span>{description&&<small className={s.description}>{description}</small>}</span>
+    <span className={s.copy}><span className={s.text}>{children}</span>{description&&<small className={s.description} title={typeof description==="string"?description:undefined}>{description}</small>}</span>
   </h2>;
 }
 
 /** Same boundary and gutters as a top-level business workspace heading. */
 export function AdminWorkspaceHeader({children,className}:{children:ReactNode;className?:string}){return <header data-admin-workspace-heading className={clsx(s.paneHeader,className)} style={headingStyle}>{children}</header>;}
+
+export function AdminWorkspaceNavigationHeader({title,actions,className}:{title:ReactNode;actions?:ReactNode;className?:string}){return <header data-admin-navigation-header className={clsx(s.navigationHeader,className)} style={headingStyle}><AdminWorkspaceHeading navigation>{title}</AdminWorkspaceHeading><div className={s.navigationActions}><AdminWorkspaceCreateMenu/><AdminWorkspaceManagementMenu/>{actions}</div></header>;}

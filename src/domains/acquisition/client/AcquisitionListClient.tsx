@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 import tableStyles from "@/domains/shared/ui/admin-design-contract/AdminBusinessTable.module.css";
 
 import { Plus } from "lucide-react";
@@ -192,9 +194,9 @@ export default function AcquisitionListClient(props: AcquisitionListClientProps 
         <BusinessListShell className="!px-0 !pt-0 !pb-0"
             header={
                 <AdminWorkspaceHeadingRow><AdminWorkspaceHeading>Phiếu nhập</AdminWorkspaceHeading>
-                  <AdminLinkAction variant="primary" density="compact" href={props.strapOnly ? "/admin/acquisitions/accessories/new" : "/admin/acquisitions/new"} className="inline-flex items-center gap-2">
+                  <AdminWorkspaceCreate><AdminLinkAction variant="primary" density="compact" href={props.strapOnly ? "/admin/acquisitions/accessories/new" : "/admin/acquisitions/new"} className="inline-flex items-center gap-2">
                     <Plus className="h-4 w-4" />{props.strapOnly ? "Tạo phiếu phụ kiện" : "Tạo phiếu nhập"}
-                  </AdminLinkAction>
+                  </AdminLinkAction></AdminWorkspaceCreate>
                 </AdminWorkspaceHeadingRow>
             }
             filters={

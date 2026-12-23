@@ -2,7 +2,7 @@
 import { ADMIN_REPORT as reportStyles, ADMIN_REPORT_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminReport";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
 
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import { AdminWorkspaceHeading,AdminWorkspaceHeadingRow } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { AdminMoney } from "@/domains/shared/ui/admin-design-contract/AdminMoney";
@@ -36,13 +36,13 @@ export default function SalesReportClient({ data, internalDevice, embedded = fal
     }
   }
   return <main style={ADMIN_REPORT_STYLE} className={`${reportStyles.report} ${embedded ? "min-w-0 space-y-4" : "w-full space-y-4 px-4 py-5 lg:px-6"}`}>
-    <header className={embedded ? "flex flex-wrap items-start justify-between gap-4" : "flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4"}>
-      <div>{embedded ? <AdminWorkspaceHeading>Hiệu quả bán hàng</AdminWorkspaceHeading> : <AdminPageHeading className="mt-2 text-2xl font-bold text-slate-950">Hiệu quả bán hàng</AdminPageHeading>}<p className="mt-1 text-sm text-slate-500">Traffic → yêu cầu mua → đơn hàng, đặt cạnh tồn kho và kết quả tài chính.</p></div>
+    <AdminWorkspaceHeadingRow>
+      <div>{embedded ? <AdminWorkspaceHeading>Hiệu quả bán hàng</AdminWorkspaceHeading> : <AdminPageHeading className="mt-2 text-2xl font-bold text-slate-950">Hiệu quả bán hàng</AdminPageHeading>}<p className={embedded?"sr-only":"mt-1 text-sm text-slate-500"}>Traffic → yêu cầu mua → đơn hàng, đặt cạnh tồn kho và kết quả tài chính.</p></div>
       <div className="flex flex-wrap items-center gap-2">
 
         <span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">Tháng hiện tại · {data.period.days} ngày</span>
       </div>
-    </header>
+    </AdminWorkspaceHeadingRow>
 
     <section className={`flex flex-wrap items-center justify-between gap-4 py-3 ${internalDevice ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white"}`}>
       <div>

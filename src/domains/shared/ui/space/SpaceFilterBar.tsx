@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useRef, type ReactNode } from "react";
@@ -89,7 +91,7 @@ export default function SpaceFilterBar({
   ).length;
 
   return (
-    <div ref={filterBarRef} className={cn(
+    <AdminWorkspaceControls><div ref={filterBarRef} data-workspace-filter className={cn(
       "rounded-xl bg-white",
       frameless
         ? "border-0 p-0 shadow-none"
@@ -119,7 +121,7 @@ export default function SpaceFilterBar({
               <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
               {activeFilterCount > 0 || filterBadgeCount > 0 ? <span aria-hidden="true" className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${filterBadgeCount > 0 ? "bg-rose-500" : "bg-blue-600"}`} /> : null}
             </AdminDisclosureSummary>
-            <div className="absolute left-0 top-full z-40 mt-2 w-[min(320px,calc(100vw-32px))] sm:left-auto sm:right-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+            <div data-workspace-filter-panel className="absolute left-0 top-full z-40 mt-2 w-[min(320px,calc(100vw-32px))] sm:left-auto sm:right-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
               <div className="mb-3 flex items-center justify-between">
                 <div className="text-sm font-bold text-slate-900">Bộ lọc</div>
                 {activeFilterCount ? (
@@ -158,6 +160,6 @@ export default function SpaceFilterBar({
           <SpaceViewSwitch activeView={activeView} options={viewOptions} onChange={onViewChange} />
         ) : null}
       </div>
-    </div>
+    </div></AdminWorkspaceControls>
   );
 }

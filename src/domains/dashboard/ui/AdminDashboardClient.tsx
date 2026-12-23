@@ -1,7 +1,7 @@
 "use client";
 import { ADMIN_REPORT as reportStyles, ADMIN_REPORT_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminReport";
 import { AdminMoney } from "@/domains/shared/ui/admin-design-contract/AdminMoney";
-import { AdminWorkspaceHeading } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
+import { AdminWorkspaceHeading,AdminWorkspaceHeadingRow } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 
 import {
   Banknote,
@@ -23,16 +23,16 @@ function money(value: number) { return <AdminMoney amount={value}/>; }
 export default function AdminDashboardClient({ data, embedded = false }: { data: AdminDashboardData; embedded?: boolean }) {
   return (
     <main style={ADMIN_REPORT_STYLE} className={`${reportStyles.report} ${embedded ? "min-w-0 space-y-4" : ADMIN_OPERATION_CONTENT_CLASS}`}>
-      <div className="mb-4 flex items-start justify-between gap-4">
+      <AdminWorkspaceHeadingRow>
         <div>
           {embedded ? <AdminWorkspaceHeading>Báo cáo tổng quan</AdminWorkspaceHeading> : <h1 className="text-3xl font-bold tracking-tight text-slate-950">Báo cáo tổng quan</h1>}
-          <p className="mt-2 text-sm text-slate-500">
+          <p className={embedded?"sr-only":"mt-2 text-sm text-slate-500"}>
             Theo dõi nhanh watch, đơn hàng, giao hàng, payment và nguồn hàng.
           </p>
         </div>
 
 
-      </div>
+      </AdminWorkspaceHeadingRow>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {data.metrics.map((item) => <DashboardMetricCard key={item.key} item={item} />)}

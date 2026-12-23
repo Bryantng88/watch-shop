@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 import {MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
@@ -472,7 +474,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   },[requestedItem,itemMap,openTaskEdit,data.mergedWorkRedirects]);
   const mediaMergeAction = <PersonalMediaMerge items={data.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
-    <PersonalWorkWorkspace userId={data.currentUserId} compact={listOnly} primaryAction={<AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton>} view={view} onView={setView} counts={viewCounts} summary={
+    <PersonalWorkWorkspace userId={data.currentUserId} compact={listOnly} primaryAction={<AdminWorkspaceCreate anchorRef={compactCreateTrigger} reveal><AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton></AdminWorkspaceCreate>} view={view} onView={setView} counts={viewCounts} summary={
       <div className={listStyles.summary}><MobileBusinessShortcut active={view==="OPEN"} onClick={()=>setView("OPEN")}><b className="tabular-nums">{openCount}</b> đang mở</MobileBusinessShortcut>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}<MobileBusinessShortcut active={view==="OVERDUE"} onClick={()=>setView("OVERDUE")}><b className="tabular-nums">{overdue}</b> quá hạn</MobileBusinessShortcut></div>
     } tools={<>{!listOnly && <PersonalWorkListToolbar inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
       

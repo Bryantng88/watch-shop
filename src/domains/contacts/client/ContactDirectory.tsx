@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate,AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 import { AdminContentSkeleton } from "@/domains/shared/ui/admin-design-contract/AdminContentSkeleton";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 
@@ -51,15 +53,15 @@ export default function ContactDirectory({ kind, canCreate, canUpdate, canReadTr
     }).catch(reason => { if (!controller.signal.aborted) setError(uiFeedbackMessage(reason, "Không tải được danh bạ. Vui lòng thử lại.")); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [kind, query, page, view, sort, reload, contactEditor.reload]);
-  return <AdminManagementSection title={title} actions={canCreate && <Button primary disabled={saving} onClick={() => void open()}><Plus aria-hidden="true" />Thêm {kind === "customers" ? "khách hàng" : "nhà cung cấp"}</Button>}>
-    <form data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} role="search" onSubmit={event => { event.preventDefault(); setData(null); setPage(1); setQuery(search.trim()); setReload(v => v + 1); }}>
+  return <AdminManagementSection title={title} actions={canCreate && <AdminWorkspaceCreate><Button primary disabled={saving} onClick={() => void open()}><Plus aria-hidden="true" />Thêm {kind === "customers" ? "khách hàng" : "nhà cung cấp"}</Button></AdminWorkspaceCreate>}>
+    <AdminWorkspaceControls><form data-admin-form className={`${s.toolbar} ${s.plainToolbar}`} role="search" onSubmit={event => { event.preventDefault(); setData(null); setPage(1); setQuery(search.trim()); setReload(v => v + 1); }}>
       <label className={s.searchField}><span className="sr-only">Tìm tên, điện thoại hoặc email</span><input className={s.input} type="search" value={search} maxLength={200} placeholder="Tìm tên, điện thoại hoặc email…" onChange={event => setSearch(event.target.value)} /></label>
       <Button type="submit"><Search aria-hidden="true" />Tìm</Button>
       {canReadTransactions&&<AdminIconSelect label={kind==="customers"?"Sắp xếp theo số đơn":"Sắp xếp theo số giao dịch"} value={sort} options={[{value:"nameAsc",label:"Tên A–Z"},{value:"ordersAsc",label:kind==="customers"?"Ít đơn trước":"Ít giao dịch trước"},{value:"ordersDesc",label:kind==="customers"?"Nhiều đơn trước":"Nhiều giao dịch trước"}]} icon={<ArrowDownWideNarrow size={16}/>} onChange={value=>{setData(null);setPage(1);setSort(value as DirectorySort);}}/>}
       {(search || query) && <Button onClick={() => { setData(null); setSearch(""); setQuery(""); setPage(1); setReload(v => v + 1); }}>Xóa tìm</Button>}
       <span className={`${s.metadata} ${s.resultCount}`} >{data ? `${data.total.toLocaleString("vi-VN")} liên hệ` : "—"}</span>
       {(!loading || data) && <AdminRefreshAction loading={loading} label="Làm mới danh bạ" onRefresh={() => setReload(v => v + 1)} />}
-    </form>
+    </form></AdminWorkspaceControls>
     {message && <p role="status" className={s.metadata}>{message}</p>}
     <ContactEditorForm state={contactEditor}/>
     {!canCreate && !canUpdate && <p className={s.metadata}>Chỉ xem · Bạn có thể tra cứu thông tin liên hệ.</p>}

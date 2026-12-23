@@ -1,4 +1,5 @@
 "use client";
+import {AdminWorkspaceCreate,AdminWorkspaceMoreActions} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
@@ -628,8 +629,8 @@ export function InternalChatPanel({
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
-      {state.bootstrap?.canCreateGroup&&<AdminButton variant="contextual" density="compact" iconOnly title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/></AdminButton>}
-      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminButton variant="contextual" density="compact" iconOnly title="Các nhóm bạn quản lý" aria-label="Các nhóm bạn quản lý" onClick={()=>showModal({kind:"groups"})}><Users/></AdminButton>}
+      {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
+      {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceMoreActions label="Quản lý hội thoại" actions={[{key:"groups",label:"Các nhóm bạn quản lý",onSelect:()=>showModal({kind:"groups"})}]}/>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}

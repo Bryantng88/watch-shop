@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import { scopedFlowPaymentFilters } from "../shared/flow-payment-filters";
 import { TECHNICAL_CASE_STAGES } from "@/domains/service/shared/technical-cases";
@@ -1958,9 +1960,9 @@ export default function OperationCoordinationWorkspace({
       actions={isUnifiedOperation ? undefined :
         <div className="flex items-center gap-2">
           {!isUnifiedOperation && isPaymentCollectionFlow && data.paymentCapabilities.canCreateStandaloneExpense ? (
-            <AdminButton variant="primary" type="button" onClick={() => setIsExpensePaymentOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white hover:bg-slate-800">
+            <AdminWorkspaceCreate><AdminButton variant="primary" type="button" onClick={() => setIsExpensePaymentOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white hover:bg-slate-800">
               <Plus className="h-4 w-4" /> Thêm khoản thu / chi
-            </AdminButton>
+            </AdminButton></AdminWorkspaceCreate>
           ) : null}
         </div>
       }
@@ -2034,14 +2036,14 @@ export default function OperationCoordinationWorkspace({
 
                   <div className="flex flex-wrap items-center gap-2 xl:justify-end">
                     {isTaskItemListMode ? (
-                      <AdminButton variant="primary"
+                      <AdminWorkspaceCreate><AdminButton variant="primary"
                         type="button"
                         onClick={adHocWorkCreate.open}
                         className={ADMIN_PRIMARY_ACTION} style={ADMIN_PRIMARY_ACTION_STYLE}
                       >
                         <Plus className="h-4 w-4" />
                         <span>Tạo việc</span>
-                      </AdminButton>
+                      </AdminButton></AdminWorkspaceCreate>
                     ) : null}
                     {!isUnifiedOperation && (
                     <SpaceSharingEditor
@@ -2052,30 +2054,30 @@ export default function OperationCoordinationWorkspace({
                     />
                     )}
                     {isUnifiedOperation && isPaymentCollectionFlow && data.paymentCapabilities.canCreateStandaloneExpense && (
-                      <AdminButton variant="primary" type="button" onClick={() => setIsExpensePaymentOpen(true)} className={ADMIN_PRIMARY_ACTION} style={ADMIN_PRIMARY_ACTION_STYLE}><Plus className="h-4 w-4" aria-hidden="true" />Thêm khoản thu / chi</AdminButton>
+                      <AdminWorkspaceCreate><AdminButton variant="primary" type="button" onClick={() => setIsExpensePaymentOpen(true)} className={ADMIN_PRIMARY_ACTION} style={ADMIN_PRIMARY_ACTION_STYLE}><Plus className="h-4 w-4" aria-hidden="true" />Thêm khoản thu / chi</AdminButton></AdminWorkspaceCreate>
                     )}
                     {isTechnicalIssueFlowMode ? (
-                      <AdminButton variant="primary"
+                      <AdminWorkspaceCreate><AdminButton variant="primary"
                         type="button"
                         onClick={() => setIsTechnicalIntakeOpen(true)}
                         className={ADMIN_PRIMARY_ACTION} style={ADMIN_PRIMARY_ACTION_STYLE}
                       >
                         <Plus className="h-4 w-4" />
                         <span>Tiếp nhận kỹ thuật</span>
-                      </AdminButton>
+                      </AdminButton></AdminWorkspaceCreate>
                     ) : null}
                     {isMediaFlowMode ? (
-                      <AdminButton variant="primary"
+                      <AdminWorkspaceCreate><AdminButton variant="primary"
                         type="button"
                         onClick={() => setIsMediaPostCreateOpen((value) => !value)}
                         className={ADMIN_PRIMARY_ACTION} style={ADMIN_PRIMARY_ACTION_STYLE}
                       >
                         <Plus className="h-4 w-4" />
                         <span>Tạo Media Post</span>
-                      </AdminButton>
+                      </AdminButton></AdminWorkspaceCreate>
                     ) : null}
                     {!isUnifiedOperation && (
-                    <AdminButton variant="secondary"
+                    <AdminWorkspaceCreate><AdminButton variant="secondary"
                         type="button"
                         disabled={!data.blueprints.length || !data.viewConfig.createWorkspace.enabled}
                         onClick={() => {
@@ -2088,7 +2090,7 @@ export default function OperationCoordinationWorkspace({
                       >
                         <Plus className="h-4 w-4" />
                         <span>Workspace</span>
-                      </AdminButton>
+                      </AdminButton></AdminWorkspaceCreate>
                     )}
                   </div>
                 </AdminWorkspaceHeadingRow>

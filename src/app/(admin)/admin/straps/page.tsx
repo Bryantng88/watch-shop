@@ -1,3 +1,4 @@
+import {AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
 import { AdminRouteWorkspace } from "@/domains/shared/ui/admin-design-contract/AdminRouteWorkspace";
 import { AdminWorkspaceHeading, AdminWorkspaceHeadingRow } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
@@ -16,10 +17,10 @@ export default async function StrapListPage() {
     <AdminRouteWorkspace title="Sản phẩm" description="Quản lý đồng hồ và dây đồng hồ." filtersUnderSelected navigationLabel="Nhóm sản phẩm" storageKey="admin:products:menu-width:v1" entries={productEntries(user)} selected="/admin/straps">
       <div className="min-w-0 space-y-4">
         <AdminWorkspaceHeadingRow><AdminWorkspaceHeading>Dây đồng hồ</AdminWorkspaceHeading>
-          <div className="flex flex-wrap gap-2">
+          <AdminWorkspaceManagement>
             <AdminLinkAction variant="quiet" density="compact" href="/admin/straps/catalog">Quản lý danh mục</AdminLinkAction>
             <AdminLinkAction variant="quiet" density="compact" href="/admin/straps/replenishment">Danh sách cần đặt</AdminLinkAction>
-          </div>
+          </AdminWorkspaceManagement>
         </AdminWorkspaceHeadingRow>
 
         <StrapInventoryTable rows={rows} />

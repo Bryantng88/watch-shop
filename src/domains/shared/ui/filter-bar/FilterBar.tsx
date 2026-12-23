@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useRef, useState, type ReactNode } from "react";
@@ -152,7 +154,7 @@ export default function FilterBar({
     const hasVisibleCount = typeof visibleCount === "number" && Number.isFinite(visibleCount);
 
     return (
-        <div ref={root} className={variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]"}>
+        <AdminWorkspaceControls><div ref={root} data-workspace-filter className={variant === "flat" ? "bg-white py-3" : "rounded-t-xl border border-b-0 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.025)]"}>
             <div className={variant === "flat" ? "flex items-center gap-2" : "flex flex-col gap-3 sm:flex-row sm:items-center"}>
                 {search ? (
                     <label className="relative block min-w-0 flex-1">
@@ -199,7 +201,7 @@ export default function FilterBar({
             </div>
 
             {advancedOpen ? (
-                <div data-admin-form-panel className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
+                <div data-workspace-filter-panel data-admin-form-panel className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
                     {[...primaryFields, ...advancedFields].map((field) => (
                         <label key={field.key} className="flex min-w-0 flex-col gap-1">
                             <span className="text-xs font-semibold text-slate-500">
@@ -251,7 +253,7 @@ export default function FilterBar({
             ) : null}
 
             {activeFields.length ? (
-                <div className="mt-4 flex flex-col gap-2 text-sm lg:flex-row lg:items-center lg:justify-between">
+                <div data-workspace-filter-summary className="mt-4 flex flex-col gap-2 text-sm lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="mr-1 text-slate-500">Bộ lọc đang áp dụng</span>
                         {activeFields.map((field) => {
@@ -291,6 +293,6 @@ export default function FilterBar({
                     ) : null}
                 </div>
             ) : null}
-        </div>
+        </div></AdminWorkspaceControls>
     );
 }

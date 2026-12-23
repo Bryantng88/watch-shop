@@ -38,7 +38,7 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
     assert(Math.abs(whole.y-(shellBounds.y+shellBounds.height))<1,'workspace seams meet the global header');
     assert(Math.abs(whole.y-side.y)<1&&Math.abs(side.y+side.height-(whole.y+whole.height))<1,'roster divider spans workspace height');
     assert(Math.abs(whole.y+whole.height-844)<1,'pane dividers reach viewport bottom');
-    const rosterHeader=await workspace.locator('[class*=workspaceRosterHeader]').boundingBox(),firstRow=await nav.getByRole('button',{name:'Thông báo',exact:true}).boundingBox();assert.equal(rosterHeader.height,56,'roster heading stays compact');assert(Math.abs(firstRow.y-rosterHeader.y-rosterHeader.height-4)<1,'first conversation follows heading without a blank band');const title=await workspace.locator('[class*=workspaceRosterHeader] h2').boundingBox();assert(Math.abs(title.x-firstRow.x-9)<2,'heading and row identity share the leading inset');
+    const rosterHeader=await workspace.locator('[data-admin-navigation-header]').boundingBox(),firstRow=await nav.getByRole('button',{name:'Thông báo',exact:true}).boundingBox();assert.equal(rosterHeader.height,64,'roster heading shares workspace height');assert(Math.abs(firstRow.y-rosterHeader.y-rosterHeader.height-12)<1,'first conversation follows heading without a blank band');const title=await workspace.locator('[data-admin-navigation-header] h2').boundingBox();assert(Math.abs(title.x-firstRow.x)<2,'heading and row identity share the leading inset');
     assert(Math.abs(room.x-(side.x+side.width))<1,'chat header divider meets roster divider');
     assert(Math.abs(room.x+room.width-(await work.boundingBox()).x)<1,'chat header divider meets Work divider');
     const split=await panel.boundingBox(),rosterWidth=(await nav.boundingBox()).width;
@@ -56,10 +56,10 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
     await groupRow.click();
   }
   for(const [name,title]of [['Tạo nhóm','Tạo nhóm'],['Các nhóm bạn quản lý','Các nhóm bạn quản lý']]){
-   const button=p.getByRole('button',{name,exact:true});await p.mouse.move(0,840);const before=await button.evaluate(e=>getComputedStyle(e).backgroundColor);await button.hover();await p.waitForTimeout(160);const after=await button.evaluate(e=>getComputedStyle(e).backgroundColor);assert.notEqual(after,before,'group tools show hover feedback');
+   const trigger=p.getByRole('button',{name:name==='Tạo nhóm'?'Tạo mới trong khu vực':'Quản lý hội thoại',exact:true});await trigger.click();const button=p.getByRole(name==='Tạo nhóm'?'button':'menuitem',{name,exact:true});await p.mouse.move(0,840);const before=await button.evaluate(e=>getComputedStyle(e).backgroundColor);await button.hover();await p.waitForTimeout(160);const after=await button.evaluate(e=>getComputedStyle(e).backgroundColor);assert.notEqual(after,before,'group tools show hover feedback');
    assert(await button.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e;}),'group tool is not covered');
    await button.click();const dialog=p.getByRole('dialog',{name:title,exact:true});await dialog.waitFor();if(name==='Tạo nhóm')await dialog.getByRole('textbox',{name:'Tên nhóm'}).fill('Nhóm thử');else await dialog.getByRole('button',{name:/Quản trị Vintic/}).waitFor();
-   await dialog.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();await dialog.waitFor({state:'detached'});await p.keyboard.press('Tab');await button.focus();assert(await button.evaluate(e=>getComputedStyle(e).outlineStyle!=='none'),'group tools expose keyboard focus');await button.blur();
+   await dialog.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();await dialog.waitFor({state:'detached'});await p.keyboard.press('Tab');await trigger.focus();assert(await trigger.evaluate(e=>getComputedStyle(e).outlineStyle!=='none'),'group tools expose keyboard focus');await trigger.blur();
   }
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
   if(width===1440&&theme==='dark'||width===390&&theme==='simple'){await fs.mkdir(path.join(root,'.generated/roster-262'),{recursive:true});await p.screenshot({path:path.join(root,'.generated/roster-262',`${theme}-${width}.png`)});}

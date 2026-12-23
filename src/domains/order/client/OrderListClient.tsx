@@ -1,4 +1,6 @@
 "use client";
+import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+
 
 import TradingWorkspace from "@/domains/trading/client/TradingWorkspace";
 import type { TradingEntry } from "@/domains/trading/shared/trading-navigation";
@@ -493,13 +495,13 @@ export default function OrderListClient({
       header={
         <AdminWorkspaceHeadingRow><AdminWorkspaceHeading>Đơn hàng</AdminWorkspaceHeading>
             <div className="flex items-center gap-2">
-              <AdminLinkAction variant="primary" density="compact"
+              <AdminWorkspaceCreate><AdminLinkAction variant="primary" density="compact"
                 href="/admin/orders/new"
                 className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
               >
                 <Plus className="h-4 w-4" />
                 Tạo đơn hàng
-              </AdminLinkAction>
+              </AdminLinkAction></AdminWorkspaceCreate>
             </div>
         </AdminWorkspaceHeadingRow>
       }
