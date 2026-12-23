@@ -1,4 +1,4 @@
-.panel { margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--admin-color-border, #e2e8f0); color: var(--admin-color-body, #334155); }
+.panel { margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--admin-color-divider, #e2e8f0); color: var(--admin-color-body, #334155); }
 .heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .heading h3 { font-size:14px; font-weight:600; color:var(--admin-color-text,#0f172a); }
 .state,.hint { font-size:12px; line-height:18px; color:var(--admin-color-muted,#64748b); }
