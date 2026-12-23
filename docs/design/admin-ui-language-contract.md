@@ -2650,3 +2650,5 @@ than downloading or opening another tab. Retain the authorized file endpoint wit
 inline=1 for image display; an explicit download action keeps the original URL.
 Native modal focus containment, Escape/close and focus return must remain usable
 on desktop and touch. Render the modal outside the transcript clipping surface.
+
+Combined-release refinements: Work creation stays inline in the mobile Work header while desktop creation remains in the navigation plus menu, so switching to the mobile Work tab never hides its create action. Website document headings retain intrinsic action width, wrapping and no query-container containment. Nested filter/view portals are owned by their header disclosure; interacting with or escaping a child popup must not dismiss the parent. Empty query hosts render no search button.

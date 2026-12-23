@@ -25,7 +25,13 @@ export function AdminImagePreviewDialog({ src, name, downloadHref, onClose }: { 
   }, []);
   return <dialog ref={dialog} aria-labelledby={title}
     onCancel={event => { event.preventDefault(); onClose(); }}
-    onKeyDown={event => event.stopPropagation()}
+    onKeyDown={event => {
+      event.stopPropagation();
+      if(event.key !== "Tab") return;
+      const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],[tabindex="0"]')).filter(node=>node.getClientRects().length);
+      const first=controls[0],last=controls.at(-1);
+      if(first&&last&&((!event.shiftKey&&document.activeElement===last)||(event.shiftKey&&document.activeElement===first))){event.preventDefault();(event.shiftKey?last:first).focus();}
+    }}
     onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
     className="fixed inset-0 m-auto w-[calc(100%_-_32px)] max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-950 shadow-lg backdrop:bg-slate-950/40">
     <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-2">

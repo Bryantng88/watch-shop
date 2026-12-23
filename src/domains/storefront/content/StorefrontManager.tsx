@@ -46,7 +46,7 @@ const names = {
 };
 type HomeSectionId = HomeContent["sections"][number]["id"];
 function HomeSection({id,title,homeOnly,active,children,actions}:{id:HomeSectionId;title:string;homeOnly:boolean;active:HomeSectionId;children:React.ReactNode;actions?:React.ReactNode}){
- return homeOnly?<section id={`home-editor-${id}`} hidden={active!==id} data-admin-pane="content" className="sfc-section-editor" aria-label={title}><AdminWorkspaceHeadingRow><AdminWorkspaceHeading>{title}</AdminWorkspaceHeading>{actions&&active===id&&<div className="sfc-heading-links">{actions}</div>}</AdminWorkspaceHeadingRow>{children}</section>:<details id={`home-editor-${id}`} className="sfc-card" open={active===id}><AdminDisclosureSummary>{title}</AdminDisclosureSummary>{children}</details>;
+ return homeOnly?<section id={`home-editor-${id}`} hidden={active!==id} data-admin-pane="content" className="sfc-section-editor" aria-label={title}><AdminWorkspaceHeadingRow className="sfc-section-heading"><AdminWorkspaceHeading>{title}</AdminWorkspaceHeading>{actions&&active===id&&<div className="sfc-heading-links">{actions}</div>}</AdminWorkspaceHeadingRow>{children}</section>:<details id={`home-editor-${id}`} className="sfc-card" open={active===id}><AdminDisclosureSummary>{title}</AdminDisclosureSummary>{children}</details>;
 }
 async function jsonRequest<T = { record: ContentRecord; articles: ArticleItem[]; items: LibraryImage[]; item: LibraryImage; truncated?: boolean }>(url: string, init?: RequestInit): Promise<T> {
   const fallback = "Không thể tải hoặc lưu dữ liệu website. Vui lòng thử lại.";

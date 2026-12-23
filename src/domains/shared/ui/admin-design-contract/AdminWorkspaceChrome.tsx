@@ -36,12 +36,14 @@ export function AdminWorkspaceChromeProvider({children,onReveal}:{children:React
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 /** Callers keep their existing permission conditions, native links, callbacks and dialogs. */
-export function AdminWorkspaceCreate({children,anchorRef,reveal=false}:{children:ReactNode;anchorRef?:RefObject<HTMLButtonElement|null>;reveal?:boolean}){
+export function AdminWorkspaceCreate({children,anchorRef,reveal=false,mobileInline=false}:{children:ReactNode;anchorRef?:RefObject<HTMLButtonElement|null>;reveal?:boolean;mobileInline?:boolean}){
+ const [inline,setInline]=useState(false);
+ useLayoutEffect(()=>{if(!mobileInline)return;const media=matchMedia("(max-width:760px)"),update=()=>setInline(media.matches);update();media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[mobileInline]);
  const chrome=useContext(Context),register=chrome?.registerCreate,href=isValidElement<{href?:string}>(children)?children.props.href:undefined,visible=children!==null&&children!==undefined&&children!==false&&!(chrome?.hasLinkPolicy&&href&&["/admin/acquisitions/new","/admin/acquisitions/accessories/new","/admin/orders/new"].includes(href))&&!chrome?.links.some(link=>link.href===href);
- useLayoutEffect(()=>visible&&register?register():undefined,[register,visible]);
- useLayoutEffect(()=>{if(anchorRef&&chrome?.trigger.current)anchorRef.current=chrome.trigger.current;},[anchorRef,chrome?.create,chrome?.trigger]);
+ useLayoutEffect(()=>visible&&!inline&&register?register():undefined,[register,visible,inline]);
+ useLayoutEffect(()=>{if(!inline&&anchorRef&&chrome?.trigger.current)anchorRef.current=chrome.trigger.current;},[anchorRef,chrome?.create,chrome?.trigger,inline]);
  if(!visible)return null;
- return chrome?chrome.create?createPortal(reveal?<div onClickCapture={()=>chrome.onReveal?.()}>{children}</div>:children,chrome.create):null:<>{children}</>;
+ return chrome&&!inline?chrome.create?createPortal(reveal?<div onClickCapture={()=>chrome.onReveal?.()}>{children}</div>:children,chrome.create):null:<>{children}</>;
 }
 export function AdminWorkspaceControls({children}:{children:ReactNode}){
  const chrome=useContext(Context),register=chrome?.registerControls;
