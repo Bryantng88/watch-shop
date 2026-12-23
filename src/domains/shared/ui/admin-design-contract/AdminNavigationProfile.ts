@@ -2,6 +2,8 @@
 
 import { createContext, createElement, useContext, useCallback, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import "./AdminAppearance.css";
+import "./AdminSimpleInteractions.css";
+import {ADMIN_SIMPLE_PALETTES,normalizeSimplePalette,simplePaletteColors,type AdminSimplePalette} from "./AdminSimplePalette";
 import { ADMIN_DARK_COLORS, ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
 
 export type NavigationProfile = "simple" | "dark";
@@ -32,22 +34,37 @@ export function useAdminNavigationProfile(userId?: string) {
   return { profile, setProfile };
 }
 
-const NavigationProfileContext = createContext<NavigationProfile>("simple");
+const paletteChoices=new Map<string,AdminSimplePalette>();
+export function useAdminSimplePalette(userId?:string){
+ const key=`admin:simple-palette:v1:${userId??"anonymous"}`;
+ const snapshot=useCallback(()=>{if(paletteChoices.has(key))return paletteChoices.get(key)!;try{return normalizeSimplePalette(localStorage.getItem(key));}catch{return "gray" as const;}},[key]);
+ const subscribe=useCallback((notify:()=>void)=>{const storage=(event:StorageEvent)=>{if(event.key===key||event.key===null){paletteChoices.delete(key);notify();}};window.addEventListener(changed,notify);window.addEventListener("storage",storage);return()=>{window.removeEventListener(changed,notify);window.removeEventListener("storage",storage);};},[key]);
+ const palette=useSyncExternalStore(subscribe,snapshot,()=>"gray" as const);
+ const setPalette=(value:AdminSimplePalette)=>{const next=normalizeSimplePalette(value);try{localStorage.setItem(key,next);paletteChoices.delete(key);}catch{paletteChoices.set(key,next);}window.dispatchEvent(new Event(changed));};
+ return {palette,setPalette};
+}
+
+const NavigationProfileContext = createContext<{profile:NavigationProfile;palette:AdminSimplePalette}>({profile:"simple",palette:"gray"});
 
 /** One user-scoped preference drives every navigation surface in the shell. */
 export function AdminNavigationProfileProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const { profile } = useAdminNavigationProfile(userId);
+  const { palette } = useAdminSimplePalette(userId);
   useLayoutEffect(() => {
     const root = document.documentElement;
     const previous = root.getAttribute("data-admin-appearance");
-    const keys = Object.keys(ADMIN_DARK_COLORS) as (keyof typeof ADMIN_DARK_COLORS)[];
+    const colors:Record<string,string>=profile==="dark"?ADMIN_DARK_COLORS:simplePaletteColors(palette);
+    const keys=Array.from(new Set([...Object.keys(ADMIN_DARK_COLORS),...Object.keys(simplePaletteColors(palette))]));
+    const previousPalette=root.getAttribute("data-admin-palette");
+    if(profile==="simple")root.setAttribute("data-admin-palette",palette);else root.removeAttribute("data-admin-palette");
     const prior = keys.map(key => root.style.getPropertyValue(`--admin-color-${key}`));
     root.setAttribute("data-admin-appearance", profile);
     for (const key of keys) {
-      if (profile === "dark") root.style.setProperty(`--admin-color-${key}`, ADMIN_DARK_COLORS[key]);
+      if (colors[key]) root.style.setProperty(`--admin-color-${key}`, colors[key]);
       else root.style.removeProperty(`--admin-color-${key}`);
     }
     return () => {
+      if(previousPalette===null)root.removeAttribute("data-admin-palette");else root.setAttribute("data-admin-palette",previousPalette);
       if (previous === null) root.removeAttribute("data-admin-appearance");
       else root.setAttribute("data-admin-appearance", previous);
       keys.forEach((key, index) => {
@@ -55,11 +72,20 @@ export function AdminNavigationProfileProvider({ userId, children }: { userId: s
         else root.style.removeProperty(`--admin-color-${key}`);
       });
     };
-  }, [profile]);
-  return createElement(NavigationProfileContext.Provider, { value: profile }, children);
+  }, [profile,palette]);
+  return createElement(NavigationProfileContext.Provider, { value: {profile,palette} }, children);
 }
 
 export function useAdminNavigationTheme() {
-  const profile = useContext(NavigationProfileContext);
-  return { profile, theme: ADMIN_UI_FOUNDATION.navigationProfiles[profile] };
+  const {profile,palette} = useContext(NavigationProfileContext);
+  const p=ADMIN_SIMPLE_PALETTES[palette];
+  return { profile, palette, theme: profile==="dark"?ADMIN_UI_FOUNDATION.navigationProfiles.dark:{...ADMIN_UI_FOUNDATION.navigationProfiles.simple,active:p.accent,selected:p.selected,hover:p.hover} };
+}
+
+
+/** Only the global header gets the saturated surface. Workspace navigation stays on the canvas. */
+export function useAdminHeaderTheme(userId?:string){
+ const {profile}=useAdminNavigationProfile(userId),{palette}=useAdminSimplePalette(userId),p=ADMIN_SIMPLE_PALETTES[palette];
+ const dark=ADMIN_UI_FOUNDATION.navigationProfiles.dark;
+ return profile==="dark"?{...dark,indicator:dark.active,focus:dark.active,search:"transparent",selectedSurface:"transparent"}:{background:p.header,text:p.headerText,muted:p.headerMuted,active:p.headerActive,indicator:p.headerActive,hover:p.headerHover,border:p.headerBorder,scheme:"light",focus:p.headerActive,search:p.search,selectedSurface:p.headerSelected};
 }

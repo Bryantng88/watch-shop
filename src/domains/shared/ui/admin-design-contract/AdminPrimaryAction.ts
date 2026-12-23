@@ -7,9 +7,10 @@ import styles from "./AdminPrimaryAction.module.css";
 export const ADMIN_PRIMARY_ACTION = styles.primary;
 export const ADMIN_PRIMARY_ACTION_STYLE = {
   ...ADMIN_BUTTON_SURFACE_STYLE,
-  "--admin-action-bg": F.primaryAction.background, "--admin-action-hover": F.primaryAction.hover,
-  "--admin-action-pressed": F.primaryAction.pressed, "--admin-action-border": F.primaryAction.border,
+  "--admin-action-bg": "var(--admin-color-actionSolid, #2563eb)", "--admin-action-hover": "var(--admin-color-actionSolidHover, #1d4ed8)",
+  "--admin-action-pressed": "var(--admin-color-actionSolidPressed, #1e40af)", "--admin-action-border": "var(--admin-color-actionSolidHover, #1d4ed8)",
   "--admin-action-text": F.primaryAction.foreground, "--admin-action-focus": F.colors.focusRing,
   "--admin-action-radius": `${F.radius.control}px`, "--admin-action-height": `${F.controls.height}px`,
   "--admin-action-touch": `${F.controls.touchMinHeight}px`, "--admin-action-font": F.fontFamily,
 } as CSSProperties;
+
