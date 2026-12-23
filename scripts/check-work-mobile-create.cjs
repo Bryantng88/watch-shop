@@ -74,6 +74,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   for(const [kind,label,inputName,submit] of [['EVENT','Sự kiện','Tên sự kiện','Thêm sự kiện'],['CONTINUOUS','Duy trì','Tên việc duy trì','Thêm việc duy trì']]){
    await trigger.click();await form.getByRole('group',{name:'Kiểu mục',exact:true}).getByRole('button',{name:label,exact:true}).click();await form.getByRole('textbox',{name:inputName,exact:true}).fill('Tạo '+label);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await assertFits();await form.getByRole('button',{name:submit,exact:true}).click();if(kind==='EVENT'){await schedule.waitFor();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date().toLocaleDateString('en-CA'));await schedule.getByRole('button',{name:'Xong',exact:true}).click();await form.getByRole('button',{name:submit,exact:true}).click();}await form.waitFor({state:'hidden'});const call=await page.evaluate(()=>window.__actions.filter(a=>a.name==='createPersonalWorkAction').at(-1).input);assert.equal(call.workType,kind);if(kind==='CONTINUOUS'){assert.equal(call.dueAt,null);assert.equal(call.scheduledEndAt,null);assert.equal(call.reminderMinutes,null);}
   }
+  if(width<=760){assert.equal(await page.getByRole('button',{name:'Loại việc & màu',exact:true}).isVisible(),false,'category administration stays on desktop');}else{
   const filters=page.getByRole('button',{name:/^Bộ lọc công việc:/});if(!await filters.isVisible())await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();await filters.click();await page.getByRole('button',{name:'Loại việc & màu',exact:true}).click();
   const manager=page.getByRole('dialog',{name:'Nhóm, dạng việc & màu',exact:true});
   await manager.getByRole('button',{name:'Thêm dạng việc',exact:true}).click();
@@ -83,6 +84,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   const categoryCall=await page.evaluate(()=>window.__actions.filter(action=>action.name==='savePersonalWorkCategoryAction').at(-1).input);
   assert.equal(categoryCall.parentKey,'WATCHSHOP');assert.equal(categoryCall.label,'Xử lý bảo hành');
   await manager.getByRole('button',{name:'Đóng quản lý loại công việc',exact:true}).click();
+  }
   assert.deepEqual(errors,[]);await page.close();
  }console.log('PASS compact touch mobile create 320/360/375/390/414/640 landscape/768: visible action, focus, collapsed draft, failure/retry and task/event/continuous payloads');}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
