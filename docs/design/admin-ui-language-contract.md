@@ -2646,7 +2646,7 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses ProgressMetric summary: semibold row-sized done/total, a secondary percentage and a 6px track. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Technical case list progress uses the shared ProgressMetric task appearance to match Work: normal-weight inline done/total, a 36px × 4px track and a secondary percentage. Mobile uses a 24px × 3px track and hides the percentage while preserving the fraction and accessible progress value. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 

@@ -1,7 +1,7 @@
 "use client";
 import {useMemo,useState} from "react";
 import {Archive,ArrowUpRight,ChevronDown,Search,SlidersHorizontal} from "lucide-react";
-import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import {AdminButton,AdminDisclosureSummary} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {AdminDataTable} from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 import {AdminPanelFooter} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {AdminFormDialog} from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
@@ -36,7 +36,7 @@ export function NotificationPolicyConsole({initialData,embedded=false}:{initialD
    <div className={styles.groupSummary}><span>{filtered.length} loại thông báo · {grouped.length} nhóm nghiệp vụ</span><div><AdminButton variant="quiet" density="compact" onClick={()=>setExpanded(Object.fromEntries(groups.map(name=>[name,true])))}>Mở tất cả</AdminButton><AdminButton variant="quiet" density="compact" onClick={()=>setExpanded(Object.fromEntries(groups.map(name=>[name,false])))}>Thu gọn</AdminButton></div></div>
    {!filtered.length&&<p className={styles.muted}>Không có loại thông báo phù hợp.</p>}
    {grouped.map(section=><details key={section.name} className={styles.policyGroup} open={expanded[section.name] ?? (Boolean(query.trim())||group!=="all")} onToggle={event=>{const open=event.currentTarget.open;setExpanded(previous=>previous[section.name]===open?previous:{...previous,[section.name]:open});}}>
-    <summary><ChevronDown size={16} aria-hidden="true"/><span>{section.name}</span><span className={styles.groupCount}>{section.rows.length} loại</span></summary>
+    <AdminDisclosureSummary><ChevronDown size={16} aria-hidden="true"/><span>{section.name}</span><span className={styles.groupCount}>{section.rows.length} loại</span></AdminDisclosureSummary>
    <AdminDataTable label={`Quy tắc thông báo ${section.name}`} rowDividers={false} mobile="stack" minWidth={760} items={section.rows} rowKey={r=>r.eventKey} columns={[
     {key:"event",label:"Sự kiện",primary:true,cell:r=><div><div className={styles.title}>{r.label}</div></div>},
     {key:"inbox",label:"Trong ứng dụng",cell:r=>r.inboxSupported?channel(r.inboxEnabled):<span className={styles.muted}>Chưa hỗ trợ</span>},
