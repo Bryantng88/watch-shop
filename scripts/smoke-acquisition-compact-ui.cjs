@@ -7,8 +7,14 @@ const esbuild = require('./lib/admin-fixture-esbuild.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 (async () => {
   const root = path.resolve(__dirname, '..');
+  const summaryModule={exports:{}};const summaryCode=esbuild.buildSync({entryPoints:[path.join(root,'src/domains/acquisition/client/form/acquisition-form.summary.ts')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text;new Function('module','exports',summaryCode)(summaryModule,summaryModule.exports);const summarize=summaryModule.exports.acquisitionWatchSummary;
+  const blank={id:'blank',audienceSegment:'MEN',quickInput:'',aiHint:'',cost:'',salePrice:'',imageKey:null,imageUrl:null,tradeInSource:'EXTERNAL',sourceOrderItemId:null};
+  assert.equal(summarize([blank]).total,0);assert.equal(summarize([blank]).complete,false);
+  const six=Array.from({length:6},(_,i)=>({...blank,id:String(i),quickInput:'Watch '+i,cost:100,salePrice:200}));assert.equal(summarize([...six,blank]).total,6);assert(summarize(six).fields.every(field=>field.count===6));assert(summarize(six).complete);
+  const invalid=summarize([blank,{...blank,id:'bad',imageKey:'image',quickInput:' Untitled watch 2 ',cost:NaN,salePrice:Infinity}]);assert.equal(invalid.total,1);assert(invalid.fields.every(field=>field.count===0&&field.rows[0]===2));assert.equal(summarize([{...blank,aiHint:'hint only'}]).total,1);
+
   const entry = `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
-import Form from './src/domains/acquisition/client/AcquisitionFormClient';
+import Form from './src/domains/acquisition/client/AcquisitionFormClient';import{ADMIN_DARK_COLORS}from'./src/domains/shared/ui/admin-design-contract/admin-ui.foundation';window.__setDark=()=>{document.documentElement.dataset.adminAppearance='dark';for(const[k,v]of Object.entries(ADMIN_DARK_COLORS))document.documentElement.style.setProperty('--admin-color-'+k,v);};
 import Accessories from './src/domains/acquisition/client/AccessoryAcquisitionEntryClient';
 import {AdminShellHeadingProvider} from './src/domains/shared/ui/admin-design-contract/AdminShellHeading';
 import Edit from './src/domains/acquisition/ui/edit/AcquisitionEditModal';
@@ -25,7 +31,7 @@ createRoot(document.getElementById('root')).render(<App/>);`;
   const mocks = {
     AppToastProvider: `const notify={success(){},warning(x){window.__warning=x},error(x){window.__error=x}};export const useNotify=()=>notify;`,
     AppProgressProvider: `const progress={show(){},hide(){},update(){}};export const useAppProgress=()=>progress;`,
-    AppDialogProvider: `const dialog={confirm:async(input)=>window.__interactivePreview?window.confirm(input.message):window.__confirmKindChange!==false};export const useAppDialog=()=>dialog;`,
+    AppDialogProvider: `const dialog={confirm:async(input)=>{if(input.title==='Phiếu nhập còn thiếu thông tin'){window.__summaryDialogs=(window.__summaryDialogs||0)+1;if(window.__deferSummary)return new Promise(resolve=>window.__resolveSummary=resolve);return window.__summaryConfirm!==false;}return window.__interactivePreview?window.confirm(input.message):window.__confirmKindChange!==false;}};export const useAppDialog=()=>dialog;`,
     'strap.actions': `export const listStrapColorsAction=async()=>[];export const createQuickStrapColorAction=async()=>({id:'black',code:'BLACK',name:'Black',colorHex:'#000000'});`,
     'vendor.actions': `export const createQuickVendor=async()=>({id:'new',name:'New'});`,
     'operation-delivery.client': `export const waitForOperationProjectionDeliveries=async()=>{};`,
@@ -76,6 +82,21 @@ createRoot(document.getElementById('root')).render(<App/>);`;
     await page.getByRole('button', { name: 'Lưu phiếu nhập', exact: true }).click();
     await page.getByText('Đã lưu phiếu mẫu').waitFor();
     assert.equal(created.items[0].cost, 2500000); assert.equal(created.items[0].salePrice, 3200000);
+    await page.goto(origin);await page.getByRole('combobox',{name:'Vendor',exact:true}).selectOption('vendor');
+    for(let i=1;i<6;i++)await page.getByRole('button',{name:'Thêm đồng hồ',exact:true}).click();
+    for(let i=1;i<=6;i++){await page.getByRole('textbox',{name:'Tên đồng hồ '+i,exact:true}).fill('Đồng hồ '+i);await page.getByRole('textbox',{name:'Giá nhập đồng hồ '+i,exact:true}).fill('1000');await page.getByRole('textbox',{name:'Giá bán đồng hồ '+i,exact:true}).fill('1500');}
+    await page.getByRole('button',{name:'Thêm đồng hồ',exact:true}).click();
+    for(const field of ['giá mua','giá bán','tiêu đề']){const metric=page.getByRole('progressbar',{name:'6/6 đồng hồ có '+field,exact:true});await metric.waitFor();assert.equal(await metric.getAttribute('aria-valuenow'),'100');}
+    await fs.mkdir('.generated/acquisition-summary',{recursive:true});for(const width of [390,1280]){await page.setViewportSize({width,height:900});await page.locator('footer[aria-label="Thao tác tài liệu"]').scrollIntoViewIfNeeded();await page.screenshot({path:'.generated/acquisition-summary/complete-'+width+'.png'});}
+    await page.getByRole('button',{name:'Lưu phiếu nhập',exact:true}).click();await page.getByText('Đã lưu phiếu mẫu').waitFor();assert.equal(created.items.length,6,'blank extra row excluded from recap and payload');assert.equal(await page.evaluate(()=>window.__summaryDialogs||0),0,'complete receipt follows current save flow directly');
+    await page.goto(origin);await page.getByRole('combobox',{name:'Vendor',exact:true}).selectOption('vendor');await page.getByRole('button',{name:'Thêm đồng hồ',exact:true}).click();
+    for(let i=1;i<=2;i++)await page.getByRole('textbox',{name:'Tên đồng hồ '+i,exact:true}).fill('Đồng hồ '+i);
+    await page.getByRole('textbox',{name:'Giá nhập đồng hồ 1',exact:true}).fill('1000');await page.getByRole('textbox',{name:'Giá bán đồng hồ 1',exact:true}).fill('1500');
+    await page.getByRole('progressbar',{name:'1/2 đồng hồ có giá mua',exact:true}).waitFor();await page.getByRole('progressbar',{name:'1/2 đồng hồ có giá bán',exact:true}).waitFor();
+    const savedBeforeWarning=JSON.stringify(created);await page.evaluate(()=>{window.__deferSummary=true;const button=[...document.querySelectorAll('button')].find(node=>node.textContent.includes('Lưu phiếu nhập'));button.click();button.click();});await page.waitForFunction(()=>Boolean(window.__resolveSummary));assert.equal(await page.evaluate(()=>window.__summaryDialogs),1,'rapid clicks open one warning');await page.evaluate(()=>window.__resolveSummary(false));assert.equal(JSON.stringify(created),savedBeforeWarning,'cancel warning never saves');
+    await page.getByText('Thiếu giá mua: đồng hồ #2.',{exact:true}).waitFor();await page.getByText('Thiếu giá bán: đồng hồ #2.',{exact:true}).waitFor();
+    for(const width of [320,390,1280]){await page.setViewportSize({width,height:900});if(width===1280)await page.evaluate(()=>window.__setDark());const footer=page.locator('footer[aria-label="Thao tác tài liệu"]');assert.equal(await footer.evaluate(el=>getComputedStyle(el).position),'static');await footer.scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:'.generated/acquisition-summary/missing-'+width+'.png'});}
+    await page.evaluate(()=>{window.__deferSummary=false;window.__summaryConfirm=true;});await page.getByRole('button',{name:'Lưu phiếu nhập',exact:true}).click();await page.getByText('Đã lưu phiếu mẫu').waitFor();assert.equal(created.items.length,2,'optional missing prices retain the draft-save route after explicit warning consent');
     await page.route('**/api/admin/acquisitions/customers?q=*',route=>route.fulfill({json:{items:[{id:'customer',name:'Khách mẫu',phone:'0901234567',address:'Địa chỉ mẫu'}]}}));
     for(const width of [390,1280]) {
       await page.setViewportSize({width,height:900});await page.goto(origin);
@@ -181,7 +202,7 @@ createRoot(document.getElementById('root')).render(<App/>);`;
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `share overflow at ${width}`);
     }
     assert.deepEqual(errors, []);
-    console.log('PASS: real create/edit payloads in VND; prefilled edit unchanged; decimal, blank, invalid, overflow and USD; compact immediate sharing with default VIEWER, role change, failed revoke rollback, successful revoke and Escape focus; mobile/tablet no overflow.');
+    console.log('PASS: six-watch recap and blank exclusion; incomplete price warning/cancel/continue; one dialog for rapid clicks; shared responsive document footer; real create/edit payloads in VND; prefilled edit unchanged; decimal, blank, invalid, overflow and USD; compact immediate sharing with default VIEWER, role change, failed revoke rollback, successful revoke and Escape focus; mobile/tablet no overflow.');
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
 

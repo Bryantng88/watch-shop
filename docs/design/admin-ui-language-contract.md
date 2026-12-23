@@ -999,6 +999,17 @@ semantics/component khi có feedback, còn trạng thái nghiệp vụ khác nha
 
 ### Document commands belong in a footer, not the workspace header
 
+Watch acquisition intake recap reuses `AdminDetailSection`, the shared
+`ProgressMetric` summary appearance and `PageNotice`, with commands in
+`AdminDocumentFooter` and amounts in `AdminMoney`. Count the same populated
+rows sent in the draft payload; exclude untouched blank rows. Show separate
+fractions for valid positive purchase prices, sale prices and non-placeholder
+titles. A missing-field warning names the original row numbers. Preserve existing
+required title/positive-total guards and the draft/approval flow; incomplete
+optional per-row prices require a shared confirmation before saving the draft.
+These completeness fractions are not an approval or inventory-posting status.
+
+
 Vùng đầu trang dùng cấu trúc chung: page title → mô tả → split workspace; không
 chèn thêm một hàng Lưu nháp/Xem trước/Xuất bản hoặc trạng thái xuất bản giữa
 header và hai pane. Website dùng AdminDocumentFooter sau editor trong DOM, nền

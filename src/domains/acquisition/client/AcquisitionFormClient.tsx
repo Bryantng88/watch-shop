@@ -4,8 +4,11 @@ import { customerSellerInput, sellerPhone } from "../shared/customer-seller";
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { AdminPageHeader } from "@/domains/shared/ui/admin-design-contract";
-import { AdminDetailPage, AdminDetailSectionHeader, ADMIN_DETAIL as detailUi } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
+import { AdminPageHeader, AdminDocumentFooter, AdminMoney, ProgressMetric } from "@/domains/shared/ui/admin-design-contract";
+import { AdminDetailPage, AdminDetailSection, AdminDetailSectionHeader, ADMIN_DETAIL as detailUi } from "@/domains/shared/ui/admin-design-contract/AdminDetail";
+import {useAppDialog} from "@/domains/shared/feedback/AppDialogProvider";
+import {PageNotice} from "@/domains/shared/feedback/PageFeedback";
+import {acquisitionWatchSummary} from "./form/acquisition-form.summary";
 import { useRouter } from "next/navigation";
 import {
     Box,
@@ -15,7 +18,6 @@ import {
     Save,
     Sparkles,
     Search,
-    WalletCards,
     X,
 } from "lucide-react";
 import { useAppProgress } from "@/domains/shared/feedback/AppProgressProvider";
@@ -309,6 +311,7 @@ function TradeInOrderField({
 }
 
 export default function AcquisitionFormClient({ vendors: initialVendors, canApprove, canCreateAccessories = false, canReadCustomers = false, canCreateCustomers = false }: Props) {
+    const dialog=useAppDialog();
     const notify = useNotify();
     const progress = useAppProgress();
     const router = useRouter();
@@ -331,6 +334,10 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
     const quickNames = useAcquisitionQuickNames(watchLines, setWatchLines);
     const [submitting, setSubmitting] = useState(false);
     const submitLockRef = useRef(false);
+    const summaryDialogRef=useRef(false);
+    const [showSummaryWarning,setShowSummaryWarning]=useState(false);
+    const watchSummary=useMemo(()=>acquisitionWatchSummary(watchLines),[watchLines]);
+    const missingSummaryFields=watchSummary.fields.filter(field=>field.rows.length>0);
     const createdAcquisitionIdRef = useRef<string | null>(null);
     const [createdAcquisition, setCreatedAcquisition] = useState<{ id: string; type: string; audienceSegment: "MEN" | "WOMEN" } | null>(null);
 
@@ -341,19 +348,10 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
         }, 0);
     }, [watchLines]);
 
-    const validLineCount = useMemo(() => {
-        return watchLines.filter(
-            (line) =>
-                line.imageKey ||
-                line.imageUrl ||
-                line.quickInput.trim() ||
-                line.aiHint.trim() ||
-                Number(line.cost || 0) > 0 ||
-                Number(line.salePrice || 0) > 0,
-        ).length;
-    }, [watchLines]);
+    const validLineCount = watchSummary.total;
 
     function resetForm() {
+        setShowSummaryWarning(false);
         createdAcquisitionIdRef.current = null;
         setVendorId("");
         setSource("VENDOR");
@@ -434,7 +432,7 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
     async function submit() {
         // React state does not disable the button until the next render. This ref
         // closes the small window where rapid clicks could send duplicate requests.
-        if (submitLockRef.current || quickNames.busy) return;
+        if (submitLockRef.current || summaryDialogRef.current || quickNames.busy) return;
         if (createdAcquisitionIdRef.current) {
             notify.warning({
                 title: "Phiếu nhập đã được tạo",
@@ -485,15 +483,8 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
             return;
         }
 
-        const validLines = watchLines.filter(
-            (line) =>
-                line.imageKey ||
-                line.imageUrl ||
-                line.quickInput.trim() ||
-                line.aiHint.trim() ||
-                Number(line.cost || 0) > 0 ||
-                Number(line.salePrice || 0) > 0,
-        );
+        const validLines = watchSummary.lines;
+        setShowSummaryWarning(!watchSummary.complete);
 
         if (!validLines.length) {
             notify.warning({
@@ -517,6 +508,21 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                 message: "Phiếu nhập có tổng giá trị bằng 0 nên không thể duyệt. Vui lòng nhập giá trước khi tạo phiếu.",
             });
             return;
+        }
+
+        // Optional/incomplete per-watch prices warn before saving, without
+        // changing existing required-name/positive-total or approval rules.
+        if(missingSummaryFields.length){
+            summaryDialogRef.current=true;
+            try{
+                const accepted=await dialog.confirm({
+                    title:"Phiếu nhập còn thiếu thông tin",
+                    tone:"warning",
+                    message:<><p>Kiểm tra {watchSummary.total} đồng hồ trước khi lưu nháp:</p><ul className="mt-3 space-y-2">{missingSummaryFields.map(field=><li key={field.key}>Thiếu {field.label}: đồng hồ {field.rows.map(number=>`#${number}`).join(", ")}.</li>)}</ul><p className="mt-3">Bạn vẫn có thể lưu nháp và bổ sung trước khi duyệt theo luồng hiện tại.</p></>,
+                    confirmText:"Vẫn lưu nháp",cancelText:"Quay lại bổ sung",
+                });
+                if(!accepted)return;
+            }finally{summaryDialogRef.current=false;}
         }
 
         submitLockRef.current = true;
@@ -576,7 +582,7 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
         <AdminDetailPage grouped emphasis>
             <AdminPageHeader showInShell eyebrow="KHO HÀNG / PHIẾU NHẬP" title="Tạo phiếu nhập đồng hồ"
                 description="Chọn nguồn thu mua, thêm đồng hồ rồi lưu phiếu. Giá VND nhập theo đơn vị nghìn."
-                meta={<div className="flex flex-wrap items-center gap-4"><AcquisitionKindNavigation current="watches" canSwitch={canCreateAccessories} dirty={Boolean(source === "CUSTOMER" || seller.customer || seller.newCustomer || vendorId || notes.trim() || watchLines.some(line=>line.quickInput.trim() || line.imageKey || line.cost || line.aiHint || line.salePrice))}/><span className="text-sm tabular-nums text-slate-500">{validLineCount || watchLines.length} đồng hồ · <strong className="text-slate-900">{formatMoney(totalWatchCost, currency)}</strong></span></div>} />
+                meta={<div className="flex flex-wrap items-center gap-4"><AcquisitionKindNavigation current="watches" canSwitch={canCreateAccessories} dirty={Boolean(source === "CUSTOMER" || seller.customer || seller.newCustomer || vendorId || notes.trim() || watchLines.some(line=>line.quickInput.trim() || line.imageKey || line.cost || line.aiHint || line.salePrice))}/><span className="text-sm tabular-nums text-slate-500">{validLineCount} đồng hồ · <strong className="text-slate-900">{formatMoney(totalWatchCost, currency)}</strong></span></div>} />
             <div className="grid gap-4">
                 <div className="space-y-4">
                     <section className={detailUi.section}>
@@ -778,8 +784,15 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
 
             </div>
 
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
-                <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+            <AdminDetailSection id="acquisition-watch-summary" title="Tổng kết phiếu nhập" description={`${watchSummary.total} đồng hồ có dữ liệu · Dòng trống không được tính.`}>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Mức độ đầy đủ của phiếu nhập">
+                    {watchSummary.fields.map(field=><ProgressMetric key={field.key} appearance="summary" numerator={field.count} denominator={watchSummary.total} value={watchSummary.total?field.count/watchSummary.total*100:0} caption={`${field.count}/${watchSummary.total} có ${field.label}`} label={`${field.count}/${watchSummary.total} đồng hồ có ${field.label}`}/>)}
+                </div>
+                {showSummaryWarning&&missingSummaryFields.length>0&&<div className="mt-4"><PageNotice tone="info" title="Cần kiểm tra thông tin từng đồng hồ"><ul className="space-y-1">{missingSummaryFields.map(field=><li key={field.key}>Thiếu {field.label}: đồng hồ {field.rows.map(number=>`#${number}`).join(", ")}.</li>)}</ul></PageNotice></div>}
+            </AdminDetailSection>
+            <AdminDocumentFooter>
+                <span className="mr-auto text-sm text-slate-600">Tổng giá mua: <AdminMoney amount={totalWatchCost} currency={currency}/></span>
+                <div className="flex flex-wrap items-center gap-2">
                     <AdminButton variant="quiet"
                         type="button"
                         disabled={submitting || quickNames.busy}
@@ -789,11 +802,6 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                         Hủy
                     </AdminButton>
 
-                    <div className="flex items-center gap-2">
-                        <div className="hidden items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 sm:flex">
-                            <WalletCards className="h-4 w-4 text-slate-400" />
-                            {formatMoney(totalWatchCost, currency)}
-                        </div>
                         <AdminButton variant="primary"
                             type="button"
                             disabled={submitting || quickNames.busy}
@@ -804,8 +812,7 @@ export default function AcquisitionFormClient({ vendors: initialVendors, canAppr
                             Lưu phiếu nhập
                         </AdminButton>
                     </div>
-                </div>
-            </div>
+            </AdminDocumentFooter>
 
             <AcquisitionCreatedDialog
                 open={Boolean(createdAcquisition)}
