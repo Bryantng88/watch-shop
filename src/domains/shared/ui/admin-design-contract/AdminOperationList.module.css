@@ -58,7 +58,7 @@
 @media (pointer: coarse) { .actionMenu button { min-height: var(--admin-list-touch); } }
 
 /* Existing domain commands keep their callbacks/refs; the menu owns presentation. */
-.actionMenu[data-command-menu] :is(button,a){display:flex;width:100%;align-items:center;justify-content:flex-start;gap:8px;min-height:var(--admin-list-action-height)!important;height:auto;padding:8px 12px!important;border:0!important;border-radius:var(--admin-list-action-radius)!important;background:transparent!important;box-shadow:none!important;color:inherit!important;text-align:left;font-family:var(--admin-list-font);font-size:var(--admin-list-meta-size)!important;line-height:var(--admin-list-meta-line)!important;font-weight:400!important;text-decoration:none}
+.actionMenu[data-command-menu] :is(button,a){display:flex!important;width:100%;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:var(--admin-list-action-height)!important;height:auto;padding:8px 12px!important;border:0!important;border-radius:var(--admin-list-action-radius)!important;background:transparent!important;box-shadow:none!important;color:inherit!important;text-align:left!important;font-family:var(--admin-list-font);font-size:var(--admin-list-meta-size)!important;line-height:var(--admin-list-meta-line)!important;font-weight:400!important;text-decoration:none}
 .actionMenu[data-command-menu] :is(button,a):is(:hover,:focus-visible):not(:disabled){background:var(--admin-list-softSurface)!important}
 .actionMenu[data-command-menu] :is(button,a):focus-visible{outline:2px solid var(--admin-list-focusRing);outline-offset:-2px}
 .actionMenu[data-command-menu] svg{width:16px;height:16px;flex:none}
