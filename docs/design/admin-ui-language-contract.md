@@ -2853,6 +2853,12 @@ category as direct labeled fields, without another filter popup or nested view
 menu. Desktop retains its existing tools. Mobile rows prioritize a two-line title,
 schedule/sharing and checklist progress; creation date and internal CV code stay
 in the detail/desktop view. Category identity uses the shared circular color system glyphs, matching Notification
-(WatchShop/watch, cafe/coffee, event/calendar, known domain glyphs and a neutral
+(WatchShop/storefront with watch, cafe/steaming cup, event/calendar, personal/profile, Codex/code window, known domain glyphs and a neutral
 work fallback), retaining an accessible category label. Do not create an unrelated
 colored avatar alphabet or hide actionable overdue/attachment/sharing indicators.
+
+Work category illustrations extend SystemIdentityIcon and its managed catalog,
+using the Notification family: solid circular domain tone, a translucent rear
+layer and a white foreground pictogram. Category illustrations must carry distinct
+meaning rather than repeating the generic watch glyph. Existing line/soft variants
+remain available for placements that require quieter navigation icons.

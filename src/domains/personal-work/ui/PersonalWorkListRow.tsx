@@ -42,7 +42,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const rowObject=workRowObject(item);
   const groupLabel=event?"Sự kiện":item.category.label;
   const categoryName=`${item.category.key} ${item.category.label}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watch",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"system",GENERAL:"work",WORK:"work"};
+  const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watchshop",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"codex",GENERAL:"personal",WORK:"work"};
   const groupIcon:SystemIdentityIconId=event?"event":/cafe|coffee|ca phe/.test(categoryName)?"coffee":categoryIcons[item.category.parentKey||item.category.key]||categoryIcons[item.category.domain]||"work";
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
