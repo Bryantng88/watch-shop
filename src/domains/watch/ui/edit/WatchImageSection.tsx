@@ -420,6 +420,8 @@ export default function WatchImageSection({
             setCoverAdjustment(DEFAULT_COVER_IMAGE_ADJUSTMENT);
             setLocalLayoutBaseKey(null);
             setLocalLayoutBaseAdjustment(null);
+            setCoverEditorError(null);
+            setCoverPickerVersion(version => version + 1);
             setCoverPickerOpen(false);
         } catch (error) {
             notify.error({ title: "Chưa lưu được Cover nháp", message: error instanceof Error ? error.message : "Vui lòng thử lại." });
@@ -782,6 +784,14 @@ export default function WatchImageSection({
                                 {coverDraftError && <div role="alert" className="basis-full text-xs text-rose-700">{coverDraftError}<AdminButton variant="quiet" density="compact" onClick={() => setCoverDraftRetry(value => value + 1)}>Thử tải lại Cover</AdminButton></div>}
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
+                                ) : null}
+                                {processingSourceKey && processingSourceKey !== selectedCoverKey ? (
+                                    <AdminButton variant="quiet" density="compact" type="button"
+                                        disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
+                                        onClick={() => void handleCoverDraftSelect(processingSourceKey)}>
+                                        <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Dùng ảnh trước xử lý
+                                    </AdminButton>
                                 ) : null}
                                 {(pendingCoverKey || currentCoverKey) ? (
                                     <AdminButton variant="contextual" density="compact" type="button"

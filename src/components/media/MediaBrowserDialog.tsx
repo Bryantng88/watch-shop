@@ -395,6 +395,9 @@ export default function MediaBrowserDialog({
         setInternalSelectedKeys((prev) => {
             const exists = prev.includes(fileKey);
             if (exists) return prev.filter((key) => key !== fileKey);
+            // A one-image picker is a replacement, including a draft key that
+            // no longer appears in the browsed source folder after ingestion.
+            if (maxSelection === 1) return [fileKey];
             if (prev.length >= maxSelection) return prev;
             return [...prev, fileKey];
         });
