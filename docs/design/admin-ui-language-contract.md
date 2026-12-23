@@ -2688,7 +2688,10 @@ uses real shared/domain components with synthetic records.
 Active navigation is not a hover target: only inactive header items get a hover
 background. Workspace selection stays fixed when the pointer passes over it.
 
-Active header text/underline use blue on Gray, cream on Blue and white on
-Purple/Teal, meeting 4.5:1 text contrast. Purple/Teal use a 3px active underline;
-inactive hover brightens the label and adds a 1px translucent underline without
-a background fill. Hover must not replace active styling.
+Active header color trials requested by the owner: Blue uses orange #FFB74D,
+Purple uses black #000000, Teal uses dark blue #0B2F6A. These active text colors
+are experimental visual-review exceptions to the 4.5:1 text target on the current
+header backgrounds; do not report them as contrast-compliant. Keyboard focus has
+an independent high-contrast color. Teal inactive hover uses the owner's reference
+Teal 50 #E0F2F1 with dark blue text. Active navigation retains no fill; workspace
+selection remains fixed on hover.
