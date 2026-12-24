@@ -12,7 +12,7 @@ on:
       - 'scripts/check-workspace-visual-regressions.cjs'
       - 'scripts/check-mobile-work-polish.cjs'
       - 'src/domains/shared/ui/navigation/MobileQuickCreate*'
-      - 'src/domains/service/ui/technical/TechnicalIntakeModal.tsx'
+      - 'src/domains/service/ui/technical/MobileTechnicalIntake.tsx'
       - 'src/domains/shared/ui/admin-design-contract/AdminSearchField*'
       - 'src/domains/shared/identity/role-presentation.ts'
       - 'src/domains/coordination/ui/OperationWorkspaceLayout*'

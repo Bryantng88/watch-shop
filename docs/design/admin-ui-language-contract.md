@@ -16,6 +16,12 @@ above bottom navigation, with descriptive accessible names and existing permissi
 checks. Technical intake reuses the same service-owned command flow in `AdminPanel`.
 The mobile Messages header `…` has no painted circular background; desktop keeps
 its existing circle. Preserve focus indication and the menu's behavior.
+PR283 scope: only system identity artwork sizing applies globally. All other
+visual refinements are limited to widths up to 760px. The existing desktop
+technical-intake dialog and coordination workspace remain unchanged; the new
+MobileTechnicalIntake is reachable only from the mobile quick-create action and
+closes on a transition to desktop width. Desktop sharing avatars and work controls
+retain their original presentation.
 
 Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe
 [vendor-reconciliation-detail.md](vendor-reconciliation-detail.md): giữ tổng thu/chi ở cấp

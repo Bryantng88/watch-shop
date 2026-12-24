@@ -188,6 +188,7 @@
 @media(min-width:761px){.mobileWorkSearch{display:none!important;}}
 
 .mobileShareLabel{display:none;}
+.desktopShareAvatar{display:contents;}
 @media(max-width:760px){
  .desktopShareAvatar{display:none;}.mobileShareLabel{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;color:var(--admin-color-muted,#64748b);}
  .meta button:has(.mobileShareLabel){padding:0!important;}

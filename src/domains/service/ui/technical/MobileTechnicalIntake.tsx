@@ -5,7 +5,7 @@ import {AdminPanel} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {cn} from "@/lib/utils";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import WatchSearchPicker,{type WatchSearchResult} from "@/domains/watch/ui/search/WatchSearchPicker";
-export function TechnicalIntakeModal({
+export function MobileTechnicalIntake({
   onClose,
   onCompleted,
 }: {
