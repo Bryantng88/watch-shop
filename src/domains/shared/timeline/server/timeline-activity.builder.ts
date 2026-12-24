@@ -71,7 +71,6 @@ function compareEntries(
 
 function activityKind(sourceType: string): TimelineActivityKind {
     if (sourceType === "BUSINESS_EVENT") return "BUSINESS_EVENT";
-    if (sourceType === "USER_COMMENT") return "USER_COMMENT";
     if (sourceType === "BUSINESS_FEEDBACK") return "BUSINESS_FEEDBACK";
     if (sourceType === "WORKFLOW_ACTION") return "WORKFLOW_ACTION";
     if (sourceType === "NOTIFICATION") return "NOTIFICATION";
@@ -81,7 +80,6 @@ function activityKind(sourceType: string): TimelineActivityKind {
 
 function childKind(sourceType: string): TimelineActivityChildKind {
     if (sourceType === "BUSINESS_FEEDBACK") return "FEEDBACK";
-    if (sourceType === "USER_COMMENT") return "REPLY";
     if (sourceType === "WORKFLOW_ACTION") return "WORKFLOW";
     if (sourceType === "NOTIFICATION") return "NOTIFICATION";
     return "ENTRY";
@@ -151,8 +149,7 @@ function attachChild(
 
     if (child.kind === "FEEDBACK") {
         activity.feedback.push(child);
-    } else if (child.kind === "REPLY") {
-        activity.replies.push(child);
+
     } else if (child.kind === "WORKFLOW") {
         activity.workflow.push(child);
     } else if (child.kind === "NOTIFICATION") {
@@ -171,7 +168,6 @@ function sortActivityChildren(activity: TimelineActivityViewModel) {
     };
 
     activity.children.sort(byTime);
-    activity.replies.sort(byTime);
     activity.feedback.sort(byTime);
     activity.workflow.sort(byTime);
     activity.notifications.sort(byTime);
@@ -181,8 +177,7 @@ function canAttachBySourceType(entry: TimelineEntryViewModel) {
     return (
         entry.sourceType === "BUSINESS_FEEDBACK" ||
         entry.sourceType === "WORKFLOW_ACTION" ||
-        entry.sourceType === "NOTIFICATION" ||
-        entry.sourceType === "USER_COMMENT"
+        entry.sourceType === "NOTIFICATION"
     );
 }
 
@@ -191,6 +186,7 @@ export function buildTimelineActivities(
 ): TimelineActivityViewModel[] {
     const viewModels = (Array.isArray(entries) ? entries : [])
         .map(toViewModel)
+        .filter(entry => entry.sourceType !== "USER_COMMENT")
         .sort(compareEntries);
 
     const activities: TimelineActivityViewModel[] = [];

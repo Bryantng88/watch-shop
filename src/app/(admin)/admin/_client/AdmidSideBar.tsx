@@ -1,4 +1,5 @@
 "use client";
+import {adminSectionDestination} from "@/domains/shared/ui/navigation/admin-section-destination";
 import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
 import Link from "next/link";
 import {useSystemHealth} from "@/domains/system/client/SystemHealthProvider";
@@ -22,9 +23,9 @@ import {
     ContactRound,
 } from "lucide-react";
 
-import { TRADING_READ_PERMISSIONS, TRADING_ROUTES, tradingEntries } from "@/domains/trading/shared/trading-navigation";
+import { TRADING_READ_PERMISSIONS, TRADING_ROUTES } from "@/domains/trading/shared/trading-navigation";
 
-import { PRODUCT_READ_PERMISSIONS, PRODUCT_ROUTES, productEntries, REPORT_READ_PERMISSIONS, REPORT_ROUTES, reportEntries, SYSTEM_READ_PERMISSIONS, SYSTEM_ROUTES } from "@/domains/shared/ui/navigation/section-navigation";
+import { PRODUCT_READ_PERMISSIONS, PRODUCT_ROUTES, REPORT_READ_PERMISSIONS, REPORT_ROUTES, reportEntries, SYSTEM_READ_PERMISSIONS, SYSTEM_ROUTES } from "@/domains/shared/ui/navigation/section-navigation";
 
 import ActiveLink from "./AdminActiveLink";
 import { usePathname } from "next/navigation";
@@ -48,6 +49,7 @@ type Props = {
 type NavItem = {
     type: "item";
     href: string;
+    sectionHref?:string;
     label: string;
     icon: ComponentType<{ size?: number; className?: string }>;
     exact?: boolean;
@@ -89,9 +91,8 @@ function buildAllowedNav(user: Props["user"]) {
     return NAV.filter(item => canAccess(user, item) && (item.href !== "/admin/reports" || reportEntries(user).length > 0)).map(item => {
         // These section entry routes only authorize and redirect. Use the same
         // permission-filtered destination directly to avoid a second route read.
-        const destination = item.href === "/admin/products" ? productEntries(user)[0]?.href
-            : item.href === "/admin/trading" ? tradingEntries(user)[0]?.href : undefined;
-        return destination ? {...item, href: destination} : item;
+        const destination = adminSectionDestination(item.href,user);
+        return destination!==item.href ? {...item,sectionHref:item.href,href:destination} : item;
     });
 }
 
@@ -107,8 +108,8 @@ export function AdminTopNavigation({user}: Pick<Props,"user">) {
  const {activeCount}=useSystemHealth();
  const allowed=buildAllowedNav(user), pathname=usePathname(), ref=useRef<HTMLElement>(null);
  const selected=allowed.find(item=>(item.activePaths??[item.href]).some(route=>pathname===route||pathname.startsWith(route+"/")))?.href??"";
- return <nav ref={ref} className={topStyles.nav} aria-label="Điều hướng quản trị"><div className={topStyles.links}>{allowed.map(item=>{const Icon=item.icon;return <ActiveLink feedback="inline" key={item.href} href={item.href} label={item.label} activePaths={item.activePaths} exact={item.exact} expanded className={topStyles.link} activeClassName={topStyles.active}><Icon size={15} className={topStyles.icon}/><span>{item.label}</span>{item.href==="/admin/personal-work"&&user.id&&<WorkUnread userId={user.id}/ >}{item.href==="/admin/system"&&<UnreadBadge count={activeCount} tone="attention" label={`${activeCount} cảnh báo hệ thống cần xử lý`} dot/>}</ActiveLink>;})}</div>
- <select className={topStyles.select} aria-label="Khu vực quản trị" value={selected} onChange={event=>{Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("a[href]")??[]).find(link=>link.getAttribute("href")===event.target.value)?.click();}}>{!selected&&<option value="" disabled>Chọn khu vực</option>}{allowed.map(item=><option key={item.href} value={item.href}>{item.label}{item.href==="/admin/system"&&activeCount>0?` · ${activeCount} cảnh báo`:""}</option>)}</select>{allowed.some(item=>item.href==="/admin/personal-work")&&user.id&&<Link href="/admin/personal-work" className={topStyles.compactUnread} aria-label="Mở tin nhắn và thông báo chưa đọc"><WorkUnread userId={user.id}/></Link>}</nav>;
+ return <nav ref={ref} className={topStyles.nav} aria-label="Điều hướng quản trị"><div className={topStyles.links}>{allowed.map(item=>{const Icon=item.icon;return <ActiveLink feedback="inline" key={item.href} href={item.href} label={item.label} activePaths={item.activePaths} exact={item.exact} expanded className={topStyles.link} activeClassName={topStyles.active}><Icon size={15} className={topStyles.icon}/><span>{item.label}</span>{item.href==="/admin/personal-work"&&user.id&&<WorkUnread userId={user.id}/ >}{(item.sectionHref??item.href)==="/admin/system"&&<UnreadBadge count={activeCount} tone="attention" label={`${activeCount} cảnh báo hệ thống cần xử lý`} dot/>}</ActiveLink>;})}</div>
+ <select className={topStyles.select} aria-label="Khu vực quản trị" value={selected} onChange={event=>{Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("a[href]")??[]).find(link=>link.getAttribute("href")===event.target.value)?.click();}}>{!selected&&<option value="" disabled>Chọn khu vực</option>}{allowed.map(item=><option key={item.href} value={item.href}>{item.label}{(item.sectionHref??item.href)==="/admin/system"&&activeCount>0?` · ${activeCount} cảnh báo`:""}</option>)}</select>{allowed.some(item=>item.href==="/admin/personal-work")&&user.id&&<Link href="/admin/personal-work" className={topStyles.compactUnread} aria-label="Mở tin nhắn và thông báo chưa đọc"><WorkUnread userId={user.id}/></Link>}</nav>;
 }
 
 export default function AdminSidebar({
@@ -280,3 +281,4 @@ export default function AdminSidebar({
         </>
     );
 }
+

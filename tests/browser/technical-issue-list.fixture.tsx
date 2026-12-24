@@ -251,7 +251,7 @@ function App() {
                 next.delete(item.id);
                 return next;
               });
-            }, 250);
+            }, 1000);
           }}
           moveOptions={options}
           areaLabel={(area) => (area === "CASE" ? "Vỏ" : "Máy")}

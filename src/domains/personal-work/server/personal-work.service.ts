@@ -400,7 +400,6 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
           htmlLink: calendar?.eventHtmlLink ?? null,
           lastSyncedAt: calendar?.lastSyncedAt.toISOString() ?? null,
         },
-        canComment:item.status!=="CANCELLED"&&(owned||Boolean(share)),
         access: owned
           ? ("OWNER" as const)
           : share?.accessLevel === PersonalTaskShareAccess.EDITOR
@@ -728,7 +727,7 @@ export async function updatePersonalWorkItem(
       const activity = await tx.taskItemActivity.create({
         data: {
           taskItemId: input.id,
-          sourceType: "DISCUSSION",
+          sourceType: "SYSTEM",
           actorUserId: current.userId,
           title: transition.cancelling?"Hủy công việc":transition.restoring?"Mở lại công việc":isContinuousWork(current.workTypeId)&&status==="CANCELLED"?"Dừng duy trì":isContinuousWork(current.workTypeId)&&status==="IN_PROGRESS"&&current.status==="CANCELLED"?"Tiếp tục duy trì":updateEntry ? `Cập nhật đầu việc · ${updateEntry.title}` : event?"Cập nhật sự kiện":input.updateBody?.trim() ? "Cập nhật tiến độ" : "Cập nhật công việc",
           body: input.updateBody?.trim() || null,
@@ -775,7 +774,7 @@ export async function updatePersonalWorkItem(
         await tx.taskItemActivity.create({
           data: {
             taskItemId: input.id,
-            sourceType: "DISCUSSION",
+            sourceType: "SYSTEM",
             actorUserId: current.userId,
             title: "Cập nhật đối tượng liên kết",
             metadataJson: {
@@ -835,7 +834,7 @@ export async function addPersonalWorkChecklistItem(taskItemId: string, title: st
     });
     await updateChecklistProgress(tx, taskItemId);
     await recomputePersonalChecklistSchedule(tx, taskItemId);
-    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:"Thêm đầu việc",body:normalizedTitle}});
+    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"SYSTEM",title:"Thêm đầu việc",body:normalizedTitle}});
     delivery.track(await recordPersonalChecklistCreated(tx,{taskItemId,id:checklist.id,title:checklist.title,actorUserId:current.userId}));
     return checklist;
   }, {deferConsumers});
@@ -887,7 +886,7 @@ export async function renamePersonalWorkChecklistItem(taskItemId: string, checkl
     if (entry.title === normalized) return entry;
     const updated = await tx.taskItemChecklist.update({where:{id:entry.id},data:{title:normalized}});
     await tx.taskItem.update({where:{id:taskItemId},data:{updatedAt:new Date()}});
-    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:"Sửa đầu việc",body:`${entry.title} → ${normalized}`}});
+    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"SYSTEM",title:"Sửa đầu việc",body:`${entry.title} → ${normalized}`}});
     return updated;
   });
 }
@@ -910,7 +909,7 @@ export async function setPersonalWorkChecklistItemDone(
     });
     if (!result.count) throw new Error("Không tìm thấy đầu việc");
     const entry = await tx.taskItemChecklist.findUniqueOrThrow({where:{id:checklistItemId}});
-    const activity=await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
+    const activity=await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"SYSTEM",title:isDone?"Hoàn thành đầu việc":"Mở lại đầu việc",body:entry.title,metadataJson:{checklistItemId:entry.id,checklistTitle:entry.title}}});
     await queuePersonalUpdate(tx,{taskItemId,checklistItemId:entry.id,actorId:current.userId,activityId:activity.id});
     return updateChecklistProgress(tx, taskItemId);
   });
@@ -926,7 +925,7 @@ export async function deletePersonalWorkChecklistItem(taskItemId: string, checkl
     if (!entry) throw new Error("Không tìm thấy đầu việc");
     if(entry.detachedWorkItemId)throw new Error("Đầu việc đã tách không thể xóa khi còn liên kết công việc.");
     const result = await tx.taskItemChecklist.deleteMany({ where: { id: checklistItemId, taskItemId } });
-    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"DISCUSSION",title:"Xóa đầu việc",body:entry.title}});
+    await tx.taskItemActivity.create({data:{taskItemId,actorUserId:current.userId,sourceType:"SYSTEM",title:"Xóa đầu việc",body:entry.title}});
     if (!result.count) throw new Error("Không tìm thấy đầu việc");
     await recomputePersonalChecklistSchedule(tx, taskItemId);
     return updateChecklistProgress(tx, taskItemId);
@@ -963,7 +962,7 @@ export async function finalizePersonalWorkChecklist(taskItemId: string, auth: un
     const completionActivity=await tx.taskItemActivity.create({
       data: {
         taskItemId,
-        sourceType: "DISCUSSION",
+        sourceType: "SYSTEM",
         actorUserId: current.userId,
         title: "Xác nhận hoàn thành",
         body: `Đã hoàn thành ${total}/${total} đầu việc và khóa danh sách.`,
@@ -1030,9 +1029,9 @@ export async function editPersonalChecklist(input:{taskItemId:string;checklistIt
     if(!changed&&!body)return;
     await tx.taskItemChecklist.update({where:{id:entry.id},data:{title,...schedule}});
     let activityId: string | undefined;
-    if(changed)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Sửa đầu việc · ${title}`,body:[entry.title!==title?`${entry.title} → ${title}`:null,`Bắt đầu: ${checklistMomentLabel(entry.startAt)} → ${checklistMomentLabel(schedule.startAt)}`,`Hạn chót: ${checklistMomentLabel(entry.deadlineAt)} → ${checklistMomentLabel(schedule.deadlineAt)}`].filter(Boolean).join("\n"),
+    if(changed)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"SYSTEM",title:`Sửa đầu việc · ${title}`,body:[entry.title!==title?`${entry.title} → ${title}`:null,`Bắt đầu: ${checklistMomentLabel(entry.startAt)} → ${checklistMomentLabel(schedule.startAt)}`,`Hạn chót: ${checklistMomentLabel(entry.deadlineAt)} → ${checklistMomentLabel(schedule.deadlineAt)}`].filter(Boolean).join("\n"),
       metadataJson:{checklistItemId:entry.id,previousStartAt:entry.startAt?.toISOString()??null,previousDeadlineAt:entry.deadlineAt?.toISOString()??null,startAt:input.startAt,deadlineAt:input.deadlineAt}}})).id;
-    if(body)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"DISCUSSION",title:`Cập nhật đầu việc · ${title}`,body,metadataJson:{checklistItemId:entry.id,checklistTitle:title}}})).id;
+    if(body)activityId=(await tx.taskItemActivity.create({data:{taskItemId:current.id,actorUserId:current.userId,sourceType:"SYSTEM",title:`Cập nhật đầu việc · ${title}`,body,metadataJson:{checklistItemId:entry.id,checklistTitle:title}}})).id;
     await recomputePersonalChecklistSchedule(tx,current.id);
     if(activityId)await queuePersonalUpdate(tx,{taskItemId:current.id,checklistItemId:entry.id,actorId:current.userId,activityId});
   });

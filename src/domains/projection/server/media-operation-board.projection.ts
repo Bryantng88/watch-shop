@@ -53,7 +53,6 @@ const MEDIA_OPERATION_BOARD_EVENTS = [
   "media.post.asset.selected",
   "media.post.ready_for_publish",
   "media.post.published",
-  "task.item.activity.commented",
 ] as const;
 
 export type MediaOperationBoardStage = CoordinationMediaBoardItemDTO["stage"];
@@ -236,9 +235,6 @@ async function buildMediaOperationBoardRowUnpublished(
         mediaWorkProgress: null,
         postTargets: mapProductPostTargets(watch.product),
         manualTransitions: [],
-        commentCount: 0,
-        mentionedMeCount: 0,
-        unreadMentionCount: 0,
         updatedAt: watch.updatedAt.toISOString(),
         lastUpdatedBy: { label: "Hệ thống", avatarUrl: null, isSystem: true },
         workspaceId: "legacy-media-done",
@@ -265,24 +261,8 @@ async function buildMediaOperationBoardRowUnpublished(
     });
     return null;
   }
-  const activities = await client.taskItemActivity.findMany({
-      where: { taskItemId: binding.taskItemId },
-      select: {
-        sourceType: true,
-        metadataJson: true,
-        _count: { select: { replies: true } },
-      },
-    });
   const stage = mediaStage(binding.taskItem?.note, binding.metadataJson, watch);
   if (!stage) return null;
-  let commentCount = 0;
-  for (const activity of activities) {
-    const metadata = activity.metadataJson;
-    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) continue;
-    const target = metadata as { targetType?: unknown; targetId?: unknown };
-    if (clean(target.targetType) !== "WATCH" || clean(target.targetId) !== watch.id) continue;
-    commentCount += (String(activity.sourceType) === "DISCUSSION" ? 1 : 0) + activity._count.replies;
-  }
   const runtime = getQueueItemWorkflowState({ metadataJson: binding.metadataJson });
   const workflowDefinition = resolveBindingWorkflowDefinition(binding.metadataJson);
   const bindingWorkType = workTypeKey(binding.taskItem?.note);
@@ -338,9 +318,6 @@ async function buildMediaOperationBoardRowUnpublished(
       : resolveMediaWorkProgressFromMetadata(bindingMetadata),
     postTargets: mapProductPostTargets(watch.product),
     manualTransitions,
-    commentCount,
-    mentionedMeCount: 0,
-    unreadMentionCount: 0,
     updatedAt: watch.updatedAt.toISOString(),
     lastUpdatedBy: {
       label: actor === "-" ? "Hệ thống" : actor,
@@ -463,9 +440,6 @@ async function buildMediaPostOperationBoardRowUnpublished(
       platform: postTarget.platform,
     })),
     manualTransitions,
-    commentCount: 0,
-    mentionedMeCount: 0,
-    unreadMentionCount: 0,
     updatedAt: post.updatedAt.toISOString(),
     lastUpdatedBy: {
       label: actor === "-" ? "Hệ thống" : actor,
@@ -490,17 +464,6 @@ async function buildMediaPostOperationBoardRowUnpublished(
   return data;
 }
 
-async function watchIdFromComment(db: DB, eventId: string) {
-  const activity = await dbOrTx(db).taskItemActivity.findFirst({
-    where: { OR: [{ id: eventId }, { replies: { some: { id: eventId } } }] },
-    select: { metadataJson: true },
-  });
-  const metadata = activity?.metadataJson;
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
-  const target = metadata as { targetType?: unknown; targetId?: unknown };
-  return clean(target.targetType) === "WATCH" ? clean(target.targetId) || null : null;
-}
-
 async function buildFromEvent(
   db: DB,
   context: ProjectionBuildContext & { sourceEvent: BusinessEventDispatchContext },
@@ -511,9 +474,7 @@ async function buildFromEvent(
     const applied = mediaPostId && await buildMediaPostOperationBoardRow(db, { mediaPostId }) ? 1 : 0;
     return result(context, { targetType: "MEDIA_POST", targetId: mediaPostId }, applied, applied ? undefined : "NO_MEDIA_POST_BOARD_BINDING");
   }
-  const watchId = context.sourceEvent.eventKey === "task.item.activity.commented"
-    ? await watchIdFromComment(db, context.sourceEvent.targetId)
-    : clean(context.sourceEvent.targetId);
+  const watchId = clean(context.sourceEvent.targetId);
   if (!watchId) return result(context, context.scope ?? {}, 0, "WATCH_NOT_FOUND");
   const applied = await buildMediaOperationBoardRow(db, { watchId }) ? 1 : 0;
   return result(context, { targetType: "WATCH", targetId: watchId }, applied, applied ? undefined : "NO_MEDIA_BOARD_BINDING");

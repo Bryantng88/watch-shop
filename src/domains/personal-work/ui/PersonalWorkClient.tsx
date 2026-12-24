@@ -23,7 +23,6 @@ import { PersonalMediaMerge } from "./PersonalMediaMerge";
 import {AdminEmbeddedWorkspaceDialog} from "@/domains/shared/ui/media/AdminEmbeddedWorkspaceDialog";
 import { WorkAttachments } from "@/domains/work-media/ui/WorkAttachments";
 import { DetachChecklistForm } from "./DetachChecklistForm";
-import { WorkComments } from "./WorkComments";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { PersonalWorkWorkspace } from "./PersonalWorkWorkspace";
@@ -1191,7 +1190,6 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
             </div>
             </fieldset>
             <WorkAttachments key={"attachments:"+editingItem.id} workId={editingItem.id} separated={false} />
-            {!editingItem.checklistOnly&&<WorkComments key={"comments:"+editingItem.id} taskItemId={editingItem.id} readOnly={!editingItem.canComment}/>}
             {editingItem.activities.length > 0 && (
               <section aria-label="Lịch sử cập nhật" className="mt-6 pt-0">
                 <div className="mb-2 flex items-center justify-between gap-3">

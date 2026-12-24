@@ -91,7 +91,7 @@ async function getTaskItemTimelineStatsMap(db: DB, taskItemIds: string[]) {
   const ids = Array.from(new Set(taskItemIds.filter(Boolean)));
   const empty = new Map<
     string,
-    { activityCount: number; feedbackCount: number; commentCount: number }
+    { activityCount: number; feedbackCount: number }
   >();
 
   if (!ids.length) return empty;
@@ -101,6 +101,7 @@ async function getTaskItemTimelineStatsMap(db: DB, taskItemIds: string[]) {
     where: {
       containerType: TimelineContainerType.TASK_ITEM,
       containerId: { in: ids },
+      sourceType: { not: TimelineSourceType.USER_COMMENT },
     },
     _count: { _all: true },
   });
@@ -108,15 +109,12 @@ async function getTaskItemTimelineStatsMap(db: DB, taskItemIds: string[]) {
   for (const row of rows) {
     const current =
       empty.get(row.containerId) ??
-      { activityCount: 0, feedbackCount: 0, commentCount: 0 };
+      { activityCount: 0, feedbackCount: 0 };
     const count = row._count._all;
 
     current.activityCount += count;
     if (row.sourceType === TimelineSourceType.BUSINESS_FEEDBACK) {
       current.feedbackCount += count;
-    }
-    if (row.sourceType === TimelineSourceType.USER_COMMENT) {
-      current.commentCount += count;
     }
 
     empty.set(row.containerId, current);
@@ -178,7 +176,7 @@ function hydrateTaskItemsWithTimelineStats<
   task: T,
   statsMap: Map<
     string,
-    { activityCount: number; feedbackCount: number; commentCount: number }
+    { activityCount: number; feedbackCount: number }
   >,
 ) {
   const taskItems = task.taskItems ?? [];
@@ -189,7 +187,7 @@ function hydrateTaskItemsWithTimelineStats<
       ...item,
       timelineStats:
         statsMap.get(item.id) ??
-        { activityCount: 0, feedbackCount: 0, commentCount: 0 },
+        { activityCount: 0, feedbackCount: 0 },
     })),
   };
 }
@@ -567,7 +565,7 @@ export async function getTaskItemDetailRepo(db: DB, id: string) {
     ...item,
     timelineStats:
       timelineStatsMap.get(item.id) ??
-      { activityCount: 0, feedbackCount: 0, commentCount: 0 },
+      { activityCount: 0, feedbackCount: 0 },
     businessBindings: businessBindings.map((binding) => ({
       ...binding,
       href: bindingHref(binding, watchProductIds),

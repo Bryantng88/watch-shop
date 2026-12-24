@@ -184,7 +184,7 @@ function defaultBlueprintJson(
         workflow: true,
         items: true,
         activity: true,
-        discussion: true,
+        discussion: false,
         attachments: false,
         checklist: false,
         dueDate: false,
@@ -239,6 +239,7 @@ function normalizeBlueprintJson(
       enabledCapabilities: {
         ...fallback.workspaceDefinition.enabledCapabilities,
         ...input.workspaceDefinition?.enabledCapabilities,
+        discussion: false,
       },
       instantiationNotes:
         input.workspaceDefinition?.instantiationNotes ??

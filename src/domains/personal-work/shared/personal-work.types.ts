@@ -87,7 +87,6 @@ export type PersonalCodexRun = {
 };
 
 export type PersonalWorkItem = {
-  canComment?:boolean;
   detachedFrom?:{parentId:string;entryId:string;title:string;number:number|null}|null;
   attachmentCount?: number;
   detailsLoaded?: boolean;

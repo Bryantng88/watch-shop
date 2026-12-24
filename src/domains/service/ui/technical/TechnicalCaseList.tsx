@@ -38,7 +38,7 @@ async function read<T>(url:string,signal?:AbortSignal):Promise<T>{const response
 
 function IssueExtras({autoEdit=false,id,canUpdate,canReadHistory,onSaved,onBusyChange,onDirtyChange,children}:{autoEdit?:boolean;children?:ReactNode;id:string;canUpdate:boolean;canReadHistory:boolean;onSaved:()=>void;onBusyChange:(busy:boolean)=>void;onDirtyChange:(dirty:boolean)=>void}){
  const [preview,setPreview]=useState<BusinessEntityPreview|null>(null),[error,setError]=useState(""),editPanel=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(!canUpdate)return;const c=new AbortController();setPreview(null);setError("");void read<{preview:BusinessEntityPreview}>(`/api/admin/business-entity-preview?type=TECHNICAL_ISSUE&id=${encodeURIComponent(id)}&deferActivity=1`,c.signal).then(data=>setPreview(data.preview)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id,canUpdate]);
+ useEffect(()=>{if(!canUpdate)return;const c=new AbortController();setPreview(null);setError("");void read<{preview:BusinessEntityPreview}>(`/api/admin/business-entity-preview?type=TECHNICAL_ISSUE&id=${encodeURIComponent(id)}`,c.signal).then(data=>setPreview(data.preview)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id,canUpdate]);
  useEffect(()=>{if(autoEdit&&preview?.edit)editPanel.current?.scrollIntoView({block:"start"});},[autoEdit,preview]);
  return <div ref={editPanel} className="scroll-mt-4 space-y-5">{canUpdate&&(error?<p role="alert" className="text-sm text-rose-700">{error}</p>:!preview?<p role="status" className="text-xs text-slate-500">Đang tải thông tin bổ sung…</p>:<>{preview.edit&&<TechnicalIssueEditPanel preview={preview} autoEdit={autoEdit} embedded onSaved={onSaved} onBusyChange={onBusyChange} onDirtyChange={onDirtyChange}/>} {preview.costCorrection&&<DoneTechnicalIssueCostPanel preview={preview} onSaved={onSaved}/>}</>)}{children}{canReadHistory&&<BusinessEntityHistoryPanel key={id} type="TECHNICAL_ISSUE" id={id}/>}</div>;
 }
@@ -51,7 +51,7 @@ function useSupplementalAvailability(item:TechnicianData["items"][number]|undefi
  useEffect(()=>{
   setAvailable(false);setError(false);if(!id)return;
   const controller=new AbortController();
-  const metadata=canEdit?read<{preview:BusinessEntityPreview}>(`/api/admin/business-entity-preview?type=TECHNICAL_ISSUE&id=${encodeURIComponent(id)}&deferActivity=1`,controller.signal).then(result=>!!(result.preview.edit||result.preview.costCorrection)):Promise.resolve(false);
+  const metadata=canEdit?read<{preview:BusinessEntityPreview}>(`/api/admin/business-entity-preview?type=TECHNICAL_ISSUE&id=${encodeURIComponent(id)}`,controller.signal).then(result=>!!(result.preview.edit||result.preview.costCorrection)):Promise.resolve(false);
   const history=canReadHistory?read<{items:unknown[];pagination?:{total?:number}}>(`/api/admin/business-entity-preview/activity?type=TECHNICAL_ISSUE&id=${encodeURIComponent(id)}&page=1`,controller.signal).then(result=>!!(result.items?.length||result.pagination?.total)):Promise.resolve(false);
   void Promise.all([metadata,history]).then(values=>{if(!controller.signal.aborted)setAvailable(values.some(Boolean));}).catch(()=>{if(!controller.signal.aborted)setError(true);});
   return()=>controller.abort();
@@ -123,14 +123,14 @@ function CaseDialog({id,focusId,onClose,onUpdated}:{id?:string;focusId?:string|n
  </AdminFormDialog>;
 }
 
-export default function TechnicalCaseList({state,onStateChange,query="",priorityFilter="ALL",commentFilter="ALL",doneRange,onDoneRangeChange,onUpdated,focusedIssueId,stageNavigation="inline",onCountsChange}:{stageNavigation?:"inline"|"external";onCountsChange?:(counts:Record<string,number>)=>void;state:TechnicalIssueListState;onStateChange:(state:TechnicalIssueListState)=>void;query?:string;priorityFilter?:string;commentFilter?:string;doneRange:string;onDoneRangeChange:(range:"14D"|"30D"|"ALL")=>void;onUpdated:()=>void;focusedIssueId?:string|null}){
+export default function TechnicalCaseList({state,onStateChange,query="",priorityFilter="ALL",doneRange,onDoneRangeChange,onUpdated,focusedIssueId,stageNavigation="inline",onCountsChange}:{stageNavigation?:"inline"|"external";onCountsChange?:(counts:Record<string,number>)=>void;state:TechnicalIssueListState;onStateChange:(state:TechnicalIssueListState)=>void;query?:string;priorityFilter?:string;doneRange:string;onDoneRangeChange:(range:"14D"|"30D"|"ALL")=>void;onUpdated:()=>void;focusedIssueId?:string|null}){
  const [data,setData]=useState<TechnicalCasePage|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[refresh,setRefresh]=useState(0),[selected,setSelected]=useState<string|null>(null),[focus,setFocus]=useState<string|null>(null);
  const [checked,setChecked]=useState<string[]>([]),[bulk,setBulk]=useState<string[]|null>(null);
- useEffect(()=>setChecked([]),[query,state.scope,state.page,priorityFilter,commentFilter]);
- const filterKey=[query,priorityFilter,commentFilter,state.attention,doneRange].join("|");const previousFilter=useRef(filterKey);
+ useEffect(()=>setChecked([]),[query,state.scope,state.page,priorityFilter]);
+ const filterKey=[query,priorityFilter,state.attention,doneRange].join("|");const previousFilter=useRef(filterKey);
  useEffect(()=>{if(previousFilter.current!==filterKey){previousFilter.current=filterKey;if(state.page!==1)onStateChange({...state,page:1});}},[filterKey,state,onStateChange]);
  const change=(patch:Partial<TechnicalIssueListState>)=>onStateChange({...state,...patch,page:1});
- useEffect(()=>{const c=new AbortController();setLoading(true);setError("");const params=new URLSearchParams({mode:"technical-cases",scope:state.scope,sort:state.sort,attention:state.attention,page:String(state.page),q:query,priority:priorityFilter,comments:commentFilter,doneRange});const timer=setTimeout(()=>void read<TechnicalCasePage>(`/api/admin/service-operation?${params}`,c.signal).then(next=>{setData(next);onCountsChange?.(next.counts);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);}),150);return()=>{clearTimeout(timer);c.abort();};},[state.scope,state.sort,state.attention,state.page,query,priorityFilter,commentFilter,doneRange,refresh,onCountsChange]);
+ useEffect(()=>{const c=new AbortController();setLoading(true);setError("");const params=new URLSearchParams({mode:"technical-cases",scope:state.scope,sort:state.sort,attention:state.attention,page:String(state.page),q:query,priority:priorityFilter,doneRange});const timer=setTimeout(()=>void read<TechnicalCasePage>(`/api/admin/service-operation?${params}`,c.signal).then(next=>{setData(next);onCountsChange?.(next.counts);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);}),150);return()=>{clearTimeout(timer);c.abort();};},[state.scope,state.sort,state.attention,state.page,query,priorityFilter,doneRange,refresh,onCountsChange]);
  useEffect(()=>{if(focusedIssueId){setFocus(focusedIssueId);setSelected(null);}},[focusedIssueId]);
  function updated(){setRefresh(value=>value+1);onUpdated();}
  return <div className="space-y-4" aria-busy={loading}>

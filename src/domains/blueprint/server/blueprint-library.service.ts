@@ -120,7 +120,7 @@ const EXPERIENCE_BY_WORK_TYPE: Record<string, ExperienceSeed> = {
   general: {
     purpose: "Cung cấp một không gian vận hành chuẩn cho các việc chưa có Blueprint chuyên biệt.",
     typicalUsage: "Dùng khi business cần điều phối công việc nhưng chưa có flow riêng theo domain.",
-    expectedResult: "Một General Workspace nơi các Item vẫn có lịch sử Activity và Discussion rõ ràng.",
+    expectedResult: "Một General Workspace nơi các Item vẫn có lịch sử Activity rõ ràng.",
     workspaceType: "General Workspace",
   },
 };
@@ -232,7 +232,7 @@ function workspaceCapabilities(
     workflow: Boolean(workflow.definition),
     items: true,
     activity: true,
-    discussion: true,
+    discussion: false,
     attachments: false,
     checklist: false,
     dueDate: false,
@@ -285,7 +285,7 @@ function buildExperience(input: {
     typicalUsage: `Dùng khi ${contextLabel(
       input.context,
     )} cần một Workspace chuẩn cho nhóm việc ${input.name}.`,
-    expectedResult: `Một ${input.name} Workspace có Item, Activity và Discussion được tổ chức theo cùng một operating model.`,
+    expectedResult: `Một ${input.name} Workspace có Item, Activity được tổ chức theo cùng một operating model.`,
     workspaceType: `${input.name} Workspace`,
   };
 
@@ -304,7 +304,7 @@ function buildExperience(input: {
         "Admin chọn Blueprint này khi tạo Workspace bên trong Space.",
         "Workspace lưu snapshot của lựa chọn Blueprint.",
         "Operator thêm hoặc nhận Item trong Workspace.",
-        "Item chạy capability Workflow và tạo Activity, Discussion.",
+        "Item chạy capability Workflow và tạo Activity.",
       ],
     },
     capabilities: capabilitiesForWorkflow(input.workflow),
@@ -503,6 +503,7 @@ function snapshotNoteForBlueprint(input: {
   );
   const workspaceDefinition = {
     ...input.workspaceDefinition,
+    defaultView: input.workspaceDefinition.defaultView === "discussion" ? "activity" : input.workspaceDefinition.defaultView,
     provisioning:
       input.workspaceDefinition.provisioning ?? MANUAL_WORKSPACE_PROVISIONING,
     eventBindings: input.workspaceDefinition.eventBindings ?? [],

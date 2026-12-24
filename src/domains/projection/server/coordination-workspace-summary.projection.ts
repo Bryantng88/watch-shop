@@ -22,7 +22,6 @@ const SOURCE_EVENTS = [
   "task.item.checklist.created",
   "task.item.moved",
   "task.item.status.changed",
-  "task.item.activity.commented",
 ] as const;
 
 const taskItemSelect = {

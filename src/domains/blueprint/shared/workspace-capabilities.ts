@@ -60,7 +60,7 @@ const DEFAULT_WORKSPACE_CAPABILITIES: WorkspaceCapabilities = {
   workflow: true,
   items: true,
   activity: true,
-  discussion: true,
+  discussion: false,
   attachments: false,
   checklist: true,
   dueDate: true,
@@ -167,5 +167,6 @@ export function normalizeWorkspaceCapabilities(
     normalized.workflow = false;
   }
 
+  normalized.discussion = false;
   return normalized;
 }

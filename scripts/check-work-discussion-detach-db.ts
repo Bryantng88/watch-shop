@@ -3,10 +3,6 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../src/server/db/client";
 import { detachPersonalChecklist } from "../src/domains/personal-work/server/detach-checklist.service";
 import {
-  listWorkComments,
-  postWorkComment,
-} from "../src/domains/personal-work/server/work-comments.service";
-import {
   updatePersonalWorkItem,
   setPersonalWorkChecklistItemDone,
   deletePersonalWorkChecklistItem,
@@ -234,56 +230,6 @@ async function main() {
       .status,
     "TODO",
   );
-  const requestId = randomUUID(),
-    comment = {
-      taskItemId: parent.id,
-      body: "Can discuss without editing the task",
-      requestId,
-    };
-  await Promise.all([
-    postWorkComment(comment, auth(viewer.id)),
-    postWorkComment(comment, auth(viewer.id)),
-  ]);
-  assert.equal(
-    await prisma.userComment.count({
-      where: { targetType: "PERSONAL_WORK", targetId: parent.id },
-    }),
-    1,
-  );
-  await assert.rejects(() =>
-    postWorkComment({ ...comment, body: "changed retry" }, auth(viewer.id)),
-  );
-  await assert.rejects(
-    () =>
-      postWorkComment(
-        { ...comment, requestId: randomUUID() },
-        auth(partial.id),
-      ),
-    "entry-only access never grants full-work discussion access",
-  );
-  await assert.rejects(() => listWorkComments(parent.id, auth(outsider.id)));
-  const sameTime = new Date();
-  await prisma.userComment.createMany({
-    data: Array.from({ length: 23 }, (_, i) => ({
-      targetType: "PERSONAL_WORK",
-      targetId: parent.id,
-      actorUserId: owner.id,
-      body: `Comment ${i}`,
-      createdAt: sameTime,
-    })),
-  });
-  const page = await listWorkComments(parent.id, auth(viewer.id));
-  assert.equal(page.items.length, 20);
-  assert(page.nextCursor);
-  const older = await listWorkComments(
-    parent.id,
-    auth(viewer.id),
-    page.nextCursor!,
-  );
-  assert.equal(
-    new Set([...page.items, ...older.items].map((row) => row.id)).size,
-    24,
-  );
   const parentView = await getPersonalWorkPageData(auth(owner.id), {
     detail: true,
     ids: [parent.id],
@@ -307,9 +253,6 @@ async function main() {
     },
     auth(owner.id),
   );
-  await assert.rejects(() =>
-    postWorkComment({ ...comment, requestId: randomUUID() }, auth(owner.id)),
-  );
   await updatePersonalWorkItem(
     { id: childId, status: "TODO", restoreCancelled: true },
     auth(owner.id),
@@ -324,7 +267,7 @@ async function main() {
     "failed parent synchronization rolls back child completion atomically",
   );
   console.log(
-    "PASS: split concurrency/permissions/inheritance, completion/reopen/cancel, linked-delete guard, discussion ACL/idempotency/cursor and read-model redaction.",
+    "PASS: split concurrency/permissions/inheritance, completion/reopen/cancel, linked-delete guard, read-model redaction and atomic parent synchronization.",
   );
 }
 main()

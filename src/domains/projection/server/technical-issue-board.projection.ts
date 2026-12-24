@@ -34,7 +34,6 @@ const TECHNICAL_ISSUE_BOARD_EVENTS = [
   "technical_issue.canceled",
   "service_request.created",
   "service_request.status_changed",
-  "task.item.activity.commented",
 ] as const;
 
 export type TechnicalIssueBoardStage = CoordinationTechnicalIssueBoardItemDTO["stage"];
@@ -208,14 +207,18 @@ async function buildTechnicalIssueBoardRowUnpublished(
       select: { metadataJson: true },
     }),
     client.taskItemActivity.findMany({
-      where: { taskItemId: binding.taskItemId! },
+      where: { taskItemId: binding.taskItemId!, sourceType: { not: "DISCUSSION" },
+        AND: [
+          { metadataJson: { path: ["targetType"], equals: "TECHNICAL_ISSUE" } },
+          { metadataJson: { path: ["targetId"], equals: issue.id } },
+        ] },
       orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+      take: 1,
       select: {
         sourceType: true,
         occurredAt: true,
         metadataJson: true,
         actorUser: { select: { name: true, email: true, avatarUrl: true } },
-        _count: { select: { replies: true } },
       },
     }),
     client.businessEventLog.findFirst({
@@ -250,14 +253,12 @@ async function buildTechnicalIssueBoardRowUnpublished(
       })
     : null;
 
-  let commentCount = 0;
   let lastActivity: (typeof activities)[number] | null = null;
   for (const activity of activities) {
     const metadata = activity.metadataJson;
     if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) continue;
     const target = metadata as { targetType?: unknown; targetId?: unknown };
     if (clean(target.targetType) !== "TECHNICAL_ISSUE" || clean(target.targetId) !== issue.id) continue;
-    commentCount += (String(activity.sourceType) === "DISCUSSION" ? 1 : 0) + activity._count.replies;
     if (!lastActivity && String(activity.sourceType) !== "DISCUSSION") lastActivity = activity;
   }
 
@@ -305,9 +306,6 @@ async function buildTechnicalIssueBoardRowUnpublished(
     processingDetails: [issue.technicalDetailCatalog?.name, ...replacementParts].filter(
       (value): value is string => Boolean(value),
     ),
-    commentCount,
-    mentionedMeCount: 0,
-    unreadMentionCount: 0,
     stage,
     actualCost: nullableNumber(issue.actualCost),
     updatedAt:
@@ -367,24 +365,6 @@ async function issueIdsFromEvent(db: DB, event: BusinessEventDispatchContext) {
       select: { id: true },
     });
     return rows.map((row) => row.id);
-  }
-  if (event.eventKey === "task.item.activity.commented") {
-    const activity = await client.taskItemActivity.findFirst({
-      where: {
-        OR: [
-          { id: event.targetId },
-          { replies: { some: { id: event.targetId } } },
-        ],
-      },
-      select: { metadataJson: true },
-    });
-    const metadata = activity?.metadataJson;
-    if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
-      const target = metadata as { targetType?: unknown; targetId?: unknown };
-      if (clean(target.targetType) === "TECHNICAL_ISSUE" && clean(target.targetId)) {
-        return [clean(target.targetId)];
-      }
-    }
   }
   return [];
 }

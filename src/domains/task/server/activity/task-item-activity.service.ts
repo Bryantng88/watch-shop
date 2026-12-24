@@ -1,11 +1,8 @@
 import { ActivitySourceType, type Prisma } from "@prisma/client";
 import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import {
-  addActivityReplyRepo,
   createBusinessEventActivityRepo,
-  createDiscussionActivityRepo,
   createSystemActivityRepo,
-  findTaskItemActivityByIdRepo,
   findTaskItemActivityBySourceRepo,
   findTaskItemActivityTaskRepo,
   listTaskItemActivitiesRepo,
@@ -14,9 +11,7 @@ import {
   updateTaskItemActivityMetadataRepo,
 } from "./task-item-activity.repo";
 import type {
-  AddActivityReplyInput,
   CreateBusinessEventActivityInput,
-  CreateDiscussionActivityInput,
   CreateSystemActivityInput,
   TaskItemActivityScope,
   TaskItemActivityFeedbackViewModel,
@@ -271,7 +266,6 @@ function getActivityTone(activity: {
 function getActivityIcon(
   sourceType: ActivitySourceType,
 ): TaskItemActivityViewModel["icon"] {
-  if (sourceType === ActivitySourceType.DISCUSSION) return "message";
   if (sourceType === ActivitySourceType.SYSTEM) return "system";
   return "event";
 }
@@ -306,15 +300,6 @@ function toTaskItemActivityViewModel(
     tone: getActivityTone(activity),
     icon: getActivityIcon(activity.sourceType),
     feedback: getActivityFeedback(activity.metadataJson),
-    replies: (activity.replies ?? []).map((reply) => ({
-      id: reply.id,
-      body: reply.body,
-      actorUserId: reply.actorUserId ?? null,
-      actorLabel: actorLabel(reply.actorUser),
-      actorAvatarUrl: actorAvatarUrl(reply.actorUser),
-      createdAt: formatDateValue(reply.createdAt),
-      metadataJson: reply.metadataJson ?? null,
-    })),
     metadataJson: activity.metadataJson ?? null,
   };
 }
@@ -322,28 +307,6 @@ function toTaskItemActivityViewModel(
 async function assertTaskItemExists(db: DB, taskItemId: string) {
   const item = await findTaskItemActivityTaskRepo(db, taskItemId);
   if (!item) throw new Error("TaskItem khong ton tai.");
-}
-
-export async function createDiscussionActivity(
-  input: CreateDiscussionActivityInput,
-) {
-  const taskItemId = clean(input.taskItemId);
-  const title = clean(input.title);
-
-  assertPresent(taskItemId, "Missing taskItemId");
-  assertPresent(title, "Vui long nhap tieu de activity.");
-
-  return withDbTransaction(prisma, async (tx) => {
-    await assertTaskItemExists(tx, taskItemId);
-
-    return createDiscussionActivityRepo(tx, {
-      ...input,
-      taskItemId,
-      title,
-      body: cleanNullable(input.body),
-      actorUserId: cleanNullable(input.actorUserId),
-    });
-  });
 }
 
 export async function createSystemActivity(
@@ -463,26 +426,6 @@ export async function createBusinessEventActivityLoose(
   });
 }
 
-export async function addActivityReply(input: AddActivityReplyInput) {
-  const activityId = clean(input.activityId);
-  const body = clean(input.body);
-
-  assertPresent(activityId, "Missing activityId");
-  assertPresent(body, "Vui long nhap noi dung reply.");
-
-  return withDbTransaction(prisma, async (tx) => {
-    const activity = await findTaskItemActivityByIdRepo(tx, activityId);
-    if (!activity) throw new Error("Activity khong ton tai.");
-
-    return addActivityReplyRepo(tx, {
-      ...input,
-      activityId,
-      body,
-      actorUserId: cleanNullable(input.actorUserId),
-    });
-  });
-}
-
 export async function listTaskItemActivities(taskItemId: string) {
   const cleanTaskItemId = clean(taskItemId);
   assertPresent(cleanTaskItemId, "Missing taskItemId");
@@ -520,6 +463,8 @@ export async function getBusinessTargetActivityViewModels(
   assertPresent(cleanTargetType, "Missing targetType");
   assertPresent(cleanTargetId, "Missing targetId");
 
+  if (mode === "DISCUSSION") return [];
+
   const take = Number(limit);
   const limitedTake = Number.isFinite(take) && take > 0
     ? Math.floor(take)
@@ -528,7 +473,6 @@ export async function getBusinessTargetActivityViewModels(
     targetType: cleanTargetType,
     targetId: cleanTargetId,
     take: limitedTake,
-    sourceType: mode === "DISCUSSION" ? ActivitySourceType.DISCUSSION : undefined,
     excludeSourceType: mode === "HISTORY" ? ActivitySourceType.DISCUSSION : undefined,
   });
 
@@ -548,19 +492,20 @@ export async function getBusinessTargetActivityPage(input: {
   assertPresent(targetId, "Missing targetId");
   const page = Math.max(1, Math.trunc(input.page ?? 1));
   const pageSize = Math.min(50, Math.max(5, Math.trunc(input.pageSize ?? 10)));
+  if (input.mode === "DISCUSSION") {
+    return { items: [], pagination: { page, pageSize, total: 0, totalPages: 1 } };
+  }
   const [items, total] = await Promise.all([
     listBusinessTargetActivitiesRepo(prisma, {
       targetType,
       targetId,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      sourceType: input.mode === "DISCUSSION" ? ActivitySourceType.DISCUSSION : undefined,
       excludeSourceType: input.mode === "HISTORY" ? ActivitySourceType.DISCUSSION : undefined,
     }),
     countBusinessTargetActivitiesRepo(prisma, {
       targetType,
       targetId,
-      sourceType: input.mode === "DISCUSSION" ? ActivitySourceType.DISCUSSION : undefined,
       excludeSourceType: input.mode === "HISTORY" ? ActivitySourceType.DISCUSSION : undefined,
     }),
   ]);

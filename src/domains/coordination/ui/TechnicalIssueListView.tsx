@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Clock3,
   Loader2,
-  MessageCircle,
   Search,
   Zap,
 } from "lucide-react";
@@ -341,21 +340,6 @@ export default function TechnicalIssueListView({
                       <span>{areaLabel(item.area)}</span>
                       {item.requestOrigin === "CUSTOMER_ORDER" && (
                         <span className={styles.order}>Đơn khách</span>
-                      )}
-                      {(item.commentCount > 0 ||
-                        item.unreadMentionCount > 0) && (
-                        <span
-                          className={
-                            item.unreadMentionCount ? styles.unread : ""
-                          }
-                          title={`${item.commentCount} bình luận · ${item.unreadMentionCount} nhắc bạn chưa đọc`}
-                        >
-                          <MessageCircle size={12} />
-                          {item.commentCount}
-                          {item.unreadMentionCount > 0
-                            ? ` · @${item.unreadMentionCount}`
-                            : ""}
-                        </span>
                       )}
                     </span>
                     <span className="sr-only">

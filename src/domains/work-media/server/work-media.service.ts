@@ -73,7 +73,7 @@ export function createWorkMediaService(ports: Partial<Ports> = {}, kind: "image"
     await tx.mediaBinding.update({where:{id:binding.id},data:{lifecycle:"ATTACHED"}});
     await tx.mediaOperation.update({where:{id:reservation.operation.id},data:{status:"SUCCEEDED",completedAt:new Date(),lastError:null}});
     if(binding.lifecycle!=="ATTACHED"){
-     const activity=await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:current.userId,sourceType:"DISCUSSION",title:document?"Đính kèm tài liệu công việc":"Đính kèm ảnh công việc",body:reservation.object.originalFileName,metadataJson:{attachmentId:binding.id,attachmentKind:kind,...(target.entryId?{checklistItemId:target.entryId}:{})}}});
+     const activity=await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:current.userId,sourceType:"SYSTEM",title:document?"Đính kèm tài liệu công việc":"Đính kèm ảnh công việc",body:reservation.object.originalFileName,metadataJson:{attachmentId:binding.id,attachmentKind:kind,...(target.entryId?{checklistItemId:target.entryId}:{})}}});
      await queueWorkAttachment(tx,{taskItemId:target.workId,checklistItemId:target.entryId,actorId:current.userId,activityId:activity.id});
     }
    });
@@ -97,7 +97,7 @@ export function createWorkMediaService(ports: Partial<Ports> = {}, kind: "image"
    const binding=await tx.mediaBinding.findUnique({where:{id}});
    if(!binding||binding.lifecycle==="REMOVED")return;
    await tx.mediaBinding.update({where:{id},data:{lifecycle:"REMOVED"}});
-   await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:access.userId,sourceType:"DISCUSSION",title:document?"Gỡ tài liệu công việc":"Gỡ ảnh công việc"}});
+   await tx.taskItemActivity.create({data:{taskItemId:target.workId,actorUserId:access.userId,sourceType:"SYSTEM",title:document?"Gỡ tài liệu công việc":"Gỡ ảnh công việc"}});
   });
  }
  async function readFile(id:string,auth:unknown){
