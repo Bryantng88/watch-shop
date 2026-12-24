@@ -324,9 +324,17 @@ async function assertTaskItemExists(db: DB, taskItemId: string) {
   if (!item) throw new Error("TaskItem khong ton tai.");
 }
 
+function assertDiscussionTargetEnabled(metadata: unknown) {
+  if (metadata && typeof metadata === "object" && !Array.isArray(metadata) &&
+      String((metadata as { targetType?: unknown }).targetType).trim().toUpperCase() === "TECHNICAL_ISSUE") {
+    throw new Error("Bình luận Kỹ thuật đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
+  }
+}
+
 export async function createDiscussionActivity(
   input: CreateDiscussionActivityInput,
 ) {
+  assertDiscussionTargetEnabled(input.metadataJson);
   const taskItemId = clean(input.taskItemId);
   const title = clean(input.title);
 
@@ -473,6 +481,7 @@ export async function addActivityReply(input: AddActivityReplyInput) {
   return withDbTransaction(prisma, async (tx) => {
     const activity = await findTaskItemActivityByIdRepo(tx, activityId);
     if (!activity) throw new Error("Activity khong ton tai.");
+    assertDiscussionTargetEnabled(activity.metadataJson);
 
     return addActivityReplyRepo(tx, {
       ...input,
@@ -520,6 +529,8 @@ export async function getBusinessTargetActivityViewModels(
   assertPresent(cleanTargetType, "Missing targetType");
   assertPresent(cleanTargetId, "Missing targetId");
 
+  if (cleanTargetType === "TECHNICAL_ISSUE" && mode === "DISCUSSION") return [];
+
   const take = Number(limit);
   const limitedTake = Number.isFinite(take) && take > 0
     ? Math.floor(take)
@@ -548,6 +559,9 @@ export async function getBusinessTargetActivityPage(input: {
   assertPresent(targetId, "Missing targetId");
   const page = Math.max(1, Math.trunc(input.page ?? 1));
   const pageSize = Math.min(50, Math.max(5, Math.trunc(input.pageSize ?? 10)));
+  if (targetType === "TECHNICAL_ISSUE" && input.mode === "DISCUSSION") {
+    return { items: [], pagination: { page, pageSize, total: 0, totalPages: 1 } };
+  }
   const [items, total] = await Promise.all([
     listBusinessTargetActivitiesRepo(prisma, {
       targetType,

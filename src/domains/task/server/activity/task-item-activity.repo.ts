@@ -128,7 +128,7 @@ export async function addActivityReplyRepo(db: DB, input: AddActivityReplyInput)
 export async function findTaskItemActivityByIdRepo(db: DB, activityId: string) {
   return dbOrTx(db).taskItemActivity.findUnique({
     where: { id: activityId },
-    select: { id: true },
+    select: { id: true, metadataJson: true },
   });
 }
 
@@ -156,7 +156,9 @@ function businessTargetActivityWhere(input: BusinessTargetActivityQuery) {
       { metadataJson: { path: ["targetType"], equals: input.targetType } },
       { metadataJson: { path: ["targetId"], equals: input.targetId } },
     ],
-    sourceType: input.sourceType
+    sourceType: input.targetType === "TECHNICAL_ISSUE"
+      ? { not: ActivitySourceType.DISCUSSION }
+      : input.sourceType
       ? input.sourceType
       : input.excludeSourceType
         ? { not: input.excludeSourceType }
@@ -168,12 +170,22 @@ export async function listBusinessTargetActivitiesRepo(
   db: DB,
   input: BusinessTargetActivityQuery,
 ) {
-  return dbOrTx(db).taskItemActivity.findMany({
+  const query = {
     where: businessTargetActivityWhere(input),
-    include: TASK_ITEM_ACTIVITY_INCLUDE,
-    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    orderBy: [{ occurredAt: "desc" as const }, { id: "desc" as const }],
     skip: input.skip,
     take: input.take,
+  };
+  if (input.targetType === "TECHNICAL_ISSUE") {
+    const rows = await dbOrTx(db).taskItemActivity.findMany({
+      ...query,
+      include: { actorUser: { select: USER_SELECT } },
+    });
+    return rows.map(row => ({ ...row, replies: [] }));
+  }
+  return dbOrTx(db).taskItemActivity.findMany({
+    ...query,
+    include: TASK_ITEM_ACTIVITY_INCLUDE,
   });
 }
 

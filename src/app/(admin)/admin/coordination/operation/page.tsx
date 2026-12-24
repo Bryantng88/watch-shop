@@ -57,6 +57,9 @@ export default async function OperationCoordinationPage(props: PageProps) {
         flowSort: first(searchParams.flowSort) ?? null,
         includeDashboardDetails: false,
         includeManagementDetails: false,
+        // The technical list/board owns its row/count requests. Do not block
+        // page entry on workspace aggregate reads or read-model repairs.
+        includeWorkspaceSummaries: effectiveModeKey !== "technical-issue-flow",
         // The TI board has its own paginated client request. Keeping it out of
         // the page payload avoids blocking the entire route on the heaviest query.
         includeTechnicalBoard: false,
@@ -74,3 +77,4 @@ export default async function OperationCoordinationPage(props: PageProps) {
     />
   );
 }
+

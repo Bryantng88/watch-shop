@@ -92,7 +92,7 @@ async function loadPreviewActivity(input: {
     canRead: boolean;
     canEdit: boolean;
 }): Promise<BusinessEntityPreview["activity"]> {
-    if (!input.canRead) return undefined;
+    if (!input.canRead || input.type === "TECHNICAL_ISSUE") return undefined;
     const taskItem = await prisma.taskExecution.findFirst({
         where: {
             targetType: PREVIEW_TASK_TARGET[input.type],
@@ -595,46 +595,10 @@ export async function getBusinessEntityPreviewAction(input: {
                                 },
                             },
                         },
-                        TaskExecution: {
-                            where: {
-                                targetType: "SERVICE_REQUEST",
-                                actionType: { not: "CANCELLED" },
-                                taskItemId: { not: null },
-                            },
-                            orderBy: { createdAt: "desc" },
-                            take: 1,
-                            select: { taskItemId: true },
-                        },
                     },
                 },
                 vendor: true,
                 user: true,
-                TaskExecution: {
-                    where: {
-                        targetType: "TECHNICAL_ISSUE",
-                        actionType: { not: "CANCELLED" },
-                        taskItemId: { not: null },
-                    },
-                    orderBy: { createdAt: "desc" },
-                    take: 1,
-                    select: {
-                        taskItem: {
-                            select: {
-                                id: true,
-                                note: true,
-                                userId: true,
-                                assignedToUserId: true,
-                                task: {
-                                    select: {
-                                        kind: true,
-                                        createdByUserId: true,
-                                        assignedToUserId: true,
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
             },
           }),
         );
@@ -642,7 +606,6 @@ export async function getBusinessEntityPreviewAction(input: {
         if (!row) return null;
 
         const sr = row.serviceRequest;
-        const technicalWorkspaceItem = row.TaskExecution?.[0]?.taskItem ?? null;
         const movementType = String(
             sr.product?.watch?.movementType ??
             sr.product?.watch?.watchSpecV2?.movementType ??
@@ -654,52 +617,13 @@ export async function getBusinessEntityPreviewAction(input: {
         const isEditable = !["DONE", "CANCELED", "CANCELLED"].includes(
             String(row.executionStatus).toUpperCase(),
         );
-        const [vendorOptions, activityItems, mentionableUsers] = await perfStep(
-          "business-preview",
-          "technical-issue:activity-and-options",
-          () => Promise.all([
-            isEditable
-                ? prisma.vendor.findMany({
-                    where: { isActive: true },
-                    orderBy: { name: "asc" },
-                    select: { id: true, name: true },
-                })
-                : Promise.resolve([]),
-            !input.deferActivity && technicalWorkspaceItem && canReadActivity
-                ? getBusinessTargetActivityViewModels(
-                    "TECHNICAL_ISSUE",
-                    row.id,
-                    input.activityMode === "DISCUSSION" ? 8 : 20,
-                    input.activityMode === "DISCUSSION" ? "DISCUSSION" : "ALL",
-                )
-                : Promise.resolve([]),
-            !input.deferActivity && technicalWorkspaceItem && canReadActivity && canEditActivity
-                ? prisma.user.findMany({
-                    where: { isActive: true },
-                    orderBy: [{ name: "asc" }, { email: "asc" }],
-                    select: { id: true, name: true, email: true, avatarUrl: true },
-                })
-                : Promise.resolve([]),
-          ]),
-        );
-        let activity: BusinessEntityPreview["activity"];
-
-        if (!input.deferActivity && technicalWorkspaceItem && canReadActivity) {
-            const capabilities = resolveWorkspaceCapabilities({ note: technicalWorkspaceItem.note });
-            activity = {
-                taskItemId: technicalWorkspaceItem.id,
-                discussionEnabled: canEditActivity && capabilities.discussion,
-                viewerUserId: getAuthUserId(auth),
-                mentionableUsers: canEditActivity
-                    ? mentionableUsers.map((user) => ({
-                        id: user.id,
-                        label: user.name || user.email || "Người dùng",
-                        avatarUrl: user.avatarUrl,
-                    }))
-                    : [],
-                items: activityItems,
-            };
-        }
+        const vendorOptions = isEditable
+            ? await prisma.vendor.findMany({
+                where: { isActive: true },
+                orderBy: { name: "asc" },
+                select: { id: true, name: true },
+            })
+            : [];
 
         return {
             type: "TECHNICAL_ISSUE",
@@ -764,7 +688,6 @@ export async function getBusinessEntityPreviewAction(input: {
             costCorrection: String(row.executionStatus).toUpperCase() === "DONE"
                 ? { actualCost: row.actualCost?.toString() ?? "", missing: row.actualCost == null }
                 : undefined,
-            activity,
             sections: [
                 {
                     title: `Các Technical Issue trong ${sr.refNo || "Service Request"}`,

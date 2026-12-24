@@ -468,6 +468,8 @@ function ActivityReplies({
   replyCount: number;
   discussionEnabled: boolean;
 }) {
+  if (metadataRecord(activity.metadataJson).targetType === "TECHNICAL_ISSUE") return null;
+
   const summary = replyCount
     ? `${replyCount} discussions`
     : "Add discussion";
@@ -551,6 +553,7 @@ function ActivityViewModelCard({
   discussionEnabled: boolean;
   onActivityChanged?: () => void;
 }) {
+  discussionEnabled = discussionEnabled && metadataRecord(activity.metadataJson).targetType !== "TECHNICAL_ISSUE";
   const classes = toneClasses(activity.tone);
   const actor = activity.actorLabel || "Hệ thống";
   const isSystemActor = !activity.actorUserId;
@@ -752,6 +755,7 @@ function ActivityCompactRow({
   mentionUsers: ActivityMentionUser[];
   discussionEnabled: boolean;
 }) {
+  discussionEnabled = discussionEnabled && metadataRecord(activity.metadataJson).targetType !== "TECHNICAL_ISSUE";
   const classes = toneClasses(activity.tone);
   const actor = activity.actorLabel || "System";
   const [repliesOpen, setRepliesOpen] = useState(false);

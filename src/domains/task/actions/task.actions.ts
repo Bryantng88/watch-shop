@@ -1050,6 +1050,9 @@ export async function addTaskItemActivityReplyAction(input: {
   });
 
   if (!activity?.taskItem?.task || activity.taskItem.task.kind === "PERSONAL") throw new Error("Activity không tồn tại.");
+  if (asRecord(activity.metadataJson).targetType === "TECHNICAL_ISSUE") {
+    throw new Error("Bình luận Kỹ thuật đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
+  }
   const workspaceTask = activity.taskItem.task;
   if (!resolveWorkspaceCapabilities({ note: activity.taskItem.note }).discussion) {
     throw new Error("Workspace này không bật trao đổi.");
@@ -1152,6 +1155,9 @@ export async function addTaskItemDiscussionAction(input: {
   const targetType = cleanText(input.targetType);
   const targetId = cleanText(input.targetId);
   const body = cleanText(input.body);
+  if (targetType.toUpperCase() === "TECHNICAL_ISSUE") {
+    throw new Error("Bình luận Kỹ thuật đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
+  }
 
   if (!taskItemId || !targetType || !targetId) throw new Error("Thiếu ngữ cảnh trao đổi.");
   if (!body) throw new Error("Vui lòng nhập nội dung trao đổi.");
@@ -1211,8 +1217,7 @@ export async function addTaskItemDiscussionAction(input: {
     targetId,
     metadata: {},
   });
-  const watchTitle = targetType === TaskExecutionTargetType.WATCH ||
-    targetType === TaskExecutionTargetType.TECHNICAL_ISSUE
+  const watchTitle = targetType === TaskExecutionTargetType.WATCH
     ? targetTitle
     : null;
 
@@ -1281,6 +1286,7 @@ export async function markTaskItemMentionsReadAction(input: {
   const taskItemId = cleanText(input.taskItemId);
   const targetType = cleanText(input.targetType);
   const targetId = cleanText(input.targetId);
+  if (targetType.toUpperCase() === "TECHNICAL_ISSUE") return { ok: true, updated: 0 };
   if (!userId || !taskItemId) return { ok: true, updated: 0 };
 
   const taskItem = await prisma.taskItem.findUnique({
@@ -1298,6 +1304,7 @@ export async function markTaskItemMentionsReadAction(input: {
   await prisma.$transaction(async (tx) => {
     for (const activity of activities) {
       const metadata = asRecord(activity.metadataJson);
+      if (metadata.targetType === "TECHNICAL_ISSUE") continue;
       if (targetType && targetId && (
         cleanText(metadata.targetType) !== targetType || cleanText(metadata.targetId) !== targetId
       )) continue;
