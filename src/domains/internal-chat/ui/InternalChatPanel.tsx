@@ -11,7 +11,7 @@ import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contr
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
-import {chatObservedActivity,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
+import {chatObservedActivity,chatIsRecentlyActive,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
@@ -762,7 +762,8 @@ export function InternalChatPanel({
                 </span>
                 <span className={styles.identityText}>
                   <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
-                  <small title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
+                  <small className={styles.presenceLine} title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
+                    {!vault&&conversation?.kind==="DIRECT"&&conversation.other?.active&&chatIsRecentlyActive(otherActivity)&&<span className={styles.presenceDot} data-chat-presence aria-hidden="true"/>}
                     {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
                       ? conversation.other?.active ? chatLastAccess(otherActivity) : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}
@@ -1025,9 +1026,9 @@ export function InternalChatPanel({
                   {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
                 </div>
               )}
-              <div className={styles.composer} data-tools-open={toolsOpen}>
+              <div className={styles.composer} data-tools-open={toolsOpen} data-replying={Boolean(draft.replyTo)}>
                 {draft.replyTo && (
-                  <div className={`${styles.quote} ${styles.composeQuote}`}>
+                  <div className={`${styles.quote} ${styles.composeQuote}`} role="group" aria-label="Tin nhắn đang trả lời">
                     <b>Trả lời {draft.replyTo.senderName}</b>
                     <p>{draft.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
                     <Button
@@ -1084,6 +1085,8 @@ export function InternalChatPanel({
                 <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
                 <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
+                  className={surfaces.composerEditor}
+                  data-admin-composed-editor
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
                   aria-label="Nội dung tin nhắn"

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   chatClock,
+  chatIsRecentlyActive,
   chatDate,
   chatDay,
   chatFullTime,
@@ -140,4 +141,14 @@ test("presence command is owner-bound and accepts no spoofed identity or client 
  assert(chatCommand.safeParse({action:"presence"}).success);
  assert(!chatCommand.safeParse({action:"presence",userId:"peer"}).success);
  assert(!chatCommand.safeParse({action:"presence",now:"2026-12-21"}).success);
+});
+
+
+test("recent activity dot follows the existing label cutoff",()=>{
+ const now=Date.parse("2026-12-24T06:00:00Z");
+ assert.equal(chatIsRecentlyActive(null,now),false);
+ assert.equal(chatIsRecentlyActive("bad",now),false);
+ assert.equal(chatIsRecentlyActive(new Date(now-89_999).toISOString(),now),true);
+ assert.equal(chatIsRecentlyActive(new Date(now-90_000).toISOString(),now),false);
+ assert.equal(chatIsRecentlyActive(new Date(now-300_000).toISOString(),now),false);
 });

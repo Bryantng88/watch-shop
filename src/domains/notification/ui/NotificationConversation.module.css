@@ -111,14 +111,15 @@
   position: relative;
   width: min(100%, 640px);
   box-sizing: border-box;
-  margin: 0 0 8px;
-  padding: 12px 12px 12px 54px;
-  background: transparent;
-  border-radius: 8px;
-  border: 0;
+  margin: 0 0 10px;
+  padding: 14px 14px 12px 62px;
+  background: var(--admin-color-canvas, #fff);
+  border-radius: 10px;
+  border: 1px solid var(--admin-color-divider, #dce4ee);
 }
 .card[data-unread="true"] {
-  background: var(--admin-color-softSurface, #f6f8fb);
+  background: color-mix(in srgb,var(--admin-color-focusSurface,#edf3fb) 65%,var(--admin-color-canvas,#fff));
+  border-color: var(--admin-color-focusDivider,#dbeafe);
 }
 .cardTop {
   display: flex;
@@ -132,12 +133,13 @@
 .cardTop small {
   display: block;
   color: var(--admin-color-muted, #6b7b8f);
-  font-size: 10px;
-  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  margin-bottom: 4px;
 }
 .cardTop h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -150,17 +152,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--admin-color-focusSurface, #edf3fb);
+  border-radius: 10px;
+  background: transparent;
   color: var(--admin-color-link, #3478ca);
 }
 .kindIcon svg,
 .photo svg {
-  width: 18px;
-  height: 18px;
+  width: 36px;
+  height: 36px;
 }
 .photo img {
   width: 100%;
@@ -174,7 +176,8 @@
   overflow: hidden;
   margin: 4px 0 6px;
   line-height: 1.5;
-  color: var(--admin-color-muted, #6b7b8f);
+  color: var(--admin-color-body, #334155);
+  font-size: 13px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -183,13 +186,15 @@
   height: 6px;
   flex: none;
   border-radius: 50%;
-  background: #ff5b63;
+  background: var(--admin-color-link, #2563eb);
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--admin-color-link,#2563eb) 12%,transparent);
 }
 .dot[data-read="true"] {
   opacity: 0;
 }
 .attention {
-  color: #a97536;
+  color: var(--admin-color-warning,#a16207);
+  font-weight: 600;
 }
 .card footer {
   display: flex;
@@ -296,7 +301,7 @@
     padding: 0 16px 12px;
   }
   .card {
-    padding: 12px 12px 12px 54px;
+    padding: 12px 12px 12px 60px;
   }
   .cardTop h3 {
     font-size: 14px;
@@ -328,5 +333,5 @@
 .readAction:focus-visible{outline:2px solid var(--admin-color-link,#3478ca);outline-offset:2px}
 @media(pointer:coarse){.cardTop .readAction{width:44px;height:44px;min-height:44px;margin:-10px -10px -6px 0}}
 
-:global(html:not([data-admin-appearance="dark"])) .card{background:var(--admin-color-softSurface,#f6f8fb);border:1px solid var(--admin-color-divider,#e2e8f0)}
-:global(html:not([data-admin-appearance="dark"])) .card[data-unread="true"]{background:var(--admin-color-focusSurface,#edf3fb)}
+:global(html[data-admin-appearance="dark"]) .card{border-color:transparent;background:var(--admin-color-softSurface,#1c2735)}
+:global(html[data-admin-appearance="dark"]) .card[data-unread="true"]{background:var(--admin-color-focusSurface,#20354e)}

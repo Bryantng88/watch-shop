@@ -9,13 +9,9 @@ import {
   Bell,
   Check,
   ChevronDown,
-  ClipboardList,
-  ImageIcon,
-  Package,
   RefreshCw,
   Search,
   SlidersHorizontal,
-  Wrench,
   X,
 } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -24,6 +20,7 @@ import {
   ADMIN_PANEL,
 } from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { AdminAvatarImage } from "@/domains/shared/ui/admin-design-contract/AdminAvatarImage";
+import { SystemIdentityIcon, type SystemIdentityIconId } from "@/domains/shared/ui/icons/SystemIdentityIcon";
 import {
   readUiResponse,
   uiFeedbackMessage,
@@ -38,11 +35,14 @@ import { INBOX_CHANGED, parseInboxPage, type InboxPage } from "../shared/inbox";
 import { NOTIFICATION_CATEGORIES } from "../shared/conversation";
 import { writeRead } from "./inbox-client";
 import styles from "./NotificationConversation.module.css";
-const icons: Record<string, typeof Bell> = {
-  "Công việc": ClipboardList,
-  "Kỹ thuật": Wrench,
-  Media: ImageIcon,
-  "Đơn hàng": Package,
+const icons: Record<string, SystemIdentityIconId> = {
+  "Công việc": "work",
+  "Kỹ thuật": "technical",
+  Media: "media",
+  "Đơn hàng": "order",
+  "Kho hàng": "acquisition",
+  "Thanh toán": "payment",
+  "Hệ thống": "system",
 };
 const button = {
   variant: "contextual" as const,
@@ -519,7 +519,7 @@ export function NotificationConversation({
           </div>
         )}
         {items.map((item, index) => {
-          const Icon = icons[item.group] || Bell;
+          const iconId = item.kindLabel === "Hệ thống" ? "system" : icons[item.group] || "notification";
           return (
             <div key={item.id}>
               {(index === 0 ||
@@ -538,12 +538,12 @@ export function NotificationConversation({
                       <AdminAvatarImage
                         src={item.imageUrl}
                         alt={`Ảnh ${item.title}`}
-                        fallback={<Icon />}
+                        fallback={<SystemIdentityIcon iconId={iconId} />}
                       />
                     </span>
                   ) : (
                     <span className={styles.kindIcon}>
-                      <Icon />
+                      <SystemIdentityIcon iconId={iconId} />
                     </span>
                   )}
                   <div>

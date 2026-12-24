@@ -41,7 +41,7 @@ html[data-admin-appearance="dark"] :is(.hover\:bg-slate-50,.hover\:bg-gray-50,.h
 /* Legacy neutral hover/focus utilities use the same readable interaction tones. */
 html[data-admin-appearance="dark"] :is(.hover\:text-slate-900,.hover\:text-slate-950,.hover\:text-gray-900,.hover\:text-black):hover { color: var(--admin-color-text) !important; }
 html[data-admin-appearance="dark"] :is(.hover\:bg-white,.hover\:bg-white\/70):hover { background-color: var(--admin-color-rowHover) !important; }
-html[data-admin-appearance="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
+html[data-admin-appearance="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea:not([data-admin-composed-editor])) {
   background-color: var(--admin-color-softSurface) !important;
   color: var(--admin-color-text) !important;
   border-color: var(--admin-color-controlBorder) !important;

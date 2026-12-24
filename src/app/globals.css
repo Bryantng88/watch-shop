@@ -426,7 +426,7 @@ a {
 /* input / select / textarea */
 .admin-ui form input:not([type='checkbox']):not([type='radio']):not([type='range']),
 .admin-ui form select,
-.admin-ui form textarea {
+.admin-ui form textarea:not([data-admin-composed-editor]) {
   border-radius: 0 !important;
   border: 1px solid var(--af-border) !important;
   background: var(--af-bg) !important;
@@ -435,7 +435,7 @@ a {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.admin-ui form textarea {
+.admin-ui form textarea:not([data-admin-composed-editor]) {
   min-height: 110px;
 }
 
@@ -446,7 +446,7 @@ a {
 
 .admin-ui form input:not([type='checkbox']):not([type='radio']):focus,
 .admin-ui form select:focus,
-.admin-ui form textarea:focus {
+.admin-ui form textarea:not([data-admin-composed-editor]):focus {
   outline: none !important;
   border-color: var(--af-border-strong) !important;
   box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.12) !important;

@@ -18,6 +18,8 @@ on:
       - "src/app/(admin)/admin/personal-work/page.tsx"
       - "src/domains/shared/ui/navigation/mobile-business-routes*"
       - "src/domains/shared/ui/navigation/MobileBusiness*"
+      - "src/domains/shared/ui/navigation/MobileTouchFeedback*"
+      - "scripts/check-mobile-touch-feedback.cjs"
       - "src/domains/shared/ui/admin-design-contract/AdminPanel*"
       - "src/domains/shared/ui/admin-design-contract/AdminContentDialog.tsx"
       - "src/domains/shared/ui/business/BusinessEntityPreview.tsx"
@@ -123,10 +125,13 @@ jobs:
           node scripts/check-chat-image-preview.cjs
           node scripts/internal-chat/browser.cjs
           node scripts/notification-conversation/browser.cjs
+          node scripts/notification-conversation/visual-cards.cjs
           node scripts/internal-chat/vault-navigation.cjs
           node scripts/internal-chat/presence.cjs
           node scripts/internal-chat/composer-scroll.cjs
           node scripts/internal-chat/send-focus.cjs
+          node scripts/internal-chat/reply-composer.cjs
+          node scripts/check-mobile-touch-feedback.cjs
           node scripts/internal-chat/mobile-gutters.cjs
           node scripts/internal-chat/roster-identity.cjs
           node scripts/internal-chat/message-cards.cjs
