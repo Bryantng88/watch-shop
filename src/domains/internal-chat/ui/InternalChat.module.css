@@ -491,14 +491,31 @@
 }
 .composeQuote {
   position: relative;
-  padding-right: 26px;
+  min-width: 0;
+  margin-bottom: 8px;
+  padding: 8px 44px 8px 10px;
+  border-radius: 8px;
+  background: var(--chat-hover);
+  font-size: 13px;
+  line-height: 20px;
+}
+.composeQuote b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.composeQuote p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .composeQuote .iconButton {
   position: absolute;
-  right: 0;
-  top: 0;
-  width: 25px;
-  height: 25px;
+  right: 4px;
+  top: 4px;
+  width: 32px;
+  height: 32px;
 }
 .draftChips {
   display: flex;
@@ -1085,7 +1102,7 @@
 .workspaceChat .composerArea {padding:12px 0 0;margin-top:8px;background:transparent;}
 .workspaceChat .composer {background:var(--chat-surface);}
 .workspaceChat .composer:focus-within {border-color:var(--chat-blue);}
-.workspaceChat .send {width:32px;height:32px;border-radius:50%;}
+.workspaceChat .send {width:32px;height:32px;border-radius:50%!important;}
 .workspaceChat .send:disabled {background:var(--chat-line);color:var(--chat-muted);opacity:1;}
 @media(max-width:1199px) and (min-width:761px){.workLayout[data-chat-workspace]{grid-template-columns:116px minmax(0,1.2fr) minmax(300px,1fr);}.workLayout[data-chat-workspace] .workPanel{padding:0 16px;}.workLayout[data-chat-workspace] .workList{padding-left:16px;}.workspaceNavigation{padding-right:10px;}}
 @media(max-width:760px){.workLayout[data-chat-workspace]{display:flex;flex-direction:column;height:auto;min-height:0;}.workspaceNavigation{padding:0;border:0;}.workspaceNavigation > h2{display:none;}.workspaceNavigation .tabs{flex-direction:row;gap:8px;margin-bottom:12px;}.workspaceNavigation .tabs > .iconButton{margin:0 0 0 auto!important;}.workLayout[data-chat-workspace] .workPanel{height:calc(100dvh - 205px);min-height:420px;padding:0;}.workLayout[data-chat-workspace] .workList{padding:0;border:0;overflow:visible;}.workLayout[data-mobile-chat=false] .workspaceNavigation{display:none;}.workLayout[data-mobile-chat=false] .workPanel{display:none;}.workLayout[data-mobile-chat=true] .workList{display:none;}}
@@ -1315,6 +1332,13 @@
   .workspaceChat .composeBottom .send {grid-column:4;grid-row:1;min-height:44px;width:40px;align-self:end;}
   .workspaceChat .composer > :not(textarea):not(button):not(.composeBottom) {grid-column:1/-1;}
   .workspaceChat .composer textarea::placeholder {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .workspaceChat .composer[data-replying=true] {border-radius:20px;}
+  .workspaceChat .composeQuote {grid-row:1;margin:4px 4px 2px;padding-right:48px;}
+  .workspaceChat .composeQuote .iconButton {width:44px;height:44px;top:0;right:0;}
+  .workspaceChat .composer[data-replying=true] textarea,
+  .workspaceChat .composer[data-replying=true] .mobileToolsToggle,
+  .workspaceChat .composer[data-replying=true] .mobileCamera,
+  .workspaceChat .composer[data-replying=true] .send {grid-row:2;}
 }
 
 .roomIdentity .roomIcon {width:auto;min-width:44px;}

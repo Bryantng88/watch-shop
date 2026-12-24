@@ -1025,9 +1025,9 @@ export function InternalChatPanel({
                   {modalError && <p role="alert" className={styles.error}>{modalError}</p>}
                 </div>
               )}
-              <div className={styles.composer} data-tools-open={toolsOpen}>
+              <div className={styles.composer} data-tools-open={toolsOpen} data-replying={Boolean(draft.replyTo)}>
                 {draft.replyTo && (
-                  <div className={`${styles.quote} ${styles.composeQuote}`}>
+                  <div className={`${styles.quote} ${styles.composeQuote}`} role="group" aria-label="Tin nhắn đang trả lời">
                     <b>Trả lời {draft.replyTo.senderName}</b>
                     <p>{draft.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
                     <Button
@@ -1084,6 +1084,8 @@ export function InternalChatPanel({
                 <Button className={styles.mobileToolsToggle} aria-label="Mở công cụ tin nhắn" aria-expanded={toolsOpen} onClick={() => setToolsOpen(value => !value)}><Plus /></Button>
                 <Button className={styles.mobileCamera} aria-label="Chụp ảnh nhanh" disabled={!id||sending||uploading[id]||draft.attachments.length>=CHAT_ATTACHMENT_LIMIT} onClick={()=>mediaComposer.current?.camera()}><Camera /></Button>
                 <textarea
+                  className={surfaces.composerEditor}
+                  data-admin-composed-editor
                   onPaste={event=>{const images=Array.from(event.clipboardData.items).filter(item=>item.kind==="file"&&item.type.startsWith("image/")).map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file));if(images.length){event.preventDefault();mediaComposer.current?.add(images);}}}
                   ref={textarea}
                   aria-label="Nội dung tin nhắn"

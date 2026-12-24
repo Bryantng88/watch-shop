@@ -127,6 +127,7 @@ jobs:
           node scripts/internal-chat/presence.cjs
           node scripts/internal-chat/composer-scroll.cjs
           node scripts/internal-chat/send-focus.cjs
+          node scripts/internal-chat/reply-composer.cjs
           node scripts/internal-chat/mobile-gutters.cjs
           node scripts/internal-chat/roster-identity.cjs
           node scripts/internal-chat/message-cards.cjs

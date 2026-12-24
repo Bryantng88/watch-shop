@@ -1,5 +1,13 @@
 # Admin UI language contract — v2
 
+Composed chat editors use `data-admin-composed-editor` with the shared
+`AdminChatSurface.composerEditor` variant. Their outer composer owns the surface,
+border and focus feedback; legacy standalone form textarea rules must not add a
+second border, focus shadow or110px minimum height. Ordinary form fields retain
+their current styling. Reply context is a compact, at-most-two-line quote with
+readable sender/body text and an accessible cancel control, above the input on
+desktop and mobile. Preserve reply identity, draft, send and keyboard behavior.
+
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay
 in list summaries/desktop controls. In Work rows, keep the category illustration
