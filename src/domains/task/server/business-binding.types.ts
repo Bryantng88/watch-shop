@@ -82,7 +82,6 @@ export type QueueItemDTO = {
   preview: QueueItemPreviewDTO;
   latestActivityTitle: string | null;
   feedbackCount: number;
-  discussionCount: number;
   activityCount: number;
   lastUpdatedBy?: {
     label: string;

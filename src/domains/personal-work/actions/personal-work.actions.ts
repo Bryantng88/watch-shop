@@ -1,6 +1,5 @@
 "use server";
 
-import { listWorkComments,postWorkComment } from "../server/work-comments.service";
 import { detachPersonalChecklist } from "../server/detach-checklist.service";
 import { calendarScheduleInput } from "../shared/personal-work-schedule";
 import { isContinuousWork } from "../shared/continuous-work";
@@ -297,11 +296,13 @@ export async function personalWorkUpdateReceiptsAction(input:{taskItemId:string;
 }
 
 
-export async function listWorkCommentsAction(taskItemId:string,before?:string) {
- return listWorkComments(taskItemId,await auth(),before);
+export async function listWorkCommentsAction(_taskItemId:string,_before?:string) {
+ void _taskItemId;void _before;
+ throw new Error("Bình luận nghiệp vụ đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
 }
-export async function postWorkCommentAction(input:{taskItemId:string;body:string;requestId:string}) {
- return postWorkComment(input,await auth());
+export async function postWorkCommentAction(_input:{taskItemId:string;body:string;requestId:string}) {
+ void _input;
+ throw new Error("Bình luận nghiệp vụ đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
 }
 export async function detachPersonalChecklistAction(input:{taskItemId:string;checklistItemId:string;title:string;categoryKey:string;expectedUpdatedAt?:string}) {
  const result=await detachPersonalChecklist(input,await auth(),work=>after(work));refresh();return result;

@@ -14,7 +14,6 @@ import {
     Loader2,
     Pencil,
     Save,
-    Send,
     X,
     ZoomIn,
 } from "lucide-react";
@@ -30,20 +29,16 @@ import {
     correctDoneTechnicalIssueCostAction,
     updateTechnicalIssuePreviewAction,
 } from "@/domains/shared/business/business-entity-preview.actions";
-import { ActivityViewModelFeed } from "@/domains/task/ui/task-work/activity/ActivityFeed";
-import { markTaskItemMentionsReadAction } from "@/domains/task/actions/task.actions";
-import type { TaskItemActivityViewModel } from "@/domains/task/server/activity";
-import { resolveMediaPreviewSrc } from "@/lib/media-profile";
 import { WatchDecisionPanel } from "./WatchPreviewDecision";
+import { BusinessEntityHistoryPanel } from "./BusinessEntityHistoryPanel";
 import { WatchPreviewWork } from "./WatchPreviewWork";
 import { WatchPreviewIdentity } from "./WatchPreviewIdentity";
 import { WatchPreviewGallery } from "./WatchPreviewGallery";
 import { WatchMediaReview } from "./WatchMediaReview";
-import { ADMIN_UI, ADMIN_DOMAIN_TONE, AdminUserAvatar, AdminViewTabs } from "@/domains/shared/ui/admin-design-contract";
+import { ADMIN_UI, ADMIN_DOMAIN_TONE } from "@/domains/shared/ui/admin-design-contract";
 
-async function loadBusinessEntityPreview(type: BusinessEntityType, id: string, signal: AbortSignal, activityOnly = false) {
-    const query = new URLSearchParams({ type, id, activityMode: "DISCUSSION" });
-    if (type === "WATCH") query.set(activityOnly ? "activityOnly" : "deferActivity", "1");
+async function loadBusinessEntityPreview(type: BusinessEntityType, id: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ type, id });
     const response = await fetch(`/api/admin/business-entity-preview?${query.toString()}`, {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -52,49 +47,7 @@ async function loadBusinessEntityPreview(type: BusinessEntityType, id: string, s
     });
     const result = await response.json().catch(() => null);
     if (!response.ok) throw new Error(result?.error || "Không thể tải xem nhanh.");
-    return (activityOnly ? { activity: result?.activity } : result?.preview ?? null) as BusinessEntityPreview | null;
-}
-
-function PreviewUserAvatar({
-    label,
-    avatarUrl,
-    size = "md",
-}: {
-    label: string;
-    avatarUrl?: string | null;
-    size?: "sm" | "md" | "lg";
-}) {
-    const resolvedAvatarUrl = resolveMediaPreviewSrc(avatarUrl);
-    const [imageFailed, setImageFailed] = useState(false);
-
-    useEffect(() => {
-        setImageFailed(false);
-    }, [resolvedAvatarUrl]);
-
-    const sizeClass = size === "sm"
-        ? "h-5 w-5 text-[9px]"
-        : size === "lg"
-            ? "h-9 w-9 text-xs"
-            : "h-7 w-7 text-xs";
-
-    return (
-        <span
-            title={label}
-            className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-violet-100 font-bold text-violet-700 ring-1 ring-white ${sizeClass}`}
-        >
-            {resolvedAvatarUrl && !imageFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                    src={resolvedAvatarUrl}
-                    alt={label}
-                    className="h-full w-full object-cover"
-                    onError={() => setImageFailed(true)}
-                />
-            ) : (
-                label.trim().slice(0, 1).toUpperCase() || "?"
-            )}
-        </span>
-    );
+    return (result?.preview ?? null) as BusinessEntityPreview | null;
 }
 
 const TECHNICAL_AREAS = [
@@ -364,227 +317,9 @@ export function DoneTechnicalIssueCostPanel({
     );
 }
 
-export function BusinessEntityActivityPanel({
-    preview,
-    onActivityChanged,
-}: {
-    preview: BusinessEntityPreview;
-    onActivityChanged?: (reason?: "COMMENT" | "READ") => void;
-}) {
-    const router = useRouter();
-    const [body, setBody] = useState("");
-    const [submitting, setSubmitting] = useState(false);
-    const [commentError, setCommentError] = useState<string | null>(null);
-    const [mentionedUserIds, setMentionedUserIds] = useState<string[]>([]);
-    const [activityTab, setActivityTab] = useState<"DISCUSSION" | "HISTORY">("DISCUSSION");
-    const [historyItems, setHistoryItems] = useState<TaskItemActivityViewModel[]>([]);
-    const [historyLoading, setHistoryLoading] = useState(false);
-    const [historyError, setHistoryError] = useState<string | null>(null);
-    const [historyPage, setHistoryPage] = useState(1);
-    const [historyTotalPages, setHistoryTotalPages] = useState(1);
-    const markedReadKeyRef = useRef<string | null>(null);
-    const activity = preview.activity;
-    const activityTargetType = businessEntityTargetType(preview.type);
-    useEffect(() => {
-        setActivityTab("DISCUSSION");
-        setHistoryItems([]);
-        setHistoryError(null);
-        setHistoryPage(1);
-        setHistoryTotalPages(1);
-    }, [preview.id, preview.type]);
-    useEffect(() => {
-        if (!activity?.viewerUserId) return;
-        const readKey = `${activity.taskItemId}:${preview.type}:${preview.id}`;
-        if (markedReadKeyRef.current === readKey) return;
-        markedReadKeyRef.current = readKey;
-        void markTaskItemMentionsReadAction({
-            taskItemId: activity.taskItemId,
-            targetType: activityTargetType,
-            targetId: preview.id,
-        }).then((result) => {
-            if (result.updated) {
-                onActivityChanged?.("READ");
-                router.refresh();
-            }
-        });
-    }, [activity?.taskItemId, activity?.viewerUserId, activityTargetType, onActivityChanged, preview.id, preview.type, router]);
-    if (!activity) return null;
-    const activityTaskItemId = activity.taskItemId;
-    const mentionQuery = body.match(/(?:^|\s)@([^@\s]*)$/)?.[1]?.toLocaleLowerCase("vi") ?? null;
-    const mentionMatches = mentionQuery === null ? [] : (activity.mentionableUsers ?? [])
-        .filter((user) => !mentionedUserIds.includes(user.id) && user.label.toLocaleLowerCase("vi").includes(mentionQuery))
-        .slice(0, 6);
-    const viewer = activity.mentionableUsers?.find(
-        (user) => user.id === activity.viewerUserId,
-    );
-    const viewerAvatarUrl = resolveMediaPreviewSrc(viewer?.avatarUrl);
-    function addMention(user: { id: string; label: string }) {
-        setBody((current) => current.replace(/(?:^|\s)@([^@\s]*)$/, (match) => `${match.startsWith(" ") ? " " : ""}@${user.label} `));
-        setMentionedUserIds((current) => [...current, user.id]);
-    }
-
-    function updateBody(nextBody: string) {
-        setBody(nextBody);
-        setMentionedUserIds((current) => current.filter((userId) => {
-            const user = activity?.mentionableUsers?.find((candidate) => candidate.id === userId);
-            return Boolean(user?.label) && nextBody.includes(`@${user?.label}`);
-        }));
-    }
-
-    async function loadHistory(page = 1) {
-        setActivityTab("HISTORY");
-        setHistoryLoading(true);
-        setHistoryError(null);
-        try {
-            const query = new URLSearchParams({
-                type: activityTargetType,
-                id: preview.id,
-                page: String(page),
-            });
-            const response = await fetch(
-                `/api/admin/business-entity-preview/activity?${query.toString()}`,
-                { headers: { Accept: "application/json" }, cache: "no-store" },
-            );
-            const result = await response.json().catch(() => null);
-            if (!response.ok) {
-                throw new Error(result?.error || "Không thể tải lịch sử activity.");
-            }
-            setHistoryItems(Array.isArray(result?.items) ? result.items : []);
-            setHistoryPage(Number(result?.pagination?.page ?? page));
-            setHistoryTotalPages(Number(result?.pagination?.totalPages ?? 1));
-        } catch (error) {
-            setHistoryError(
-                error instanceof Error ? error.message : "Không thể tải lịch sử activity.",
-            );
-        } finally {
-            setHistoryLoading(false);
-        }
-    }
-
-    async function submitComment() {
-        const text = body.trim();
-        if (!text || submitting) return;
-        setSubmitting(true);
-        setCommentError(null);
-        try {
-            const response = await fetch("/api/admin/business-entity-preview", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Accept: "application/json" },
-                body: JSON.stringify({
-                    taskItemId: activityTaskItemId,
-                    targetType: activityTargetType,
-                    targetId: preview.id,
-                    body: text,
-                    mentionedUserIds,
-                }),
-            });
-            const result = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(result?.error || "Không thể gửi trao đổi.");
-            setBody("");
-            setMentionedUserIds([]);
-            onActivityChanged?.("COMMENT");
-        } catch (error) {
-            setCommentError(error instanceof Error ? error.message : "Không thể gửi trao đổi.");
-        } finally {
-            setSubmitting(false);
-        }
-    }
-
-    return (
-        <section className="border-t border-slate-100 pt-4">
-            <div>
-                <div className="text-sm font-semibold text-slate-950">Trao đổi nghiệp vụ</div>
-                <div className="mt-0.5 text-xs text-slate-500">Ưu tiên comment, reply và mention trong đúng ngữ cảnh.</div>
-            </div>
-            <AdminViewTabs label="Hoạt động" className="mt-2" items={[{value:"DISCUSSION",label:"Trao đổi",count:activity.items.length},{value:"HISTORY",label:"Lịch sử"}]} value={activityTab} onValueChange={value => { if(value === "HISTORY") void loadHistory(historyPage); else setActivityTab(value); }} />
-            {activity.discussionEnabled && activityTab === "DISCUSSION" ? (
-                <div className="mt-3">
-                    <div className="flex items-start gap-2.5">
-                        <AdminUserAvatar user={{ name: viewer?.label || null, avatarUrl: viewerAvatarUrl }} />
-                        <textarea
-                            value={body}
-                            onChange={(event) => updateBody(event.target.value)}
-                            rows={2}
-                            disabled={submitting}
-                            placeholder="Thêm trao đổi về nghiệp vụ này..."
-                            className="min-h-[68px] min-w-0 flex-1 resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-                    {mentionMatches.length ? (
-                        <div className="ml-11 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                            {mentionMatches.map((user) => (
-                                <AdminButton variant="contextual" key={user.id} type="button" onClick={() => addMention(user)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-violet-50">
-                                    <PreviewUserAvatar label={user.label} avatarUrl={user.avatarUrl} />
-                                    <span className="font-medium text-slate-800">{user.label}</span>
-                                </AdminButton>
-                            ))}
-                        </div>
-                    ) : null}
-                    {mentionedUserIds.length ? (
-                        <div className="ml-11 mt-2 flex flex-wrap gap-1.5">
-                            {mentionedUserIds.map((userId) => {
-                                const user = activity.mentionableUsers?.find((candidate) => candidate.id === userId);
-                                if (!user) return null;
-                                return <AdminButton variant="contextual" density="compact" key={user.id} type="button" onClick={() => setMentionedUserIds((current) => current.filter((id) => id !== user.id))} className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 py-1 pl-1 pr-2 text-xs font-semibold text-violet-700"><PreviewUserAvatar label={user.label} avatarUrl={user.avatarUrl} size="sm" />{user.label}<X className="h-3 w-3" /></AdminButton>;
-                            })}
-                        </div>
-                    ) : null}
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                        <div className="text-xs font-medium text-slate-400">{commentError ? <span className="text-rose-600">{commentError}</span> : "Gõ @ để giao việc hoặc nhắc đúng người."}</div>
-                        <AdminButton variant="primary" density="compact"
-                            type="button"
-                            disabled={!body.trim() || submitting}
-                            onClick={() => void submitComment()}
-                            className="inline-flex h-9 items-center gap-2 rounded-xl bg-slate-950 px-3 text-sm font-semibold text-white disabled:bg-slate-300"
-                        >
-                            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                            Gửi
-                        </AdminButton>
-                    </div>
-                </div>
-            ) : null}
-            <div className="mt-3 [&>div]:!space-y-3 [&_article]:rounded-none [&_article]:border-0 [&_article]:border-b [&_article]:border-slate-100 [&_article]:shadow-none">
-                {historyLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Đang tải lịch sử...
-                    </div>
-                ) : historyError ? (
-                    <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{historyError}</div>
-                ) : (activityTab === "DISCUSSION" ? activity.items : historyItems).length === 0 ? <p className="py-3 text-xs text-slate-500">Chưa có hoạt động nào.</p> : (
-                <ActivityViewModelFeed
-                    items={activityTab === "DISCUSSION" ? activity.items : historyItems}
-                    mentionUsers={(activity.mentionableUsers ?? []).map((user) => ({
-                        id: user.id,
-                        name: user.label,
-                    }))}
-                    businessBindings={[]}
-                    queueItems={[]}
-                    mode="ALL"
-                    discussionEnabled={activity.discussionEnabled}
-                    viewerUserId={activity.viewerUserId}
-                    onMarkMentionsRead={async () => {
-                        await markTaskItemMentionsReadAction({
-                            taskItemId: activity.taskItemId,
-                            targetType: preview.type,
-                            targetId: preview.id,
-                        });
-                        onActivityChanged?.("READ");
-                        router.refresh();
-                    }}
-                    onActivityChanged={() => onActivityChanged?.("COMMENT")}
-                />
-                )}
-                {activityTab === "HISTORY" && !historyLoading && historyTotalPages > 1 ? (
-                    <div className="flex items-center justify-end gap-2 pt-2">
-                        <AdminButton variant="secondary" density="compact" type="button" disabled={historyPage <= 1} onClick={() => void loadHistory(historyPage - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:opacity-40">Trước</AdminButton>
-                        <span className="text-xs text-slate-500">{historyPage}/{historyTotalPages}</span>
-                        <AdminButton variant="secondary" density="compact" type="button" disabled={historyPage >= historyTotalPages} onClick={() => void loadHistory(historyPage + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:opacity-40">Sau</AdminButton>
-                    </div>
-                ) : null}
-            </div>
-        </section>
-    );
+export function BusinessEntityActivityPanel({ preview }: { preview: BusinessEntityPreview }) {
+    if (!preview.historyEnabled) return null;
+    return <BusinessEntityHistoryPanel type={businessEntityTargetType(preview.type)} id={preview.id} />;
 }
 
 function typeLabel(type: BusinessEntityType) {
@@ -788,8 +523,6 @@ export function BusinessEntityPreviewModal({
                             )}
 
                             {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={`watch-media:${preview.id}`} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery key={`watch-gallery:${preview.id}`} images={preview.images} title={preview.title} />)}
-                            {preview.type !== "WATCH" && preview.activityLoading && <Loader2 aria-label="Đang tải trao đổi" className="h-4 w-4 animate-spin text-slate-400" />}
-                            {preview.type !== "WATCH" && preview.activityError && <p role="alert" className="text-xs text-rose-600">{preview.activityError}</p>}
                             <WatchDecisionPanel preview={preview} reviewContext={reviewContext} onDecisionChanged={() => onActivityChanged?.()} />
                             <TechnicalIssueEditPanel preview={preview} />
                             <DoneTechnicalIssueCostPanel preview={preview} onSaved={() => onActivityChanged?.()} />
@@ -918,7 +651,7 @@ export function BusinessEntityPreviewModal({
                                 </div>
                             ) : null}
 
-                            {preview.type === "WATCH" ? <WatchPreviewWork key={`watch-work:${preview.id}`} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} onActivityChanged={onActivityChanged} />}
+                            {preview.type === "WATCH" ? <WatchPreviewWork key={`watch-work:${preview.id}`} preview={preview} onCreated={() => onActivityChanged?.()} /> : <BusinessEntityActivityPanel preview={preview} />}
 
 
                             {preview.paymentSource && <SourcePayments type={preview.paymentSource.type} id={preview.paymentSource.id} label="Xử lý thu / chi" />}
@@ -996,14 +729,7 @@ export function useBusinessEntityPreview() {
                 if (version !== requestVersionRef.current || !live) return;
                 const actions = [...(seed.actions ?? []), ...(live.actions ?? [])]
                     .filter((action, index, all) => all.findIndex(candidate => candidate.href === action.href && candidate.command === action.command && candidate.label === action.label) === index);
-                setPreview({ ...live, href: live.href ?? seed.href, sections: live.sections?.length ? live.sections : seed.sections, actions, activityLoading: Boolean(live.activityDeferred) });
-                // Discussion is independent: do not hold the metadata transition open.
-                if (live.activityDeferred) void loadBusinessEntityPreview(seed.type, seed.id, abort.signal, true)
-                    .then(result => {
-                        if (version === requestVersionRef.current) setPreview(current => current && ({ ...current, activity: result?.activity, activityLoading: false, activityError: null }));
-                    }).catch(failure => {
-                        if (version === requestVersionRef.current) setPreview(current => current && ({ ...current, activityLoading: false, activityError: failure instanceof Error ? failure.message : "Không thể tải trao đổi" }));
-                    });
+                setPreview({ ...live, href: live.href ?? seed.href, sections: live.sections?.length ? live.sections : seed.sections, actions });
             } catch (failure) {
                 if (version === requestVersionRef.current) setError(failure instanceof Error ? failure.message : "Không thể tải xem nhanh");
             }

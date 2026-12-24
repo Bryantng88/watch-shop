@@ -102,9 +102,6 @@ export type CoordinationTechnicalIssueBoardItemDTO = {
   priority: string | null;
   technicalDetailCatalogId: string | null;
   processingDetails: string[];
-  commentCount: number;
-  mentionedMeCount: number;
-  unreadMentionCount: number;
   stage: "INSPECT" | "READY" | "PROCESSING" | "DONE";
   actualCost: number | null;
   updatedAt: string | null;
@@ -148,9 +145,6 @@ export type CoordinationMediaBoardItemDTO = {
   mediaWorkProgress: QueueItemDTO["mediaWorkProgress"];
   postTargets: QueueItemDTO["preview"]["postTargets"];
   manualTransitions: QueueItemDTO["manualTransitions"];
-  commentCount: number;
-  mentionedMeCount: number;
-  unreadMentionCount: number;
   updatedAt: string | null;
   lastUpdatedBy: {
     label: string;

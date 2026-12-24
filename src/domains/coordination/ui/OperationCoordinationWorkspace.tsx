@@ -44,7 +44,6 @@ import {
   Inbox,
   List,
   LoaderCircle,
-  MessageCircle,
   Monitor,
   Plus,
   Receipt,
@@ -122,7 +121,6 @@ type Props = {
 };
 
 type TechnicalIssuePriorityFilter = "ALL" | "URGENT" | "NORMAL";
-type TechnicalIssueCommentFilter = "ALL" | "COMMENTED" | "MENTIONED_ME" | "UNREAD_MENTION";
 type TechnicalBoardFieldValue = string | boolean | string[];
 type TechnicalBoardAdditionalIssue = {
   summary: string;
@@ -394,7 +392,6 @@ function enabledCapabilityLabels(
     capabilities.workflow ? "Quy trình" : null,
     capabilities.items ? "Item" : null,
     capabilities.activity ? "Hoạt động" : null,
-    capabilities.discussion ? "Trao đổi" : null,
     capabilities.attachments ? "Tệp đính kèm" : null,
     capabilities.checklist ? "Checklist" : null,
     capabilities.dueDate ? "Hạn xử lý" : null,
@@ -818,8 +815,6 @@ export default function OperationCoordinationWorkspace({
   });
   const [technicalIssuePriorityFilter, setTechnicalIssuePriorityFilter] =
     useState<TechnicalIssuePriorityFilter>("ALL");
-  const [technicalIssueCommentFilter, setTechnicalIssueCommentFilter] =
-    useState<TechnicalIssueCommentFilter>("ALL");
   const [asyncTechnicalIssueBoard, setAsyncTechnicalIssueBoard] = useState(
     data.technicalIssueBoard,
   );
@@ -1599,7 +1594,6 @@ export default function OperationCoordinationWorkspace({
     setActiveViewModeKey("technical-issue-flow");
     setWorkTicketView("TI_BOARD");
     setTechnicalIssuePriorityFilter("ALL");
-    setTechnicalIssueCommentFilter("ALL");
     setFocusedTechnicalIssueId(technicalIssueId);
     setFilterQuery("");
 
@@ -1827,26 +1821,7 @@ export default function OperationCoordinationWorkspace({
     [technicalIssueBoardItems],
   );
   const mediaBoardItems = useMemo(() => asyncMediaBoard?.items ?? [], [asyncMediaBoard?.items]);
-  const unreadMentionBadgeCount = useMemo(() => {
-    const items = isTechnicalIssueBoardView ? technicalIssueBoardItems : isMediaBoardView ? mediaBoardItems : [];
-    return items.reduce((total, item) => total + item.unreadMentionCount, 0);
-  }, [isMediaBoardView, isTechnicalIssueBoardView, mediaBoardItems, technicalIssueBoardItems]);
-  const mediaBoardCommentSummary = useMemo(() => ({
-    total: mediaBoardItems.length,
-    commented: mediaBoardItems.filter((item) => item.commentCount > 0).length,
-    mentionedMe: mediaBoardItems.filter((item) => item.mentionedMeCount > 0).length,
-    unreadMentionedMe: mediaBoardItems.filter((item) => item.unreadMentionCount > 0).length,
-  }), [mediaBoardItems]);
-  const visibleMediaBoardItems = useMemo(() => {
-    const filtered = technicalIssueCommentFilter === "COMMENTED"
-      ? mediaBoardItems.filter((item) => item.commentCount > 0)
-      : technicalIssueCommentFilter === "MENTIONED_ME"
-        ? mediaBoardItems.filter((item) => item.mentionedMeCount > 0)
-        : technicalIssueCommentFilter === "UNREAD_MENTION"
-          ? mediaBoardItems.filter((item) => item.unreadMentionCount > 0)
-          : mediaBoardItems;
-    return [...filtered].sort((left, right) => Number(right.unreadMentionCount > 0) - Number(left.unreadMentionCount > 0));
-  }, [mediaBoardItems, technicalIssueCommentFilter]);
+  const visibleMediaBoardItems = mediaBoardItems;
   const visibleTechnicalIssueItems = useMemo(() => {
     const visibleItems =
       technicalIssuePriorityFilter === "ALL"
@@ -1854,14 +1829,8 @@ export default function OperationCoordinationWorkspace({
         : technicalIssueBoardItems.filter(
           (item) => technicalIssuePriorityValue(item.priority) === technicalIssuePriorityFilter,
         );
-    return (technicalIssueCommentFilter === "COMMENTED"
-        ? visibleItems.filter((item) => item.commentCount > 0)
-        : technicalIssueCommentFilter === "MENTIONED_ME"
-          ? visibleItems.filter((item) => item.mentionedMeCount > 0)
-          : technicalIssueCommentFilter === "UNREAD_MENTION"
-            ? visibleItems.filter((item) => item.unreadMentionCount > 0)
-          : visibleItems).filter(item=>technicalIssueMatches(item,filterQuery));
-  }, [technicalIssueBoardItems, technicalIssueCommentFilter, technicalIssuePriorityFilter,filterQuery]);
+    return visibleItems.filter(item=>technicalIssueMatches(item,filterQuery));
+  }, [technicalIssueBoardItems, technicalIssuePriorityFilter,filterQuery]);
   const visibleTechnicalIssueBoardSummary = useMemo(() => technicalBoardSummary(visibleTechnicalIssueItems), [visibleTechnicalIssueItems]);
   const technicalStagesInMenu = isUnifiedOperation && isTechnicalIssueBoardView && technicalLayout === "list";
   const navigationStages = technicalStagesInMenu
@@ -2166,7 +2135,6 @@ export default function OperationCoordinationWorkspace({
             <div data-admin-workspace-controls={isUnifiedOperation || undefined} className={isUnifiedOperation ? "mt-4" : "mt-3"}>
               <SpaceFilterBar
                 frameless
-                filterBadgeCount={unreadMentionBadgeCount}
                 searchValue={filterQuery}
                 searchPlaceholder={isOperationalBoardView
                   ? "Tìm item, mã tham chiếu..."
@@ -2183,7 +2151,7 @@ export default function OperationCoordinationWorkspace({
                 selectFilters={[
                   ...(isTechnicalIssueFlowMode && technicalLayout === "list" && technicalStagesInMenu ? [{
                     key: "technical-attention", label: "Mức chú ý", value: technicalListState.attention,
-                    options: [{ value: "ALL", label: "Tất cả mức chú ý" }, { value: "OVERDUE", label: "Quá hạn" }, { value: "URGENT", label: "Ưu tiên gấp" }, { value: "MENTIONED", label: "Nhắc tôi chưa đọc" }],
+                    options: [{ value: "ALL", label: "Tất cả mức chú ý" }, { value: "OVERDUE", label: "Quá hạn" }, { value: "URGENT", label: "Ưu tiên gấp" }],
                     onChange: (value: string) => setTechnicalListState(current => ({ ...current, attention: value as TechnicalIssueListState["attention"], page: 1 })),
                   }, ...(["ALL","DONE"].includes(technicalListState.scope) ? [{
                     key: "technical-done-range", label: "Lịch sử TI đã xong", value: doneRange,
@@ -2228,28 +2196,6 @@ export default function OperationCoordinationWorkspace({
                       { label: `Không ưu tiên (${technicalIssueBoardSummary.total - technicalIssueBoardSummary.urgent})`, value: "NORMAL" },
                     ],
                     onChange: (value: string) => setTechnicalIssuePriorityFilter(value as TechnicalIssuePriorityFilter),
-                  }, {
-                    key: "ti-comment",
-                    label: "Trao đổi",
-                    value: technicalIssueCommentFilter,
-                    options: [
-                      { label: `Tất cả TI (${technicalIssueBoardSummary.total})`, value: "ALL" },
-                      { label: `Có comment (${technicalIssueBoardSummary.commented})`, value: "COMMENTED" },
-                      { label: `Nhắc đến tôi (${technicalIssueBoardSummary.mentionedMe})`, value: "MENTIONED_ME" },
-                      { label: `Chưa đọc (${technicalIssueBoardSummary.unreadMentionedMe})`, value: "UNREAD_MENTION" },
-                    ],
-                    onChange: (value: string) => setTechnicalIssueCommentFilter(value as TechnicalIssueCommentFilter),
-                  }] : isMediaBoardView ? [{
-                    key: "media-comment",
-                    label: "Trao đổi",
-                    value: technicalIssueCommentFilter,
-                    options: [
-                      { label: `Tất cả media (${mediaBoardCommentSummary.total})`, value: "ALL" },
-                      { label: `Có comment (${mediaBoardCommentSummary.commented})`, value: "COMMENTED" },
-                      { label: `Nhắc đến tôi (${mediaBoardCommentSummary.mentionedMe})`, value: "MENTIONED_ME" },
-                      { label: `Chưa đọc (${mediaBoardCommentSummary.unreadMentionedMe})`, value: "UNREAD_MENTION" },
-                    ],
-                    onChange: (value: string) => setTechnicalIssueCommentFilter(value as TechnicalIssueCommentFilter),
                   }] : []),
                   ...((showPaymentColumn || isPaymentCollectionFlow) && !isOperationalBoardView ? [{
                     key: "payment",
@@ -2314,7 +2260,7 @@ export default function OperationCoordinationWorkspace({
                     visibleSummary={visibleTechnicalIssueBoardSummary}
                   />
                 ) : null}
-                {filterQuery || filterCreator !== "ALL" || filterWorkStatus !== "ALL" || filterPayment !== "ALL" || filterPaymentType !== "ALL" || (!isPaymentReview && filterPaymentDirection !== "ALL") || technicalIssuePriorityFilter !== "ALL" || technicalIssueCommentFilter !== "ALL" ? <AdminButton variant="secondary" type="button" onClick={() => { setTechnicalFilterResetKey(value => value + 1); setFilterQuery(""); if (isTechnicalIssueFlowMode) { const url = new URL(window.location.href); url.searchParams.delete("flowQuery"); window.history.replaceState(null, "", url.toString()); } setFilterCreator("ALL"); setFilterWorkStatus("ALL"); setFilterPayment("ALL"); setFilterPaymentType("ALL"); if (!isPaymentReview) setFilterPaymentDirection("ALL"); setTechnicalIssuePriorityFilter("ALL"); setTechnicalIssueCommentFilter("ALL"); }} className="inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800">Xóa lọc</AdminButton> : null}
+                {filterQuery || filterCreator !== "ALL" || filterWorkStatus !== "ALL" || filterPayment !== "ALL" || filterPaymentType !== "ALL" || (!isPaymentReview && filterPaymentDirection !== "ALL") || technicalIssuePriorityFilter !== "ALL" ? <AdminButton variant="secondary" type="button" onClick={() => { setTechnicalFilterResetKey(value => value + 1); setFilterQuery(""); if (isTechnicalIssueFlowMode) { const url = new URL(window.location.href); url.searchParams.delete("flowQuery"); window.history.replaceState(null, "", url.toString()); } setFilterCreator("ALL"); setFilterWorkStatus("ALL"); setFilterPayment("ALL"); setFilterPaymentType("ALL"); if (!isPaymentReview) setFilterPaymentDirection("ALL"); setTechnicalIssuePriorityFilter("ALL"); }} className="inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800">Xóa lọc</AdminButton> : null}
                 {isTechnicalIssueFlowMode && technicalLayout === "list" && technicalStagesInMenu && <AdminIconSelect label="Sắp xếp TI" value={technicalListState.sort}
                   icon={<ArrowDownWideNarrow className="h-4 w-4" />}
                   options={[{ value: "PRIORITY", label: "Ưu tiên trước" }, { value: "DUE", label: "Hạn gần nhất" }, { value: "UPDATED", label: "Mới cập nhật" }]}
@@ -2554,7 +2500,6 @@ export default function OperationCoordinationWorkspace({
               vendorOptions={asyncTechnicalIssueBoard?.vendorOptions ?? []}
               technicalDetailCatalogOptions={asyncTechnicalIssueBoard?.technicalDetailCatalogOptions ?? []}
               priorityFilter={technicalIssuePriorityFilter}
-              commentFilter={technicalIssueCommentFilter}
               focusedIssueId={focusedTechnicalIssueId}
               columnPagination={asyncTechnicalIssueBoard?.columnPagination ?? {}}
               loadingColumn={loadingBoardColumn}
@@ -3417,20 +3362,6 @@ function MediaBoardCard({ item, pending = false, onPreview }: { item: MediaBoard
           <span className="truncate">{item.lastUpdatedBy.label}</span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {item.commentCount ? (
-            <span
-              title={item.unreadMentionCount ? `${item.unreadMentionCount} nhắc bạn chưa đọc` : `${item.commentCount} comment`}
-              className="relative inline-flex items-center gap-1 font-bold text-slate-600"
-            >
-              <MessageCircle className="h-3.5 w-3.5 fill-slate-500 text-slate-500" />
-              {item.commentCount}
-              {item.unreadMentionCount > 0 ? (
-                <span className="absolute -left-1.5 -top-1.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-rose-500 px-0.5 text-[8px] font-extrabold leading-none text-white ring-1 ring-white">
-                  {item.unreadMentionCount > 9 ? "9+" : item.unreadMentionCount}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
           {onPreview ? <AdminButton variant="secondary" density="compact" type="button" onPointerDown={(event) => event.stopPropagation()} onClick={onPreview} className="rounded-lg bg-white px-2 py-1 font-semibold text-violet-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-violet-50">Xem</AdminButton> : null}
         </div>
       </div>
@@ -3452,7 +3383,6 @@ function TechnicalIssueBoardView({
   vendorOptions,
   technicalDetailCatalogOptions,
   priorityFilter,
-  commentFilter,
   focusedIssueId,
   columnPagination,
   loadingColumn,
@@ -3475,7 +3405,6 @@ function TechnicalIssueBoardView({
   vendorOptions: NonNullable<CoordinationDashboardDTO["technicalIssueBoard"]>["vendorOptions"];
   technicalDetailCatalogOptions: NonNullable<CoordinationDashboardDTO["technicalIssueBoard"]>["technicalDetailCatalogOptions"];
   priorityFilter: TechnicalIssuePriorityFilter;
-  commentFilter: TechnicalIssueCommentFilter;
   focusedIssueId: string | null;
   columnPagination: NonNullable<CoordinationDashboardDTO["technicalIssueBoard"]>["columnPagination"];
   loadingColumn: string | null;
@@ -3528,15 +3457,9 @@ function TechnicalIssueBoardView({
         ? boardItems
         : boardItems.filter((item) => technicalIssuePriorityValue(item.priority) === priorityFilter);
     return sortTechnicalBoardItems(
-      (commentFilter === "COMMENTED"
-        ? filtered.filter((item) => item.commentCount > 0)
-        : commentFilter === "MENTIONED_ME"
-          ? filtered.filter((item) => item.mentionedMeCount > 0)
-          : commentFilter === "UNREAD_MENTION"
-            ? filtered.filter((item) => item.unreadMentionCount > 0)
-          : filtered).filter(item=>technicalIssueMatches(item,query)),
+      filtered.filter(item=>technicalIssueMatches(item,query)),
     );
-  }, [boardItems, commentFilter, priorityFilter,query]);
+  }, [boardItems, priorityFilter,query]);
   useEffect(() => {
     if (!focusedIssueId || !visibleItems.some((item) => item.id === focusedIssueId)) return;
 
@@ -3825,7 +3748,7 @@ function TechnicalIssueBoardView({
       // The external search toolbar already owns the leading 16px gap.
       (layout !== "list" || stageNavigation !== "external") && "pt-4",
     )}>
-      {layout === "list" ? <TechnicalCaseList state={listState} onStateChange={setListState} query={query} priorityFilter={priorityFilter} commentFilter={commentFilter} doneRange={doneRange} onDoneRangeChange={onDoneRangeChange} onUpdated={()=>void onReloadRequested()} focusedIssueId={focusedIssueId} stageNavigation={stageNavigation} onCountsChange={onCaseCountsChange} /> : (
+      {layout === "list" ? <TechnicalCaseList state={listState} onStateChange={setListState} query={query} priorityFilter={priorityFilter} doneRange={doneRange} onDoneRangeChange={onDoneRangeChange} onUpdated={()=>void onReloadRequested()} focusedIssueId={focusedIssueId} stageNavigation={stageNavigation} onCountsChange={onCaseCountsChange} /> : (
       <div className="max-w-full overflow-x-auto overscroll-x-contain pb-2">
           <div className="grid w-full min-w-[960px] grid-cols-4 gap-3">
             {columns.map((column) => {
@@ -3909,19 +3832,7 @@ function TechnicalIssueBoardView({
         loading={previewState.loading}
         error={previewState.error}
         onClose={previewState.closePreview}
-        onActivityChanged={(reason) => {
-          const issueId = previewState.preview?.type === "TECHNICAL_ISSUE"
-            ? previewState.preview.id
-            : null;
-          if (issueId) {
-            setBoardItems((current) => current.map((item) => item.id === issueId
-              ? {
-                  ...item,
-                  commentCount: reason === "COMMENT" ? item.commentCount + 1 : item.commentCount,
-                  unreadMentionCount: reason === "READ" ? 0 : item.unreadMentionCount,
-                }
-              : item));
-          }
+        onActivityChanged={() => {
           previewState.refreshPreview();
         }}
       />
@@ -4028,12 +3939,6 @@ function sortTechnicalBoardItems(items: TechnicalIssueBoardItem[]) {
       technicalIssuePriorityWeight(left.priority) - technicalIssuePriorityWeight(right.priority);
     if (priorityDiff !== 0) return priorityDiff;
 
-    const unreadMentionDiff = Number(right.unreadMentionCount > 0) - Number(left.unreadMentionCount > 0);
-    if (unreadMentionDiff !== 0) return unreadMentionDiff;
-
-    const commentDiff = Number(right.commentCount > 0) - Number(left.commentCount > 0);
-    if (commentDiff !== 0) return commentDiff;
-
     const timeDiff = technicalBoardItemTimeValue(right) - technicalBoardItemTimeValue(left);
     if (timeDiff !== 0) return timeDiff;
 
@@ -4045,9 +3950,6 @@ function technicalBoardSummary(items: TechnicalIssueBoardItem[]) {
   const total = items.length;
   const done = items.filter((item) => item.stage === "DONE").length;
   const urgent = items.filter((item) => technicalIssuePriorityValue(item.priority) === "URGENT").length;
-  const commented = items.filter((item) => item.commentCount > 0).length;
-  const mentionedMe = items.filter((item) => item.mentionedMeCount > 0).length;
-  const unreadMentionedMe = items.filter((item) => item.unreadMentionCount > 0).length;
   const percent = total ? Math.round((done / total) * 100) : 0;
   const stageCounts = {
     INSPECT: items.filter((item) => item.stage === "INSPECT").length,
@@ -4056,7 +3958,7 @@ function technicalBoardSummary(items: TechnicalIssueBoardItem[]) {
     DONE: done,
   };
 
-  return { total, done, urgent, commented, mentionedMe, unreadMentionedMe, percent, stageCounts };
+  return { total, done, urgent, percent, stageCounts };
 }
 
 function shouldShowTechnicalBoardField(
@@ -4416,25 +4318,6 @@ function TechnicalIssueBoardCard({
           </div>
         </div>
         <div className="relative z-20 flex shrink-0 items-center gap-1">
-          {item.commentCount > 0 ? (
-            <span
-              title={item.unreadMentionCount
-                ? `${item.commentCount} comment · ${item.unreadMentionCount} nhắc bạn chưa đọc`
-                : `${item.commentCount} comment`}
-              aria-label={item.unreadMentionCount
-                ? `${item.commentCount} comment, ${item.unreadMentionCount} nhắc bạn chưa đọc`
-                : `${item.commentCount} comment`}
-              className="pointer-events-none relative inline-flex h-6 items-center gap-1 px-1 text-[11px] font-semibold text-slate-500"
-            >
-              <span>{item.commentCount > 999 ? "999+" : item.commentCount}</span>
-              <MessageCircle className="h-3.5 w-3.5 fill-slate-500 text-slate-500" aria-hidden="true" />
-              {item.unreadMentionCount > 0 ? (
-                <span className="absolute -right-1.5 -top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-rose-500 px-0.5 text-[8px] font-extrabold leading-none text-white ring-1 ring-white">
-                  {item.unreadMentionCount > 9 ? "9+" : item.unreadMentionCount}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
           {onTogglePriority ? (
             <AdminButton iconOnly variant="quiet" density="compact"
               type="button"

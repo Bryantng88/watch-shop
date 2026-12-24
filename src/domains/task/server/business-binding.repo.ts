@@ -35,11 +35,6 @@ const QUEUE_ACTIVITY_SELECT = {
       avatarUrl: true,
     },
   },
-  _count: {
-    select: {
-      replies: true,
-    },
-  },
 } as const;
 
 export type QueueActivityTargetStatsRow = {
@@ -53,7 +48,6 @@ export type QueueActivityTargetStatsRow = {
   actorUserId: string | null;
   activityCount: bigint | number;
   feedbackCount: bigint | number;
-  discussionCount: bigint | number;
   hasRejectedOrFeedback: boolean;
   hasDoneSignal: boolean;
 };
@@ -261,6 +255,7 @@ export async function findQueueActivitiesByTaskItemTargets(
   return client.taskItemActivity.findMany({
     where: {
       taskItemId,
+      sourceType: { not: "DISCUSSION" },
       OR: targetIds.map((targetId) => ({
         AND: [
           { metadataJson: { path: ["targetType"], equals: input.targetType } },
@@ -308,10 +303,10 @@ export async function findQueueActivityStatsByTaskItemTargets(
           COALESCE(a."metadataJson" #>> '{feedback,message}', '') <> '' OR
           lower(COALESCE(a."metadataJson" ->> 'eventKey', '') || ' ' || a.title)
             ~ '(rejected|feedback)'
-        THEN 1 ELSE 0 END AS has_feedback,
-        (SELECT COUNT(*) FROM "TaskItemActivityReply" r WHERE r."activityId" = a.id) AS reply_count
+        THEN 1 ELSE 0 END AS has_feedback
       FROM "TaskItemActivity" a
       WHERE a."taskItemId" = ${taskItemId}
+        AND a."sourceType" <> 'DISCUSSION'
         AND a."metadataJson" ->> 'targetType' = ${input.targetType}
         AND a."metadataJson" ->> 'targetId' IN (${Prisma.join(targetIds)})
     ),
@@ -320,8 +315,6 @@ export async function findQueueActivityStatsByTaskItemTargets(
         "targetId",
         COUNT(*) FILTER (WHERE "sourceType" <> 'DISCUSSION') AS "activityCount",
         SUM(has_feedback) AS "feedbackCount",
-        SUM(reply_count + CASE WHEN "sourceType" = 'DISCUSSION' THEN 1 ELSE 0 END)
-          AS "discussionCount",
         MAX("updatedAt") AS "latestUpdatedAt",
         BOOL_OR(has_feedback = 1) AS "hasRejectedOrFeedback",
         BOOL_OR(event_text ~ '(approved|done|completed)') AS "hasDoneSignal"

@@ -22,9 +22,6 @@ const issue = (id: string, values: Partial<Item> = {}): Item => ({
   priority: "NORMAL",
   technicalDetailCatalogId: null,
   processingDetails: [],
-  commentCount: 0,
-  mentionedMeCount: 0,
-  unreadMentionCount: 0,
   stage: "INSPECT",
   actualCost: null,
   updatedAt: null,
@@ -93,7 +90,6 @@ test("open scope excludes history; attention filters do not turn completed laten
       stage: "PROCESSING",
       overdueDays: 2,
       priority: "URGENT",
-      unreadMentionCount: 1,
       summary: "Kiểm tra máy",
       serviceRequest: {
         refNo: "SR-123",
@@ -114,12 +110,6 @@ test("open scope excludes history; attention filters do not turn completed laten
     ["late"],
   );
   assert.deepEqual(technicalIssueListRows(items, "DONE", "DUE", "OVERDUE"), []);
-  assert.deepEqual(
-    technicalIssueListRows(items, "OPEN", "UPDATED", "MENTIONED").map(
-      (i) => i.id,
-    ),
-    ["late"],
-  );
   assert.equal(technicalIssueMatches(items[0], "kiem may seiko SR-123"), true);
   assert.equal(technicalIssueMatches(items[0], "citizen"), false);
   const pagination = {

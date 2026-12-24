@@ -9,6 +9,8 @@ on:
       - 'prisma/schema.prisma'
       - 'prisma/migrations/20261216100000_personal_checklist_detached_work/**'
       - 'scripts/check-work-discussion*'
+      - 'scripts/check-retired-business-discussion*'
+      - 'prisma/migrations/20261224090000_retire_business_discussion/**'
       - 'scripts/check-work-attachment-reconciliation.cjs'
       - '.github/workflows/work-discussion-detach-website.yml'
 permissions:
@@ -48,6 +50,12 @@ jobs:
           node -e 'const fs=require("fs");let s=fs.readFileSync("prisma/schema.prisma","utf8");s=s.replace(/^  detachedFromChecklist .*$/gm,"").replace(/^  detachedWorkItemId .*$/gm,"").replace(/^  detachedWorkItem TaskItem.*$/gm,"");fs.writeFileSync(".generated/work-base.prisma",s)'
           npx prisma db push --schema .generated/work-base.prisma --skip-generate
           npx prisma db execute --file prisma/migrations/20261216100000_personal_checklist_detached_work/migration.sql --schema prisma/schema.prisma
+      - name: Verify retired discussion cleanup on disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/check-retired-business-discussion.sql
+          npx prisma db execute --file prisma/migrations/20261224090000_retire_business_discussion/migration.sql --schema prisma/schema.prisma
+          npx prisma db execute --file prisma/migrations/20261224090000_retire_business_discussion/migration.sql --schema prisma/schema.prisma
+          node scripts/check-retired-business-discussion.cjs
       - run: node --import tsx scripts/check-work-discussion-detach-db.ts
       - run: node scripts/check-domain-layering.mjs
       - run: npm run check:interaction-latency
@@ -55,8 +63,6 @@ jobs:
           npx eslint src/domains/personal-work/server/checklist-progress.service.ts
           src/domains/personal-work/server/detach-checklist.service.ts
           src/domains/personal-work/server/detached-checklist-sync.service.ts
-          src/domains/personal-work/server/work-comments.service.ts
-          src/domains/personal-work/ui/WorkComments.tsx
           src/domains/personal-work/ui/DetachChecklistForm.tsx
           src/domains/personal-work/ui/PersonalWorkClient.tsx
           src/domains/personal-work/actions/personal-work.actions.ts

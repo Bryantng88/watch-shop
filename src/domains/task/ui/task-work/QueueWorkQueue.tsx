@@ -114,7 +114,6 @@ export type TaskItemQueueItem = {
   };
   latestActivityTitle: string | null;
   feedbackCount: number;
-  discussionCount: number;
   activityCount: number;
   workflowKey?: string | null;
   currentWorkflowState?: string | null;
@@ -2893,18 +2892,18 @@ export function QueueWorkQueue({
                               density="compact"
                               type="button"
                               disabled={
-                                !queueItem.activityCount && !queueItem.discussionCount
+                                !queueItem.activityCount
                               }
                               onClick={() => onOpenQueueActivity?.(queueItem.id, "activity")}
                               title="Open activity for this item"
                               className={cn(
                                 "inline-flex h-8 min-w-[58px] items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums transition",
-                                queueItem.activityCount || queueItem.discussionCount
+                                queueItem.activityCount
                                   ? "text-slate-700 hover:bg-slate-100"
                                   : "cursor-default text-slate-400",
                               )}
                             >
-                              {queueItem.discussionCount ?? 0}/{queueItem.activityCount ?? 0}
+                              {queueItem.activityCount ?? 0}
                             </AdminButton>
                           </div>
                         </AdminTableCell>

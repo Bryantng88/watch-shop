@@ -5,7 +5,6 @@ import {
 } from "@prisma/client";
 import { prisma, withDbTransaction, type DB } from "@/server/db/client";
 import {
-    createUserCommentRecord,
     listTimelineEntryRecords,
     upsertTimelineEntryRecord,
     type AppendTimelineEntryInput,
@@ -107,45 +106,6 @@ export async function getTaskItemActivities(
     assertPresent(cleanTaskItemId, "Missing taskItemId");
 
     return buildTaskItemActivities(cleanTaskItemId, limit);
-}
-
-export async function appendTaskItemComment(
-    taskItemId: string,
-    body: string,
-    actorUserId?: string | null,
-) {
-    const cleanTaskItemId = clean(taskItemId);
-    const cleanBody = clean(body);
-
-    assertPresent(cleanTaskItemId, "Missing taskItemId");
-    assertPresent(cleanBody, "Vui lòng nhập nội dung bình luận.");
-
-    return withDbTransaction(prisma, async (tx) => {
-        await assertTaskItemExists(tx, cleanTaskItemId);
-
-        const comment = await createUserCommentRecord(tx, {
-            targetType: "TASK_ITEM",
-            targetId: cleanTaskItemId,
-            actorUserId: actorUserId ?? null,
-            body: cleanBody,
-        });
-
-        const timelineEntry = await upsertTimelineEntryRecord(tx, {
-            containerType: TimelineContainerType.TASK_ITEM,
-            containerId: cleanTaskItemId,
-            sourceType: TimelineSourceType.USER_COMMENT,
-            sourceId: comment.id,
-            occurredAt: comment.createdAt,
-            actorUserId: actorUserId ?? null,
-            bodySnapshot: cleanBody,
-            visibility: comment.visibility,
-        });
-
-        return {
-            comment,
-            timelineEntry,
-        };
-    });
 }
 
 export async function appendTaskItemBusinessFeedbackTimelineEntry(

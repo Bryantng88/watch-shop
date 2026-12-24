@@ -31,6 +31,6 @@ const assert=require('node:assert/strict'),esbuild=require('esbuild'),vm=require
  db.vendor={findMany:async()=>[]};db.user={findMany:async()=>{userReads++;return []}};
  db.technicalIssue.findUnique=async()=>({id:'ti',executionStatus:'IN_PROGRESS',serviceRequestId:'sr',summary:'Lau dầu',area:'MOVEMENT',actionMode:'INTERNAL',TaskExecution:[{taskItem:{id:'task-item',note:''}}],serviceRequest:{id:'sr',refNo:'SR1',technicalIssue:[],technicalAssessment:null,product:null}});
  const deferred=await loaded.exports.getBusinessEntityPreviewAction({type:'TECHNICAL_ISSUE',id:'ti',deferActivity:true});assert(deferred.edit);assert.equal(deferred.activity,undefined);assert.equal(activityReads,0);assert.equal(userReads,0,'metadata does not fetch comment users');
- await loaded.exports.getBusinessEntityPreviewAction({type:'TECHNICAL_ISSUE',id:'ti',activityMode:'DISCUSSION'});assert.equal(activityReads,1,'existing consumers keep their activity behavior');assert.equal(userReads,1);
+ await loaded.exports.getBusinessEntityPreviewAction({type:'TECHNICAL_ISSUE',id:'ti',activityMode:'DISCUSSION'});assert.equal(activityReads,0,'stale discussion requests never read retired comments');assert.equal(userReads,0,'retired discussion never loads comment users');
  console.log('TI assignment without calibre, measurement-only requirement, readable validation, lifecycle and authorization checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

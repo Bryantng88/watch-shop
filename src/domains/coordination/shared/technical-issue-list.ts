@@ -8,8 +8,7 @@ export type TechnicalIssueListScope = "OPEN" | "ALL" | TechnicalIssueListStage;
 export type TechnicalIssueListAttention =
   | "ALL"
   | "OVERDUE"
-  | "URGENT"
-  | "MENTIONED";
+  | "URGENT";
 export type TechnicalIssueListState = {
   scope: TechnicalIssueListScope;
   sort: TechnicalIssueListSort;
@@ -75,9 +74,7 @@ export function technicalIssueListRows(
           ? item.stage !== "DONE" && (item.overdueDays ?? 0) > 0
           : attention === "URGENT"
             ? item.priority?.toUpperCase() === "URGENT"
-            : attention === "MENTIONED"
-              ? item.unreadMentionCount > 0
-              : true),
+            : true),
     )
     .sort((a, b) => {
       if (sort === "PRIORITY") {

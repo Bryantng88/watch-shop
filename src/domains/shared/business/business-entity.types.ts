@@ -1,5 +1,4 @@
 import type { WatchDecisionSnapshot } from "@/domains/watch/server/decision";
-import type { TaskItemActivityViewModel } from "@/domains/task/server/activity";
 
 export type BusinessEntityType =
     | "WATCH"
@@ -47,18 +46,6 @@ export type BusinessEntityPreviewNote = {
     tone?: "neutral" | "info" | "warning";
 };
 
-export type BusinessEntityPreviewActivity = {
-    taskItemId: string;
-    discussionEnabled: boolean;
-    items: TaskItemActivityViewModel[];
-    viewerUserId?: string | null;
-    mentionableUsers?: Array<{
-        id: string;
-        label: string;
-        avatarUrl?: string | null;
-    }>;
-};
-
 export type BusinessPreviewImage = { id: string; url: string; alt: string; label: string; thumbnailUrl?: string; selected?: boolean };
 export type WatchPreviewMediaReview = {
     productId?: string;
@@ -71,6 +58,7 @@ export type WatchPreviewMediaReview = {
 };
 
 export type BusinessEntityPreview = {
+    historyEnabled?: boolean;
     type: BusinessEntityType;
     id: string;
     refNo?: string | null;
@@ -80,13 +68,9 @@ export type BusinessEntityPreview = {
     imageUrl?: string | null;
     images?: BusinessPreviewImage[];
     mediaReview?: WatchPreviewMediaReview;
-    activityDeferred?: boolean;
-    activityLoading?: boolean;
-    activityError?: string | null;
     href?: string | null;
     facts?: BusinessEntityFact[];
     notes?: BusinessEntityPreviewNote[];
-    activity?: BusinessEntityPreviewActivity;
     sections?: BusinessEntityPreviewSection[];
     actions?: BusinessEntityPreviewAction[];
     paymentSource?: { type: "ORDER" | "ACQUISITION"; id: string };
