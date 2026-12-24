@@ -5,6 +5,9 @@ one compact three-column row with 44px controls and accessible labels. Counts st
 in list summaries/desktop controls. In Work rows, keep the category illustration
 as the primary identity; show a muted text sharing trigger instead of an adjacent
 user avatar on mobile, retaining the same sharing popup and desktop avatar.
+The text trigger includes the owner's display name. Work category icons use the
+shared compact artwork option (88% foreground scale) inside the unchanged 44px
+colored circle; other icon placements keep their default artwork size.
 Work and Technical use the shared `MobileQuickCreate` 48px icon-only `+` action
 above bottom navigation, with descriptive accessible names and existing permission
 checks. Technical intake reuses the same service-owned command flow in `AdminPanel`.

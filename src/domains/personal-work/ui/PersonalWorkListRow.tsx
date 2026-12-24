@@ -48,7 +48,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
     {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
-    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}><SystemIdentityIcon iconId={groupIcon} variant="color" size={44}/></span>
+    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}><SystemIdentityIcon iconId={groupIcon} variant="color" artworkSize="compact" size={44}/></span>
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
@@ -61,7 +61,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
-          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span><span className={styles.mobileShareLabel}>{item.access==="OWNER"?"Đã chia sẻ":`${item.owner.name || "Người dùng"} chia sẻ`}</span>
+          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span><span className={styles.mobileShareLabel} title={item.owner.name || "Người dùng"}>{item.owner.name || "Người dùng"} · chia sẻ</span>
         </AdminButton>}
         {item.workKind&&<span className={styles.kindLabel} title={item.workKind.label} style={{color:item.workKind.color}}>{presentation.kind}</span>}
 

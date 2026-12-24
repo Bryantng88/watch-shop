@@ -41,11 +41,12 @@ function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
  </svg>;
 }
 const lineGlyphs={watchshop:Store,codex:CodeXml,personal:UserRound,coffee:Coffee,event:CalendarDays,notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
-export function SystemIdentityIcon({iconId,className,size,variant="color"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant}){
+export function SystemIdentityIcon({iconId,className,size,variant="color",artworkSize="default"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant;artworkSize?:"default"|"compact"}){
  const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
  if(variant!=="color")return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">{variant==="soft"&&<circle cx="32" cy="32" r="32" fill={color} opacity=".1"/>}<Glyph x={variant==="line"?4:14} y={variant==="line"?4:14} width={variant==="line"?56:36} height={variant==="line"?56:36} color={variant==="line"?f.colors.muted:color} strokeWidth={f.icon.strokeWidth}/></svg>;
  return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">
  <circle cx="32" cy="32" r="32" fill={color}/>
+ <g transform={artworkSize==="compact"?"translate(32 32) scale(.88) translate(-32 -32)":undefined}>
  {iconId==="notification"?<><rect x="19" y="13" width="31" height="28" rx="6" fill="white" opacity=".3"/><rect x="13" y="20" width="36" height="30" rx="7" fill="white"/><path d="M20 29h22M20 35h17M20 41h10" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round"/><circle cx="47" cy="17" r="7" fill={f.colors.successDot} stroke="white" strokeWidth="3"/></>:
  <><g fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
  {iconId==="watchshop"&&<><rect x="17" y="13" width="33" height="36" rx="6" fill="white" opacity=".2" stroke="none"/><path d="M15 28h32v22H15Z" fill="white" stroke="none"/><path d="m16 17-4 10c0 5 7 6 10 2 3 4 9 4 12 0 3 4 9 4 12 0 3 4 8 2 8-2l-4-10Z" fill="white" stroke="none"/><path d="m24 18-2 9m12-9v9m10-9 2 9" stroke={color} strokeWidth="2"/><path d="M21 36h8v14" stroke={color} strokeWidth="2.5"/><circle cx="44" cy="44" r="11" fill={color} stroke="white" strokeWidth="2.5"/><path d="M44 38v6l4 2" stroke="white" strokeWidth="2.5"/></>}
@@ -61,5 +62,5 @@ export function SystemIdentityIcon({iconId,className,size,variant="color"}:{icon
  {iconId==="order"&&<><path d="M17 23h30l3 28H14Z" fill="white" opacity=".2"/><path d="M17 23h30l3 28H14Zm8 0v-5a7 7 0 0 1 14 0v5"/><path d="m25 36 5 5 9-10"/></>}
  {iconId==="acquisition"&&<><path d="M13 35v15h38V35H40l-4 7h-8l-4-7Z" fill="white" opacity=".2"/><path d="M13 35v15h38V35H40l-4 7h-8l-4-7Zm19-23v20m-7-7 7 7 7-7"/></>}
  </g>{!["notification","work","watch","technical","media","order","acquisition","watchshop","coffee","event","codex","personal"].includes(iconId)&&<><circle cx="32" cy="32" r="22" fill="white" opacity=".12"/><Glyph x={iconId==="strap"?10:15} y={iconId==="strap"?10:15} width={iconId==="strap"?44:34} height={iconId==="strap"?44:34} color="white" strokeWidth={f.icon.strokeWidth}/></>}</>}
- </svg>;
+ </g></svg>;
 }
