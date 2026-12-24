@@ -5,9 +5,10 @@ import type { PersonalWorkItem } from "./personal-work.types";
 
 export const WORK_LIST_VIEWS = ["OPEN", "TODAY", "OVERDUE", "UPCOMING", "ALL", "EVENTS", "DONE", "CANCELLED"] as const;
 export type WorkListView = typeof WORK_LIST_VIEWS[number];
-export type WorkListQuery = { view: WorkListView; scope: "ALL" | "MINE" | "SHARED"; domain: string; day: string };
+export type WorkListQuery = { view: WorkListView; scope: "ALL" | "MINE" | "SHARED"; domain: string; day: string; q?: string };
 export const WORK_PAGE_SIZE = 30;
 export function matchesWorkList(item: PersonalWorkItem, query: WorkListQuery) {
+  if(query.q && !item.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(query.q.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())) return false;
   if (query.scope === "MINE" && item.access !== "OWNER" && !item.assignedToMe && !item.checklistOnly) return false;
   if (query.scope === "SHARED" && item.access === "OWNER") return false;
   if (query.domain !== "ALL" && item.category.key !== query.domain && item.workKind?.key !== query.domain) return false;

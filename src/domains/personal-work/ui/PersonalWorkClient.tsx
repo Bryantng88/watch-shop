@@ -147,6 +147,8 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const [pending, startTransition] = useTransition();
   const [view, setView] = useState<WorkListQuery["view"]>(listOnly ? "ALL" : "TODAY");
   const [scope, setScope] = useState<"MINE" | "SHARED" | "ALL">("ALL");
+  const [workSearch,setWorkSearch]=useState("");
+  const [workSearchDraft,setWorkSearchDraft]=useState("");
   const [domain, setDomain] = useState<string>("ALL");
   const [quickScheduleOpen,setQuickScheduleOpen] = useState(false);
   const [newCategoryKey, setNewCategoryKey] = useState("GENERAL");
@@ -261,7 +263,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==="visible")setNow(new Date());},60000);return()=>clearInterval(timer);},[]);
-  const listQuery = useMemo<WorkListQuery>(()=>({view,scope,domain,day:scheduleDate(now)}),[view,scope,domain,now]);
+  const listQuery = useMemo<WorkListQuery>(()=>({view,scope,domain,day:scheduleDate(now),q:workSearch}),[view,scope,domain,now,workSearch]);
   const matchingItems = useMemo(()=>workItems.filter(item=>matchesWorkList(item,listQuery)||Boolean(recentCompletions[item.id])&&view!=="DONE"&&item.status==="DONE"&&matchesWorkList({...item,status:"TODO"},listQuery)).sort(compareWorkList),[workItems,listQuery,recentCompletions,view]);
   const viewCounts = useMemo(()=>workViewCounts(workItems,listQuery),[workItems,listQuery]);
   const paged = useWorkListPage(Boolean(data.pagination),listQuery,data.items,data.initialList,data.items);
@@ -272,7 +274,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   useEffect(() => () => { ++detailRequest.current; }, []);
   const openCount = viewCounts.OPEN;
   const overdue = viewCounts.OVERDUE;
-  const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&item.status!=="CANCELLED"&&(scope!=="MINE"||item.access==="OWNER"||item.assignedToMe)&&(scope!=="SHARED"||item.access!=="OWNER")&&(domain==="ALL"||item.category.key===domain||item.workKind?.key===domain));
+  const continuousItems=workItems.filter(item=>isContinuousWork(item.workType)&&matchesWorkList(item,{...listQuery,view:"ALL"}));
   
   
   
@@ -475,7 +477,7 @@ export function PersonalWorkClient({ data }: { data: PersonalWorkPageData }) {
   const workSummary = <div className={listStyles.summary}><MobileBusinessShortcut active={view==="OPEN"} onClick={()=>setView("OPEN")}><b className="tabular-nums">{openCount}</b> đang mở</MobileBusinessShortcut>{continuousItems.length>0&&<span>{continuousItems.length} duy trì</span>}<MobileBusinessShortcut active={view==="OVERDUE"} onClick={()=>setView("OVERDUE")}><b className="tabular-nums">{overdue}</b> quá hạn</MobileBusinessShortcut></div>;
   const mediaMergeAction = <PersonalMediaMerge items={data.items} onMerged={id=>{const url=new URL(window.location.href);url.searchParams.set("item",id);router.replace(url.pathname+url.search);router.refresh();}}/>;
   return (
-    <PersonalWorkWorkspace userId={data.currentUserId} compact={listOnly} primaryAction={<AdminWorkspaceCreate anchorRef={compactCreateTrigger} reveal><AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton></AdminWorkspaceCreate>} view={view} onView={setView} counts={viewCounts} summary={workSummary} tools={<>{!listOnly && <PersonalWorkListToolbar summary={workSummary} inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
+    <PersonalWorkWorkspace search={<form className={listStyles.mobileWorkSearch} role="search" aria-label="Tìm công việc" onSubmit={event=>{event.preventDefault();setWorkSearch(workSearchDraft.trim());event.currentTarget.querySelector<HTMLInputElement>('input')?.blur();}}><input type="search" maxLength={120} aria-label="Tìm tên công việc" placeholder="Tìm tên công việc…" value={workSearchDraft} onChange={event=>setWorkSearchDraft(event.target.value)}/><AdminButton type="submit" variant="quiet">Tìm</AdminButton></form>} mobilePrimaryAction={<AdminButton type="button" variant="primary" disabled={pending} aria-label="Tạo việc nhanh" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}><Plus className="h-4 w-4"/>{compactCreateOpen?"Thu gọn":"Tạo việc"}</AdminButton>} userId={data.currentUserId} compact={listOnly} primaryAction={<AdminWorkspaceCreate anchorRef={compactCreateTrigger} reveal><AdminButton ref={compactCreateTrigger} type="button" variant={compactCreateOpen?"quiet":"primary"} density="compact" disabled={pending} aria-expanded={compactCreateOpen} aria-controls="personal-work-quick-create" onClick={()=>{setCompactCreateOpen(open=>!open);setQuickTimingOpen(false);}}>{compactCreateOpen?<X className="h-4 w-4"/>:<Plus className="h-4 w-4"/>}{compactCreateOpen?"Thu gọn tạo việc":"Tạo việc"}</AdminButton></AdminWorkspaceCreate>} view={view} onView={setView} counts={viewCounts} summary={workSummary} tools={<>{!listOnly && <PersonalWorkListToolbar summary={workSummary} inline hideViews view={view} onView={setView} counts={viewCounts} scope={scope} onScope={setScope} domain={domain} onDomain={setDomain} categories={filterCategories} onManage={() => setCategoryManagerOpen(true)} />}{!listOnly && mediaMergeAction}</>}>
       
       {categoryManagerOpen && <PersonalWorkCategoryManager categories={data.categories.filter(category=>category.key!=="CODEX_WORK")} canManageDefaults={data.canManageDefaultCategories} onClose={() => setCategoryManagerOpen(false)} />}
 

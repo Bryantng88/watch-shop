@@ -108,3 +108,8 @@
  .page:has(> .flow > [data-admin-workspace]) > .flow {gap:0;}
  .page:has(> .flow > [data-admin-workspace]) > .flow > header {padding:12px 20px;border-bottom:1px solid color-mix(in srgb,var(--admin-color-divider,#dce4ee) 55%,transparent);}
 }
+
+/* User roles and personal quota are separate facts, not raw database-code metadata. */
+.row.userWithStorage,.columnHeader.userWithStorage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(120px,.7fr) minmax(0,1fr) 60px}
+.roleList{flex-direction:column;gap:4px;font-size:14px;line-height:20px;color:var(--am-body)}
+@container admin-directory (max-width:759px){.row.userWithStorage{grid-template-columns:minmax(0,1fr) 72px}.row.userWithStorage>div:nth-child(4){grid-column:1}.row.userWithStorage>button{grid-column:2;grid-row:1}}

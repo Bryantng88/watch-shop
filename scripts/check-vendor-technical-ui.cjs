@@ -134,7 +134,7 @@ const mode=new URLSearchParams(location.search).get('mode');if(mode==='progress'
     await page.goto(url+'?mode=username-user');await page.getByLabel('Email người dùng',{exact:true}).fill('staff@system.local');await page.getByLabel('Mật khẩu (bắt buộc)',{exact:true}).fill('Fixture-only-password');await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).click();await page.getByText('Dùng email thật của người dùng, không dùng địa chỉ @system.local.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.__requests.length),0);
     for(const width of [390,1440]) {
       await page.setViewportSize({width,height:900});await page.goto(url+'?mode=storage-user');
-      await page.getByText('Kho riêng: 0 MB',{exact:true}).waitFor();await page.getByText('Chưa cập nhật email thật',{exact:true}).waitFor();assert(!await page.getByText('owner@system.local',{exact:true}).count());
+      const storageRow=page.getByRole('listitem').filter({has:page.getByRole('heading',{name:'Long',exact:true})});await storageRow.getByText('0 MB',{exact:true}).waitFor();if(width===1440)await page.getByText('Kho riêng',{exact:true}).waitFor();await page.getByText('Chưa cập nhật email thật',{exact:true}).waitFor();assert(!await page.getByText('owner@system.local',{exact:true}).count());
       await page.getByRole('button',{name:'Cấp hoặc đổi dung lượng cho Long',exact:true}).click();
       const quota=page.getByLabel('Dung lượng Kho riêng (MB)',{exact:true});await quota.waitFor();
       assert.equal(await quota.evaluate(input=>input===document.activeElement),true,'quota action focuses the quota field');

@@ -62,7 +62,7 @@ export function OperationWorkspaceLayout({
               </AdminButton>
               {active && stages.length > 0 && <div className={styles.stages} role="group" aria-label={`Giai đoạn ${group.label}`}>
                 {stages.map((stage) => <AdminButton variant="contextual" key={stage.key} type="button"
-                  className={styles.stageButton} aria-pressed={stage.key === activeStage}
+                  className={`${split.navigationLink} ${styles.stageButton}`} aria-pressed={stage.key === activeStage}
                   onClick={() => onStageChange(stage.key)}>
                   <span>{stage.label}</span>
                   {stage.count !== undefined && <span className={styles.count}>{countLabel(stage.count)}</span>}

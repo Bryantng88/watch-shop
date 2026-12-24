@@ -1,10 +1,11 @@
 "use client";
+import {AdminSearchField} from "@/domains/shared/ui/admin-design-contract/AdminSearchField";
 import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 
 import { AdminButton, AdminDisclosureSummary } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useRef, type ReactNode } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
 import { AdminRefreshAction, AdminIconViewSwitch } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
 import { AdminViewTabs } from "@/domains/shared/ui/admin-design-contract";
@@ -99,16 +100,8 @@ export default function SpaceFilterBar({
     )}>
       <div className="flex flex-wrap items-center gap-2">
         {onSearchChange ? (
-          <label className="flex h-11 min-w-0 basis-full items-center sm:basis-0 sm:flex-1 gap-2 rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-slate-400">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
-            <input
-              aria-label={searchPlaceholder}
-              value={searchValue}
-              onChange={(event) => onSearchChange(event.target.value)}
-              placeholder={searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-            />
-          </label>
+          <AdminSearchField aria-label={searchPlaceholder} value={searchValue} onChange={event=>onSearchChange(event.target.value)} placeholder={searchPlaceholder}/>
+
         ) : null}
 
         {selectFilters.length ? (

@@ -121,6 +121,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
         );
         const row = page.locator("[data-work-row]").first(),
           date = row.locator("[data-work-created-at]");
+        if(width<=760){assert.equal(await date.isVisible(),false,"mobile keeps creation date in details, not the list");continue;}
         assert.equal(await row.locator("[data-work-meta]").getByText(/^Tạo /).count(),0,"creation date is not duplicated in metadata");
         assert.equal(await date.locator("time").evaluate(el => getComputedStyle(el).color), await row.getByRole("button", { name: /^Mở CV/ }).evaluate(el => getComputedStyle(el).color), "creation date has title contrast");
         assert.equal(await page.locator("[data-work-list-columns]").count(),0,"redundant column headings stay removed");
@@ -162,7 +163,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
     await page.getByRole("dialog").waitFor();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS creation date: actual createdAt timestamps, fixed aligned desktop column, metadata on narrow panes, title separation, Light/Midnight, 320/390/768/1440, split calendar and detail opening.",
+      "PASS creation date: actual createdAt timestamps, fixed aligned desktop column, hidden mobile creation metadata, title separation, Light/Midnight, 320/390/768/1440, split calendar and detail opening.",
     );
   } finally {
     await browser.close();

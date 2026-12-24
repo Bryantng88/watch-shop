@@ -9,6 +9,11 @@ on:
       - 'src/domains/shared/ui/navigation/section-navigation.ts'
       - 'src/domains/trading/shared/trading-navigation.ts'
       - 'scripts/check-admin-navigation.cjs'
+      - 'scripts/check-workspace-visual-regressions.cjs'
+      - 'src/domains/shared/ui/admin-design-contract/AdminSearchField*'
+      - 'src/domains/shared/identity/role-presentation.ts'
+      - 'src/domains/coordination/ui/OperationWorkspaceLayout*'
+      - 'src/domains/shared/ui/navigation/MobileBusinessWorkspace*'
       - 'scripts/check-admin-simple-palettes.cjs'
       - 'scripts/check-mobile-navigation-persistence.cjs'
       - 'scripts/generate-admin-interaction-adapter.py'
@@ -69,5 +74,9 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
       - run: node scripts/user-avatar/browser.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright
+
+      - run: node scripts/check-workspace-visual-regressions.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/admin-navigation-browser/node_modules/playwright

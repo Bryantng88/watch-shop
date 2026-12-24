@@ -23,9 +23,7 @@ preserves the saved price preference rather than overwriting it from a stale tab
 Workspace chrome correction (2026-12-23): each area has one circular `…` command
 menu containing both creation and management commands, retaining the caller's
 permission conditions. Do not render an adjacent standalone `+` for the same area.
-The chat roster and Work pane own separate command/control contexts. Work view,
-scope/type filters and merge tools stay visible in a compact row below its header;
-opening the command menu is not required to discover filtering. The roster/chat
+The chat roster and Work pane own separate command/control contexts. On desktop, Work view, scope/type filters and merge tools stay visible below its header. On mobile Work, use Search and Filter in the header, matching the other business tabs; quick creation has a separate bottom action above navigation. Desktop retains its command menu. The roster/chat
 and chat/Work separators support independent pointer/keyboard resizing and saved
 widths; mobile renders a single pane without resize controls. On mobile business
 headers, retain the blue surface and plain title, without the decorative desktop
@@ -2646,7 +2644,7 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses the shared ProgressMetric task appearance to match Work: normal-weight inline done/total, a 36px × 4px track and a secondary percentage. Mobile uses a 24px × 3px track and hides the percentage while preserving the fraction and accessible progress value. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and a small check beside Đã xong, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Technical case list progress uses the shared ProgressMetric summary appearance:14px semibold done/total, a quiet12px percentage and a6px track, retaining the same readable summary on mobile. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and normal body-tone Đã xong without a check icon, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 
@@ -2772,9 +2770,7 @@ unchanged.
 
 Messages, Work, Watches, Technical and Media share MobileTabHeader.module.css: a
 64px blue primary band, 20px/28px bold title, 16px title inset, 12px trailing
-action inset and 44px touch targets. Business filters/counts stay in their own
-secondary row below the band rather than changing its height. Existing summary
-controls are moved by layout without duplicating their state or callbacks.
+action inset and 44px touch targets. On mobile there is no secondary status/count/quick-filter row. Move all business views and statuses into the existing header filter panel. Work uses the same dedicated filter button and collapses its tools beneath it; desktop keeps its existing summaries and visible tools. Preserve query values, counts, callbacks and permissions.
 Desktop heading layout is unchanged.
 
 Messages keeps 12px of space before the first conversation. Push settings live
@@ -2833,3 +2829,42 @@ within16MP, orient and normalize to512px WebP without embedded metadata using
 the existing media storage. New references are target-user-bound managed keys;
 unchanged legacy references remain valid. Never delete an old/shared avatar.
 Regressions: node scripts/check-admin-user-avatar.cjs; node scripts/user-avatar/browser.cjs.
+
+### Visual regression corrections (2026-12-23)
+
+Operations navigation uses the same navigation font/line-height tokens for module
+labels and stage children; no independent13px override. Technical case progress
+uses the shared summary appearance:14px semibold fraction, quiet12px percentage,
+6px track. Only the completed track has a subtle success color; Đã xong stays
+normal body-colored text without a check icon. Preserve real done/total/stage.
+
+Users render friendly, deduplicated role labels through shared role presentation,
+never internal role codes; role IDs still own editing/authorization. Personal
+storage belongs in a separate named column, with its existing edit action.
+AdminSearchField is shared by Users and SpaceFilterBar; native search submission,
+controlled queries, permission guards and clearing remain owned by the caller.
+
+Simple notification items have a quiet soft surface and a1px semantic divider
+border. Unread items use the focus surface; read state and hit targets are kept.
+Mobile uses one64px header without a secondary quick-filter/count row. All status/view controls are reached from the header filter button. Collapsed panels reserve no space; retain one header-to-content gap and preserve desktop summaries.
+
+Mobile Work list refinement: the header filter panel exposes Status, Scope and Work
+category as direct labeled fields, without another filter popup or nested view
+menu. Desktop retains its existing tools. Mobile rows prioritize a two-line title,
+schedule/sharing and checklist progress; creation date and internal CV code stay
+in the detail/desktop view. Category identity uses the shared circular color system glyphs, matching Notification
+(WatchShop/storefront with watch, cafe/steaming cup, event/calendar, personal/profile, Codex/code window, known domain glyphs and a neutral
+work fallback), retaining an accessible category label. Do not create an unrelated
+colored avatar alphabet or hide actionable overdue/attachment/sharing indicators.
+
+Work category illustrations extend SystemIdentityIcon and its managed catalog,
+using the Notification family: solid circular domain tone, a translucent rear
+layer and a white foreground pictogram. Category illustrations must carry distinct
+meaning rather than repeating the generic watch glyph. Existing line/soft variants
+remain available for placements that require quieter navigation icons.
+
+Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.
+
+Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses the original layered white storefront with its striped awning and a small watch dial at the lower right, on a warm terracotta-red brown background.
+
+Mobile Work title search shares the authorized list predicate and pagination query/cache key, with a120-character limit. Search combines with status/scope/category and refreshes counts; it does not search only the currently loaded page.

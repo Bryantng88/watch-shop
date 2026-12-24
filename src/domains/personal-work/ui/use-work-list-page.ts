@@ -5,7 +5,7 @@ import {loadPersonalWorkPageAction} from "../actions/personal-work.actions";
 import type {PersonalWorkItem, PersonalWorkListPage, PersonalWorkPageData} from "../shared/personal-work.types";
 import type {WorkListQuery} from "../shared/work-list-query";
 
-const queryKey=(query:WorkListQuery)=>JSON.stringify([query.view,query.scope,query.domain,query.day]);
+const queryKey=(query:WorkListQuery)=>JSON.stringify([query.view,query.scope,query.domain,query.day,query.q?.trim()||""]);
 // Link-only calendar refreshes do not invalidate rows or queue another list action.
 function indexRevision(items:PersonalWorkItem[]){return JSON.stringify([...items].sort((a,b)=>a.id.localeCompare(b.id)).map(item=>[item.id,item.updatedAt,item.status,item.dueAt,item.scheduledEndAt,item.estimatedDays,item.progressPercent,item.progressMode,item.checklistLockedAt,item.category,item.workType,item.access,item.assignedToMe,item.assignee,item.owner,item.tags,item.sharedWith,item.checklistOnly,item.checklist]));}
 

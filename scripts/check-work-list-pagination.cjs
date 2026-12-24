@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  const list=page.locator('[data-work-scroll]');
  const initialHeight=await list.evaluate(el=>el.clientHeight);const bodyHeight=await page.evaluate(()=>document.documentElement.scrollHeight);assert.ok(initialHeight>=280&&initialHeight<=900,'workspace scroll owner fits inside viewport');assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight));
  const nav=page.getByRole('button',{name:'Hiển thị công việc',exact:true});
- const openView=async()=>{if(!await nav.isVisible())await page.getByRole('button',{name:'Tìm kiếm và lọc',exact:true}).click();await nav.click();};
+ const openView=async()=>{if(!await nav.isVisible())await page.getByRole('button',{name:/^(Tìm kiếm và lọc|Bộ lọc và thao tác)$/}).click();await nav.click();};
  const chooseView=async label=>{await openView();await page.getByRole('menuitem',{name:label,exact:true}).click();};
  await openView();
  for(const name of ['Hôm nay · 88','Tất cả · 88','Đã xong · 8'])assert.equal(await page.getByRole('menuitem',{name,exact:true}).isVisible(),true);
