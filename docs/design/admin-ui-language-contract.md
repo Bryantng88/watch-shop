@@ -1,5 +1,28 @@
 # Admin UI language contract — v2
 
+Mobile daily-work refinement: Work filter fields (status, scope and category) share
+one compact three-column row with 44px controls and accessible labels. Counts stay
+in list summaries/desktop controls. In Work rows, keep the category illustration
+as the primary identity; show a muted text sharing trigger instead of an adjacent
+user avatar on mobile, retaining the same sharing popup and desktop avatar.
+The text trigger includes the owner's display name. All colored system identity
+icons default to compact artwork (88% foreground scale) inside their unchanged
+colored circles: module headers, navigation identities, Work categories,
+Notification and the icon library use this single shared default. Line/soft
+variants, action icons, mobile tab glyphs and Android monochrome badges retain
+their separate placement rules.
+Work and Technical use the shared `MobileQuickCreate` 48px icon-only `+` action
+above bottom navigation, with descriptive accessible names and existing permission
+checks. Technical intake reuses the same service-owned command flow in `AdminPanel`.
+The mobile Messages header `…` has no painted circular background; desktop keeps
+its existing circle. Preserve focus indication and the menu's behavior.
+PR283 scope: only system identity artwork sizing applies globally. All other
+visual refinements are limited to widths up to 760px. The existing desktop
+technical-intake dialog and coordination workspace remain unchanged; the new
+MobileTechnicalIntake is reachable only from the mobile quick-create action and
+closes on a transition to desktop width. Desktop sharing avatars and work controls
+retain their original presentation.
+
 Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe
 [vendor-reconciliation-detail.md](vendor-reconciliation-detail.md): giữ tổng thu/chi ở cấp
 chứng từ, giá từng chiếc lấy từ dòng giao dịch và trạng thái receipt thực; dùng chung

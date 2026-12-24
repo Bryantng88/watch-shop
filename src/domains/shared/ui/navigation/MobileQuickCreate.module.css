@@ -1,0 +1,6 @@
+.action.action{display:none!important;}
+@media(max-width:760px){
+ .action.action{display:grid!important;place-items:center;position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:20;box-sizing:border-box;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;border-radius:50%!important;}
+ .action.action svg{width:24px;height:24px;}
+ .action.action[aria-expanded=true] svg{transform:rotate(45deg);}
+}

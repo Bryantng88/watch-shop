@@ -180,9 +180,20 @@
 
 .mobileQuickCreate{display:none;}
 @media(max-width:760px){
- .mobileQuickCreate{display:block;position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:20;}
- .mobileQuickCreate>button{min-height:44px;border-radius:24px;padding:10px 16px;}
+ .mobileQuickCreate{display:contents;}
+
  .workspaceWorkBody{padding-bottom:64px;}
 }
 
 @media(min-width:761px){.mobileWorkSearch{display:none!important;}}
+
+.mobileShareLabel{display:none;}
+.desktopShareAvatar{display:contents;}
+@media(max-width:760px){
+ .desktopShareAvatar{display:none;}.mobileShareLabel{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;color:var(--admin-color-muted,#64748b);}
+ .meta button:has(.mobileShareLabel){padding:0!important;}
+ .mobileQuickCreate{display:contents;}
+ .workspaceWorkTools>.toolbar>.mobileFilterFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+ .mobileFilterFields label{gap:4px;font-size:11px;}
+ .mobileFilterFields select{min-width:0;min-height:44px;padding:8px 20px 8px 8px;font-size:16px;}
+}
