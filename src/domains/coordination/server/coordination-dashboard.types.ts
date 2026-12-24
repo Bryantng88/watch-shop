@@ -145,9 +145,6 @@ export type CoordinationMediaBoardItemDTO = {
   mediaWorkProgress: QueueItemDTO["mediaWorkProgress"];
   postTargets: QueueItemDTO["preview"]["postTargets"];
   manualTransitions: QueueItemDTO["manualTransitions"];
-  commentCount: number;
-  mentionedMeCount: number;
-  unreadMentionCount: number;
   updatedAt: string | null;
   lastUpdatedBy: {
     label: string;

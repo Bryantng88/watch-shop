@@ -18,15 +18,6 @@ export type AppendTimelineEntryInput = {
     metadataJson?: Prisma.InputJsonValue;
 };
 
-export type CreateUserCommentInput = {
-    targetType: string;
-    targetId: string;
-    actorUserId?: string | null;
-    body: string;
-    visibility?: string | null;
-    metadataJson?: Prisma.InputJsonValue;
-};
-
 export async function upsertTimelineEntryRecord(
     db: DB,
     input: AppendTimelineEntryInput,
@@ -79,26 +70,10 @@ export async function listTimelineEntryRecords(
         where: {
             containerType: input.containerType,
             containerId: input.containerId,
+            sourceType: { not: TimelineSourceType.USER_COMMENT },
         },
         orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
         take: input.limit,
     });
 }
 
-export async function createUserCommentRecord(
-    db: DB,
-    input: CreateUserCommentInput,
-) {
-    const client = dbOrTx(db);
-
-    return client.userComment.create({
-        data: {
-            targetType: input.targetType,
-            targetId: input.targetId,
-            actorUserId: input.actorUserId ?? null,
-            body: input.body,
-            visibility: input.visibility || "INTERNAL",
-            metadataJson: input.metadataJson ?? undefined,
-        },
-    });
-}

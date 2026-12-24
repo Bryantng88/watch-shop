@@ -8,7 +8,6 @@ import { Prisma, TaskExecutionActionType, TaskExecutionTargetType, TaskStatus, T
 import { requirePermission } from "@/server/auth/requirePermission";
 import { PERMISSIONS } from "@/constants/permissions";
 import { prisma, withDbTransaction } from "@/server/db/client";
-import { upsertTaskNotification } from "@/domains/notification/notification.repo";
 import {
   changeTaskStatus,
   completeTasksByIds,
@@ -44,14 +43,13 @@ import {
 
 } from "../server/core/task.repo";
 import { recordBusinessEvent } from "@/domains/event/server/business-event.service";
-import { parseWorkspaceDefinitionSnapshot, resolveWorkspaceCapabilities } from "@/domains/blueprint/shared/workspace-capabilities";
+import { parseWorkspaceDefinitionSnapshot } from "@/domains/blueprint/shared/workspace-capabilities";
 import { setTargetTagsRepo } from "../server/core/task.repo";
 
 import {
   AppTagOwnerType,
   AppTagTargetType,
 } from "@prisma/client";
-import { addActivityReply, createDiscussionActivity } from "../server/activity";
 import {
   applyManualWorkflowAction,
   resolveManualWorkflowAction,
@@ -136,12 +134,6 @@ function cleanText(value: unknown) {
   return String(value ?? "").trim();
 }
 
-function activityContextLabel(targetType: string) {
-  if (targetType === TaskExecutionTargetType.TECHNICAL_ISSUE) return "Board TI kỹ thuật";
-  if (targetType === TaskExecutionTargetType.WATCH) return "Workspace đồng hồ";
-  return "Workspace nghiệp vụ";
-}
-
 function manualActionKeyForBlueprintAction(actionKey: string) {
   if (actionKey === "classify_technical_issue") return "confirm-issue";
   if (actionKey === "close_no_issue") return "close-no-issue";
@@ -149,56 +141,6 @@ function manualActionKeyForBlueprintAction(actionKey: string) {
   if (actionKey === "start_processing") return "start-work";
   if (actionKey === "complete_processing") return "mark-done";
   if (actionKey === "cancel_processing") return "cancel-work";
-  return null;
-}
-
-async function resolveActivityTargetTitle(input: {
-  targetType: string;
-  targetId: string;
-  metadata: Record<string, unknown>;
-}) {
-  const metadataTitle = cleanText(input.metadata.targetTitle) ||
-    cleanText(input.metadata.title);
-
-  if (metadataTitle) return metadataTitle;
-
-  if (input.targetType === TaskExecutionTargetType.WATCH && input.targetId) {
-    const watch = await prisma.watch.findUnique({
-      where: { id: input.targetId },
-      select: {
-        product: {
-          select: {
-            title: true,
-          },
-        },
-      },
-    });
-
-    return cleanText(watch?.product?.title) || null;
-  }
-
-  if (input.targetType === TaskExecutionTargetType.TECHNICAL_ISSUE && input.targetId) {
-    const issue = await prisma.technicalIssue.findUnique({
-      where: { id: input.targetId },
-      select: {
-        serviceRequest: {
-          select: {
-            modelSnapshot: true,
-            skuSnapshot: true,
-            product: { select: { title: true, sku: true } },
-          },
-        },
-      },
-    });
-
-    return cleanText(
-      issue?.serviceRequest?.product?.title ??
-      issue?.serviceRequest?.modelSnapshot ??
-      issue?.serviceRequest?.skuSnapshot ??
-      issue?.serviceRequest?.product?.sku,
-    ) || null;
-  }
-
   return null;
 }
 
@@ -394,11 +336,6 @@ async function requireOperationalPermission(targetType?: string | null, targetId
   }
   const permission = operationalPermission(targetType);
   if (!permission) throw new Error("FORBIDDEN");
-  return requirePermission(permission);
-}
-
-async function getActivityAuth(permission: typeof PERMISSIONS.ACTIVITY_READ | typeof PERMISSIONS.ACTIVITY_EDIT) {
-  await requirePermission(PERMISSIONS.TASK_VIEW);
   return requirePermission(permission);
 }
 
@@ -996,354 +933,19 @@ export async function moveTaskItemAction(input: {
   return { ok: true, ...result };
 }
 
-export async function addTaskItemActivityReplyAction(input: {
-  activityId: string;
-  body: string;
-  mentionedUserIds?: string[];
-}) {
-  const auth = await getActivityAuth(PERMISSIONS.ACTIVITY_EDIT);
-  const activityId = String(input.activityId ?? "").trim();
-  const body = String(input.body ?? "").trim();
-
-  if (!activityId) throw new Error("Missing activityId");
-  if (!body) throw new Error("Vui lòng nhập nội dung trao đổi.");
-  const requestedMentionIds = Array.from(new Set((input.mentionedUserIds ?? []).map(cleanText).filter(Boolean)));
-  const mentionedUsers = requestedMentionIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: requestedMentionIds }, isActive: true },
-        select: { id: true, name: true, email: true },
-      })
-    : [];
-
-  const activity = await prisma.taskItemActivity.findUnique({
-    where: { id: activityId },
-    select: {
-      id: true,
-      title: true,
-      body: true,
-      sourceType: true,
-      sourceId: true,
-      metadataJson: true,
-      taskItemId: true,
-      taskItem: {
-        select: {
-          id: true,
-          title: true,
-          note: true,
-          userId: true,
-          assignedToUserId: true,
-          status: true,
-          taskId: true,
-          task: {
-            select: {
-              id: true,
-              title: true,
-              periodKey: true,
-              kind: true,
-              createdByUserId: true,
-              assignedToUserId: true,
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!activity?.taskItem?.task || activity.taskItem.task.kind === "PERSONAL") throw new Error("Activity không tồn tại.");
-  if (asRecord(activity.metadataJson).targetType === "TECHNICAL_ISSUE") {
-    throw new Error("Bình luận Kỹ thuật đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
-  }
-  const workspaceTask = activity.taskItem.task;
-  if (!resolveWorkspaceCapabilities({ note: activity.taskItem.note }).discussion) {
-    throw new Error("Workspace này không bật trao đổi.");
-  }
-
-  const reply = await addActivityReply({
-    activityId,
-    body,
-    actorUserId: getAuthUserId(auth),
-    metadataJson: {
-      mentionedUserIds: mentionedUsers.map((user) => user.id),
-      mentions: mentionedUsers.map((user) => ({ id: user.id, label: user.name || user.email })),
-    },
-  });
-
-  if (activity?.taskItemId) {
-    const actor = authActorLabel(auth);
-    const actorName = String(actor.name || actor.email || "System");
-    const activityMetadata = asRecord(activity.metadataJson);
-    const targetType = cleanText(activityMetadata.targetType);
-    const targetId = cleanText(activityMetadata.targetId);
-    const targetTitle = await resolveActivityTargetTitle({
-      targetType,
-      targetId,
-      metadata: activityMetadata,
-    });
-    const watchTitle = targetType === TaskExecutionTargetType.WATCH ||
-      targetType === TaskExecutionTargetType.TECHNICAL_ISSUE
-      ? targetTitle
-      : null;
-
-    await recordBusinessEvent(prisma, {
-      eventKey: "task.item.activity.commented",
-      targetType: "TASK_ITEM",
-      targetId: reply.id,
-      actorUserId: getAuthUserId(auth),
-      payload: {
-        taskItemId: activity.taskItemId,
-        targetTaskItemId: activity.taskItemId,
-        taskItemTitle: activity.taskItem?.title ?? null,
-        taskItemStatus: activity.taskItem?.status ?? null,
-        targetType: targetType || null,
-        targetId: targetId || null,
-        targetTitle,
-        watchTitle,
-        contextTitle: activityContextLabel(targetType),
-        route: "/admin/coordination/operation",
-        taskId: activity.taskItem?.taskId ?? null,
-        taskTitle: activity.taskItem?.task?.title ?? null,
-        periodKey: activity.taskItem?.task?.periodKey ?? null,
-        activityId: activity.id,
-        activityTitle: activity.title,
-        activityBody: activity.body ?? null,
-        activitySourceType: activity.sourceType,
-        activitySourceId: activity.sourceId ?? null,
-        replyId: reply.id,
-        replyBody: reply.body,
-        mentionedUserIds: mentionedUsers.map((user) => user.id),
-        mentionedUsers: mentionedUsers.map((user) => ({ id: user.id, label: user.name || user.email })),
-        actorName,
-        message: `${actorName} commented on ${activity.taskItem?.title ?? "workspace activity"}: ${reply.body}`,
-      },
-    });
-
-    await Promise.all(mentionedUsers
-      .filter((user) => user.id !== getAuthUserId(auth))
-      .map((user) => upsertTaskNotification(prisma, {
-        userId: user.id,
-        taskId: workspaceTask.id,
-        type: "DISCUSSION_MENTION",
-        title: `${actorName} đã nhắc đến bạn`,
-        message: body,
-        priority: "HIGH",
-        metadata: {
-          route: "/admin/coordination/operation",
-          taskItemId: activity.taskItemId,
-          activityId: activity.id,
-          replyId: reply.id,
-        },
-      })));
-  }
-
-  revalidatePath("/admin/task-items");
-  if (activity?.taskItemId) {
-    revalidatePath(`/admin/task-items/${activity.taskItemId}`);
-  }
-
-  return { ok: true, reply };
+export async function addTaskItemActivityReplyAction(_input: { activityId: string; body: string; mentionedUserIds?: string[] }) {
+  void _input;
+  throw new Error("Bình luận nghiệp vụ đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
 }
 
-export async function addTaskItemDiscussionAction(input: {
-  taskItemId: string;
-  targetType: string;
-  targetId: string;
-  body: string;
-  mentionedUserIds?: string[];
-}) {
-  const auth = await getActivityAuth(PERMISSIONS.ACTIVITY_EDIT);
-  const taskItemId = cleanText(input.taskItemId);
-  const targetType = cleanText(input.targetType);
-  const targetId = cleanText(input.targetId);
-  const body = cleanText(input.body);
-  if (targetType.toUpperCase() === "TECHNICAL_ISSUE") {
-    throw new Error("Bình luận Kỹ thuật đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
-  }
-
-  if (!taskItemId || !targetType || !targetId) throw new Error("Thiếu ngữ cảnh trao đổi.");
-  if (!body) throw new Error("Vui lòng nhập nội dung trao đổi.");
-  const requestedMentionIds = Array.from(new Set((input.mentionedUserIds ?? []).map(cleanText).filter(Boolean)));
-  const mentionedUsers = requestedMentionIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: requestedMentionIds }, isActive: true },
-        select: { id: true, name: true, email: true },
-      })
-    : [];
-
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
-    select: {
-      id: true,
-      title: true,
-      status: true,
-      note: true,
-      userId: true,
-      assignedToUserId: true,
-      task: {
-        select: {
-          id: true,
-          title: true,
-          periodKey: true,
-          kind: true,
-          createdByUserId: true,
-          assignedToUserId: true,
-        },
-      },
-    },
-  });
-
-  if (!taskItem?.task || taskItem.task.kind === "PERSONAL") throw new Error("Workspace không tồn tại.");
-  const workspaceTask = taskItem.task;
-  if (!resolveWorkspaceCapabilities({ note: taskItem.note }).discussion) {
-    throw new Error("Workspace này không bật trao đổi.");
-  }
-
-  const activity = await createDiscussionActivity({
-    taskItemId,
-    title: "Trao đổi nghiệp vụ",
-    body,
-    actorUserId: getAuthUserId(auth),
-    metadataJson: {
-      targetType,
-      targetId,
-      mentionedUserIds: mentionedUsers.map((user) => user.id),
-      mentions: mentionedUsers.map((user) => ({ id: user.id, label: user.name || user.email })),
-    },
-  });
-
-  const actor = authActorLabel(auth);
-  const actorName = String(actor.name || actor.email || "System");
-  const targetTitle = await resolveActivityTargetTitle({
-    targetType,
-    targetId,
-    metadata: {},
-  });
-  const watchTitle = targetType === TaskExecutionTargetType.WATCH
-    ? targetTitle
-    : null;
-
-  await recordBusinessEvent(prisma, {
-    eventKey: "task.item.activity.commented",
-    targetType: "TASK_ITEM",
-    targetId: activity.id,
-    actorUserId: getAuthUserId(auth),
-    payload: {
-      taskItemId,
-      targetTaskItemId: taskItemId,
-      taskItemTitle: taskItem.title,
-      taskItemStatus: taskItem.status,
-      targetType,
-      targetId,
-      targetTitle,
-      watchTitle,
-      contextTitle: activityContextLabel(targetType),
-      route: "/admin/coordination/operation",
-      taskId: workspaceTask.id,
-      taskTitle: taskItem.task.title,
-      periodKey: taskItem.task.periodKey,
-      activityId: activity.id,
-      activityTitle: activity.title,
-      activityBody: activity.body ?? null,
-      activitySourceType: activity.sourceType,
-      activitySourceId: activity.sourceId ?? null,
-      replyId: activity.id,
-      replyBody: body,
-      actorName,
-      mentionedUserIds: mentionedUsers.map((user) => user.id),
-      mentionedUsers: mentionedUsers.map((user) => ({ id: user.id, label: user.name || user.email })),
-      message: `${actorName} commented on ${taskItem.title}: ${body}`,
-    },
-  });
-
-  await Promise.all(mentionedUsers
-    .filter((user) => user.id !== getAuthUserId(auth))
-    .map((user) => upsertTaskNotification(prisma, {
-      userId: user.id,
-      taskId: workspaceTask.id,
-      type: "DISCUSSION_MENTION",
-      title: `${actorName} đã nhắc đến bạn`,
-      message: body,
-      priority: "HIGH",
-      metadata: {
-        route: "/admin/coordination/operation",
-        taskItemId,
-        activityId: activity.id,
-        targetType,
-        targetId,
-      },
-    })));
-
-  revalidatePath(`/admin/task-items/${taskItemId}`);
-  return { ok: true, activityId: activity.id };
+export async function addTaskItemDiscussionAction(_input: { taskItemId: string; targetType: string; targetId: string; body: string; mentionedUserIds?: string[] }) {
+  void _input;
+  throw new Error("Bình luận nghiệp vụ đã ngừng sử dụng. Vui lòng dùng Trao đổi.");
 }
 
-export async function markTaskItemMentionsReadAction(input: {
-  taskItemId: string;
-  targetType?: string;
-  targetId?: string;
-}) {
-  const auth = await getActivityAuth(PERMISSIONS.ACTIVITY_READ);
-  const userId = getAuthUserId(auth);
-  const taskItemId = cleanText(input.taskItemId);
-  const targetType = cleanText(input.targetType);
-  const targetId = cleanText(input.targetId);
-  if (targetType.toUpperCase() === "TECHNICAL_ISSUE") return { ok: true, updated: 0 };
-  if (!userId || !taskItemId) return { ok: true, updated: 0 };
-
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
-    select: { id: true, note: true, userId: true, assignedToUserId: true, task: { select: { id: true, createdByUserId: true, assignedToUserId: true } } },
-  });
-  if (!taskItem?.task) return { ok: true, updated: 0 };
-  const activities = await prisma.taskItemActivity.findMany({
-    where: { taskItemId },
-    select: { id: true, metadataJson: true, replies: { select: { id: true, metadataJson: true } } },
-  });
-  let updated = 0;
-  const readActivityIds: string[] = [];
-  const readReplyIds: string[] = [];
-  await prisma.$transaction(async (tx) => {
-    for (const activity of activities) {
-      const metadata = asRecord(activity.metadataJson);
-      if (metadata.targetType === "TECHNICAL_ISSUE") continue;
-      if (targetType && targetId && (
-        cleanText(metadata.targetType) !== targetType || cleanText(metadata.targetId) !== targetId
-      )) continue;
-      const mentionedIds = Array.isArray(metadata.mentionedUserIds) ? metadata.mentionedUserIds.map(String) : [];
-      const readIds = Array.isArray(metadata.mentionReadByUserIds) ? metadata.mentionReadByUserIds.map(String) : [];
-      if (mentionedIds.includes(userId) && !readIds.includes(userId)) {
-        await tx.taskItemActivity.update({ where: { id: activity.id }, data: { metadataJson: { ...metadata, mentionReadByUserIds: [...readIds, userId] } } });
-        updated += 1;
-        readActivityIds.push(activity.id);
-      }
-      for (const reply of activity.replies) {
-        const replyMetadata = asRecord(reply.metadataJson);
-        const replyMentionIds = Array.isArray(replyMetadata.mentionedUserIds) ? replyMetadata.mentionedUserIds.map(String) : [];
-        const replyReadIds = Array.isArray(replyMetadata.mentionReadByUserIds) ? replyMetadata.mentionReadByUserIds.map(String) : [];
-        if (!replyMentionIds.includes(userId) || replyReadIds.includes(userId)) continue;
-        await tx.taskItemActivityReply.update({ where: { id: reply.id }, data: { metadataJson: { ...replyMetadata, mentionReadByUserIds: [...replyReadIds, userId] } } });
-        updated += 1;
-        readReplyIds.push(reply.id);
-      }
-    }
-  });
-  if (updated) {
-    const mentionNotifications = await prisma.notification.findMany({
-      where: { userId, taskId: taskItem.task.id, type: "DISCUSSION_MENTION", isRead: false },
-      select: { id: true, metadata: true },
-    });
-    const notificationIds = mentionNotifications
-      .filter((notification) => {
-        const metadata = asRecord(notification.metadata);
-        return readActivityIds.includes(cleanText(metadata.activityId)) ||
-          readReplyIds.includes(cleanText(metadata.replyId));
-      })
-      .map((notification) => notification.id);
-    await prisma.notification.updateMany({
-      where: { id: { in: notificationIds } },
-      data: { isRead: true, updatedAt: new Date() },
-    });
-  }
-  return { ok: true, updated };
+export async function markTaskItemMentionsReadAction(_input: { taskItemId: string; targetType?: string; targetId?: string }) {
+  void _input;
+  return { ok: true, updated: 0 };
 }
 
 export async function applyQueueItemManualTransitionAction(input: {

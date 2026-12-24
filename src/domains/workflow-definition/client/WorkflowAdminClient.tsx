@@ -277,7 +277,7 @@ function draftWorkspaceDefinition(
   experience: BlueprintExperience,
 ): BlueprintWorkspaceDefinition {
   if (draft.blueprintJson?.workspaceDefinition) {
-    return draft.blueprintJson.workspaceDefinition;
+    return { ...draft.blueprintJson.workspaceDefinition, defaultView: draft.blueprintJson.workspaceDefinition.defaultView === "discussion" ? "activity" : draft.blueprintJson.workspaceDefinition.defaultView, enabledCapabilities: { ...draft.blueprintJson.workspaceDefinition.enabledCapabilities, discussion: false } };
   }
 
   return {
@@ -292,7 +292,7 @@ function draftWorkspaceDefinition(
       workflow: true,
       items: true,
       activity: true,
-      discussion: true,
+      discussion: false,
       attachments: false,
       checklist: false,
       dueDate: false,
@@ -352,13 +352,6 @@ function workspaceCapabilityCards(
       status: capabilities.activity ? "ACTIVE" : "FUTURE",
       description: "Ghi nhận lịch sử quan trọng từ Item và các bước di chuyển của Workflow.",
       summary: capabilities.activity ? "Hiển thị trong lịch sử Workspace." : null,
-    },
-    {
-      key: "discussion",
-      label: "Discussion",
-      status: capabilities.discussion ? "ACTIVE" : "FUTURE",
-      description: "Giữ trao đổi cộng tác xoay quanh công việc trong Workspace.",
-      summary: capabilities.discussion ? "Đang bật cho cộng tác." : null,
     },
     {
       key: "attachments",
@@ -1844,7 +1837,6 @@ export default function WorkflowAdminClient({
                         <option value="items">Items</option>
                         <option value="activity">Activity</option>
                         <option value="workflow">Workflow</option>
-                        <option value="discussion">Discussion</option>
                         <option value="attachments">Attachments</option>
                         <option value="checklist">Checklist</option>
                         <option value="priority">Priority</option>

@@ -1,16 +1,10 @@
 "use server";
 
 import { technicalIssuePreviewMachineInput } from "@/domains/service/shared/technical-issue-preview-machine";
-import { TaskExecutionActionType, TaskExecutionTargetType } from "@prisma/client";
 import { after } from "next/server";
 import { prisma } from "@/server/db/client";
 import { requirePermission } from "@/server/auth/requirePermission";
 import { PERMISSIONS } from "@/constants/permissions";
-import {
-    getBusinessTargetActivityViewModels,
-    getTaskItemActivityViewModels,
-} from "@/domains/task/server/activity";
-import { resolveWorkspaceCapabilities } from "@/domains/blueprint/shared/workspace-capabilities";
 import { getAuthUserId } from "@/server/auth/auth-user-id";
 import type {
     BusinessEntityPreview,
@@ -74,90 +68,10 @@ function compactId(id: string) {
     return `${id.slice(0, 8)}...${id.slice(-6)}`;
 }
 
-const PREVIEW_TASK_TARGET = {
-    WATCH: TaskExecutionTargetType.WATCH,
-    ORDER: TaskExecutionTargetType.ORDER,
-    SHIPMENT: TaskExecutionTargetType.SHIPMENT,
-    PAYMENT: TaskExecutionTargetType.PAYMENT,
-    SERVICE: TaskExecutionTargetType.SERVICE_REQUEST,
-    TECHNICAL_ISSUE: TaskExecutionTargetType.TECHNICAL_ISSUE,
-    ACQUISITION: TaskExecutionTargetType.ACQUISITION,
-} satisfies Record<BusinessEntityType, TaskExecutionTargetType>;
-
-async function loadPreviewActivity(input: {
-    auth: unknown;
-    type: BusinessEntityType;
-    targetId: string;
-    activityMode?: "ALL" | "DISCUSSION";
-    canRead: boolean;
-    canEdit: boolean;
-}): Promise<BusinessEntityPreview["activity"]> {
-    if (!input.canRead || input.type === "TECHNICAL_ISSUE") return undefined;
-    const taskItem = await prisma.taskExecution.findFirst({
-        where: {
-            targetType: PREVIEW_TASK_TARGET[input.type],
-            targetId: input.targetId,
-            actionType: { not: TaskExecutionActionType.CANCELLED },
-            taskItemId: { not: null },
-            taskItem: { personalOwnerUserId: null, task: { kind: { not: "PERSONAL" } } },
-        },
-        orderBy: { createdAt: "desc" },
-        select: {
-            taskItem: {
-                select: {
-                    id: true,
-                    note: true,
-                },
-            },
-        },
-    });
-    if (!taskItem?.taskItem) return undefined;
-
-    const targetType = PREVIEW_TASK_TARGET[input.type];
-    const [items, users] = await Promise.all([
-        input.activityMode === "DISCUSSION"
-            ? getBusinessTargetActivityViewModels(
-                targetType,
-                input.targetId,
-                8,
-                "DISCUSSION",
-            )
-            : getTaskItemActivityViewModels(taskItem.taskItem.id, {
-                limit: 20,
-                scope: {
-                    targets: [{ targetType, targetId: input.targetId }],
-                    includeWorkspaceLevel: false,
-                },
-            }),
-        input.canEdit
-            ? prisma.user.findMany({
-                where: { isActive: true },
-                orderBy: [{ name: "asc" }, { email: "asc" }],
-                select: { id: true, name: true, email: true, avatarUrl: true },
-            })
-            : Promise.resolve([]),
-    ]);
-    const capabilities = resolveWorkspaceCapabilities({
-        note: taskItem.taskItem.note,
-    });
-    return {
-        taskItemId: taskItem.taskItem.id,
-        discussionEnabled: input.canEdit && capabilities.discussion,
-        viewerUserId: getAuthUserId(input.auth),
-        mentionableUsers: users.map((user) => ({
-            id: user.id,
-            label: user.name || user.email || "Người dùng",
-            avatarUrl: user.avatarUrl,
-        })),
-        items,
-    };
-}
-
-export async function getBusinessEntityPreviewActivityAction(input: { type: BusinessEntityType; id: string }) {
-    const auth = await requirePermission(PERMISSIONS.TASK_VIEW);
-    if (!Object.hasOwn(PREVIEW_TASK_TARGET, input.type) || !input.id?.trim()) throw new Error("Ngữ cảnh xem nhanh không hợp lệ");
-    return loadPreviewActivity({ auth, type: input.type, targetId: input.id.trim(), activityMode: "DISCUSSION",
-        canRead: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ), canEdit: authHasPermission(auth, PERMISSIONS.ACTIVITY_EDIT) });
+// Kept only to fail old deferred discussion requests without loading business data.
+export async function getBusinessEntityPreviewActivityAction(_input: { type: BusinessEntityType; id: string }) {
+    void _input;
+    return undefined;
 }
 
 export async function getBusinessEntityPreviewAction(input: {
@@ -167,8 +81,6 @@ export async function getBusinessEntityPreviewAction(input: {
     deferActivity?: boolean;
 }): Promise<BusinessEntityPreview | null> {
     const auth = await requirePermission("TASK_VIEW");
-    const canReadActivity = authHasPermission(auth, PERMISSIONS.ACTIVITY_READ);
-    const canEditActivity = authHasPermission(auth, PERMISSIONS.ACTIVITY_EDIT);
     const id = input.id?.trim();
     if (!id) return null;
 
@@ -222,6 +134,7 @@ export async function getBusinessEntityPreviewAction(input: {
         });
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "WATCH",
             id: row.id,
             title: product?.title || product?.sku || "Watch",
@@ -267,16 +180,9 @@ export async function getBusinessEntityPreviewAction(input: {
         if (!row) return null;
 
         const firstProduct = row.orderItem?.[0]?.product;
-        const activity = await loadPreviewActivity({
-            auth,
-            type: "ORDER",
-            targetId: row.id,
-            activityMode: input.activityMode,
-            canRead: canReadActivity,
-            canEdit: canEditActivity,
-        });
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "ORDER",
             id: row.id,
             refNo: row.refNo,
@@ -284,7 +190,6 @@ export async function getBusinessEntityPreviewAction(input: {
             subtitle: row.customerName ? `Khách: ${row.customerName}` : compactId(row.id),
             status: row.status,
             imageUrl: imageUrlFromProduct(firstProduct),
-            activity,
             href: `/admin/orders/${row.id}`,
             facts: [
                 { label: "Khách", value: row.customerName || "-" },
@@ -312,23 +217,15 @@ export async function getBusinessEntityPreviewAction(input: {
         });
 
         if (!row) return null;
-        const activity = await loadPreviewActivity({
-            auth,
-            type: "SHIPMENT",
-            targetId: row.id,
-            activityMode: input.activityMode,
-            canRead: canReadActivity,
-            canEdit: canEditActivity,
-        });
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "SHIPMENT",
             id: row.id,
             refNo: row.refNo || row.trackingCode,
             title: row.refNo || row.trackingCode || "Shipment",
             subtitle: row.order?.refNo ? `Order: ${row.order.refNo}` : compactId(row.id),
             status: row.status,
-            activity,
             href: `/admin/shipments/${row.id}`,
             facts: [
                 { label: "Carrier", value: row.carrier || "-" },
@@ -350,6 +247,18 @@ export async function getBusinessEntityPreviewAction(input: {
                             take: 1,
                         },
                     },
+                },
+                // The binding is only for the existing workspace navigation link.
+                TaskExecution: {
+                    where: {
+                        targetType: "SERVICE_REQUEST",
+                        actionType: { not: "CANCELLED" },
+                        taskItemId: { not: null },
+                        taskItem: { personalOwnerUserId: null, task: { kind: { not: "PERSONAL" } } },
+                    },
+                    orderBy: { createdAt: "desc" },
+                    take: 1,
+                    select: { taskItemId: true },
                 },
                 customer: true,
                 vendor: true,
@@ -373,19 +282,10 @@ export async function getBusinessEntityPreviewAction(input: {
 
         if (!row) return null;
 
-        const activity = await loadPreviewActivity({
-            auth,
-            type: "SERVICE",
-            targetId: row.id,
-            activityMode: input.activityMode,
-            canRead: canReadActivity,
-            canEdit: canEditActivity,
-        });
-        const workspaceHref = activity?.taskItemId
-            ? "/admin/coordination/operation"
-            : null;
+        const workspaceHref = row.TaskExecution.length ? "/admin/coordination/operation" : null;
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "SERVICE",
             id: row.id,
             refNo: row.refNo,
@@ -399,7 +299,6 @@ export async function getBusinessEntityPreviewAction(input: {
                 row.product,
                 row.primaryImageUrlSnapshot,
             ),
-            activity,
             href: workspaceHref ?? `/admin/services/${row.id}`,
             facts: [
                 { label: "Status", value: row.status || "-" },
@@ -450,14 +349,6 @@ export async function getBusinessEntityPreviewAction(input: {
     if (input.type === "PAYMENT") {
         const row = await prisma.payment.findUnique({ where: { id } });
         if (!row) return null;
-        const activity = await loadPreviewActivity({
-            auth,
-            type: "PAYMENT",
-            targetId: row.id,
-            activityMode: input.activityMode,
-            canRead: canReadActivity,
-            canEdit: canEditActivity,
-        });
         const owner =
             row.order_id ||
             row.shipment_id ||
@@ -477,7 +368,6 @@ export async function getBusinessEntityPreviewAction(input: {
             title: row.refNo || "Payment",
             subtitle: owner ? `Đối tượng: ${compactId(owner)}` : compactId(row.id),
             status: row.status,
-            activity,
             facts: [
                 { label: "Loại", value: row.type },
                 { label: "Mục đích", value: row.purpose },
@@ -519,17 +409,10 @@ export async function getBusinessEntityPreviewAction(input: {
             },
         });
         if (!row) return null;
-        const activity = await loadPreviewActivity({
-            auth,
-            type: "ACQUISITION",
-            targetId: row.id,
-            activityMode: input.activityMode,
-            canRead: canReadActivity,
-            canEdit: canEditActivity,
-        });
         const firstItem = row.acquisitionItem[0];
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "ACQUISITION",
             id: row.id,
             refNo: row.refNo,
@@ -537,7 +420,6 @@ export async function getBusinessEntityPreviewAction(input: {
             subtitle: row.vendor?.name || row.customer?.name || compactId(row.id),
             status: row.accquisitionStt,
             imageUrl: imageUrlFromProduct(firstItem?.product),
-            activity,
             facts: [
                 { label: "Loại", value: row.type },
                 { label: "Trạng thái", value: row.accquisitionStt },
@@ -626,6 +508,7 @@ export async function getBusinessEntityPreviewAction(input: {
             : [];
 
         return {
+            historyEnabled: authHasPermission(auth, PERMISSIONS.ACTIVITY_READ),
             type: "TECHNICAL_ISSUE",
             id: row.id,
             refNo: sr.refNo,

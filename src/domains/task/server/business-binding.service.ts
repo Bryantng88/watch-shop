@@ -374,7 +374,6 @@ type QueueActivityStats = {
   lastUpdatedBy: QueueItemDTO["lastUpdatedBy"];
   activityCount: number;
   feedbackCount: number;
-  discussionCount: number;
   hasRejectedOrFeedback: boolean;
   hasDoneSignal: boolean;
 };
@@ -518,7 +517,6 @@ function buildQueueActivityStatsFromRows(
       },
       activityCount: Number(row.activityCount),
       feedbackCount: Number(row.feedbackCount),
-      discussionCount: Number(row.discussionCount),
       hasRejectedOrFeedback: Boolean(row.hasRejectedOrFeedback),
       hasDoneSignal: Boolean(row.hasDoneSignal),
     };
@@ -528,7 +526,6 @@ function buildQueueActivityStatsFromRows(
     }
     existing.activityCount += candidate.activityCount;
     existing.feedbackCount += candidate.feedbackCount;
-    existing.discussionCount += candidate.discussionCount;
     existing.hasRejectedOrFeedback ||= candidate.hasRejectedOrFeedback;
     existing.hasDoneSignal ||= candidate.hasDoneSignal;
     if (
@@ -1689,7 +1686,6 @@ export async function listPaymentCollectionQueueItems(
       },
       latestActivityTitle: stats?.latestActivityTitle ?? null,
       feedbackCount: stats?.feedbackCount ?? 0,
-      discussionCount: stats?.discussionCount ?? 0,
       activityCount: stats?.activityCount ?? 0,
       lastUpdatedBy: stats?.lastUpdatedBy ?? null,
       workflowKey: null,
@@ -1824,7 +1820,6 @@ export async function listTaskItemQueueItems(
         lastUpdatedBy: null,
         activityCount: 0,
         feedbackCount: 0,
-        discussionCount: 0,
         hasRejectedOrFeedback: false,
         hasDoneSignal: false,
       };
@@ -1885,7 +1880,6 @@ export async function listTaskItemQueueItems(
         },
         latestActivityTitle: stats.latestActivityTitle,
         feedbackCount: stats.feedbackCount,
-        discussionCount: stats.discussionCount,
         activityCount: stats.activityCount,
         lastUpdatedBy: stats.lastUpdatedBy,
         workflowKey: workflowRuntime?.workflowKey ?? null,

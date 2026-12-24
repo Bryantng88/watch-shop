@@ -46,13 +46,6 @@ function defaultZaloTemplatesForEvent(eventKey: string) {
             messageTemplate: "Khách: {{customerName}}\nLiên hệ: {{phone}}\nWatch: {{itemSummary}}\nTổng tiền: {{orderTotal}}\nThanh toán: {{paymentStatus}}\nGiao hàng: {{deliverySummary}}\nMở xử lý: {{route}}",
         };
     }
-    if (eventKey === "task.item.activity.commented") {
-        return {
-            titleTemplate: "👤 User ({{actorName}}) vừa tạo 1 thảo luận mới:",
-            messageTemplate: "💬 Nội dung: {{replyBody}}\n⌚ Đối tượng: đồng hồ {{watchTitle}}\n🧭 Ngữ cảnh: {{contextTitle}}\n⚡ Activity: {{activityTitle}}\n🔗 Mở xử lý: {{route}}",
-        };
-    }
-
     if (eventKey === "watch.media.ready_for_publish") {
         return {
             titleTemplate: "👤 {{actorName}} vừa duyệt xong media:",

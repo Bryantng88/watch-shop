@@ -790,7 +790,7 @@ export async function approveAssistantPersonalWork(
         await tx.taskItemActivity.create({
           data: {
             taskItemId: item.id,
-            sourceType: "DISCUSSION",
+            sourceType: "SYSTEM",
             actorUserId: userId,
             title: "Giao công việc",
             body: "Giao cho " + (draft.assignee.name || draft.assignee.id),

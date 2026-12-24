@@ -1000,14 +1000,6 @@ export default function FlowItemListView({
                     >
                       <span className={cn("relative shrink-0", isCompact && styles.thumbnail)}>
                         <QueueItemThumbnail item={thumbnailItem as TaskItemQueueItem} interactive={false} />
-                        {item.discussionCount > 0 ? (
-                          <span
-                            title={`${item.discussionCount} comment`}
-                            className="absolute -left-1 -top-1 inline-flex min-h-3.5 min-w-3.5 items-center justify-center rounded-full bg-violet-500 px-0.5 text-[8px] font-bold leading-none text-white shadow-[0_1px_2px_rgba(76,29,149,0.22)] ring-[1.5px] ring-white"
-                          >
-                            {item.discussionCount > 99 ? "99+" : item.discussionCount}
-                          </span>
-                        ) : null}
                       </span>
                       <span className="min-w-0">
                         <span title={item.preview.title || undefined} className={isCompact ? styles.title : "block max-w-[340px] truncate text-sm font-semibold text-slate-950"}>{item.preview.title || "Item chưa đặt tên"}</span>

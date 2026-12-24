@@ -136,7 +136,7 @@ export async function detachPersonalChecklist(
         data: {
           taskItemId: parent.id,
           actorUserId: parent.userId,
-          sourceType: "DISCUSSION",
+          sourceType: "SYSTEM",
           title: "Tách đầu việc thành công việc",
           body: entry.title,
           metadataJson: { checklistItemId: entry.id, linkedWorkId: child.id },

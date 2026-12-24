@@ -7,7 +7,7 @@ export type TaskItemActivityUser = {
   avatarUrl?: string | null;
 };
 
-export type CreateDiscussionActivityInput = {
+export type CreateActivityInput = {
   taskItemId: string;
   title: string;
   body?: string | null;
@@ -15,7 +15,7 @@ export type CreateDiscussionActivityInput = {
   metadataJson?: Prisma.InputJsonValue;
 };
 
-export type CreateSystemActivityInput = CreateDiscussionActivityInput & {
+export type CreateSystemActivityInput = CreateActivityInput & {
   sourceId?: string | null;
 };
 
@@ -24,13 +24,6 @@ export type CreateBusinessEventActivityInput = {
   sourceId: string;
   title: string;
   body?: string | null;
-  actorUserId?: string | null;
-  metadataJson?: Prisma.InputJsonValue;
-};
-
-export type AddActivityReplyInput = {
-  activityId: string;
-  body: string;
   actorUserId?: string | null;
   metadataJson?: Prisma.InputJsonValue;
 };
@@ -61,16 +54,6 @@ export type TaskItemActivityFeedbackViewModel = {
   message: string;
 };
 
-export type TaskItemActivityReplyViewModel = {
-  id: string;
-  body: string;
-  actorUserId: string | null;
-  actorLabel: string;
-  actorAvatarUrl: string | null;
-  createdAt: string;
-  metadataJson: Prisma.JsonValue | null;
-};
-
 export type TaskItemActivityViewModel = {
   id: string;
   sourceType: ActivitySourceType;
@@ -85,6 +68,5 @@ export type TaskItemActivityViewModel = {
   tone: "rose" | "green" | "blue" | "slate";
   icon: "event" | "message" | "system";
   feedback: TaskItemActivityFeedbackViewModel | null;
-  replies: TaskItemActivityReplyViewModel[];
   metadataJson: Prisma.JsonValue | null;
 };

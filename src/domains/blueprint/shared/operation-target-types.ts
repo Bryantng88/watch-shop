@@ -123,7 +123,6 @@ export const OPERATION_TARGET_TYPE_OPTIONS: OperationTargetTypeOption[] = [
     eventKeys: [
       { key: "task.item.created", label: "Task item được tạo" },
       { key: "task.item.moved", label: "Task item được chuyển" },
-      { key: "task.item.activity.commented", label: "Task item có bình luận" },
     ],
     defaultActionKey: "review_task_item",
     defaultCommand: "domain.reviewTaskItem",

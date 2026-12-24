@@ -1411,81 +1411,7 @@ async function loadMediaBoardFromProjection(input: {
   });
   const total = stages.reduce((sum, stage) => sum + (projection.totals.get(stage) ?? 0), 0);
   if (!total) return null;
-  const taskItemIds = projection.rows.map((row) => row.workspaceTaskItemId).filter(Boolean);
-  const activities = input.viewerUserId && taskItemIds.length
-    ? await input.db.taskItemActivity.findMany({
-        where: {
-          taskItemId: { in: taskItemIds },
-          OR: [
-            {
-              metadataJson: {
-                path: ["mentionedUserIds"],
-                array_contains: [input.viewerUserId!],
-              },
-            },
-            {
-              replies: {
-                some: {
-                  metadataJson: {
-                    path: ["mentionedUserIds"],
-                    array_contains: [input.viewerUserId!],
-                  },
-                },
-              },
-            },
-          ],
-        },
-        select: {
-          metadataJson: true,
-          replies: {
-            where: {
-              metadataJson: {
-                path: ["mentionedUserIds"],
-                array_contains: [input.viewerUserId!],
-              },
-            },
-            select: { metadataJson: true },
-          },
-        },
-      })
-    : [];
-  const mentions = new Map<string, number>();
-  const unread = new Map<string, number>();
-  for (const activity of activities) {
-    const metadata = activity.metadataJson;
-    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) || !input.viewerUserId) continue;
-    const target = metadata as {
-      targetType?: unknown;
-      targetId?: unknown;
-      mentionedUserIds?: unknown;
-      mentionReadByUserIds?: unknown;
-    };
-    if (String(target.targetType ?? "").trim() !== "WATCH") continue;
-    const watchId = String(target.targetId ?? "").trim();
-    if (!watchId) continue;
-    const directMentionIds = Array.isArray(target.mentionedUserIds) ? target.mentionedUserIds.map(String) : [];
-    const directReadIds = Array.isArray(target.mentionReadByUserIds) ? target.mentionReadByUserIds.map(String) : [];
-    let mentionCount = directMentionIds.includes(input.viewerUserId) ? 1 : 0;
-    let unreadCount = mentionCount && !directReadIds.includes(input.viewerUserId) ? 1 : 0;
-    for (const reply of activity.replies) {
-      const replyMetadata = reply.metadataJson;
-      if (!replyMetadata || typeof replyMetadata !== "object" || Array.isArray(replyMetadata)) continue;
-      const value = replyMetadata as { mentionedUserIds?: unknown; mentionReadByUserIds?: unknown };
-      const mentionIds = Array.isArray(value.mentionedUserIds) ? value.mentionedUserIds.map(String) : [];
-      const readIds = Array.isArray(value.mentionReadByUserIds) ? value.mentionReadByUserIds.map(String) : [];
-      if (mentionIds.includes(input.viewerUserId)) {
-        mentionCount += 1;
-        if (!readIds.includes(input.viewerUserId)) unreadCount += 1;
-      }
-    }
-    mentions.set(watchId, (mentions.get(watchId) ?? 0) + mentionCount);
-    unread.set(watchId, (unread.get(watchId) ?? 0) + unreadCount);
-  }
-  const items: CoordinationMediaBoardItemDTO[] = projection.rows.map((row) => ({
-    ...row,
-    mentionedMeCount: mentions.get(row.id) ?? 0,
-    unreadMentionCount: unread.get(row.id) ?? 0,
-  }));
+  const items: CoordinationMediaBoardItemDTO[] = projection.rows;
   const columnPagination = Object.fromEntries(stages.map((stage) => {
     const stageTotal = projection.totals.get(stage) ?? 0;
     const loaded = requestedStage === stage
@@ -1608,11 +1534,7 @@ async function loadMediaBoardLive(input: {
     : stages.flatMap((stage) =>
         (watchIdsByStage.get(stage) ?? []).slice(0, pageSize)
       );
-  const selectedBindings = selectedWatchIds
-    .map((id) => bindingByWatchId.get(id))
-    .filter((binding): binding is (typeof bindings)[number] => Boolean(binding));
-  const [watches, discussionActivities] = await Promise.all([
-    input.db.watch.findMany({
+  const watches = await input.db.watch.findMany({
       where: { id: { in: selectedWatchIds } },
       select: {
         id: true,
@@ -1634,48 +1556,7 @@ async function loadMediaBoardLive(input: {
           },
         },
       },
-    }),
-    input.db.taskItemActivity.findMany({
-      where: { taskItemId: { in: selectedBindings.map((binding) => binding.taskItemId).filter((id): id is string => Boolean(id)) } },
-      select: { sourceType: true, metadataJson: true, replies: { select: { metadataJson: true } }, _count: { select: { replies: true } } },
-    }),
-  ]);
-  const commentCountByWatchId = new Map<string, number>();
-  const mentionCountByWatchId = new Map<string, number>();
-  const unreadMentionCountByWatchId = new Map<string, number>();
-  for (const activity of discussionActivities) {
-    if (!activity.metadataJson || typeof activity.metadataJson !== "object" || Array.isArray(activity.metadataJson)) continue;
-    const metadata = activity.metadataJson as { targetType?: unknown; targetId?: unknown; mentionedUserIds?: unknown; mentionReadByUserIds?: unknown };
-    if (String(metadata.targetType ?? "") !== "WATCH") continue;
-    const targetId = String(metadata.targetId ?? "").trim();
-    if (!targetId) continue;
-    commentCountByWatchId.set(
-      targetId,
-      (commentCountByWatchId.get(targetId) ?? 0) +
-        (String(activity.sourceType) === "DISCUSSION" ? 1 : 0) + activity._count.replies,
-    );
-    if (input.viewerUserId) {
-      const mentionIds = Array.isArray(metadata.mentionedUserIds) ? metadata.mentionedUserIds.map(String) : [];
-      const readIds = Array.isArray((metadata as { mentionReadByUserIds?: unknown }).mentionReadByUserIds)
-        ? ((metadata as { mentionReadByUserIds: unknown[] }).mentionReadByUserIds).map(String)
-        : [];
-      let mentions = mentionIds.includes(input.viewerUserId) ? 1 : 0;
-      let unread = mentions && !readIds.includes(input.viewerUserId) ? 1 : 0;
-      for (const reply of activity.replies) {
-        if (!reply.metadataJson || typeof reply.metadataJson !== "object" || Array.isArray(reply.metadataJson)) continue;
-        const replyMetadata = reply.metadataJson as { mentionedUserIds?: unknown; mentionReadByUserIds?: unknown };
-        const replyMentionIds = Array.isArray(replyMetadata.mentionedUserIds) ? replyMetadata.mentionedUserIds.map(String) : [];
-        const replyReadIds = Array.isArray(replyMetadata.mentionReadByUserIds) ? replyMetadata.mentionReadByUserIds.map(String) : [];
-        if (replyMentionIds.includes(input.viewerUserId)) {
-          mentions += 1;
-          if (!replyReadIds.includes(input.viewerUserId)) unread += 1;
-        }
-      }
-      if (mentions) mentionCountByWatchId.set(targetId, (mentionCountByWatchId.get(targetId) ?? 0) + mentions);
-      if (unread) unreadMentionCountByWatchId.set(targetId, (unreadMentionCountByWatchId.get(targetId) ?? 0) + unread);
-    }
-  }
-
+    });
   const items = watches
     .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .map((watch): CoordinationMediaBoardItemDTO => {
@@ -1727,9 +1608,6 @@ async function loadMediaBoardLive(input: {
             workflowDefinition,
             currentState: runtime?.currentState ?? null,
           }),
-      commentCount: commentCountByWatchId.get(watch.id) ?? 0,
-      mentionedMeCount: mentionCountByWatchId.get(watch.id) ?? 0,
-      unreadMentionCount: unreadMentionCountByWatchId.get(watch.id) ?? 0,
       updatedAt: formatDateTime(watch.updatedAt),
       lastUpdatedBy: {
         label: actorLabel === "-" ? "Hệ thống" : actorLabel,
@@ -3281,8 +3159,7 @@ export async function getCoordinationDashboard(input: {
                   },
                   latestActivityTitle: null,
                   feedbackCount: 0,
-                  discussionCount: item.commentCount,
-                  activityCount: item.commentCount,
+                  activityCount: 0,
                   lastUpdatedBy: item.lastUpdatedBy,
                   workflowKey: item.workflowKey,
                   currentWorkflowState: item.workflowState,
@@ -3361,7 +3238,6 @@ export async function getCoordinationDashboard(input: {
                     },
                     latestActivityTitle: null,
                     feedbackCount: 0,
-                    discussionCount: 0,
                     activityCount: 0,
                     lastUpdatedBy: {
                       label: "Hệ thống",
@@ -3440,7 +3316,6 @@ export async function getCoordinationDashboard(input: {
                   },
                   latestActivityTitle: null,
                   feedbackCount: 0,
-                  discussionCount: 0,
                   activityCount: 0,
                   lastUpdatedBy: item.lastUpdatedBy,
                   workflowKey: null,

@@ -191,11 +191,4 @@ export const LEGACY_BUSINESS_EVENT_CONTRACTS: BusinessEventContract[] = [
       required: ["taskId", "taskItemId", "previousStatus", "status"],
     },
   }),
-  defineBusinessEventContract({
-    key: "task.item.activity.commented",
-    label: "Task activity commented",
-    targetType: "TASK_ITEM",
-    group: "Task",
-    knownConsumers: ["notification", "timeline", "projection"],
-  }),
 ];

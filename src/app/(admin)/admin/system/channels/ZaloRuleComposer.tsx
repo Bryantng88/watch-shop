@@ -31,7 +31,6 @@ const TEMPLATE_FIELDS = [
     "targetTitle",
     "taskItemTitle",
     "activityTitle",
-    "replyBody",
     "route",
     "targetType",
     "targetId",
@@ -39,24 +38,17 @@ const TEMPLATE_FIELDS = [
 
 const SAMPLE_VALUES: Record<string, string> = {
     actorName: "Long",
-    eventKey: "task.item.activity.commented",
+    eventKey: "watch.media.ready_for_publish",
     watchTitle: "Seiko Grand Seiko Quartz Silver",
     targetTitle: "Seiko Grand Seiko Quartz Silver",
     taskItemTitle: "Seiko Grand Seiko Quartz Silver",
     activityTitle: "Media work saved 2/3",
-    replyBody: "Can bo sung anh mat so ro hon truoc khi dang.",
     route: "/admin/coordination/operation",
     targetType: "TASK_ITEM",
     targetId: "8154...",
 };
 
 const PRESETS: TemplatePreset[] = [
-    {
-        key: "comment",
-        label: "Comment",
-        title: "👤 User ({{actorName}}) vừa tạo 1 thảo luận mới:",
-        message: "💬 Nội dung: {{replyBody}}\n⌚ Đối tượng: đồng hồ {{watchTitle}}\n🧭 Ngữ cảnh: {{contextTitle}}\n⚡ Activity: {{activityTitle}}\n🔗 Mở xử lý: {{route}}",
-    },
     {
         key: "work",
         label: "Work update",
@@ -67,7 +59,7 @@ const PRESETS: TemplatePreset[] = [
         key: "compact",
         label: "Compact",
         title: "🔔 {{eventKey}}",
-        message: "⌚ {{watchTitle}}\n💬 {{replyBody}}\n🔗 {{route}}",
+        message: "⌚ {{watchTitle}}\n💬 {{activityTitle}}\n🔗 {{route}}",
     },
 ];
 
@@ -103,7 +95,7 @@ export function ZaloRuleComposer({
     events: ComposerEvent[];
     groups: ComposerGroup[];
 }) {
-    const defaultEvent = events.find((event) => event.key === "task.item.activity.commented") ?? events[0];
+    const defaultEvent = events[0];
     const defaultGroup = groups.find((group) => group.enabled) ?? groups[0];
     const [eventKey, setEventKey] = useState(defaultEvent?.key ?? "");
     const [recipientGroupKey, setRecipientGroupKey] = useState(defaultGroup?.key ?? "");

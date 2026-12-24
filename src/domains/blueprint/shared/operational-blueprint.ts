@@ -1077,7 +1077,6 @@ const SERVICE_OPERATION_CONTRACT: OperationalBlueprintContract = {
         "technical_issue.canceled",
         "service_request.created",
         "service_request.status_changed",
-        "task.item.activity.commented",
       ],
       resolvesToTargetType: "TECHNICAL_ISSUE",
       description:
