@@ -41,7 +41,7 @@ function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
  </svg>;
 }
 const lineGlyphs={watchshop:Store,codex:CodeXml,personal:UserRound,coffee:Coffee,event:CalendarDays,notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
-export function SystemIdentityIcon({iconId,className,size,variant="color",artworkSize="default"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant;artworkSize?:"default"|"compact"}){
+export function SystemIdentityIcon({iconId,className,size,variant="color",artworkSize="compact"}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant;artworkSize?:"default"|"compact"}){
  const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
  if(variant!=="color")return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">{variant==="soft"&&<circle cx="32" cy="32" r="32" fill={color} opacity=".1"/>}<Glyph x={variant==="line"?4:14} y={variant==="line"?4:14} width={variant==="line"?56:36} height={variant==="line"?56:36} color={variant==="line"?f.colors.muted:color} strokeWidth={f.icon.strokeWidth}/></svg>;
  return <svg data-system-icon={iconId} viewBox="0 0 64 64" width={size??"100%"} height={size??"100%"} className={className} aria-hidden="true" focusable="false">
