@@ -56,6 +56,10 @@ previous_target="$(readlink "$release_root/current")"
 scratch="$(mktemp -d "$release_root/.finalize.XXXXXX")"
 git ls-tree -d --name-only "$EXPECTED_RELEASE_SHA:prisma/migrations" > "$scratch/migrations"
 [[ -s "$scratch/migrations" ]] || die 'Target migration inventory missing'
+# Docker runs on the NAS host, while checkout can live inside the runner
+# container. Materialize only committed control files on the shared host path.
+mkdir "$scratch/control"
+git archive "$control_sha" ops/deployment/verify-running-release.mjs ops/database/recovery-docker.mjs ops/database/recovery-environment.mjs | tar -x -C "$scratch/control"
 # Run only clean current-main control code. Never execute an old release script.
 # The pinned app image supplies Node; no image build, pull or retag is permitted.
 "$docker_bin" run --rm --pull never --network none --user 0 --read-only --cap-drop ALL \
@@ -63,7 +67,7 @@ git ls-tree -d --name-only "$EXPECTED_RELEASE_SHA:prisma/migrations" > "$scratch
   -e "EXPECTED_RELEASE_SHA=$EXPECTED_RELEASE_SHA" -e "EXPECTED_APP_IMAGE=$EXPECTED_APP_IMAGE" \
   -e "EXPECTED_PRIMARY=$EXPECTED_PRIMARY" -e "EXPECTED_EPOCH=$EXPECTED_EPOCH" \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v "$control_root/ops:/control/ops:ro" -v "$scratch/migrations:/expected-migrations:ro" \
+  -v "$scratch/control/ops:/control/ops:ro" -v "$scratch/migrations:/expected-migrations:ro" \
   --entrypoint node "$EXPECTED_APP_IMAGE" /control/ops/deployment/verify-running-release.mjs > "$scratch/verification.json" \
   || die 'Verification failed; runtime and current pointer preserved'
 [[ -s "$scratch/verification.json" ]] || die 'Verification receipt missing'

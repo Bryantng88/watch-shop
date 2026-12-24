@@ -8,10 +8,12 @@ trap 'cat "$fixture/result" "$fixture/success" 2>/dev/null || true' ERR
 mkdir -p "$fixture/bin" "$fixture/config" "$fixture/releases/release-aaaaaaaa" "$fixture/releases/release-bbbbbbbb" "$fixture/state" "$fixture/ingress" "$fixture/control"
 export FAKE_MAIN=cccccccccccccccccccccccccccccccccccccccc FAKE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 export FAKE_CALLS="$fixture/calls" FAKE_CONTROL="$fixture/control"
+export FAKE_SOURCE="$root"
 cat > "$fixture/bin/git" <<'GIT'
 #!/usr/bin/env bash
 case "$1" in
  fetch) exit 0;;
+ archive) tar -C "$FAKE_SOURCE" -cf - ops/deployment/verify-running-release.mjs ops/database/recovery-docker.mjs ops/database/recovery-environment.mjs;;
  rev-parse) case "$2" in --show-toplevel) echo "$FAKE_CONTROL";; refs/tags/*) echo "$FAKE_SHA";; *) echo "$FAKE_MAIN";; esac;;
  status) exit 0;;
  cat-file) echo "${FAKE_TAG_TYPE:-tag}";;
