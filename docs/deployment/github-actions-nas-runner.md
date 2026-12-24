@@ -156,6 +156,63 @@ compatible with the previously deployed application image.
 - Review the Actions log and the release metadata files `RELEASE_TAG`,
   `RELEASE_COMMIT`, and `PREVIOUS_IMAGE` when diagnosing a failed deployment.
 
+## Finalize an inspected release that is already running
+
+Use this only when an approved deployment passed the database/application
+boundary, its exact application image is still running, and a later verification
+failure prevented publication of `releases/current`. Fix the underlying failure
+first. A failed workflow remains failed; finalization creates a separate audit
+record and does not change the original run's conclusion.
+
+Do not delete `.build-retry-allowed`, clear a recovery lock, retag an image, or
+rerun migrations to bypass the existing build-only retry guard. Normal deployment
+and its tag-at-current-main rule remain unchanged.
+
+After reviewing the original deployment logs and live runtime, obtain explicit
+authorization for the exact existing target SHA and app image digest. Dispatch
+**Deploy production to NAS** from **main** with:
+
+| Input | Value |
+| --- | --- |
+| `operation` | `finalize` |
+| `confirmation` | `FINALIZE` |
+| `release_tag` | Existing annotated `production-*` tag |
+| `expected_sha` | Full approved target commit SHA |
+| `expected_app_image` | Inspected immutable running app `sha256:…` ID |
+| `expected_previous_sha` | Full commit currently referenced by `releases/current` |
+| `expected_primary` | Recorded database primary: `nas` or `supabase` |
+| `expected_epoch` | Recorded positive database epoch |
+
+The user must approve the same protected `production` Environment. If its ref
+policy does not permit dispatch from protected main, stop for an explicit policy
+review; do not bypass protection or create a substitute production tag.
+
+The finalizer uses clean **current-main control code**, while the existing target
+must be an ancestor of that control commit. This permits the repair code to be
+reviewed and merged after the application release. It cannot start an older app:
+the target must already be the running app's exact image, and the old pointer
+must match the reviewed SHA and be an ancestor of the target. No tag is created
+or moved by this operation.
+
+Under the shared data-plane lease, it requires matching workspace metadata and
+canonical environment files, absence of maintenance/build-retry markers, healthy
+stable app/Ben/vendor/notification/controller/proxy containers, correct Ben
+namespace and release revision, matching vendor and notification image/database
+profiles, private vendor surface and valid nginx configuration. Read-only probes
+verify connectivity, **exact completed migration history**, authenticated recovery
+primary/epoch, no blocked/pending transfer, and a matching restore drill verified
+within 24 hours. Missing provisioned services fail closed in this initial flow;
+it does not adopt an unknown runtime topology.
+
+Only after all checks pass does it preserve a `FINALIZATION-<time>-<run>-<attempt>.json`
+receipt and atomically replace `releases/current`. The receipt records successful
+verification, not proof of pointer publication if interrupted before the atomic
+rename. A retry must repeat verification with the actual reviewed previous SHA.
+The finalizer never builds/pulls/retags images, restarts services, runs business
+backfills/projection refreshes, writes database data, changes primary/epoch,
+clears recovery locks, or removes old releases. A probe failure preserves the
+running services and current pointer for inspection.
+
 
 ## QNAP build output
 

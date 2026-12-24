@@ -4,6 +4,7 @@ on:
     paths:
       - "ops/deployment/**"
       - "compose.yaml"
+      - ".github/workflows/deploy-production.yml"
       - ".github/workflows/production-worker-check.yml"
 permissions:
   contents: read
@@ -16,6 +17,9 @@ jobs:
         with:
           node-version: 22
       - run: bash -n ops/deployment/deploy-production-runner.sh
+      - run: bash -n ops/deployment/finalize-production-runner.sh
+      - run: bash ops/deployment/finalize-production-runner.test.sh
+      - run: node --test ops/deployment/verify-running-release.test.mjs
       - run: bash ops/deployment/release-workspace.test.sh
       - run: bash ops/deployment/production-runner.test.sh
       - run: node --test ops/deployment/reattach-ben-worker.test.cjs
