@@ -24,7 +24,7 @@ function historyTime(value: string) {
 export function ActivityViewModelFeed({ items }: { items: TaskItemActivityViewModel[] }) {
   const history = items.filter(item => item.sourceType !== "DISCUSSION");
   if (!history.length) return <p className="py-3 text-xs text-slate-500">Chưa có lịch sử thao tác.</p>;
-  return <div className="space-y-3">{history.map(item => <article key={item.id} className="min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+  return <div data-admin-rows className="space-y-3">{history.map(item => <article data-admin-row key={item.id} className="min-w-0 rounded-2xl px-4 py-3">
     <div className="flex min-w-0 gap-3">
       <AdminUserAvatar user={{ name: item.actorLabel, avatarUrl: item.actorAvatarUrl }} />
       <div className="min-w-0 flex-1">

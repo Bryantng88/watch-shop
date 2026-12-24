@@ -20,7 +20,7 @@ async function load(entry, ports) {
   globalThis.retiredTechnicalPorts = ports;
   const output = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic', packages: 'external', plugins: [{ name: 'ports', setup(b) {
     b.onResolve({ filter: /.*/ }, args => {
-      if (args.importer.endsWith(entry) && imports.has(args.path) && args.path !== '@prisma/client' && args.path !== '@/constants/permissions') return { path: args.path, namespace: 'port' };
+      if (args.importer.replaceAll('\\', '/').endsWith(entry.replaceAll('\\', '/')) && imports.has(args.path) && args.path !== '@prisma/client' && args.path !== '@/constants/permissions') return { path: args.path, namespace: 'port' };
     });
     b.onLoad({ filter: /.*/, namespace: 'port' }, args => ({ loader: 'js', contents: imports.get(args.path).map(name => name === 'prisma'
       ? 'export const prisma = globalThis.retiredTechnicalPorts.db;'
