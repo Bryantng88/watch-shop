@@ -85,6 +85,7 @@ export type TechnicianData = {
   caseVendorReports?:{issueId:string;vendorName:string|null}[];
   caseNote?:{assessmentId:string;serviceRequestId:string;note:string};
   caseProgress?:{total:number;done:number;canceled:number;cost:number|null;unknownCosts:number};
+  canCreate?:boolean;
   canUpdate: boolean;
   details: { id: string; area: string | null; code: string; name: string }[];
   vendors: { id: string; name: string }[];

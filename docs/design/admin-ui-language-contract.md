@@ -1,5 +1,16 @@
 # Admin UI language contract — v2
 
+Mobile daily-work refinement: Work filter fields (status, scope and category) share
+one compact three-column row with 44px controls and accessible labels. Counts stay
+in list summaries/desktop controls. In Work rows, keep the category illustration
+as the primary identity; show a muted text sharing trigger instead of an adjacent
+user avatar on mobile, retaining the same sharing popup and desktop avatar.
+Work and Technical use the shared `MobileQuickCreate` 48px icon-only `+` action
+above bottom navigation, with descriptive accessible names and existing permission
+checks. Technical intake reuses the same service-owned command flow in `AdminPanel`.
+The mobile Messages header `…` has no painted circular background; desktop keeps
+its existing circle. Preserve focus indication and the menu's behavior.
+
 Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe
 [vendor-reconciliation-detail.md](vendor-reconciliation-detail.md): giữ tổng thu/chi ở cấp
 chứng từ, giá từng chiếc lấy từ dòng giao dịch và trạng thái receipt thực; dùng chung

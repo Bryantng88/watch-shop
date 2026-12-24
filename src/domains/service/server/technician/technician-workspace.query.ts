@@ -164,6 +164,7 @@ export async function getTechnicianWorkspace(input: {
     vendors:vendors.map(({id,name})=>({id,name})),
     canReadHistory:actor.roles.includes("ADMIN") || actor.permissions.includes("ACTIVITY_READ"),
     canReadActivity:actor.roles.includes("ADMIN") || actor.permissions.includes("TASK_VIEW"),
+    canCreate:actor.roles.includes("ADMIN") || actor.permissions.includes("SERVICE_UPDATE"),
     canUpdate:
       actor.roles.includes("ADMIN") ||
       actor.permissions.includes("SERVICE_UPDATE"),

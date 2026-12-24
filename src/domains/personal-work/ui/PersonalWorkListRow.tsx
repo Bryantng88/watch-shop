@@ -61,7 +61,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={() => setPopup(popup === "context" ? null : "context")}
           className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
-          <AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" />
+          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span><span className={styles.mobileShareLabel}>{item.access==="OWNER"?"Đã chia sẻ":`${item.owner.name || "Người dùng"} chia sẻ`}</span>
         </AdminButton>}
         {item.workKind&&<span className={styles.kindLabel} title={item.workKind.label} style={{color:item.workKind.color}}>{presentation.kind}</span>}
 

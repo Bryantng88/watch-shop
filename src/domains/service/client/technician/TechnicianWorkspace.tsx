@@ -1,4 +1,6 @@
 "use client";
+import {MobileQuickCreate} from "@/domains/shared/ui/navigation/MobileQuickCreate";
+import {TechnicalIntakeModal} from "../../ui/technical/TechnicalIntakeModal";
 import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {MobileBusinessPage,MobileBusinessHeader,MobileBusinessToolbar,MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {MobileChatReturn} from "@/domains/shared/ui/navigation/MobileBusinessNavigation";
@@ -445,6 +447,7 @@ export default function TechnicianWorkspace({
 }: {
   data: TechnicianData;
 }) {
+  const [intakeOpen,setIntakeOpen]=useState(false);
   const router = useRouter();
   const fromBen = useSearchParams().get("from") === "ben";
   const [pending, startTransition] = useTransition(),
@@ -473,6 +476,8 @@ export default function TechnicianWorkspace({
         {fromBen ? "Ben" : "Admin"}
       </Link>
       </>}
+      {data.canCreate&&<MobileQuickCreate label="Tiếp nhận kỹ thuật" expanded={intakeOpen} onClick={()=>setIntakeOpen(true)}/>}
+      {intakeOpen&&data.canCreate&&<TechnicalIntakeModal onClose={()=>setIntakeOpen(false)} onCompleted={()=>router.refresh()}/>}
       <MobileBusinessHeader
         title="Phiếu kỹ thuật"
         summary={
