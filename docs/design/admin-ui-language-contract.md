@@ -16,6 +16,12 @@ beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,
 groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
+Notification feed items reuse the system identity icon for their authorized
+business group, retaining real photo thumbnails. Read items use a clear canvas
+surface; unread items have a restrained focus tint and blue read-action dot,
+without a left accent stripe. Titles and body use text/body tokens; only category
+and actor/time metadata are muted. Midnight retains borderless list surfaces.
+Do not invent categories from notification titles or change read/permission rules.
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay

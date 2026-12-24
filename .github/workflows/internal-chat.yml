@@ -125,6 +125,7 @@ jobs:
           node scripts/check-chat-image-preview.cjs
           node scripts/internal-chat/browser.cjs
           node scripts/notification-conversation/browser.cjs
+          node scripts/notification-conversation/visual-cards.cjs
           node scripts/internal-chat/vault-navigation.cjs
           node scripts/internal-chat/presence.cjs
           node scripts/internal-chat/composer-scroll.cjs
