@@ -11,7 +11,7 @@ import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contr
 import {NotificationAvatar} from "@/domains/notification/ui/NotificationAvatar";
 import {NotificationConversation} from "@/domains/notification/ui/NotificationConversation";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
-import {chatObservedActivity,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
+import {chatObservedActivity,chatIsRecentlyActive,chatLastAccess,chatPreviewText,startsChatTimeBlock,chatTimeBlockLabel,chatDeliveryLabel} from "../shared/chat-presentation";
 import {BenAccessChatReview} from "@/domains/user/ui/BenAccessChatReview";
 import {AdminPanel,ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {chatClock,chatFullTime,chatPreviewTime,chatPersonLabel,sameChatBurst} from "../shared/chat-presentation";
@@ -762,7 +762,8 @@ export function InternalChatPanel({
                 </span>
                 <span className={styles.identityText}>
                   <b>{conversation?.name || "Chọn hội thoại"}{!vault&&conversation?.kind==="DIRECT"&&conversation.other?.position&&<span className={styles.personPosition}> ({conversation.other.position})</span>}</b>
-                  <small title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
+                  <small className={styles.presenceLine} title={!vault&&conversation?.kind==="DIRECT"&&otherActivity?time(otherActivity):undefined}>
+                    {!vault&&conversation?.kind==="DIRECT"&&conversation.other?.active&&chatIsRecentlyActive(otherActivity)&&<span className={styles.presenceDot} data-chat-presence aria-hidden="true"/>}
                     {vault?"Chỉ mình bạn":conversation?.kind === "DIRECT"
                       ? conversation.other?.active ? chatLastAccess(otherActivity) : "Chỉ xem lịch sử"
                       : `${eligiblePeople.length} thành viên`}

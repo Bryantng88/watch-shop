@@ -164,6 +164,8 @@
 .identityText {
   min-width: 0;
 }
+.identityText .presenceLine {display:flex;align-items:center;gap:6px;}
+.presenceDot {display:inline-block;flex:none;width:7px;height:7px;margin-inline:2px;border-radius:50%;background:var(--admin-color-successDot,#10b981);box-shadow:0 0 0 2px color-mix(in srgb,var(--admin-color-successDot,#10b981) 20%,transparent);}
 .identityText b {
   display: block;
   font-size: 12px;
@@ -491,6 +493,7 @@
 }
 .composeQuote {
   position: relative;
+  border-left: 0;
   min-width: 0;
   margin-bottom: 8px;
   padding: 8px 44px 8px 10px;

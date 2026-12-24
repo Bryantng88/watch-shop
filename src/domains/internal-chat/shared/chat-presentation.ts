@@ -82,10 +82,14 @@ export function chatPosition(roles: readonly { name: string }[]) {
 }
 
 /** Last observed foreground interaction, not an online or read-receipt claim. */
+export function chatIsRecentlyActive(value?: string | null, now = Date.now()) {
+  return Boolean(value && Number.isFinite(Date.parse(value)) && now - Date.parse(value) < 90_000);
+}
+
 export function chatLastAccess(value?: string | null, now = Date.now()) {
   if (!value || !Number.isFinite(Date.parse(value))) return "Chưa ghi nhận hoạt động";
   const seconds = Math.floor(Math.max(0, now - Date.parse(value)) / 1000);
-  if (seconds < 90) return "Đang hoạt động";
+  if (chatIsRecentlyActive(value, now)) return "Đang hoạt động";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `Hoạt động ${minutes} phút trước`;
   const hours = Math.floor(minutes / 60);

@@ -7,6 +7,15 @@ second border, focus shadow or110px minimum height. Ordinary form fields retain
 their current styling. Reply context is a compact, at-most-two-line quote with
 readable sender/body text and an accessible cancel control, above the input on
 desktop and mobile. Preserve reply identity, draft, send and keyboard behavior.
+The draft reply preview has no accent stripe. On mobile, shared row press feedback
+uses a subtle neutral background only: no blue left stripe, inset selection line
+or outlined flash card. Preserve keyboard focus indication and existing selection
+semantics. Chat rows never paint their old bounds over the newly opened thread.
+Direct-chat recent activity has a small static success-green dot and soft halo
+beside the existing activity label. It uses the same90-second observed-activity
+policy as the label; never show it for inactive accounts, unknown/older activity,
+groups or personal storage. Keep the text label and timestamp tooltip; do not
+substitute an online connectivity claim or a blinking animation.
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay
