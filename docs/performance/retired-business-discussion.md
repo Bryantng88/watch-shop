@@ -46,10 +46,16 @@ rolling back application code alone cannot restore removed comment content.
 - Technical case list tests, changed-file ESLint and domain layering checks.
 - `psql "$TEST_DATABASE_URL" -f scripts/check-retired-business-discussion.sql` uses
   temporary shadow tables to test cleanup scope, preserved progress/attachments,
-  notifications, audit, chat and idempotence. This PostgreSQL fixture has not run in
-  the current environment: there is no PostgreSQL test binary/database and package
-  retrieval returns 503. It remains required before merging the migration.
-- Additional personal-work regression checks: 11 assertions passed; one Media
-  command-boundary test cannot import its service because `web-push` is missing.
-- Full type/build validation is limited by existing snapshot/dependency errors.
-  Live staging timings remain unavailable because of Cloud VPN/CONNECT 503.
+  notifications, audit, chat and idempotence. It covers standalone personal Work
+  with no parent Task as well as legacy personal Tasks. Disposable PostgreSQL16 CI
+  passed this fixture and applied the migration twice against the real Prisma
+  schema. The source migration preserves nullable Task bindings with LEFT JOIN.
+- The detached-checklist database regression retains concurrency, permission,
+  completion/reopen/cancel and atomic synchronization coverage. Browser checks
+  retain technical history and attachment refresh while asserting retired
+  discussion panels and deferred requests do not return.
+- Release TypeScript and changed-file ESLint passed (five existing warnings).
+  Broad repository lint also scans generated previews/legacy test files and fails;
+  no repository-wide lint pass or live navigation latency improvement is claimed.
+  The production release remains gated on exact-head CI/build and protected
+  deployment approval with a database backup.
