@@ -8,6 +8,7 @@ for value in "${EXPECTED_RELEASE_SHA:-}" "${EXPECTED_PREVIOUS_SHA:-}"; do
   [[ "$value" =~ ^[a-f0-9]{40}$ ]] || die 'Exact target and previous pointer SHAs required'
 done
 [[ "${EXPECTED_APP_IMAGE:-}" =~ ^sha256:[a-f0-9]{64}$ ]] || die 'Reviewed immutable application image required'
+[[ "${EXPECTED_MIGRATION_HISTORY:-}" =~ ^[a-f0-9]{64}$ ]] || die 'Reviewed migration history fingerprint required'
 [[ "${EXPECTED_PRIMARY:-}" == nas || "${EXPECTED_PRIMARY:-}" == supabase ]] || die 'Recorded database primary required'
 [[ "${EXPECTED_EPOCH:-}" =~ ^[1-9][0-9]*$ ]] || die 'Recorded database epoch required'
 config_dir="${WATCHSHOP_CONFIG_DIR:-/share/WatchShop/app}"
@@ -20,6 +21,11 @@ for path in "$release_root" "$config_dir" "$recovery_state" "$maintenance_dir" "
   [[ "$path" == /* && "$path" != / && "$path" != *:* && "$path" != *,* && "$path" != *$'\n'* ]] || die 'Unsafe host path'
   [[ -d "$path" && ! -L "$path" ]] || die 'Expected real directory missing'
 done
+# The runner container has its own CLI on PATH, rather than the NAS host's
+# Container Station path. Match normal deployment's executable resolution.
+if [[ ! -x "$docker_bin" ]] && command -v docker >/dev/null 2>&1; then
+  docker_bin="$(command -v docker)"
+fi
 [[ -x "$docker_bin" ]] || die 'Docker executable missing'
 git fetch --quiet origin main --tags
 control_sha="$(git rev-parse HEAD)"
@@ -66,6 +72,7 @@ git archive "$control_sha" ops/deployment/verify-running-release.mjs ops/databas
   --security-opt no-new-privileges --memory 128m --pids-limit 64 \
   -e "EXPECTED_RELEASE_SHA=$EXPECTED_RELEASE_SHA" -e "EXPECTED_APP_IMAGE=$EXPECTED_APP_IMAGE" \
   -e "EXPECTED_PRIMARY=$EXPECTED_PRIMARY" -e "EXPECTED_EPOCH=$EXPECTED_EPOCH" \
+  -e "EXPECTED_MIGRATION_HISTORY=$EXPECTED_MIGRATION_HISTORY" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$scratch/control/ops:/control/ops:ro" -v "$scratch/migrations:/expected-migrations:ro" \
   --entrypoint node "$EXPECTED_APP_IMAGE" /control/ops/deployment/verify-running-release.mjs > "$scratch/verification.json" \

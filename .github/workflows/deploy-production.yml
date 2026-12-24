@@ -35,6 +35,9 @@ on:
       expected_epoch:
         description: "Finalize only: recorded database epoch"
         type: string
+      expected_migration_history:
+        description: "Finalize only: SHA256 of the inspected migration history (see runbook)"
+        type: string
 
 permissions:
   contents: read
@@ -81,6 +84,7 @@ jobs:
           EXPECTED_PREVIOUS_SHA: ${{ inputs.expected_previous_sha }}
           EXPECTED_PRIMARY: ${{ inputs.expected_primary }}
           EXPECTED_EPOCH: ${{ inputs.expected_epoch }}
+          EXPECTED_MIGRATION_HISTORY: ${{ inputs.expected_migration_history }}
           WATCHSHOP_CONFIG_DIR: ${{ vars.WATCHSHOP_CONFIG_DIR }}
           WATCHSHOP_RELEASE_ROOT: ${{ vars.WATCHSHOP_RELEASE_ROOT }}
           WATCHSHOP_DOCKER_BIN: ${{ vars.WATCHSHOP_DOCKER_BIN }}
