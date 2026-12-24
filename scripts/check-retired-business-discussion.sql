@@ -18,7 +18,7 @@ CREATE TEMP TABLE "NotificationEventPolicy" ("eventKey" text);
 CREATE TEMP TABLE "ProjectionRecord" ("id" text PRIMARY KEY, "projectionKey" text, "dataJson" jsonb);
 CREATE TEMP TABLE "ChatMessage" ("id" text PRIMARY KEY, "body" text);
 INSERT INTO "Task" VALUES ('business','BUSINESS'),('personal','PERSONAL');
-INSERT INTO "TaskItem" VALUES ('business-item','business',NULL),('personal-item','personal','user');
+INSERT INTO "TaskItem" VALUES ('business-item','business',NULL),('personal-item',NULL,'user'),('legacy-personal-item','personal',NULL);
 INSERT INTO "TaskItemActivity" VALUES
  ('technical-comment','business-item','DISCUSSION',NULL,'Trao đổi nghiệp vụ','remove','{"targetType":"TECHNICAL_ISSUE"}'),
  ('watch-comment','business-item','DISCUSSION',NULL,'Trao đổi nghiệp vụ','remove','{"targetType":"WATCH"}'),
@@ -26,6 +26,7 @@ INSERT INTO "TaskItemActivity" VALUES
  ('progress','personal-item','DISCUSSION',NULL,'Cập nhật tiến độ','25%','{"progressPercent":25}'),
  ('attachment','personal-item','DISCUSSION',NULL,'Đính kèm ảnh công việc','photo.png','{"attachmentId":"file"}'),
  ('assignment','personal-item','DISCUSSION',NULL,'Giao công việc','Giao cho An',NULL),
+ ('legacy-progress','legacy-personal-item','DISCUSSION',NULL,'Cập nhật tiến độ','50%','{"progressPercent":50}'),
  ('technical-history','business-item','BUSINESS_EVENT','processing','Bắt đầu xử lý','keep','{"eventKey":"technical_issue.started","mentionedUserIds":["user"]}'),
  ('watch-history','business-item','BUSINESS_EVENT','watch-update','Duyệt media','keep','{"eventKey":"watch.media.ready_for_publish"}'),
  ('comment-event-copy','business-item','BUSINESS_EVENT','comment-event','Commented','remove','{"eventKey":"task.item.activity.commented"}');
@@ -51,7 +52,8 @@ INSERT INTO "ChatMessage" VALUES ('chat','keep conversation');
 DO $$ BEGIN
  IF EXISTS(SELECT FROM "TaskItemActivity" WHERE "sourceType"='DISCUSSION') OR EXISTS(SELECT FROM "TaskItemActivityReply") OR EXISTS(SELECT FROM "UserComment") THEN RAISE EXCEPTION 'comment data survives'; END IF;
  IF NOT EXISTS(SELECT FROM "TaskItemActivity" WHERE "id"='progress' AND "sourceType"='SYSTEM' AND "body"='25%') OR NOT EXISTS(SELECT FROM "TaskItemActivity" WHERE "id"='attachment' AND "body"='photo.png') OR NOT EXISTS(SELECT FROM "TaskItemActivity" WHERE "id"='assignment' AND "body"='Giao cho An') THEN RAISE EXCEPTION 'personal business history lost'; END IF;
- IF (SELECT count(*) FROM "TaskItemActivity")<>5 THEN RAISE EXCEPTION 'wrong activity cleanup scope'; END IF;
+ IF NOT EXISTS(SELECT FROM "TaskItemActivity" WHERE "id"='legacy-progress' AND "sourceType"='SYSTEM' AND "body"='50%') THEN RAISE EXCEPTION 'legacy personal history lost'; END IF;
+ IF (SELECT count(*) FROM "TaskItemActivity")<>6 THEN RAISE EXCEPTION 'wrong activity cleanup scope'; END IF;
  IF EXISTS(SELECT FROM "TaskItemActivity" WHERE "metadataJson" ? 'mentionedUserIds') THEN RAISE EXCEPTION 'mention data survives'; END IF;
  IF (SELECT count(*) FROM "TimelineEntry")<>1 OR NOT EXISTS(SELECT FROM "TimelineEntry" WHERE "id"='history-timeline') THEN RAISE EXCEPTION 'wrong timeline cleanup scope'; END IF;
  IF (SELECT count(*) FROM "Notification")<>2 OR NOT EXISTS(SELECT FROM "Notification" WHERE "id"='work-assigned') OR NOT EXISTS(SELECT FROM "Notification" WHERE "id"='progress-notification') THEN RAISE EXCEPTION 'business notifications lost'; END IF;

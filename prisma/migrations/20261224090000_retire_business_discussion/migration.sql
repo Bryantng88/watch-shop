@@ -5,7 +5,7 @@ BEGIN;
 -- Personal work historically used DISCUSSION for progress, assignment and files.
 -- Convert those audited operations before deleting actual free-form comments.
 UPDATE "TaskItemActivity" a SET "sourceType" = 'SYSTEM'
-FROM "TaskItem" i JOIN "Task" t ON t."id" = i."taskId"
+FROM "TaskItem" i LEFT JOIN "Task" t ON t."id" = i."taskId"
 WHERE a."taskItemId" = i."id" AND a."sourceType" = 'DISCUSSION'
   AND (i."personalOwnerUserId" IS NOT NULL OR t."kind" = 'PERSONAL')
   AND COALESCE(a."metadataJson"->>'kind','') <> 'WORK_COMMENT'
