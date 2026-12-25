@@ -2914,3 +2914,13 @@ Mobile Work exposes viewing filters, quick creation and quick updates. Category/
 Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses the original layered white storefront with its striped awning and a small watch dial at the lower right, on a warm terracotta-red brown background.
 
 Mobile Work title search shares the authorized list predicate and pagination query/cache key, with a120-character limit. Search combines with status/scope/category and refreshes counts; it does not search only the currently loaded page.
+
+
+Chat bubble appearance belongs in Profile > Giao diện, available for both Simple
+and Midnight Blue on desktop and mobile. Offer two native-radio choices with a
+small live swatch: soft light blue and vivid violet/blue gradient with white text.
+The browser/account-scoped setting is independent of header palettes and applies
+to own text bubbles, captions, timestamps and mentions in workspace and dock.
+Keep incoming bubbles, real media, quote/reference surfaces and read/send behavior
+unchanged. Preview/runtime share the same tone registry. This is not a server
+profile, account-permission change or cross-device synchronization.
