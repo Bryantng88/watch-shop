@@ -18,7 +18,7 @@ inside/outside forms, workspace/dock, desktop/phone, three Simple palettes/Dark,
 and both stylesheet orders. It verifies no inner frame or horizontal overflow,
 visible outer focus, unchanged ordinary fields, and matching generator output
 for the shared focus rule. Python compilation and script ESLint also pass. No
-application TypeScript is changed; no full application build was run in this
+application TypeScript is changed by the focus reset; no full application build was run in this
 isolated CSS regression workspace.
 
 Release check: the GitHub production workflow for the PR #284 release commit

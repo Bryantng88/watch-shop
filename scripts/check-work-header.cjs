@@ -54,7 +54,9 @@ function resolve(base){return [base,base+'.tsx',base+'.ts',base+'.css',base+'/in
     const headerBox=await head.boundingBox();
     for(const name of ['Hiển thị công việc',/^Bộ lọc công việc:/,'Gộp công việc','Thao tác khu vực']){const button=page.getByRole('button',{name,exact:typeof name==='string'});await button.waitFor();const box=await button.boundingBox();assert(box.x>=headerBox.x-1&&box.x+box.width<=headerBox.x+headerBox.width+1,'button must fit the pane: '+name);}
     await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await page.getByRole('menuitem',{name:'Đang mở · 8'}).click();await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).filter({hasText:'Đang mở'}).waitFor();
-    await page.getByRole('button',{name:/^Bộ lọc công việc:/}).click();await page.getByRole('group',{name:'Bộ lọc công việc',exact:true}).waitFor();await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:/^Bộ lọc công việc:/}).click();const filters=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await filters.waitFor();await filters.locator('select').first().selectOption('MINE');await page.keyboard.press('Escape');
+    const filtered=page.getByRole('button',{name:/^Bộ lọc công việc:/});await filtered.locator('[aria-label="Đang lọc công việc"]').waitFor();const filteredBox=await filtered.boundingBox();assert(filteredBox.x+filteredBox.width<=headerBox.x+headerBox.width,'active filter count must fit the header');
+    await filtered.click();await filters.locator('select').first().selectOption('ALL');await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Gộp công việc',exact:true}).click();await page.getByRole('dialog',{name:'Gộp công việc',exact:true}).waitFor();await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Thao tác khu vực',exact:true}).click();await page.getByRole('button',{name:'Tạo việc',exact:true}).waitFor();await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await page.getByRole('menuitem',{name:'Hôm nay · 3'}).click();await page.mouse.move(0,0);

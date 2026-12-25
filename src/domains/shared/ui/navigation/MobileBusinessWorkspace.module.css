@@ -77,7 +77,7 @@
  .header:has(.desktopControls:not(:empty))>[data-mobile-header-controls]:not([data-present]){display:none;}
  @container(max-width:520px){
   .desktopControls [data-workspace-control-label]{display:none;}
-  .desktopControls [data-workspace-control-action]{width:32px;min-width:32px;min-height:32px;padding:6px;gap:0;}
+  .desktopControls [data-workspace-control-action]{min-width:32px;min-height:32px;padding:6px;gap:0;}
  }
  @container(max-width:300px){
   .header:has(.desktopControls:not(:empty)) .identity>span:first-child{display:none;}
