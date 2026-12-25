@@ -127,6 +127,8 @@ export async function getBusinessEntityPreviewAction(input: {
             }),
             listWatchMediaPool({ productId: row.productId, watchId: row.id }),
         ]);
+        const inlineKey = product?.productImage?.[0]?.fileKey?.trim() || null;
+        const inlineUrl = mediaUrl(inlineKey);
         const photos = buildWatchMediaReviewImages({ cover: product?.storefrontImageKey, fallback: product?.primaryImageUrl, title: product?.title || "Watch", images: galleryImages, pool });
         const versions = new Map([...galleryImages.map(image => [image.fileKey, image.updatedAt.toISOString()] as const), ...pool.map(image => [image.fileKey, image.version] as const)]);
         const withThumbnail = (image: import("./business-entity.types").BusinessPreviewImage) => ({ ...image,
@@ -142,7 +144,7 @@ export async function getBusinessEntityPreviewAction(input: {
             status: row.saleStage,
             imageUrl: imageUrlFromProduct(product),
             images: photos.selected.map(withThumbnail),
-            mediaReview: { productId: row.productId, pool: photos.pool.map(withThumbnail), selected: photos.selected.map(withThumbnail), unselectedCount: photos.unselectedCount,
+            mediaReview: { productId: row.productId, audienceSegment: row.audienceSegment, inlineImage: inlineKey && inlineUrl ? { key: inlineKey, url: inlineUrl } : null, pool: photos.pool.map(withThumbnail), selected: photos.selected.map(withThumbnail), unselectedCount: photos.unselectedCount,
                 selectionHref: `/admin/watches/${row.productId}/edit?mode=media&focus=gallery&entryPoint=WATCH_QUICK_REVIEW`,
                 canSelect: authHasPermission(auth, PERMISSIONS.PRODUCT_UPDATE), canSchedule: authHasPermission(auth, PERMISSIONS.PRODUCT_UPDATE) && authHasPermission(auth, PERMISSIONS.TASK_VIEW),
             },
@@ -745,4 +747,3 @@ export async function correctDoneTechnicalIssueCostAction(input: {
 
     return { ok: true };
 }
-

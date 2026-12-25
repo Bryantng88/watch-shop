@@ -34,3 +34,5 @@
 
 :global(html[data-admin-appearance="dark"]) .rows { border-color: transparent; }
 :global(html[data-admin-appearance="dark"]) .row + .row, :global(html[data-admin-appearance="dark"]) .workList li + li { border-top-color: transparent; }
+
+.photoWrap{position:relative;flex:none;align-self:flex-start}.inlinePhotoAction{position:absolute;right:4px;bottom:4px}
