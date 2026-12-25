@@ -65,32 +65,39 @@ self.addEventListener("push", event => {
   const detailed=payload.type==="work"&&label&&p?.version===1&&typeof p.title==="string"&&typeof p.body==="string";
   const chatGroup=detailed&&payload.kind==="INTERNAL_CHAT"&&typeof payload.group==="string"&&/^chat:[\w-]+:[\w-]+$/.test(payload.group)?payload.group:null;
   const group=chatGroup||(detailed&&payload.kind==="UPDATED"&&typeof payload.group==="string"&&/^work-update:[\w-]+:[\w-]+:(?:full|[\w-]+)$/.test(payload.group)?payload.group:null);
+  let quiet=false;
   if(chatGroup&&typeof MessageChannel!=="undefined"){
     const route=new URL(workNotificationRoute(payload.route),self.location.origin),room=route.searchParams.get("chat"),message=route.searchParams.get("chatMessage");
     const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true}).catch(()=>[]);
     const visible=windows.filter(client=>client.visibilityState==="visible"&&client.focused);
     for(const client of visible){
       const active=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.active===true);};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(false);}});
-      if(active)return;
+      if(active){quiet=true;break;}
     }
   }
   let body=detailed?pushText(p.body,220):label||"Bạn có công việc mới";
   const key=pushText(payload.tag,250),actor=detailed?pushText(p.actor,40):"";
   let grouped={at:Date.now(),count:1,keys:[key],actors:actor?[actor]:[]};
   if(group&&self.registration.getNotifications){
-    const previous=(await self.registration.getNotifications({tag:group}).catch(()=>[]))[0]?.data?.grouped;
+    const current=(await self.registration.getNotifications({tag:group}).catch(()=>[]))[0];
+    const previous=current?.data?.grouped;
     if(previous&&Date.now()-previous.at<120000&&Array.isArray(previous.keys)&&Array.isArray(previous.actors)){
-      if(previous.keys.includes(key))return;
+      if(previous.keys.includes(key)){
+        quiet=true;grouped=previous;body=pushText(current.body,220)||body;
+      }else{
       const actors=[...new Set([...previous.actors,actor].filter(Boolean))].slice(-3).map(a=>pushText(a,40));
       grouped={at:Date.now(),count:Math.min(99,(Number(previous.count)||1)+1),keys:[...previous.keys,key].slice(-20),actors};
       body=chatGroup?`${grouped.count} tin nhắn mới · ${body}`:`${actors.slice(0,2).join(" và ")||"Công việc"} có ${grouped.count} cập nhật mới`;
+      }
     }
   }
+  // userVisibleOnly requires a visible notification for every delivered push.
+  // Refresh the same card quietly for active chat/replays; never drop the event.
   await self.registration.showNotification(detailed?"Ben · "+pushText(p.title,110):"Ben", {
     body,
     icon: "/ben/icon-192.png", badge: "/ben/notification-badge-v1.png",
     tag: group||key||"ben-assignment",
-    ...(chatGroup?{renotify:false}:{}),
+    ...(quiet?{silent:true,renotify:false}:chatGroup?{renotify:false}:{}),
     data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },
   });
   }));

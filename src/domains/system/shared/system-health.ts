@@ -4,9 +4,9 @@ export const SYSTEM_HEALTH_PATH="/admin/system/health";
 export const canViewSystemHealth=(user:{roles?:string[];permissions?:string[]})=>Boolean(user.roles?.includes("ADMIN")||user.permissions?.includes("SYSTEM_JOB_VIEW"));
 export type HealthService="website"|"jobs"|"connections"|"system";
 export type HealthEvent={id:string;at:string;message:string};
-export type HealthIncident={id:string;title:string;service:HealthService;status:"open"|"resolved"|"info";startedAt:string;updatedAt:string;events:HealthEvent[]};
-export type HealthOverview={activeCount:number;total:number;resolvedCount:number;services:Record<HealthService,{activeCount:number;lastEventAt:string|null}>;website:{status:"healthy"|"warning"|"unknown";observedAt:string|null};incidents:HealthIncident[];nextOffset:number|null};
-export type HealthSource={id:string;type:string;title:string;message:string;priority:string;dedupeKey:string|null;metadata:unknown;createdAt:Date|null;updatedAt?:Date};
+export type HealthIncident={id:string;title:string;service:HealthService;status:"open"|"resolved"|"info";unread:boolean;startedAt:string;updatedAt:string;events:HealthEvent[]};
+export type HealthOverview={activeCount:number;unreadCount:number;readThrough:string|null;total:number;resolvedCount:number;services:Record<HealthService,{activeCount:number;lastEventAt:string|null}>;website:{status:"healthy"|"warning"|"unknown";observedAt:string|null};incidents:HealthIncident[];nextOffset:number|null};
+export type HealthSource={id:string;type:string;title:string;message:string;priority:string;dedupeKey:string|null;metadata:unknown;createdAt:Date|null;updatedAt?:Date;isRead?:boolean};
 const object=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 /** Explicit incident ids pair failure/recovery; legacy storefront keys retain their identity. */
 export function projectHealthIncidents(rows:HealthSource[]):HealthIncident[]{
@@ -23,7 +23,7 @@ export function projectHealthIncidents(rows:HealthSource[]):HealthIncident[]{
   const at=occurredAt.toISOString(),previous=groups.get(key);
   const message=failed&&service!=="website"?"Xử lý hệ thống chưa thành công. Kiểm tra nhật ký tác vụ để xem chi tiết.":row.message;
   const status=recovered?"resolved":failed?"open":previous?.status||"info";
-  groups.set(key,{id:key,title:previous?.title||row.title,service,status,startedAt:previous?.startedAt||at,updatedAt:at,events:[...(previous?.events||[]),{id:row.id,at,message}]});
+  groups.set(key,{id:key,title:previous?.title||row.title,service,status,unread:Boolean(previous?.unread||row.isRead===false),startedAt:previous?.startedAt||at,updatedAt:at,events:[...(previous?.events||[]),{id:row.id,at,message}]});
  }
  return [...groups.values()].map(incident=>({...incident,events:incident.events.reverse()})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
 }

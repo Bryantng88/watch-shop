@@ -1,4 +1,5 @@
 "use client";
+import { chatRosterPeople } from "../shared/chat-roster";
 import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
 import {ChatImageAttachment} from "./ChatImageAttachment";
 import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
@@ -196,6 +197,7 @@ export function InternalChatPanel({
   const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [showHistoricalPeople, setShowHistoricalPeople] = useState(false);
   const [inbox, setInbox] = useState(false),
     [query, setQuery] = useState(""),
     [picker, setPicker] = useState<"people" | "ben" | ChatReferenceInput["type"] | null>(null),
@@ -277,16 +279,8 @@ export function InternalChatPanel({
   }, [draft.body, id]);
   useEffect(() => { setToolsOpen(false); }, [id]);
   const groups = state.bootstrap?.conversations.filter(c => c.kind === "COMMON") || [];
-  const inboxPeople = Array.from(
-    new Map(
-      [
-        ...people,
-        ...(state.bootstrap?.conversations.flatMap((c) =>
-          c.kind === "DIRECT" && c.other ? [c.other] : [],
-        ) || []),
-      ].map((person) => [person.id, person]),
-    ).values(),
-  );
+  const roster = chatRosterPeople(people, state.bootstrap?.conversations || [], userId);
+  const inboxPeople = roster.all;
   const eligiblePeople =
     conversation?.kind === "DIRECT"
       ? inboxPeople.filter(
@@ -296,7 +290,7 @@ export function InternalChatPanel({
   useEffect(()=>{const fingerprint=id+":"+(conversation?.accessRevision||"");if(accessFingerprint.current!==fingerprint){accessFingerprint.current=fingerprint;setModal(null);setReceipts(null);setNotifications(null);}},[id,conversation?.accessRevision,conversation?.lastReadSequence]);
   const initialUnreadThrough=entryUnread.current?.id===entryUnreadKey?entryUnread.current.through:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0));
   const firstUnread=messages.find(m=>m.sequence!=="0"&&BigInt(m.sequence)>BigInt(conversation?.lastReadSequence||"0")&&m.sender?.id!==userId&&(!viewingLatest||BigInt(m.sequence)<=initialUnreadThrough))?.id;
-  const sortedPeople=[...inboxPeople].filter(p=>p.id!==userId&&p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
+  const sortedPeople=[...(showHistoricalPeople ? roster.historical : roster.active)].filter(p=>p.name.toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi"))).sort((a,b)=>{
     const stamp=(person:ChatPerson)=>state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id)?.lastMessage?.createdAt||"";
     return stamp(b).localeCompare(stamp(a))||a.name.localeCompare(b.name,"vi");
   });
@@ -623,6 +617,7 @@ export function InternalChatPanel({
   const rosterTools = (<div className={styles.rosterTools}>
       {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
       {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceManagement><AdminButton variant="quiet" onClick={()=>showModal({kind:"groups"})}>Các nhóm bạn quản lý</AdminButton></AdminWorkspaceManagement>}
+      {roster.historical.length > 0 && <AdminWorkspaceManagement><AdminButton variant="quiet" aria-pressed={showHistoricalPeople} onClick={()=>setShowHistoricalPeople(value=>!value)}>{showHistoricalPeople ? "Người đang hoạt động" : `Lịch sử người dùng đã ngừng hoạt động (${roster.historical.length})`}<UnreadBadge count={roster.historicalUnread} label={`${roster.historicalUnread} tin nhắn chưa đọc trong lịch sử`}/></AdminButton></AdminWorkspaceManagement>}
     </div>);
   const navigation = (<nav className={styles.conversationNav} aria-label="Danh sách hội thoại">
     {headerActionsTarget?createPortal(rosterTools,headerActionsTarget):rosterTools}
@@ -651,6 +646,7 @@ export function InternalChatPanel({
         </div>
       </div>;
     })}
+    {showHistoricalPeople && <p className="px-3 py-2 text-xs text-slate-500">Lịch sử người dùng đã ngừng hoạt động</p>}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
       return <Button data-mobile-row className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b></span>{(chat?.lastMessage||!person.active)&&<small>{chat?.lastMessage?chatPreviewText(chat.lastMessage,userId):"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}<ConversationMeta message={chat?.lastMessage} unread={chat?.unreadCount}/></Button>;

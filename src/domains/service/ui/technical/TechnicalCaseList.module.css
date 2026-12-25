@@ -3,3 +3,24 @@
 .progressSummary { display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;max-width:144px; }
 
 .completedStage {display:inline-flex;align-items:center;gap:6px;color:var(--admin-color-body,#334155);font-size:12px;line-height:20px;font-weight:400;white-space:nowrap;}
+
+/* Keep the checkbox and menu on the SR identity line; details share two columns. */
+@media (max-width: 767px) {
+  .caseList :global(table[data-mobile="stack"] > tbody > tr:not([data-expanded])) {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 44px;
+    gap: 12px 8px;
+  }
+  .caseList :global(table[data-mobile="stack"] > tbody > tr > td:first-child:not([colspan])) {
+    grid-column: 1; grid-row: 1; align-self: center; width: auto; padding: 0;
+  }
+  .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-primary]) {
+    grid-column: 2 / 4; grid-row: 1; padding: 0;
+  }
+  .caseList :global(td[data-primary] button > :first-child) { width: 48px; height: 48px; }
+  .caseList :global(table[data-mobile="stack"] > tbody > tr > td:last-child:not([colspan])) {
+    grid-column: 4; grid-row: 1; align-self: center; position: static; padding: 0;
+  }
+  .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-label="Thao tác"]:not([data-primary])::before) { display: none; }
+  .caseList :global(td[data-label="Tiến độ"]), .caseList :global(td[data-label="Hạn gần nhất"]) { grid-column: 1 / 3; }
+  .caseList :global(td[data-label="Người xử lý / NCC"]), .caseList :global(td[data-label="Chi phí"]) { grid-column: 3 / 5; }
+}

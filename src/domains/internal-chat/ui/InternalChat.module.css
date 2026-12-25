@@ -1337,7 +1337,9 @@
   .workspaceChat .composer textarea::placeholder {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .workspaceChat .composer[data-replying=true] {border-radius:20px;}
   .workspaceChat .composeQuote {grid-row:1;margin:4px 4px 2px;padding-right:48px;}
-  .workspaceChat .composeQuote .iconButton {width:44px;height:44px;top:0;right:0;}
+  .workspaceChat .composeQuote .iconButton {width:44px;height:44px;top:0;right:0;padding:0;background:transparent;}
+  .workspaceChat .composeQuote .iconButton:hover {background:transparent;}
+  .workspaceChat .composeQuote .iconButton svg {width:14px;height:14px;stroke-width:1.75;}
   .workspaceChat .composer[data-replying=true] textarea,
   .workspaceChat .composer[data-replying=true] .mobileToolsToggle,
   .workspaceChat .composer[data-replying=true] .mobileCamera,

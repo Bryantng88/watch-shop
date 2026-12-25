@@ -133,7 +133,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
  useEffect(()=>{const c=new AbortController();setLoading(true);setError("");const params=new URLSearchParams({mode:"technical-cases",scope:state.scope,sort:state.sort,attention:state.attention,page:String(state.page),q:query,priority:priorityFilter,doneRange});const timer=setTimeout(()=>void read<TechnicalCasePage>(`/api/admin/service-operation?${params}`,c.signal).then(next=>{setData(next);onCountsChange?.(next.counts);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);}),150);return()=>{clearTimeout(timer);c.abort();};},[state.scope,state.sort,state.attention,state.page,query,priorityFilter,doneRange,refresh,onCountsChange]);
  useEffect(()=>{if(focusedIssueId){setFocus(focusedIssueId);setSelected(null);}},[focusedIssueId]);
  function updated(){setRefresh(value=>value+1);onUpdated();}
- return <div className="space-y-4" aria-busy={loading}>
+ return <div className={`space-y-4 ${styles.caseList}`} aria-busy={loading}>
   {stageNavigation==="inline"&&<div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2" role="group" aria-label="Tình trạng hồ sơ kỹ thuật">{TECHNICAL_CASE_STAGES.map(({key,label})=><AdminButton key={key} variant="quiet" density="compact" aria-pressed={state.scope===key} onClick={()=>change({scope:key as TechnicalIssueListState["scope"]})}>{label}<span className="tabular-nums text-slate-500">{data?.counts[key as keyof typeof labels]??0}</span></AdminButton>)}</div><div className="flex flex-wrap gap-2"><select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" aria-label="Sắp xếp hồ sơ kỹ thuật" value={state.sort} onChange={e=>change({sort:e.target.value as TechnicalIssueListState["sort"]})}><option value="PRIORITY">Ưu tiên trước</option><option value="DUE">Hạn gần nhất</option><option value="UPDATED">Mới cập nhật</option></select>{["ALL","DONE"].includes(state.scope)&&<select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" aria-label="Thời gian đã xong" value={doneRange} onChange={e=>onDoneRangeChange(e.target.value as "14D"|"30D"|"ALL")}><option value="14D">14 ngày</option><option value="30D">30 ngày</option><option value="ALL">Tất cả</option></select>}</div></div>}
   {error&&<p role="alert" className="text-sm text-rose-700">{error} <AdminButton variant="quiet" onClick={()=>setRefresh(value=>value+1)}>Thử lại</AdminButton></p>}
   {loading&&<p role="status" className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin"/>Đang tải hồ sơ kỹ thuật…</p>}
@@ -158,6 +158,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
         key: "identity",
         label: "Đồng hồ / Phiếu dịch vụ",
         primary: true,
+        width: "38%",
         cell: (row) => (
           <>
             <AdminButton
@@ -185,7 +186,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
       {
         key: "progress",
         label: "Tiến độ",
-        width: 160,
+        width: "18%",
         cell: (row) => (
           <div className={styles.progressSummary}>
             {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "success" : "default"}
@@ -199,7 +200,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
       {
         key: "owner",
         label: "Người xử lý / NCC",
-        width: 210,
+        width: "22%",
         cell: (row) => (
           <>
             {row.ownerDetails ? (
@@ -225,7 +226,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
       {
         key: "due",
         label: "Hạn gần nhất",
-        width: 170,
+        width: "12%",
         cell: (row) => (
           <>
             <span className="inline-flex items-center gap-1.5">
@@ -238,7 +239,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
       {
         key: "cost",
         label: "Chi phí",
-        width: 160,
+        width: "10%",
         align: "end",
         cell: (row) => (
           <>

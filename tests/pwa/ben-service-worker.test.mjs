@@ -77,7 +77,21 @@ test('detailed updates identify the work and group successive updates without re
  const push=async(tag,actor,group='work-update:u:cv50:full')=>{events.push({data:{json:()=>({type:'work',kind:'UPDATED',tag,group,route:'/admin/personal-work?item=cv50&entry=step1',presentation:{version:1,title:'CV-50 · CàLab',body:actor+' cập nhật “Lắp Camera”: Đã xong',actor}})},waitUntil(p){pending=p;}});await pending;};
  await push('a','Vi');assert.equal(shown[0].title,'Ben · CV-50 · CàLab');assert.match(shown[0].body,/Vi cập nhật/);assert.equal(shown[0].data.route,'/admin/personal-work?view=list&item=cv50&entry=step1');
  await push('b','Long');assert.equal(shown[1].body,'Vi và Long có 2 cập nhật mới');assert.equal(shown[1].tag,shown[0].tag);
- await push('b','Long');assert.equal(shown.length,2,'replaying the latest activity does not increment the count');
+ await push('b','Long');assert.equal(shown.length,3,'every push refreshes a visible card');assert.equal(shown[2].data.grouped.count,2,'replaying the latest activity does not increment the count');assert.equal(shown[2].silent,true);assert.equal(shown[2].renotify,false);
+});
+
+test('notification grouping lookup failure still displays the delivered push',async()=>{
+ let pending;const shown=[];
+ const events=worker(undefined,{registration:{getNotifications:async()=>{throw Error('unavailable')},showNotification:async(title,options)=>shown.push({title,...options})}});
+ events.push({data:{json:()=>({type:'work',kind:'UPDATED',tag:'new',group:'work-update:user:work:full',presentation:{version:1,title:'Work',body:'Changed',actor:'User'}})},waitUntil(p){pending=p;}});
+ await pending;assert.equal(shown.length,1);assert.equal(shown[0].data.grouped.count,1);
+});
+
+test('a failed notification does not poison subsequent delivery',async()=>{
+ let attempts=0,pending;const shown=[];
+ const events=worker(undefined,{registration:{showNotification:async(title,options)=>{attempts++;if(attempts===1)throw Error('temporary device failure');shown.push({title,...options});}}});
+ const push=()=>{events.push({data:{json:()=>({type:'assignment'})},waitUntil(p){pending=p;}});return pending;};
+ await assert.rejects(push(),/temporary device failure/);await push();assert.equal(attempts,2);assert.equal(shown.length,1);
 });
 
 for(const route of ['/admin/personal-work?entry=e','/admin/personal-work?item=a&entry=../secret','/admin/personal-work?item=a&entry=e&entry=f'])test('invalid entry destination is rejected: '+route,async()=>{

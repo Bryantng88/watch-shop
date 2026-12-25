@@ -1,4 +1,4 @@
-// Actual settings component, synthetic Push APIs and HTTP responses. No real push.
+/* eslint-disable @typescript-eslint/no-require-imports -- Browser fixture with synthetic Push APIs and HTTP responses. */
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const http=require('node:http');
@@ -17,12 +17,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   async function scenario(name){
    const context=await browser.newContext({viewport:{width:390,height:844}});
    await context.addInitScript(({name})=>{
-    window.__permissionRequests=0;window.__posts=[];window.__mode=name;window.__enabled=name==='enabled';
-    let permission=name==='denied'?'denied':name==='enabled'?'granted':'default';
+    window.__permissionRequests=0;window.__subscriptions=0;window.__posts=[];window.__mode=name;window.__enabled=['enabled','reconnect'].includes(name);window.__serverEnabled=name==='enabled';
+    let permission=name==='denied'?'denied':['enabled','reconnect','lost-device'].includes(name)?'granted':'default';window.__setPermission=value=>{permission=value;};
     Object.defineProperty(window,'Notification',{configurable:true,value:class{static get permission(){return permission;}static requestPermission(){window.__permissionRequests++;permission='granted';return Promise.resolve(permission);}}});
     Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
     const sub={endpoint:'https://fcm.googleapis.com/fcm/send/synthetic',toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'x'.repeat(87),auth:'x'.repeat(22)}};},unsubscribe:async()=>true};
-    Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{addEventListener(){},removeEventListener(){},getRegistration:async()=>window.__mode==='worker'?undefined:{active:{scriptURL:location.origin+(name==='foreign-worker'?'/storefront-sw.js':'/ben-sw.js')},pushManager:{getSubscription:async()=>window.__enabled?sub:null,subscribe:async()=>{window.__enabled=true;return sub;}}}}});
+    Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{addEventListener(){},removeEventListener(){},getRegistration:async()=>window.__mode==='worker'?undefined:{active:{scriptURL:location.origin+(name==='foreign-worker'?'/storefront-sw.js':'/ben-sw.js')},pushManager:{getSubscription:async()=>window.__enabled?sub:null,subscribe:async()=>{window.__subscriptions++;window.__enabled=true;return sub;}}}}});
     if(name==='unsupported')delete window.PushManager;
     if(name==='ios')Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'iPhone Safari'});
    },{name});
@@ -33,8 +33,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
      if(mode==='error')return route.fulfill({status:503,body:'{}'});
      return route.fulfill({json:{publicKey:mode==='unconfigured'?null:'synthetic-key'}});
     }
-    const body=route.request().postDataJSON();await page.evaluate(body=>{window.__posts.push(body.action);if(body.action==='unsubscribe-push')window.__enabled=false;},body);
-    return route.fulfill({json:body.action==='push-status'?{enabled:true}:{ok:true}});
+    const body=route.request().postDataJSON();await page.evaluate(body=>{window.__posts.push(body.action);if(body.action==='unsubscribe-push'){window.__enabled=false;window.__serverEnabled=false;}if(body.action==='subscribe-push')window.__serverEnabled=true;},body);
+    return route.fulfill({json:body.action==='push-status'?{enabled:await page.evaluate(()=>window.__serverEnabled)}:{ok:true}});
    });
    await page.goto(origin+'/?case='+name);
    await page.getByRole('button',{name:'Thông báo Ben',exact:true}).click();
@@ -55,7 +55,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    if(name==='unconfigured'&&process.env.BEN_PUSH_SCREENSHOT)await page.screenshot({path:process.env.BEN_PUSH_SCREENSHOT});
    await context.close();
   }
-  const enabled=await scenario('enabled');await enabled.dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();assert.equal(await enabled.page.evaluate(()=>window.__permissionRequests),0);await enabled.context.close();
+  const enabled=await scenario('enabled');await enabled.dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();assert.equal(await enabled.page.evaluate(()=>window.__permissionRequests),0);
+  await enabled.page.evaluate(()=>{window.__mode='error';window.dispatchEvent(new Event('online'));});await enabled.dialog.getByText('Chưa kiểm tra được',{exact:true}).waitFor();assert.equal(await enabled.page.evaluate(()=>window.__enabled),true,'network failure does not unsubscribe');
+  await enabled.page.evaluate(()=>{window.__mode='enabled';window.dispatchEvent(new Event('focus'));});await enabled.dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();
+  await enabled.page.evaluate(()=>{window.__setPermission('denied');window.dispatchEvent(new Event('focus'));});await enabled.dialog.getByText('Trình duyệt đang chặn',{exact:true}).waitFor();assert.equal(await enabled.page.evaluate(()=>window.__permissionRequests),0);
+  await enabled.context.close();
+  const reconnect=await scenario('reconnect');await reconnect.dialog.getByText('Cần kết nối lại',{exact:true}).waitFor();assert.equal(await reconnect.page.evaluate(()=>window.__posts.includes('subscribe-push')),false,'no automatic re-enablement after logout or server-side cleanup');
+  await reconnect.dialog.getByRole('button',{name:'Kết nối lại thông báo',exact:true}).click();await reconnect.dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();assert.equal(await reconnect.page.evaluate(()=>window.__subscriptions),0,'reuse existing device subscription');assert.equal(await reconnect.page.evaluate(()=>window.__permissionRequests),0,'already granted permission is not requested again');await reconnect.context.close();
+  const lost=await scenario('lost-device');await lost.dialog.getByText('Chưa bật',{exact:true}).waitFor();assert.equal(await lost.page.evaluate(()=>window.__subscriptions),0);await lost.dialog.getByRole('button',{name:'Bật thông báo',exact:true}).click();await lost.dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();assert.equal(await lost.page.evaluate(()=>window.__subscriptions),1);assert.equal(await lost.page.evaluate(()=>window.__permissionRequests),0);await lost.context.close();
   const {page,context,dialog}=await scenario('ready');
   await dialog.getByRole('button',{name:'Bật thông báo',exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.__permissionRequests),0);
   await dialog.getByRole('button',{name:'Bật thông báo',exact:true}).click();await dialog.getByText('Đã bật trên thiết bị này',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.__permissionRequests),1);

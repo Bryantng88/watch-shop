@@ -3,21 +3,20 @@ import { type ReactNode } from "react";
 import Link from "next/link";
 import { AdminPageCanvas } from "@/domains/shared/ui/admin-design-contract/AdminPage";
 import { AdminPageHeading } from "@/domains/shared/ui/admin-design-contract/AdminShellHeading";
-import { AdminManagementPage } from "@/domains/shared/ui/admin-design-contract/AdminManagement";
-import {MobileBusinessChrome,mobileBusinessPageClassName,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import {MobileBusinessChrome,MobileBusinessHeader,MobileBusinessToolbar} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
 import {
   PERSONAL_WORK_VIEWS,
   type WorkListView,
 } from "./PersonalWorkListToolbar";
 import { PersonalWorkViewMenu } from "./PersonalWorkViewMenu";
 import { AdminWorkspaceIconProvider } from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceIcon";
-import chatSurfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
-import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
+import { PersonalWorkFrame } from "./PersonalWorkFrame";
 import styles from "./PersonalWorkList.module.css";
 
 export function PersonalWorkWorkspace({
   userId,
   compact,
+  embedded = false,
   view,
   onView,
   counts,
@@ -31,6 +30,7 @@ export function PersonalWorkWorkspace({
   userId: string;
   counts?: Record<WorkListView, number>;
   compact: boolean;
+  embedded?: boolean;
   view: WorkListView;
   onView: (value: WorkListView) => void;
   summary: ReactNode;
@@ -61,16 +61,14 @@ export function PersonalWorkWorkspace({
         {children}
       </AdminPageCanvas>
     );
-  return (
-    <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page} ${styles.workspacePage}`} hideHeadingOnMobile>
-      <WorkChatLayout userId={userId}>
+  const content = (
         <AdminWorkspaceIconProvider iconId="work"><MobileBusinessChrome>
         <MobileBusinessHeader title="Công việc" compact workspace localControls hideActionsOnMobile summary={<span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span>} actions={primaryAction}/>
-        <MobileBusinessToolbar plain localControls>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
+        <MobileBusinessToolbar plain localControls desktopInHeader>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu iconOnly view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
         <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
         <div className={styles.mobileQuickCreate}>{mobilePrimaryAction}</div>
         </MobileBusinessChrome></AdminWorkspaceIconProvider>
-      </WorkChatLayout>
-    </AdminManagementPage>
   );
+  return embedded ? content : <PersonalWorkFrame userId={userId}>{content}</PersonalWorkFrame>;
 }
+

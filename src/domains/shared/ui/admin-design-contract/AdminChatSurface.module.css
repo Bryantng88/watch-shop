@@ -21,3 +21,6 @@
  .header [data-admin-button="quiet"][data-admin-shape="circle"]:is(:hover,:active,[aria-expanded="true"]) {background:var(--workspace-overflow-active,rgb(255 255 255 / 24%))!important;}
 }
 .composerEditor {min-width:0;border:0;outline:0;box-shadow:none;background:transparent;}
+
+/* Composed editors delegate the focus indicator to their outer control. */
+.composerEditor:is(:focus,:focus-visible) {border:0;outline:0;box-shadow:none;}

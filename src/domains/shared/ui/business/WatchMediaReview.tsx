@@ -12,7 +12,7 @@ export function WatchMediaReview({title,media,onSelect,onProcessMedia}:{watchId:
   const [tab,setTab]=useState<"POOL"|"SELECTED">(media.unselectedCount?"POOL":"SELECTED");
   const images=tab==="POOL"?media.pool:media.selected;
   if (!media.pool.length && !media.selected.length) return <section style={WATCH_QUICK_PREVIEW_STYLE} aria-label="Hình ảnh đồng hồ" className={styles.emptyMedia}>
-    <div><p className="text-sm font-medium text-slate-700">Chưa có hình ảnh</p><p className={styles.description}>Thêm ảnh gallery và cover để hoàn thiện đồng hồ.</p></div>
+    <p className="text-sm font-medium text-slate-700">Chưa có ảnh gallery và cover</p>
     {media.canSelect && (onProcessMedia ? <AdminButton variant="quiet" density="compact" onClick={onProcessMedia}><MediaProcessingIcon className="h-4 w-4"/>Xử lý ảnh</AdminButton> : <AdminLinkAction variant="quiet" density="compact" href={media.selectionHref} onNavigate={onSelect}><MediaProcessingIcon className="h-4 w-4"/>Xử lý ảnh</AdminLinkAction>)}
     {media.canSchedule && media.productId && <div className="flex basis-full items-center gap-2 border-t border-slate-200 pt-2"><WatchMediaDailyWorkButton productId={media.productId} watchTitle={title} sku="" part="image"/><span className="text-xs text-slate-500">Lên lịch xử lý ảnh</span></div>}
   </section>;

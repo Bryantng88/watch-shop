@@ -189,7 +189,7 @@ if (require.main === module) (async () => {
     const navigation = page.getByRole('button', { name: 'Hiển thị công việc',exact:true });
     const chooseView=async label=>{if(page.viewportSize().width<=760){const select=page.getByRole('combobox',{name:'Trạng thái công việc',exact:true});if(!await select.isVisible())await page.getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();const option=select.locator('option').filter({hasText:label}).first();await select.selectOption(await option.getAttribute('value'));await page.keyboard.press('Escape');}else{if(!await navigation.isVisible())await page.getByRole('button',{name:/^(Tìm kiếm và lọc|Bộ lọc và thao tác)$/}).click();await navigation.click();await page.getByRole('menuitem',{name:new RegExp('^'+label+' · \\d+$')}).click();}};
     await chooseView('Tất cả');
-    assert.match(await navigation.innerText(),/^Tất cả/);
+    assert.match(await page.locator('[data-mobile-header-secondary]').first().innerText(),/^Tất cả/);
     assert.equal(await page.getByRole('separator', { name: 'Điều chỉnh độ rộng menu công việc' }).count(),0);
     await page.getByRole('button',{name:'Thao tác khu vực',exact:true}).click();await page.getByRole('button',{name:'Tạo việc',exact:true}).click();
     await page.getByPlaceholder('Việc cần làm...').fill('Bản nháp đang nhập');

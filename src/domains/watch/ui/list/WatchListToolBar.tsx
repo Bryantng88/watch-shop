@@ -1,11 +1,12 @@
 "use client";
-import {AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+import {AdminWorkspaceControls,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
+import {AdminRowActionMenu} from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 import { MediaProcessingIcon } from "@/domains/shared/ui/icons/MediaIcons";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useState } from "react";
-import { ArchiveRestore, Camera, ChevronDown, Watch as WatchIcon } from "lucide-react";
+import { ArchiveRestore, Camera, Check, ChevronDown, Watch as WatchIcon } from "lucide-react";
 import {
     BusinessListPageHeader,
 } from "@/domains/shared/ui/business-list";
@@ -70,35 +71,9 @@ export default function WatchListToolbar({
             }
             icon={<WatchIcon className="h-5 w-5" />}
             actions={
-                <AdminWorkspaceControls><>
-                <div
-                    className="inline-flex items-center gap-1 text-sm"
-                    aria-label="Chọn danh sách Watch"
-                >
-                    {(["MEN", "WOMEN"] as const).map((segment) => (
-                        <AdminButton variant="contextual" density="compact"
-                            key={segment}
-                            type="button"
-                            onClick={() => onAudienceSegmentChange?.(segment)}
-                            aria-pressed={audienceSegment === segment}
-                            className={`h-8 rounded-lg px-3 transition ${
-                                audienceSegment === segment
-                                    ? "bg-blue-50 text-blue-700"
-                                    : "text-slate-500 hover:text-slate-800"
-                            }`}
-                        >
-                            {segment === "MEN" ? "Nam" : "Nữ"}
-                        </AdminButton>
-                    ))}
-                </div>
-                <AdminButton variant="quiet" density="compact"
-                    type="button"
-                    onClick={onToggleDuplicateView}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                    <ArchiveRestore className="h-4 w-4" />
-                    {duplicateView ? "Về danh sách Watch" : "Watch trùng"}
-                </AdminButton>
+                <><AdminWorkspaceControls><>
+                <AdminRowActionMenu label="Chọn danh sách Watch" status={audienceSegment === "MEN" ? "Nam" : "Nữ"}
+                    actions={(["MEN", "WOMEN"] as const).map(segment=>({key:segment,label:segment === "MEN" ? "Nam" : "Nữ",icon:audienceSegment===segment?<Check aria-hidden="true"/>:undefined,onSelect:()=>onAudienceSegmentChange?.(segment)}))}/>
                 {showSelectionActions && selectedCount > 0 ? <div className="relative">
                     <AdminButton variant="primary"
                         type="button"
@@ -166,6 +141,8 @@ export default function WatchListToolbar({
                     </div>
                 </div> : null}
                 </></AdminWorkspaceControls>
+                {onToggleDuplicateView&&<AdminWorkspaceManagement><AdminButton variant="contextual" type="button" onClick={onToggleDuplicateView}><ArchiveRestore aria-hidden="true"/>{duplicateView ? "Về danh sách Watch" : "Watch trùng"}</AdminButton></AdminWorkspaceManagement>}
+                </>
             }
         />
     );

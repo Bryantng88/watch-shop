@@ -19,7 +19,7 @@ async function main(){
   const toolbar=pane.locator('[data-work-toolbar]');if(width<=760){assert.equal(await toolbar.isVisible(),false,'mobile tools start collapsed');await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();}assert(await toolbar.isVisible(),'work tools are reachable from the header filter');
   if(width<=760){await toolbar.getByRole('combobox',{name:'Trạng thái công việc',exact:true}).selectOption('OVERDUE');await toolbar.getByRole('combobox',{name:'Phạm vi công việc',exact:true}).selectOption('MINE');await toolbar.getByRole('combobox',{name:'Loại công việc',exact:true}).selectOption('GENERAL');await page.keyboard.press('Escape');}else{
   const views=toolbar.getByRole('button',{name:'Hiển thị công việc',exact:true});await views.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();
-  if(width<=760)await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.match(await views.innerText(),/Quá hạn/);
+  if(width<=760)await heading.locator('xpath=ancestor::header[1]').getByRole('button',{name:'Bộ lọc và thao tác',exact:true}).click();assert.match(await pane.locator('[data-mobile-header-secondary]').first().innerText(),/Quá hạn/);
   await toolbar.getByRole('button',{name:/^Bộ lọc công việc:/}).click();const filters=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await filters.waitFor();
   await filters.getByLabel('Phạm vi công việc').selectOption('MINE');await filters.getByLabel('Loại công việc').selectOption('GENERAL');
   await page.keyboard.press('Escape');assert.equal(await filters.count(),0);
@@ -28,7 +28,7 @@ async function main(){
   await page.getByRole('textbox',{name:'Tên công việc',exact:true}).waitFor();await page.getByRole('textbox',{name:'Tên công việc',exact:true}).fill('Bản nháp giữ khi kéo');
   const separators=page.getByRole('separator');
   if(width>760){
-   const header=heading.locator('xpath=ancestor::header'),h=await header.boundingBox(),icon=await header.locator('[data-workspace-icon]').boundingBox();assert.equal(Math.round(icon.x-h.x),20,'Work identity retains20px inset from the divider');const action=await menu.boundingBox();assert(Math.round(h.x+h.width-action.x-action.width)>=20,'overflow action retains20px trailing inset');
+   const header=heading.locator('xpath=ancestor::header'),h=await header.boundingBox(),identity=header.locator('[data-workspace-icon]'),icon=await (await identity.isVisible()?identity:heading).boundingBox();assert.equal(Math.round(icon.x-h.x),20,'First visible Work identity retains20px inset from the divider');const action=await menu.boundingBox();assert(Math.round(h.x+h.width-action.x-action.width)>=20,'overflow action retains20px trailing inset');
    assert.equal(await separators.count(),2);for(const separator of await separators.all()){
     const before=Number(await separator.getAttribute('aria-valuenow'));await separator.focus();await separator.press((await separator.getAttribute('aria-label')).includes('danh sách')?'ArrowLeft':'ArrowRight');const after=Number(await separator.getAttribute('aria-valuenow'));assert.notEqual(after,before);
     const box=await separator.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+100);await page.mouse.down();await page.mouse.move(box.x+box.width/2-32,box.y+100);await page.mouse.up();

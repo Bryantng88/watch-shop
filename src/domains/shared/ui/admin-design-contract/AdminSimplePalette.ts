@@ -8,5 +8,5 @@ export type AdminSimplePalette = keyof typeof ADMIN_SIMPLE_PALETTES;
 export const normalizeSimplePalette=(value:unknown):AdminSimplePalette=>typeof value==="string"&&Object.prototype.hasOwnProperty.call(ADMIN_SIMPLE_PALETTES,value)?value as AdminSimplePalette:"gray";
 export function simplePaletteColors(key:AdminSimplePalette){
  const p=ADMIN_SIMPLE_PALETTES[key];
- return {buttonNeutralHover:`linear-gradient(180deg,${p.hover},${p.selected})`,interactionBorder:p.border,interactionHover:p.hover,headerSurface:p.header,headerText:p.headerText,link:p.accent,actionAccent:p.accent,rowHover:p.hover,focusSurface:p.selected,focusLabel:p.accent,focusDivider:p.border,focusRing:p.ring,actionSolid:p.solid,actionSolidHover:p.solidHover,actionSolidPressed:p.solidPressed,selectedHover:p.selected};
+ return {buttonNeutralHover:`linear-gradient(180deg,${p.hover},${p.selected})`,interactionBorder:p.border,interactionHover:p.hover,headerSurface:p.header,headerText:p.headerText,link:"#1d4ed8",actionAccent:"#2563eb",rowHover:p.hover,focusSurface:p.selected,focusLabel:p.accent,focusDivider:p.border,focusRing:p.ring,actionSolid:"#2563eb",actionSolidHover:"#1d4ed8",actionSolidPressed:"#1e40af",selectedHover:p.selected};
 }

@@ -31,6 +31,7 @@ on:
       - "scripts/check-ben-chat-entry.cjs"
       - "scripts/check-ben-shell-entry.cjs"
       - "scripts/check-chat-only-page.cjs"
+      - "scripts/check-personal-work-entry.cjs"
       - "src/server/auth/admin-api-policy.ts"
       - "prisma/**"
       - "public/ben-sw.js"
@@ -99,6 +100,7 @@ jobs:
       - run: node scripts/check-ben-chat-entry.cjs
       - run: node scripts/check-ben-shell-entry.cjs
       - run: node scripts/check-chat-only-page.cjs
+      - run: node scripts/check-personal-work-entry.cjs
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/vault-reply-context.cjs
       - run: node scripts/internal-chat/ben-policy.cjs

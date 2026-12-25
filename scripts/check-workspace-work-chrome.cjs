@@ -30,7 +30,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
     const button=await view.boundingBox(),h=await header.boundingBox();assert(button.y>=h.y&&button.y+button.height<=900,'grouped controls stay in inline header or bounded disclosure');
    }else{assert.equal(await header.getByRole('heading',{name:'Công việc',exact:true}).evaluate(e=>getComputedStyle(e).fontSize),'20px');}
    if(width<=760){const tools=page.locator('[data-work-toolbar]');await tools.getByRole('combobox',{name:'Trạng thái công việc',exact:true}).selectOption('OVERDUE');await tools.getByRole('combobox',{name:'Phạm vi công việc',exact:true}).selectOption('MINE');await page.keyboard.press('Escape');await openTools();assert.equal(await tools.getByRole('combobox',{name:'Phạm vi công việc',exact:true}).inputValue(),'MINE');await page.keyboard.press('Escape');}else{
-   await view.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();await openTools();assert.match(await view.innerText(),/Quá hạn/);
+   await view.click();await page.getByRole('menuitem',{name:/^Quá hạn ·/}).click();await openTools();assert.match(await header.locator('[data-mobile-header-secondary]').innerText(),/Quá hạn/);
    await openTools();
    const filter=page.getByRole('button',{name:/^Bộ lọc công việc:/});await filter.click();
    const panel=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await panel.waitFor();

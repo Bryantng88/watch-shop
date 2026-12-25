@@ -34,6 +34,7 @@ import { BusinessEntityHistoryPanel } from "./BusinessEntityHistoryPanel";
 import { WatchPreviewWork } from "./WatchPreviewWork";
 import { WatchPreviewIdentity } from "./WatchPreviewIdentity";
 import { WatchPreviewGallery } from "./WatchPreviewGallery";
+import { WatchInlineImagePicker, type WatchInlinePreviewImage } from "@/domains/watch/ui/inline/WatchInlineImagePicker";
 import { WatchMediaReview } from "./WatchMediaReview";
 import { ADMIN_UI, ADMIN_DOMAIN_TONE } from "@/domains/shared/ui/admin-design-contract";
 
@@ -375,7 +376,7 @@ export function BusinessEntityMiniCard({
 
 export function BusinessEntityPreviewModal({
     open,
-    preview,
+    preview: sourcePreview,
     loading,
     error,
     onClose,
@@ -395,6 +396,13 @@ export function BusinessEntityPreviewModal({
     reviewContext?: "WATCH" | "MEDIA" | "SERVICE" | "PRICING" | "CONTENT";
 }) {
     const [imageOpen, setImageOpen] = useState(false);
+    const [inlinePickerWatch, setInlinePickerWatch] = useState<string | null>(null);
+    const [inlineOverride, setInlineOverride] = useState<{ watchId: string; previousKey: string | null; image: WatchInlinePreviewImage } | null>(null);
+    const preview = sourcePreview && sourcePreview.type === "WATCH" && inlineOverride?.watchId === sourcePreview.id && sourcePreview.mediaReview && (sourcePreview.mediaReview.inlineImage?.key ?? null) === inlineOverride.previousKey
+      ? { ...sourcePreview, imageUrl: inlineOverride.image.url, mediaReview: { ...sourcePreview.mediaReview, inlineImage: inlineOverride.image } }
+      : sourcePreview;
+    const canSelectInline = preview?.type === "WATCH" && Boolean(preview.mediaReview?.canSelect && preview.mediaReview.productId);
+
 
     useEffect(() => {
         if (!open || !imageOpen) return;
@@ -449,7 +457,7 @@ export function BusinessEntityPreviewModal({
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang cập nhật dữ liệu mới nhất…
                                 </div>
                             ) : null}
-                            {preview.type === "WATCH" ? <WatchPreviewIdentity preview={preview} onZoom={() => setImageOpen(true)} /> : (
+                            {preview.type === "WATCH" ? <WatchPreviewIdentity preview={preview} onZoom={() => setImageOpen(true)} onSelectInline={canSelectInline ? () => setInlinePickerWatch(preview.id) : undefined} /> : (
                             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                               <div className="flex items-center gap-4 p-4">
                                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-50">
@@ -697,6 +705,10 @@ export function BusinessEntityPreviewModal({
                     )}
                 </div>
             </div>
+            {canSelectInline && preview?.mediaReview?.productId && <WatchInlineImagePicker key={`watch-inline:${preview.id}`} open={inlinePickerWatch === preview.id}
+                productId={preview.mediaReview.productId} title={preview.title} audienceSegment={preview.mediaReview.audienceSegment}
+                currentImage={preview.mediaReview.inlineImage} onClose={() => setInlinePickerWatch(null)}
+                onSaved={image => { setInlineOverride({ watchId: preview.id, previousKey: sourcePreview?.mediaReview?.inlineImage?.key ?? null, image }); onActivityChanged?.(); }}/>}
             {imageOpen && preview?.imageUrl ? (
                 <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/90 p-4 sm:p-8" onClick={(event) => { event.stopPropagation(); setImageOpen(false); }}>
                     <AdminButton iconOnly variant="secondary" type="button" onClick={() => setImageOpen(false)} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20" aria-label="Đóng ảnh phóng lớn"><X className="h-6 w-6" /></AdminButton>
@@ -740,4 +752,3 @@ export function useBusinessEntityPreview() {
     function refreshPreview() { if (preview) load(preview); }
     return { open, preview, loading, error, openPreview, refreshPreview, closePreview };
 }
-
