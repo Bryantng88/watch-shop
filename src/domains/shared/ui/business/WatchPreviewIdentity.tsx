@@ -11,7 +11,7 @@ export function WatchPreviewIdentity({ preview, onZoom, onSelectInline }: { prev
   const facts = watchPreviewFacts(preview.facts, preview.status).filter(fact => fact.value && fact.value !== "—");
   return <section aria-label="Thông tin đồng hồ" className={s.identity} style={WATCH_QUICK_PREVIEW_STYLE}>
     <div className={s.identityMain}>
-      <div className={s.photoWrap}><AdminButton variant="contextual" type="button" aria-label={!preview.imageUrl && onSelectInline ? "Chọn ảnh INLINE" : "Phóng lớn ảnh"} disabled={!preview.imageUrl && !onSelectInline} onClick={!preview.imageUrl && onSelectInline ? onSelectInline : onZoom} className={s.photo}>
+      <div className={s.photoWrap}><AdminButton variant="contextual" type="button" aria-label={!preview.imageUrl && onSelectInline ? "Chọn ảnh INLINE" : "Phóng lớn ảnh"} title={preview.imageUrl ? "Phóng lớn ảnh" : onSelectInline ? "Chọn ảnh INLINE" : undefined} disabled={!preview.imageUrl && !onSelectInline} onClick={!preview.imageUrl && onSelectInline ? onSelectInline : onZoom} className={s.photo}>
         {!preview.imageUrl && onSelectInline ? <InlineImageIcon size={20} aria-hidden="true"/> : <ImageIcon size={20} aria-hidden="true" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview.imageUrl && <img src={preview.imageUrl} alt={preview.title} onError={event => {event.currentTarget.hidden = true;}} className="absolute inset-0 h-full w-full object-cover" />}

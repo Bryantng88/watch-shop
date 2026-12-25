@@ -530,7 +530,7 @@ export function BusinessEntityPreviewModal({
 
                             )}
 
-                            {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={`watch-media:${preview.id}`} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} onSelectInline={canSelectInline ? () => setInlinePickerWatch(preview.id) : undefined} /> : preview.images && <WatchPreviewGallery key={`watch-gallery:${preview.id}`} images={preview.images} title={preview.title} />)}
+                            {preview.type === "WATCH" && (preview.mediaReview ? <WatchMediaReview key={`watch-media:${preview.id}`} watchId={preview.id} title={preview.title} media={preview.mediaReview} onSelect={onClose} onProcessMedia={onProcessMedia} /> : preview.images && <WatchPreviewGallery key={`watch-gallery:${preview.id}`} images={preview.images} title={preview.title} />)}
                             <WatchDecisionPanel preview={preview} reviewContext={reviewContext} onDecisionChanged={() => onActivityChanged?.()} />
                             <TechnicalIssueEditPanel preview={preview} />
                             <DoneTechnicalIssueCostPanel preview={preview} onSaved={() => onActivityChanged?.()} />

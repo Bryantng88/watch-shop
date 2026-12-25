@@ -1,7 +1,8 @@
 # INLINE selection in Watch quick preview
 
-The shared Watch quick preview exposes INLINE selection from the empty identity
-photo and from its media section. A watch with gallery or cover images can still
+The shared Watch quick preview exposes INLINE selection directly on the identity
+photo. The empty photo opens selection; an existing photo keeps zoom and offers
+a corner icon for replacement. The media section has no duplicate INLINE action. A watch with gallery or cover images can still
 lack an INLINE binding, so the server returns that binding explicitly together
 with product ID and audience segment. A fallback image URL never proves that an
 INLINE binding exists.
