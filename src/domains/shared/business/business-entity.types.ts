@@ -48,6 +48,8 @@ export type BusinessEntityPreviewNote = {
 
 export type BusinessPreviewImage = { id: string; url: string; alt: string; label: string; thumbnailUrl?: string; selected?: boolean };
 export type WatchPreviewMediaReview = {
+    audienceSegment?: "MEN" | "WOMEN" | "UNISEX";
+    inlineImage?: { key: string; url: string } | null;
     productId?: string;
     pool: BusinessPreviewImage[];
     selected: BusinessPreviewImage[];

@@ -64,6 +64,7 @@ type Props = {
     title?: string;
     description?: string;
     submitLabel?: string;
+    submitting?: boolean;
     contextImage?: ContextImage | null;
     enableRecycle?: boolean;
     footerLeadingAction?: React.ReactNode;
@@ -170,6 +171,7 @@ export default function MediaBrowserDialog({
     title = "Chọn ảnh từ thư viện",
     description,
     submitLabel = "Xác nhận ảnh đã chọn",
+    submitting = false,
     initialLocation = "library",
     presentation = "dialog",
 }: Props) {
@@ -398,12 +400,14 @@ export default function MediaBrowserDialog({
             // A one-image picker is a replacement, including a draft key that
             // no longer appears in the browsed source folder after ingestion.
             if (maxSelection === 1) return [fileKey];
+            if (maxSelection === 1) return [fileKey];
             if (prev.length >= maxSelection) return prev;
             return [...prev, fileKey];
         });
     }
 
     function handleItemClick(fileKey: string) {
+        if (submitting) return;
         if (disabledKeySet.has(fileKey)) return;
 
         if (selectionMode === "single") {
@@ -416,7 +420,7 @@ export default function MediaBrowserDialog({
     }
 
     function handleSubmit() {
-        if (selectionMode !== "multiple") return;
+        if (selectionMode !== "multiple" || submitting) return;
         onSubmit?.(internalSelectedKeys);
     }
 
@@ -513,7 +517,7 @@ export default function MediaBrowserDialog({
 
     return (
         <div data-media-browser data-presentation={presentation} className={cx(styles.root,presentation === "page" || presentation === "inline" ? "min-h-0 w-full" : "fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4")}>
-            <div role={presentation === "dialog" ? "dialog" : undefined} aria-modal={presentation === "dialog" ? true : undefined} aria-label={title} className={cx(styles.panel,presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl")}>
+            <div role={presentation === "dialog" ? "dialog" : undefined} aria-modal={presentation === "dialog" ? true : undefined} aria-label={title} aria-busy={submitting || undefined} className={cx(styles.panel,presentation === "page" ? "flex min-h-[calc(100vh-8rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" : presentation === "inline" ? "flex max-h-[72vh] w-full flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-sm" : "flex max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl")}>
                 <div className={`${styles.header} flex items-center justify-between border-b border-slate-200 px-5 py-4`}>
                     <div className="min-w-0">
                         <div className="truncate text-base font-semibold text-slate-900">
@@ -547,7 +551,7 @@ export default function MediaBrowserDialog({
                             <RefreshCw className="h-4 w-4"/>
                         </AdminButton>
 
-                        {presentation !== "page" ? <AdminButton variant="quiet" iconOnly aria-label="Đóng thư viện" title="Đóng thư viện"
+                        {presentation !== "page" ? <AdminButton variant="quiet" iconOnly disabled={submitting} aria-label="Đóng thư viện" title="Đóng thư viện"
                             type="button"
                             onClick={onClose}
                             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
@@ -854,7 +858,7 @@ export default function MediaBrowserDialog({
                                     }
                                     disabled={
                                         internalSelectedKeys.length === 0 ||
-                                        recyclePending
+                                        recyclePending || submitting
                                     }
                                     className={cx(
                                         "inline-flex items-center rounded-xl border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
@@ -881,7 +885,7 @@ export default function MediaBrowserDialog({
                                     onClick={handleSubmit}
                                     disabled={
                                         internalSelectedKeys.length === 0 ||
-                                        recyclePending
+                                        recyclePending || submitting
                                     }
                                     className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
