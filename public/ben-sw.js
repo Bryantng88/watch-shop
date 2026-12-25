@@ -65,13 +65,15 @@ self.addEventListener("push", event => {
   const detailed=payload.type==="work"&&label&&p?.version===1&&typeof p.title==="string"&&typeof p.body==="string";
   const chatGroup=detailed&&payload.kind==="INTERNAL_CHAT"&&typeof payload.group==="string"&&/^chat:[\w-]+:[\w-]+$/.test(payload.group)?payload.group:null;
   const group=chatGroup||(detailed&&payload.kind==="UPDATED"&&typeof payload.group==="string"&&/^work-update:[\w-]+:[\w-]+:(?:full|[\w-]+)$/.test(payload.group)?payload.group:null);
+  let webSoundHandled=false;
   if(chatGroup&&typeof MessageChannel!=="undefined"){
     const route=new URL(workNotificationRoute(payload.route),self.location.origin),room=route.searchParams.get("chat"),message=route.searchParams.get("chatMessage");
     const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true}).catch(()=>[]);
     const visible=windows.filter(client=>client.visibilityState==="visible"&&client.focused);
     for(const client of visible){
-      const active=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.active===true);};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(false);}});
-      if(active)return;
+      const result=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve({});},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve({active:event.data?.active===true,webSoundHandled:event.data?.webSoundHandled===true});};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message,supportsWebSound:true,webSoundDeadline:Date.now()+200},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve({});}});
+      if(result.active)return;
+      if(result.webSoundHandled)webSoundHandled=true;
     }
   }
   let body=detailed?pushText(p.body,220):label||"Bạn có công việc mới";
@@ -91,6 +93,7 @@ self.addEventListener("push", event => {
     icon: "/ben/icon-192.png", badge: "/ben/notification-badge-v1.png",
     tag: group||key||"ben-assignment",
     ...(chatGroup?{renotify:false}:{}),
+    ...(webSoundHandled?{silent:true}:{}),
     data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },
   });
   }));
