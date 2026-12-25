@@ -269,8 +269,12 @@
   font-size: 12px;
 }
 .mention {
-  color: var(--chat-blue);
+  /* Mention is a content highlight, independent of navigation/link palette. */
+  color: #1d4ed8;
   font-weight: 500;
+}
+:global(html[data-admin-appearance="dark"]) .mention {
+  color: #93c5fd;
 }
 .quote {
   border-left: 2px solid var(--chat-blue);

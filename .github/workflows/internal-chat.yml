@@ -139,6 +139,7 @@ jobs:
           node scripts/internal-chat/message-cards.cjs
           node scripts/internal-chat/message-actions.cjs
           node scripts/internal-chat/readers.cjs
+          node scripts/internal-chat/mention-colors.cjs
           node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/ben-result-browser.cjs
