@@ -7,7 +7,7 @@ export async function getWorkListPage(input: WorkListQuery & {cursor?: string | 
   if (!input || input.q !== undefined && (typeof input.q !== "string" || input.q.length > 120) || !WORK_LIST_VIEWS.includes(input.view) || !["ALL", "MINE", "SHARED"].includes(input.scope) || typeof input.domain !== "string" || input.domain.length > 160 || !/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !Number.isFinite(Date.parse(input.day + "T00:00:00+07:00")) || input.cursor && !/^[\w:-]{1,160}$/.test(input.cursor)) throw new Error("Bộ lọc không hợp lệ.");
   // The index is owner/share projected before filtering. It carries calendar/count
   // fields only; history, object hydration and Codex runs are fetched for 30 IDs.
-  const index = preloaded ?? await getPersonalWorkPageData(auth, {summary: true});
+  const index = preloaded ?? await getPersonalWorkPageData(auth, {summary: true, includeMergedRedirects: false});
   if(index.currentUserId !== getAuthUserId(auth)) throw new Error("Ngữ cảnh người dùng không hợp lệ.");
   const rows = index.items.filter(item => matchesWorkList(item, input)).sort(compareWorkList);
   const position = input.cursor ? rows.findIndex(item => item.id === input.cursor) : -1;
