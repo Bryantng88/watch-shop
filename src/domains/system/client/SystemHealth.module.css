@@ -1,4 +1,4 @@
-.body{padding-top:20px;max-width:1100px;font-size:13px;line-height:1.5}
+.body{width:100%;min-width:0;padding-top:20px;font-size:13px;line-height:1.5}
 .status{display:flex;align-items:center;gap:10px;padding-bottom:20px;border-bottom:1px solid var(--admin-color-divider,#e2e8f0)}
 .status svg{color:var(--admin-color-warning,#b45309);flex:none}.status strong{font-size:15px;font-weight:600}.status small{display:block;color:var(--admin-color-muted,#64748b);margin-top:3px}
 .services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:20px 0 24px}
@@ -9,3 +9,8 @@
 @media(max-width:760px){.body{padding-top:16px}.services{grid-template-columns:1fr;gap:18px;padding:20px 0}.incident summary{grid-template-columns:18px minmax(0,1fr) 16px;gap:10px;padding:16px 0}.state{grid-column:2;grid-row:2;justify-self:start;margin-top:-6px}.incident summary>svg:last-child{grid-column:3;grid-row:1}.heading{align-items:flex-start}.search{max-width:100%}.status strong{font-size:14px}.preview{gap:16px}.preview span{max-width:75%}}
 .service em[data-unknown]{color:var(--admin-color-muted,#64748b)}
 .error{font-size:12px;color:var(--admin-color-danger,#b91c1c);margin-bottom:12px}
+
+.readActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.readActions button{white-space:nowrap}.unreadMark{margin-left:8px}
+@media(max-width:760px){.heading{flex-wrap:wrap}.readActions{width:100%;justify-content:space-between}}
+
+@media(min-width:761px){.search{height:36px;padding:0 10px}}

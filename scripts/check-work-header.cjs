@@ -51,9 +51,11 @@ function resolve(base){return [base,base+'.tsx',base+'.ts',base+'.css',base+'/in
     assert.equal(await page.locator('header [data-work-toolbar]').count(),1,'tools must live in the desktop header');
     assert.equal(await page.locator('#preview > [data-mode]').count(),0,'desktop must not leave a second toolbar row');
     assert.equal(await head.evaluate(e=>e.offsetHeight),64,'desktop header stays aligned at 64 px');
+    assert.equal((await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).textContent()).trim(),'','view selector is icon only');
+    for(const label of await head.locator('[data-workspace-control-label]').all())assert.equal(await label.isVisible(),false,'desktop tool labels stay hidden at every pane width');
     const headerBox=await head.boundingBox();
     for(const name of ['Hiển thị công việc',/^Bộ lọc công việc:/,'Gộp công việc','Thao tác khu vực']){const button=page.getByRole('button',{name,exact:typeof name==='string'});await button.waitFor();const box=await button.boundingBox();assert(box.x>=headerBox.x-1&&box.x+box.width<=headerBox.x+headerBox.width+1,'button must fit the pane: '+name);}
-    await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await page.getByRole('menuitem',{name:'Đang mở · 8'}).click();await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).filter({hasText:'Đang mở'}).waitFor();
+    await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await page.getByRole('menuitem',{name:'Đang mở · 8'}).click();await page.locator('[data-mobile-header-secondary]').filter({hasText:'Đang mở'}).waitFor();
     await page.getByRole('button',{name:/^Bộ lọc công việc:/}).click();const filters=page.getByRole('group',{name:'Bộ lọc công việc',exact:true});await filters.waitFor();await filters.locator('select').first().selectOption('MINE');await page.keyboard.press('Escape');
     const filtered=page.getByRole('button',{name:/^Bộ lọc công việc:/});await filtered.locator('[aria-label="Đang lọc công việc"]').waitFor();const filteredBox=await filtered.boundingBox();assert(filteredBox.x+filteredBox.width<=headerBox.x+headerBox.width,'active filter count must fit the header');
     await filtered.click();await filters.locator('select').first().selectOption('ALL');await page.keyboard.press('Escape');
@@ -68,7 +70,7 @@ function resolve(base){return [base,base+'.tsx',base+'.ts',base+'.css',base+'/in
     assert.equal(await page.getByLabel('Trạng thái công việc',{exact:true}).inputValue(),'OPEN');
     await page.getByRole('button',{name:'Đóng tìm kiếm và bộ lọc',exact:true}).click();
     await page.setViewportSize({width:1440,height:840});await page.locator('header [data-work-toolbar]').waitFor();
-    await page.getByRole('button',{name:'Hiển thị công việc',exact:true}).filter({hasText:'Đang mở'}).waitFor();
+    await page.locator('[data-mobile-header-secondary]').filter({hasText:'Đang mở'}).waitFor();
     await page.setViewportSize({width:390,height:840});await page.locator('header [data-work-toolbar]').waitFor({state:'detached'});
    }
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');

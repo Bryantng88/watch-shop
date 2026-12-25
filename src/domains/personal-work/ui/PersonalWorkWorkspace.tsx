@@ -65,8 +65,8 @@ export function PersonalWorkWorkspace({
     <AdminManagementPage title="Quản lý công việc" className={`${mobileBusinessPageClassName} ${chatSurfaces.page} ${styles.workspacePage}`} hideHeadingOnMobile>
       <WorkChatLayout userId={userId}>
         <AdminWorkspaceIconProvider iconId="work"><MobileBusinessChrome>
-        <MobileBusinessHeader title="Công việc" compact workspace localControls hideActionsOnMobile summary={<><span className={styles.desktopWorkView}><PersonalWorkViewMenu view={view} onView={onView} counts={counts}/></span><span className={styles.mobileWorkSummary}>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span></>} actions={primaryAction}/>
-        <MobileBusinessToolbar plain localControls desktopInHeader>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc">{tools}</div></MobileBusinessToolbar>
+        <MobileBusinessHeader title="Công việc" compact workspace localControls hideActionsOnMobile summary={<span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span>} actions={primaryAction}/>
+        <MobileBusinessToolbar plain localControls desktopInHeader>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu iconOnly view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
         <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
         <div className={styles.mobileQuickCreate}>{mobilePrimaryAction}</div>
         </MobileBusinessChrome></AdminWorkspaceIconProvider>

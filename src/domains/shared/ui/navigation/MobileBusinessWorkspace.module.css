@@ -75,10 +75,8 @@
  .desktopControls:not(:empty){display:flex;align-items:center;flex:none;min-width:0;}
  .desktopControls>.toolbar{display:flex;align-items:center;gap:4px;margin:0;padding:0;min-width:0;}
  .header:has(.desktopControls:not(:empty))>[data-mobile-header-controls]:not([data-present]){display:none;}
- @container(max-width:520px){
-  .desktopControls [data-workspace-control-label]{display:none;}
-  .desktopControls [data-workspace-control-action]{min-width:32px;min-height:32px;padding:6px;gap:0;}
- }
+ .desktopControls [data-workspace-control-label]{display:none;}
+ .desktopControls [data-workspace-control-action]{min-width:32px;min-height:32px;padding:6px;gap:0;}
  @container(max-width:300px){
   .header:has(.desktopControls:not(:empty)) .identity>span:first-child{display:none;}
  }
