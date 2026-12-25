@@ -64,10 +64,11 @@ export function PersonalWorkWorkspace({
   const content = (
         <AdminWorkspaceIconProvider iconId="work"><MobileBusinessChrome>
         <MobileBusinessHeader title="Công việc" compact workspace localControls hideActionsOnMobile summary={<span>{PERSONAL_WORK_VIEWS.find(([key])=>key===view)?.[1]} · {counts?.[view]??0} việc</span>} actions={primaryAction}/>
-        <MobileBusinessToolbar plain localControls>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
+        <MobileBusinessToolbar plain localControls desktopInHeader>{search}<div className={styles.workspaceWorkTools} data-work-toolbar aria-label="Công cụ công việc"><PersonalWorkViewMenu iconOnly view={view} onView={onView} counts={counts}/>{tools}</div></MobileBusinessToolbar>
         <div className={styles.workspaceWorkBody} data-work-scroll>{children}</div>
         <div className={styles.mobileQuickCreate}>{mobilePrimaryAction}</div>
         </MobileBusinessChrome></AdminWorkspaceIconProvider>
   );
   return embedded ? content : <PersonalWorkFrame userId={userId}>{content}</PersonalWorkFrame>;
 }
+
