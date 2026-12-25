@@ -1609,3 +1609,8 @@
 .message[data-media] .photo { max-width: min(280px,100%); }
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:transparent;--workspace-overflow-active:transparent;}}
+
+.connectionNotice {display:flex;align-items:center;gap:8px;padding:8px 0;color:var(--chat-muted,var(--admin-color-muted,#64748b));font-size:12px;line-height:1.5;}
+.connectionNotice>span:nth-child(2){flex:1;min-width:0;}
+.connectionDot {width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#d97706;}
+.connectionNotice button {flex-shrink:0;font-size:12px;}

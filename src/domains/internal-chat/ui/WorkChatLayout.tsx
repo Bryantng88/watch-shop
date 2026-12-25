@@ -10,6 +10,7 @@ import Link from "next/link";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { InternalChatPanel } from "./InternalChatPanel";
 import { useInternalChat } from "./chat-store";
+import { ChatConnectionNotice } from "./ChatConnectionNotice";
 import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
@@ -150,7 +151,8 @@ export function WorkChatLayout({
           <AdminWorkspaceNavigationHeader mobileTab title={mobile?"Tin nhắn":"Trao đổi"} className={`${styles.chatNavigationHeader} ${mobile ? surfaces.header : ""}`} actions={<><div ref={setHeaderActionsTarget}/></>}/>
 
           <div className={styles.rosterStatus}>
-            {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap ? <p role="status">Đang tải hội thoại…</p> : !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
+            {!state.expired && <ChatConnectionNotice connection={state.connection} onRetry={store.retryConnection}/>}
+            {state.error ? <div role="alert"><p>{state.error}</p>{state.expired ? <Link href="/login?next=%2Fadmin%2Fpersonal-work">Đăng nhập lại</Link> : <AdminButton variant="secondary" density="compact" disabled={retrying} onClick={()=>{setRetrying(true);void store.refresh().finally(()=>setRetrying(false));}}>{retrying?"Đang thử lại…":"Thử tải lại hội thoại"}</AdminButton>}</div> : !state.bootstrap && state.connection === "online" ? <p role="status">Đang tải hội thoại…</p> : state.bootstrap && !state.bootstrap.conversations.length&&!state.bootstrap.people.some(person=>person.id!==userId) ? <p role="status">Chưa có hội thoại khả dụng.</p> : null}
           </div>
           <div ref={setNavigationTarget} />
         </aside>

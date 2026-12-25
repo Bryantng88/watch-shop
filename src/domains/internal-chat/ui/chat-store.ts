@@ -1,4 +1,5 @@
 "use client";
+import { chatErrorMessage, chatPollDelay, isChatCancellation, isChatConnectionError, type ChatConnection } from "../shared/chat-connection";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
@@ -22,6 +23,7 @@ import { emptyChatDraft } from "../shared/chat.types";
 
 type Selection = "common" | "ben" | string;
 type State = {
+  connection: ChatConnection;
   notificationPage:InboxPage|null;
   bootstrap: ChatBootstrap | null;
   selected: Selection;
@@ -41,6 +43,7 @@ type State = {
   revision: number;
 };
 const initial = (): State => ({
+  connection: "online",
   notificationPage:null,
   bootstrap: null,
   selected: "common",
@@ -116,6 +119,16 @@ export function createChatStore(userId: string) {
     disposed = false,
     ticking = false,
     lastBootstrap = 0;
+  const syncFailures = new Set<string>();
+  let reconnectAttempts = 0;
+  const publishConnection = () => {
+    if (state.expired || disposed) return;
+    const failed = syncFailures.has("bootstrap") || syncFailures.has(`messages:${state.selected}`);
+    const connection: ChatConnection = typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : failed ? "reconnecting" : "online";
+    if (connection !== state.connection) emit({ connection });
+  };
+  const syncSucceeded = (scope: string) => { syncFailures.delete(scope); publishConnection(); };
+  const syncFailed = (scope: string) => { syncFailures.add(scope); publishConnection(); };
   const references = new Map<string, ChatReference>();
   const serverState = initial(),
     pending = new Map<string, Pending>(),
@@ -131,6 +144,8 @@ export function createChatStore(userId: string) {
     for (const fn of listeners) fn();
   };
   const reset = () => {
+    syncFailures.clear();
+    reconnectAttempts = 0;
     for (const burst of typingBursts.values()) clearTimeout(burst.idle);
     typingBursts.clear();
     for (const c of controllers) c.abort();
@@ -158,7 +173,8 @@ export function createChatStore(userId: string) {
     const externalAbort=()=>controller.abort();
     if(init?.signal?.aborted)controller.abort();
     init?.signal?.addEventListener("abort",externalAbort,{once:true});
-    const timeout = setTimeout(() => controller.abort(), 20000);
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
     try {
       const response = await fetch(url, {
         ...init,
@@ -166,7 +182,7 @@ export function createChatStore(userId: string) {
         credentials: "same-origin",
         signal: controller.signal,
       });
-      const body = await response.json().catch(() => ({}));
+      const body = await response.json().catch(() => { if (response.ok) throw new ChatRequestError("Chưa kết nối được máy chủ.", 502); return {}; });
       if (!response.ok) {
         if (response.status === 401) reset();
         throw new ChatRequestError(
@@ -177,6 +193,12 @@ export function createChatStore(userId: string) {
       if (disposed || state.expired)
         throw new ChatRequestError("Phiên chat không còn hoạt động.", 401);
       return body as T;
+    } catch (error) {
+      if (init?.signal?.aborted || disposed || state.expired) throw new DOMException("Request cancelled", "AbortError");
+      if (!timedOut && isChatCancellation(error)) throw error;
+      if (timedOut) { if (url.startsWith(endpoint)) syncFailed("bootstrap"); throw new ChatRequestError("Kết nối đang chậm. Hệ thống sẽ tự thử lại.", 0); }
+      if (isChatConnectionError(error)) { if (url.startsWith(endpoint)) syncFailed("bootstrap"); throw new ChatRequestError("Kết nối tạm gián đoạn. Hệ thống sẽ tự thử lại.", error instanceof ChatRequestError ? error.status : 0); }
+      throw error;
     } finally {
       clearTimeout(timeout);
       controllers.delete(controller);
@@ -303,6 +325,7 @@ export function createChatStore(userId: string) {
           return;
         }
         lastBootstrap = Date.now();
+        syncSucceeded("bootstrap");
         void refreshNotifications();
         const allowed = new Set(bootstrap.conversations.map(c => c.id));
         const revoked = new Set([...Object.keys(state.drafts).filter(id=>!allowed.has(id)),...(state.bootstrap?.conversations || []).filter(c => !allowed.has(c.id)||c.accessRevision!==bootstrap.conversations.find(n=>n.id===c.id)?.accessRevision).map(c => c.id)]);
@@ -319,10 +342,12 @@ export function createChatStore(userId: string) {
           if (common) emit({ selected: common.id });
         }
       } catch (e) {
+        if (isChatCancellation(e) || disposed) return;
         if (e instanceof ChatRequestError && e.status === 403) reset();
+        else if (!state.expired && isChatConnectionError(e)) { syncFailed("bootstrap"); emit({error: ""}); }
         else if (!state.expired)
           emit({
-            error: e instanceof Error ? e.message : "Chưa tải được chat.",
+            error: chatErrorMessage(e, "Chưa tải được hội thoại. Vui lòng thử lại."),
           });
       } finally {
         booting = undefined;
@@ -350,6 +375,7 @@ export function createChatStore(userId: string) {
         const page = await request<ChatMessagePage>(
           `${endpoint}?conversationId=${encodeURIComponent(id)}${query}`,
         );
+        syncSucceeded(`messages:${id}`);
         if(state.bootstrap&&(!state.bootstrap.conversations.some(c=>c.id===id)||revision!==state.bootstrap.conversations.find(c=>c.id===id)?.accessRevision))return;
         const windowed=page.items.length ? boundedMessageWindow(uniqueMessages([
           ...(state.messages[id] || []),
@@ -383,11 +409,15 @@ export function createChatStore(userId: string) {
         if (page.hasNewer && !older)
           setTimeout(() => void loadMessages(id).catch(() => undefined), 0);
       } catch (e) {
-        if (!state.expired)
+        if (isChatCancellation(e) || disposed) return;
+        if (!state.expired && isChatConnectionError(e)) {
+          syncFailed(`messages:${id}`);
+          emit({errors: {...state.errors, [id]: ""}});
+        } else if (!state.expired)
           emit({
             errors: {
               ...state.errors,
-              [id]: e instanceof Error ? e.message : "Chưa tải được tin nhắn.",
+              [id]: chatErrorMessage(e, "Chưa tải được tin nhắn. Vui lòng thử lại."),
             },
           });
         throw e;
@@ -409,11 +439,12 @@ export function createChatStore(userId: string) {
     window.dispatchEvent(new Event("admin-notifications-changed"));
   }
   async function tick() {
-    if (disposed || !members || ticking) return;
+    if (disposed || !members || ticking || state.expired) return;
     ticking = true;
     try {
+      if (navigator.onLine === false) { publishConnection(); return; }
       if (document.visibilityState === "visible") {
-        if (!state.bootstrap || Date.now() - lastBootstrap > 10000)
+        if (!state.bootstrap || state.connection !== "online" || Date.now() - lastBootstrap > 10000)
           await refreshBootstrap();
         if (
           visible &&
@@ -427,8 +458,9 @@ export function createChatStore(userId: string) {
     } finally {
       ticking = false;
       if (timer) clearTimeout(timer);
-      if (members && !disposed)
-        timer = setTimeout(() => void tick(), visible ? (state.benActivity[state.selected]||state.typing[state.selected]?.length)?1000:3000 : 20000);
+      reconnectAttempts = state.connection === "online" ? 0 : Math.min(3, reconnectAttempts + 1);
+      if (members && !disposed && !state.expired)
+        timer = setTimeout(() => void tick(), chatPollDelay(state.connection, reconnectAttempts, Boolean(visible), Boolean(state.benActivity[state.selected] || state.typing[state.selected]?.length)));
     }
   }
   const pushVisibility=(event:MessageEvent)=>{
@@ -439,9 +471,11 @@ export function createChatStore(userId: string) {
     if(!active&&!disposed)void refreshBootstrap().catch(()=>{});
   };
   if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",pushVisibility);
+  const offline = () => { if (!state.expired) emit({connection:"offline"}); stopTyping(); };
   const wake = () => {
     if (document.visibilityState !== "visible")stopTyping();
     if (document.visibilityState === "visible") {
+      if (state.connection === "offline" && navigator.onLine !== false) { syncFailures.add("bootstrap"); publishConnection(); }
       if (timer) clearTimeout(timer);
       void tick();
     }
@@ -465,6 +499,8 @@ export function createChatStore(userId: string) {
       }
       document.addEventListener("visibilitychange", wake);
       window.addEventListener("focus", wake);
+      window.addEventListener("online", wake);
+      window.addEventListener("offline", offline);
       window.addEventListener("storage", storage);
       window.addEventListener(INBOX_CHANGED,notificationChanged);
       void tick();
@@ -477,6 +513,8 @@ export function createChatStore(userId: string) {
         if (timer) clearTimeout(timer);
         document.removeEventListener("visibilitychange", wake);
         window.removeEventListener("focus", wake);
+        window.removeEventListener("online", wake);
+        window.removeEventListener("offline", offline);
         window.removeEventListener("storage", storage);
         window.removeEventListener(INBOX_CHANGED,notificationChanged);
         channel?.close();
@@ -494,6 +532,17 @@ export function createChatStore(userId: string) {
     getServerSnapshot: () => serverState,
     connect,
     refresh: refreshBootstrap,
+    async retryConnection() {
+      if (state.expired || disposed) return;
+      if (navigator.onLine === false) { offline(); return; }
+      await refreshBootstrap();
+      if (!state.expired) await loadMessages(state.selected).catch(() => {});
+      if (members && !ticking && !disposed && !state.expired) {
+        if (timer) clearTimeout(timer);
+        if (state.connection === "online") reconnectAttempts = 0;
+        timer = setTimeout(() => void tick(), chatPollDelay(state.connection, reconnectAttempts, Boolean(visible), Boolean(state.benActivity[state.selected] || state.typing[state.selected]?.length)));
+      }
+    },
     typing,
     expireTyping(id:string){const people=state.typing[id]||[];const live=people.filter(person=>Date.parse(person.expiresAt)>Date.now());if(live.length!==people.length)emit({typing:{...state.typing,[id]:live}});},
     async createGroup(input:{requestId:string;name:string;memberIds:string[]}) {
@@ -659,14 +708,12 @@ export function createChatStore(userId: string) {
         // The POST is authoritative. Reconciliation must not lock the composer.
         void Promise.allSettled([loadMessages(id), refreshBootstrap()]);
       } catch (e) {
-        const error =
-          e instanceof Error ? e.message : "Chưa gửi được tin nhắn.";
+        const error = isChatConnectionError(e) ? "Chưa gửi được. Nội dung vẫn được giữ lại." : chatErrorMessage(e, "Chưa gửi được tin nhắn.");
         if(!state.expired&&state.bootstrap?.conversations.some(room=>room.id===id)&&JSON.stringify(store.draft(id))===JSON.stringify(emptyChatDraft())){
           store.updateDraft(id,draft);attempt.restoredDraft=store.draft(id);
         }
         if (!state.expired)
           emit({
-            errors: { ...state.errors, [id]: error },
             messages: {
               ...state.messages,
               [id]: (state.messages[id] || []).map((m) =>
@@ -860,6 +907,8 @@ export function createChatStore(userId: string) {
       channel?.close();
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("offline", offline);
       window.removeEventListener("storage", storage);
       window.removeEventListener(INBOX_CHANGED,notificationChanged);
       reset();

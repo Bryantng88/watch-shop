@@ -1,4 +1,6 @@
 "use client";
+import { ChatConnectionNotice } from "./ChatConnectionNotice";
+import { chatErrorMessage, isChatCancellation, isChatConnectionError } from "../shared/chat-connection";
 import {chatMentionIds,insertChatMention} from "../shared/chat-mentions";
 import {ChatImageAttachment} from "./ChatImageAttachment";
 import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
@@ -302,16 +304,14 @@ export function InternalChatPanel({
   });
   const openingPerson=opening?.startsWith("person:")?inboxPeople.find(person=>person.id===opening.slice(7)):undefined;
   const openingOther=Boolean(openingPerson&&(conversation?.kind!=="DIRECT"||conversation.other?.id!==openingPerson.id));
-  const error = localErrors[id] || state.errors[id] || state.error;
+  const error = localErrors[id] || state.errors[id] || (!navigationTarget ? state.error : "");
   const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
     if (id) store.updateDraft(id, patch);
   };
-  const fail = (target: string, error: unknown) =>
-    setLocalErrors((current) => ({
-      ...current,
-      [target]:
-        error instanceof Error ? error.message : "Chưa thực hiện được yêu cầu.",
-    }));
+  const fail = (target: string, error: unknown) => {
+    if (isChatCancellation(error)) return;
+    setLocalErrors(current => ({ ...current, [target]: isChatConnectionError(error) ? "" : chatErrorMessage(error, "Chưa thực hiện được yêu cầu.") }));
+  };
   const openingRequest = useRef(0);
   useEffect(()=>()=>{openingRequest.current++;},[]);
   const select=async(target:string)=>{
@@ -473,9 +473,7 @@ export function InternalChatPanel({
         .catch((error) => {
           if (live)
             setModalError(
-              error instanceof Error
-                ? error.message
-                : "Chưa tải được trạng thái đọc.",
+              chatErrorMessage(error, "Chưa tải được trạng thái đọc."),
             );
         });
     setReceipts(null);
@@ -500,7 +498,7 @@ export function InternalChatPanel({
       .catch((error) => {
         if (live)
           setModalError(
-            error instanceof Error ? error.message : "Chưa tải được thông báo.",
+            chatErrorMessage(error, "Chưa tải được thông báo."),
           );
       });
     return () => {
@@ -565,7 +563,7 @@ export function InternalChatPanel({
       setModal(null);setPicker(null);requestAnimationFrame(()=>textarea.current?.focus());
     } catch (error) {
       setModalError(
-        error instanceof Error ? error.message : "Chưa gắn được nghiệp vụ.",
+        chatErrorMessage(error, "Chưa gắn được nghiệp vụ."),
       );
     } finally {
       setBusy(false);
@@ -675,6 +673,7 @@ export function InternalChatPanel({
       {navigationTarget ? createPortal(navigation, navigationTarget) : navigation}
       {benResult&&<ChatBenResult key={benResult} messageId={benResult} onClose={()=>setBenResult(null)}/>}
 
+      {(!navigationTarget || onBack) && !state.expired && <ChatConnectionNotice connection={state.connection} onRetry={store.retryConnection}/>}
       {notificationOpen?<NotificationConversation userId={userId} active={active} onBack={onBack} onRefreshSummary={store.refreshNotifications} summary={notificationPage}/>:<>
       {inbox ? (
         <div className={styles.inbox} aria-label="Danh sách tin nhắn riêng">
@@ -904,7 +903,7 @@ export function InternalChatPanel({
                     )}
                     {message.error ? (
                       <div className={styles.failure}>
-                        {message.error}
+                        {chatErrorMessage(new Error(message.error), "Chưa gửi được tin nhắn.")}
                         {message.sender?.id === userId && (
                           <Button
                             onPointerDown={event=>{if(event.button===0)event.preventDefault();}}
