@@ -5,6 +5,7 @@ import {roleDisplayName,roleDisplayNames} from "@/domains/shared/identity/role-p
 import {AdminSearchField} from "@/domains/shared/ui/admin-design-contract/AdminSearchField";
 import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {UserAvatarField} from "@/domains/user/ui/UserAvatarField";
+import { userListStatus } from "@/domains/user/shared/user-list-filter";
 import {accountEmailInput,isPlaceholderAccountEmail} from "@/domains/user/shared/login-identity";
 import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 import { AdminLinkAction } from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
@@ -114,6 +115,11 @@ function UserEditor({ state, roles, busy, dirty, error, onChange, onClose, onSav
 
 export default function UserListPageClient(props: PageProps) {
     const { items, roles, total, page, totalPages, rawSearchParams, canCreate, canUpdate, canManageRoles } = props;
+    const status = userListStatus(rawSearchParams.status);
+    const clearSearchParams = paramsFromRecord(rawSearchParams);
+    clearSearchParams.delete("q");
+    clearSearchParams.delete("page");
+    clearSearchParams.set("status", status);
     const router = useRouter();
     const notify = useNotify();
     const dialog = useAppDialog();
@@ -214,7 +220,12 @@ export default function UserListPageClient(props: PageProps) {
     </>}>
         <AdminWorkspaceControls><form data-admin-form action="/admin/users" className={`${s.toolbar} ${s.plainToolbar}`} role="search">
             <AdminSearchField name="q" defaultValue={currentQuery??""} aria-label="Tìm người dùng" placeholder="Tìm tên, tên đăng nhập, email hoặc vai trò…" action={<AdminButton variant="quiet" iconOnly type="submit" aria-label="Tìm người dùng"><Search size={16}/></AdminButton>}/>
-            {currentQuery&&<AdminLinkAction variant="quiet" href="/admin/users">Xóa tìm</AdminLinkAction>}
+            <select key={status} name="status" aria-label="Trạng thái người dùng" defaultValue={status} className={s.input} style={{width:"auto",flexShrink:0}} onChange={event=>event.currentTarget.form?.requestSubmit()}>
+                <option value="ACTIVE">Đang hoạt động</option>
+                <option value="INACTIVE">Đã khóa</option>
+                <option value="ALL">Tất cả tài khoản</option>
+            </select>
+            {currentQuery&&<AdminLinkAction variant="quiet" href={`/admin/users?${clearSearchParams}`}>Xóa tìm</AdminLinkAction>}
             <AdminRefreshAction onRefresh={() => router.refresh()} />
         </form></AdminWorkspaceControls>
         {editor && <UserEditor canManageAvatar={props.canManageAvatar} key={editor.id || "new"} state={editor} focusStorage={focusStorage} roles={roles} busy={busy} dirty={dirty} error={saveError} passwordMinimum={items.find(user => user.id === editor.id)?.isVendorAccount ? 6 : 8} onChange={patch => setEditor(current => current ? { ...current, ...patch } : current)} onClose={() => void closeEditor()} onSave={() => void saveUser()} />}

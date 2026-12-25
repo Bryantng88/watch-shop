@@ -8,7 +8,10 @@ import Link from "next/link";
 import { AdminButton } from "./AdminButton";
 import { ADMIN_SPLIT_WORKSPACE as s } from "./AdminSplitWorkspace";
 
-export const ADMIN_WORKSPACE_NAVIGATION_STYLE = { "--admin-nav-size": `${f.typography.navigation.size}px` } as CSSProperties;
+export const ADMIN_WORKSPACE_NAVIGATION_STYLE = {
+  "--admin-nav-size": `${f.typography.navigation.size}px`,
+  "--am-font": f.fontFamily,
+} as CSSProperties;
 
 export function useAdminWorkspaceNavigationStyle(): CSSProperties {
   const { theme } = useAdminNavigationTheme();
