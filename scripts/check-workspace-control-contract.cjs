@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Real shared controls, appearance and system-inbox acceptance. */
-const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
+const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
 const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const at='2026-12-25T03:00:00.000Z';
 function health(){return {userId:'owner',activeCount:1,unreadCount:2,readThrough:at,total:3,resolvedCount:2,nextOffset:null,website:{status:'healthy',observedAt:at},services:Object.fromEntries(['website','jobs','connections','system'].map(key=>[key,{activeCount:key==='jobs'?1:0,lastEventAt:at}])),incidents:[{id:'job',title:'Đồng bộ kho ảnh chưa hoàn tất',service:'jobs',status:'open',unread:true,startedAt:at,updatedAt:at,events:[{id:'a',at,message:'Tác vụ cần kiểm tra.'}]},{id:'web',title:'Website đã phục hồi',service:'website',status:'resolved',unread:true,startedAt:at,updatedAt:at,events:[{id:'b',at,message:'Website đã hoạt động ổn định.'}]},{id:'old',title:'Kết nối đã phục hồi',service:'connections',status:'resolved',unread:false,startedAt:at,updatedAt:at,events:[{id:'c',at,message:'Đã kết nối lại.'}]}]};}
@@ -40,7 +40,7 @@ function health(){return {userId:'owner',activeCount:1,unreadCount:2,readThrough
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
  try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
   for(const palette of ['gray','blue','purple']){
    const context=await browser.newContext({viewport:{width:1600,height:900}});await context.addInitScript(p=>localStorage.setItem('admin:simple-palette:v1:owner',p),palette);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(origin+'/watch');await page.waitForFunction(p=>document.documentElement.dataset.adminPalette===p,palette);

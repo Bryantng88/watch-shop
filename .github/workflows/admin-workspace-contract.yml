@@ -16,6 +16,8 @@ on:
       - 'src/app/globals.css'
       - 'tailwind.config.js'
       - 'scripts/check-workspace-*.cjs'
+      - 'scripts/check-work-header.cjs'
+      - 'scripts/check-chat-composer-focus.cjs'
       - 'scripts/check-admin-workspace-seams.cjs'
       - 'scripts/smoke-work-responsive-ui.cjs'
       - 'scripts/lib/admin-fixture-esbuild.cjs'
@@ -43,6 +45,15 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
       - run: node scripts/check-workspace-work-chrome.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
+      - run: node scripts/check-work-header.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
+      - run: node scripts/check-workspace-control-contract.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
+      - run: node scripts/check-chat-composer-focus.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
       - run: node scripts/check-admin-workspace-seams.cjs

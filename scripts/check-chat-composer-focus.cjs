@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Real CSS cascade and browser focus regression. */
-const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{build}=require('esbuild'),{chromium}=require('playwright');
+const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{build}=require('esbuild'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 const root='src/domains/shared/ui/admin-design-contract/';
 (async()=>{
  await fs.mkdir('.generated/composer-focus',{recursive:true});
@@ -12,7 +12,7 @@ const root='src/domains/shared/ui/admin-design-contract/';
  assert.equal(footer.length,1);const generatedFocus=footer[0].split('\n').find(line=>line.includes(':is(a,button,input,textarea')&&line.includes(':focus-visible'));assert(interactions.includes(generatedFocus),'generator must retain the composed-editor focus exception');
  assert((await fs.readFile('src/domains/internal-chat/ui/InternalChatPanel.tsx','utf8')).includes('data-admin-composed-editor'));
 
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});let cases=0;
+ const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});let cases=0;
  try{
   for(const mode of ['gray','blue','purple','dark'])for(const width of [1280,390])for(const host of ['workspace','dock'])for(const order of ['global-last','global-first']){
    const page=await browser.newPage({viewport:{width,height:820}});await page.setContent('<style>*{transition:none!important;animation:none!important}</style><div id="root"></div>');await page.addScriptTag({content:script});

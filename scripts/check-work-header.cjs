@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Render the real workspace components and exercise responsive controls. */
 const fs=require('node:fs/promises'),fss=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const ts=require('typescript'),{build}=require('esbuild'),{chromium}=require('playwright');
+const ts=require('typescript'),{build}=require('esbuild'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 const root=process.cwd(),support=process.env.WORK_HEADER_SUPPORT_ROOT||root;
 const out=path.join(root,'.generated/work-header');
 function resolve(base){return [base,base+'.tsx',base+'.ts',base+'.css',base+'/index.ts',base+'/index.tsx'].find(f=>fss.existsSync(f)&&fss.statSync(f).isFile());}
@@ -38,7 +38,7 @@ function resolve(base){return [base,base+'.tsx',base+'.ts',base+'.css',base+'/in
   b.onResolve({filter:/^\./},a=>{if(!a.resolveDir.includes('/src/'))return;const base=path.resolve(a.resolveDir,a.path);let rel;if(base.startsWith(root+'/src/'))rel=base.slice(root.length);else if(base.startsWith(support+'/src/'))rel=base.slice(support.length);if(!rel)return;const file=resolve(root+rel)||resolve(support+rel);return file?{path:file}:undefined;});
  }}]});
  const[script,css,globals,appearance,interactions]=await Promise.all([fs.readFile(path.join(out,'bundle.js'),'utf8'),fs.readFile(path.join(out,'bundle.css'),'utf8'),fs.readFile(path.join(root,'src/app/globals.css'),'utf8'),fs.readFile(path.join(root,'src/domains/shared/ui/admin-design-contract/AdminAppearance.css'),'utf8'),fs.readFile(path.join(root,'src/domains/shared/ui/admin-design-contract/AdminSimpleInteractions.css'),'utf8')]);
- const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});const results=[];
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});const results=[];
  try{
   for(const [pane,viewport]of [[604,1440],[360,1440],[260,1280],[390,390]]){
    const mobile=viewport===390,page=await browser.newPage({viewport:{width:viewport,height:840},isMobile:mobile,hasTouch:mobile});const errors=[];page.on('pageerror',e=>errors.push(e.message));

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Real quick-preview/media-browser flow with fixture transport. */
-const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
+const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
 const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 (async()=>{
  const root=process.cwd(),out=path.join(root,'.generated/watch-quick-inline-photo');await fs.mkdir(out,{recursive:true});
@@ -35,7 +35,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),http=require('nod
   res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><style>'+compiled.css+'\nhtml,body{margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>');
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
-  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
   for(const [segment,width]of [['MEN',1280],['WOMEN',390],['UNISEX',1280]]){
    const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/?segment='+segment);await page.getByRole('heading',{name:'Seiko tank dolce',exact:true}).waitFor();
    if(segment==='MEN')await page.getByRole('button',{name:'Đóng xem nhanh',exact:true}).locator('..').locator('..').screenshot({path:path.join(out,'desktop-empty.png'),animations:'disabled'});

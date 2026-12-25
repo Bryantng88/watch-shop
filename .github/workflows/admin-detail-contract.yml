@@ -19,6 +19,7 @@ on:
       - 'src/domains/shared/ui/business/**'
       - 'src/domains/shared/business/watch-preview-labels*'
       - 'scripts/check-watch-quick-preview-ui.cjs'
+      - 'scripts/check-watch-quick-inline*.cjs'
       - 'src/domains/personal-work/shared/media-work-policy*'
       - 'src/domains/personal-work/server/personal-work-objects.ts'
       - 'src/domains/watch/ui/edit/WatchMediaDailyWorkButton.tsx'
@@ -102,6 +103,10 @@ jobs:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
           DETAIL_SCREENSHOT_DIR: ${{ runner.temp }}/admin-detail
       - run: node scripts/check-watch-quick-preview-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
+      - run: node scripts/check-watch-quick-inline-data.cjs
+      - run: node scripts/check-watch-quick-inline.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/detail-browser/node_modules/playwright
       - run: node scripts/check-admin-surface-rhythm.cjs
