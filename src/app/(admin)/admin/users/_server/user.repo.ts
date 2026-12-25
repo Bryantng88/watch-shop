@@ -1,7 +1,8 @@
 import { prisma, DB } from "@/server/db/client";
+import { userListActivityFilter, type UserListStatus } from "@/domains/user/shared/user-list-filter";
 
-export async function getUserListRepo(params: { skip: number; take: number; q?: string }) {
-    const where = params.q
+export async function getUserListRepo(params: { skip: number; take: number; q?: string; status?: UserListStatus }) {
+    const search = params.q
         ? {
             OR: [
                 { id: params.q },
@@ -12,6 +13,7 @@ export async function getUserListRepo(params: { skip: number; take: number; q?: 
             ],
         }
         : {};
+    const where = { ...search, ...userListActivityFilter(params.status ?? "ACTIVE") };
     const [items, total] = await Promise.all([
         prisma.user.findMany({
             where,

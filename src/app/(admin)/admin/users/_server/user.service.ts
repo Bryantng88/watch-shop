@@ -1,4 +1,5 @@
 import {userAvatarChange} from "@/domains/user/server/user-avatar.service";
+import { userListStatus } from "@/domains/user/shared/user-list-filter";
 import { usernameInput, optionalAccountEmail, accountEmailInput } from "@/domains/user/shared/login-identity";
 import { vendorPasswordInput } from "@/domains/service/shared/vendor-account";
 // src/app/(admin)/admin/users/_server/user.service.ts
@@ -37,7 +38,7 @@ export async function getAdminUserList(raw: Record<string, unknown>) {
     const take = pageSize;
 
     const q = String(raw.q ?? "").trim();
-    const { items, total } = await userRepo.getUserListRepo({ skip, take, q });
+    const { items, total } = await userRepo.getUserListRepo({ skip, take, q, status: userListStatus(raw.status) });
 
     const rows = items.map((u) => ({
         id: u.id,
