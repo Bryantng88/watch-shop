@@ -830,13 +830,18 @@ export function InternalChatPanel({
                   className={styles.message}
                   data-own={!message.ben && message.sender?.id === userId || undefined}
                   data-grouped={sameChatBurst(messages[index-1],message,firstUnread)||undefined}
+                  data-reply={Boolean(message.replyTo)||undefined}
                   aria-label={`Tin nhắn của ${message.ben?"Ben":message.sender?.name || "thành viên"}`}
-                  data-media={message.attachments.length>0&&message.attachments.every(file=>file.mimeType.startsWith("image/"))&&!message.references.length&&!message.replyTo||undefined}
+                  data-media={message.attachments.length>0&&message.attachments.every(file=>file.mimeType.startsWith("image/"))&&!message.references.length||undefined}
                   data-message-id={message.id}
                   data-message-sequence={message.sequence}
                   tabIndex={-1}
                 >
                   {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
+                  {message.replyTo && <div className={styles.replyContext} data-chat-reply-context>
+                    <span className={styles.replyContextLabel}><Reply aria-hidden="true"/><span>{!message.ben&&message.sender?.id===userId?"Bạn đã trả lời":"Trả lời"} {message.replyTo.senderName}</span></span>
+                    <div className={styles.replyExcerpt} title={message.replyTo.body||"Tệp hoặc nghiệp vụ"}>{message.replyTo.body||"Tệp hoặc nghiệp vụ"}</div>
+                  </div>}
                   <ChatMessageBody
                     animate={Boolean(animate)}
                     available={!message.pending&&!message.error}
@@ -846,12 +851,6 @@ export function InternalChatPanel({
                     onActions={origin=>showModal({kind:"actions",message,showReply:origin!=="menu"})}
                   >
                     {conversation?.kind==="COMMON"&&message.sender?.id!==userId&&!sameChatBurst(messages[index-1],message,firstUnread)&&<span className={styles.senderLabel}>{message.ben?"Ben":message.sender?chatPersonLabel(message.sender):"Thành viên"}</span>}
-                    {message.replyTo && (
-                      <div className={styles.quote}>
-                        <b>{message.replyTo.senderName}</b>
-                        <p>{message.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
-                      </div>
-                    )}
                     <div className={styles.body}>{renderText(message)}</div>
                     {message.references.length > 0 && (
                       <div className={styles.references}>

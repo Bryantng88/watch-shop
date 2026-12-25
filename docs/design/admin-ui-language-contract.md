@@ -26,6 +26,15 @@ The draft reply preview has no accent stripe. On mobile, shared row press feedba
 uses a subtle neutral background only: no blue left stripe, inset selection line
 or outlined flash card. Preserve keyboard focus indication and existing selection
 semantics. Chat rows never paint their old bounds over the newly opened thread.
+
+Sent chat replies show a muted reply label and single-line, ellipsized neutral
+excerpt above the answer bubble, capped at 240px and the available message width.
+The excerpt has no accent stripe or nested bordered card; it never stretches the
+colored answer bubble. Incoming avatars align with the answer, not the excerpt.
+Use this same presentation for workspace, dock, phone, both appearance themes and
+both own-bubble styles. Image replies retain their unframed image silhouette.
+Keep full quote text available on hover, the existing reply snapshot/send payload,
+and the separate composer cancellation/draft behavior unchanged.
 Direct-chat recent activity has a small static success-green dot and soft halo
 beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,

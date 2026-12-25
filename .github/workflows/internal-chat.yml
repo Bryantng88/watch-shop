@@ -138,6 +138,7 @@ jobs:
           node scripts/internal-chat/composer-scroll.cjs
           node scripts/internal-chat/send-focus.cjs
           node scripts/internal-chat/reply-composer.cjs
+          node scripts/internal-chat/reply-context.cjs
           node scripts/check-mobile-touch-feedback.cjs
           node scripts/internal-chat/mobile-gutters.cjs
           node scripts/internal-chat/roster-identity.cjs
