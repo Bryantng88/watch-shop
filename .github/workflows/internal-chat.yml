@@ -35,6 +35,9 @@ on:
       - "src/server/auth/admin-api-policy.ts"
       - "prisma/**"
       - "public/ben-sw.js"
+      - "scripts/check-chat-sound-*.cjs"
+      - "scripts/check-chat-receipt-batch.cjs"
+      - "scripts/check-chat-group-receipts-ui.cjs"
       - "scripts/internal-chat/**"
       - "scripts/notification-conversation/**"
       - ".github/workflows/internal-chat.yml"
@@ -104,6 +107,8 @@ jobs:
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node scripts/internal-chat/vault-reply-context.cjs
       - run: node scripts/internal-chat/ben-policy.cjs
+      - run: node scripts/check-chat-sound-policy.cjs
+      - run: node scripts/check-chat-receipt-batch.cjs
       - run: node scripts/internal-chat/group-policy.cjs
       - run: node scripts/internal-chat/personal-vault-policy.cjs
       - run: node scripts/internal-chat/vault-source-browse.cjs
@@ -139,6 +144,9 @@ jobs:
           node scripts/internal-chat/message-cards.cjs
           node scripts/internal-chat/message-actions.cjs
           node scripts/internal-chat/readers.cjs
+          node scripts/internal-chat/mention-colors.cjs
+          node scripts/check-chat-sound-browser.cjs
+          node scripts/check-chat-group-receipts-ui.cjs
           node scripts/internal-chat/typing-browser.cjs
           node scripts/internal-chat/ben-access-browser.cjs
           node scripts/internal-chat/ben-result-browser.cjs

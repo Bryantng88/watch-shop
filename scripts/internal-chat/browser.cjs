@@ -297,6 +297,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
     if(url.searchParams.has("history")){const room=rows[url.searchParams.get("conversationId")]||[];const kind=url.searchParams.get("history"),q=(url.searchParams.get("q")||"").toLowerCase();return res.end(JSON.stringify({items:kind==="search"?room.filter(m=>m.body.toLowerCase().includes(q)).map(m=>({id:m.id,messageId:m.id,title:m.body,subtitle:m.sender?.name||"Thành viên",createdAt:m.createdAt})):[],nextCursor:null}));}
     const id = url.searchParams.get("conversationId");
     if (id) {
+      if (url.searchParams.has("receiptMessage")) return res.end(JSON.stringify(Object.fromEntries(url.searchParams.getAll("receiptMessage").map(messageId=>[messageId,[{person:people[1],seen:false,readAt:null}]]))));
       if (url.searchParams.has("receipts"))
         return res.end(
           JSON.stringify([{ person: people[1], seen: false, readAt: null }]),
@@ -618,7 +619,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
     ];
     await phoneDetail.route("**/api/admin/internal-chat?**",async route=>{
       const url=new URL(route.request().url());
-      if(url.searchParams.has("conversationId")&&!url.searchParams.has("receipts")){
+      if(url.searchParams.has("conversationId")&&!url.searchParams.has("receipts")&&!url.searchParams.has("receiptMessage")){
         const response=await route.fetch(),page=await response.json();
         if(page.items?.length)page.items[0].references=linkedRefs;
         return route.fulfill({response,json:page});

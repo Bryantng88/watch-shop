@@ -11,7 +11,8 @@ import { createChatGroup, chatGroupAudit, updateChatGroup } from "@/domains/inte
 import { z } from "zod";
 import { after, NextRequest, NextResponse } from "next/server";
 import { chatCommand, chatId, chatReferenceInput } from "@/domains/internal-chat/shared/chat-input";
-import { chatReferenceSearch, chatBootstrap, chatNotifications, chatMessages, chatReceipts, chatReferenceLookup, markChatRead, muteChat, openDirectChat, sendChat } from "@/domains/internal-chat/server/chat.service";
+import { chatReferenceSearch, chatBootstrap, chatNotifications, chatMessages, chatReceipts, chatReceiptBatch, chatReferenceLookup, markChatRead, muteChat, openDirectChat, sendChat } from "@/domains/internal-chat/server/chat.service";
+import { CHAT_RECEIPT_BATCH_LIMIT } from "@/domains/internal-chat/shared/chat-delivery";
 import { boundedChatBody, chatFailure, chatHeaders, chatHttpActor, checkChatOrigin } from "@/domains/internal-chat/server/chat-http";
 export const runtime="nodejs";
 export async function GET(request:NextRequest){try{
@@ -28,6 +29,7 @@ export async function GET(request:NextRequest){try{
   if(p.has("referenceType"))return NextResponse.json(await chatReferenceLookup(chatReferenceInput.parse({type:p.get("referenceType"),id:p.get("referenceId")}),actor),{headers:chatHeaders});
   if(!p.has("conversationId"))return NextResponse.json(await chatBootstrap(actor),{headers:chatHeaders});
   const id=chatId.parse(p.get("conversationId"));
+  if(p.has("receiptMessage"))return NextResponse.json(await chatReceiptBatch(id,z.array(chatId).min(1).max(CHAT_RECEIPT_BATCH_LIMIT).parse(p.getAll("receiptMessage")),actor),{headers:chatHeaders});
   if(p.has("receipts"))return NextResponse.json(await chatReceipts(id,chatId.parse(p.get("receipts")),actor),{headers:chatHeaders});
   return NextResponse.json(await chatMessages(id,actor,{before:p.get("before")||undefined,after:p.get("after")||undefined,around:p.get("around")||undefined}),{headers:chatHeaders});
 }catch(error){return chatFailure(error);}}

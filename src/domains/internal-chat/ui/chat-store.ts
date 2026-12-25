@@ -1,4 +1,5 @@
 "use client";
+import { createChatSound } from "./chat-sound";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
@@ -13,6 +14,7 @@ import type {
   ChatMessage,
   ChatMessagePage,
   ChatReceipt,
+  ChatReceiptBatch,
   ChatReadState,
   ChatReference,
   ChatReferenceInput,
@@ -126,11 +128,14 @@ export function createChatStore(userId: string) {
     controllers = new Set<AbortController>();
   const dockOwners = new Set<string>();
   const storageKey = `watchshop:internal-chat:drafts:v1:${userId}`;
+  const sound = createChatSound(userId, () => visible > 0 && !state.historyMode[state.selected] && Boolean(state.reads[state.selected])
+    ? currentChatConversation(state.bootstrap?.conversations, state.selected)?.id || null : null);
   const emit = (next: Partial<State>) => {
     state = { ...state, ...next, revision: state.revision + 1 };
     for (const fn of listeners) fn();
   };
   const reset = () => {
+    sound.reset();
     for (const burst of typingBursts.values()) clearTimeout(burst.idle);
     typingBursts.clear();
     for (const c of controllers) c.abort();
@@ -318,6 +323,7 @@ export function createChatStore(userId: string) {
           );
           if (common) emit({ selected: common.id });
         }
+        sound.observe(bootstrap);
       } catch (e) {
         if (e instanceof ChatRequestError && e.status === 403) reset();
         else if (!state.expired)
@@ -435,7 +441,9 @@ export function createChatStore(userId: string) {
     if(event.data?.type!=="CHAT_PUSH_VISIBILITY"||!event.ports?.[0])return;
     const room=currentChatConversation(state.bootstrap?.conversations,state.selected);
     const active=Boolean(!disposed&&document.visibilityState==="visible"&&document.hasFocus()&&room?.id===event.data.conversationId&&Array.from(document.querySelectorAll<HTMLElement>("[data-message-id]")).some(element=>{if(element.dataset.messageId!==event.data.messageId||!element.getClientRects().length)return false;const box=element.getBoundingClientRect(),scroller=element.parentElement?.getBoundingClientRect();return box.top>=Math.max(0,scroller?.top||0)&&box.bottom<=Math.min(window.innerHeight,scroller?.bottom||window.innerHeight);}));
-    event.ports[0].postMessage({active});
+    const supportsSound = event.data.supportsWebSound === true && Number.isFinite(event.data.webSoundDeadline) && Date.now() <= event.data.webSoundDeadline;
+    const webSoundHandled = !active && sound.handlePush(event.data.conversationId, event.data.messageId, supportsSound, state.bootstrap?.conversations.find(room=>room.id===event.data.conversationId));
+    event.ports[0].postMessage({active, webSoundHandled});
     if(!active&&!disposed)void refreshBootstrap().catch(()=>{});
   };
   if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",pushVisibility);
@@ -455,6 +463,7 @@ export function createChatStore(userId: string) {
     if (active) visible++;
     if (members === 1) {
       disposed = false;
+      sound.start();
       readStoredDrafts();
       if (typeof BroadcastChannel !== "undefined") {
         channel = new BroadcastChannel(`watchshop:internal-chat:${userId}`);
@@ -474,6 +483,7 @@ export function createChatStore(userId: string) {
       if (active) visible--;
       if (!visible)stopTyping();
       if (!members) {
+        sound.stop();
         if (timer) clearTimeout(timer);
         document.removeEventListener("visibilitychange", wake);
         window.removeEventListener("focus", wake);
@@ -485,6 +495,7 @@ export function createChatStore(userId: string) {
     };
   }
   const store = {
+    sound,
     refreshNotifications,
     subscribe(fn: () => void) {
       listeners.add(fn);
@@ -775,6 +786,11 @@ export function createChatStore(userId: string) {
       return request<ChatReceipt[]>(
         `${endpoint}?conversationId=${encodeURIComponent(id)}&receipts=${encodeURIComponent(messageId)}`,
       );
+    },
+    receiptBatch(id: string, messageIds: string[], signal?: AbortSignal) {
+      const params = new URLSearchParams({ conversationId: id });
+      messageIds.forEach(messageId => params.append("receiptMessage", messageId));
+      return request<ChatReceiptBatch>(`${endpoint}?${params}`, { signal });
     },
     async mute(id: string, muted: boolean) {
       await post({ action: "mute", conversationId: id, muted });

@@ -6,6 +6,7 @@ import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {AdminWorkspaceCreate,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
+import { ChatSoundControl } from "./ChatSoundControl";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
@@ -73,10 +74,12 @@ import type {
   ChatMessage,
   ChatPerson,
   ChatReceipt,
+  ChatReceiptBatch,
   ChatReferenceInput,
   ChatReference,
 } from "../shared/chat.types";
 import { emptyChatDraft } from "../shared/chat.types";
+import { latestDeliveryMessages } from "../shared/chat-delivery";
 import { currentChatConversation, useInternalChat } from "./chat-store";
 import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
@@ -193,7 +196,7 @@ export function InternalChatPanel({
     ),
     id = conversation?.id || "";
   const [modalBusy,setModalBusy]=useState(false);
-  const [delivery,setDelivery]=useState<{conversationId:string;messageId:string;seen:number;total:number;receipts:ChatReceipt[]}|null>(null);
+  const [delivery,setDelivery]=useState<{conversationId:string;messages:ChatReceiptBatch}|null>(null);
   const vault=Boolean(conversation?.isVault),vaultRoom=state.bootstrap?.conversations.find(room=>room.isVault);
   const [mobileReference,setMobileReference]=useState<ChatReference|null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -254,23 +257,26 @@ export function InternalChatPanel({
     entrySnapshot.current={id,keys:new Set(messages.map(messageRenderKey)),latest:messages.reduce((max,message)=>{const value=BigInt(message.sequence||"0");return value>max?value:max;},BigInt(0)),ready:entryReady&&!replacingPage};
   },[id,messages,entryReady,entryLoading]);
   const latestOutgoing=[...messages].reverse().find(message=>!message.ben&&message.sender?.id===userId);
-  const outgoingId=latestOutgoing?.id;
-  const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&latestOutgoing&&!latestOutgoing.pending&&!latestOutgoing.error&&latestOutgoing.sequence!=="0"&&latestOutgoing.recipientSnapshotKnown!==false);
-  const readFingerprint=(state.reads[id]?.states||[]).filter(row=>row.userId!==userId).map(row=>`${row.userId}:${row.sequence}:${row.readAt}`).sort().join("|");
+  const deliveryMessages = vault ? [] : latestDeliveryMessages(messages, userId, conversation?.kind === "COMMON");
+  const deliveryIds = new Set(deliveryMessages.map(message=>message.id));
+  const deliveryKey = deliveryMessages.map(message=>message.id).join(",");
+  const canReadDelivery=Boolean(active&&id&&!vault&&!state.historyMode[id]&&deliveryKey);
+  const readFingerprint=(state.reads[id]?.states||[]).map(row=>`${row.userId}:${row.sequence}:${row.readAt}`).sort().join("|")+":"+(conversation?.lastReadSequence||"");
   useEffect(()=>{
-    if(!canReadDelivery||!outgoingId)return;
+    if(!canReadDelivery||!deliveryKey)return;
+    const controller=new AbortController();
     let live=true,pending=false;
     // Use recipients captured at send time, never current membership or last access.
     const load=()=>{
       if(!live||pending||document.visibilityState!=="visible")return;
       pending=true;
-      void store.receipts(id,outgoingId).then(rows=>{
-        if(live)setDelivery({conversationId:id,messageId:outgoingId,seen:rows.filter(row=>row.seen).length,total:rows.length,receipts:rows});
+      void store.receiptBatch(id,deliveryKey.split(","),controller.signal).then(rows=>{
+        if(live)setDelivery({conversationId:id,messages:rows});
       }).catch(()=>{/* Retain a confirmed receipt during a transient failure. */}).finally(()=>{pending=false;});
     };
     load();document.addEventListener("visibilitychange",load);window.addEventListener("focus",load);
-    return()=>{live=false;document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);};
-  },[canReadDelivery,id,outgoingId,readFingerprint,store]);
+    return()=>{live=false;controller.abort();document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);};
+  },[canReadDelivery,id,deliveryKey,readFingerprint,store,conversation?.accessRevision]);
   useLayoutEffect(() => {
     const input = textarea.current;
     if (!input) return;
@@ -615,6 +621,7 @@ export function InternalChatPanel({
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
+      <AdminWorkspaceManagement><ChatSoundControl store={store} disabled={state.expired}/></AdminWorkspaceManagement>
       {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
       {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceManagement><AdminButton variant="quiet" onClick={()=>showModal({kind:"groups"})}>Các nhóm bạn quản lý</AdminButton></AdminWorkspaceManagement>}
       {roster.historical.length > 0 && <AdminWorkspaceManagement><AdminButton variant="quiet" aria-pressed={showHistoricalPeople} onClick={()=>setShowHistoricalPeople(value=>!value)}>{showHistoricalPeople ? "Người đang hoạt động" : `Lịch sử người dùng đã ngừng hoạt động (${roster.historical.length})`}<UnreadBadge count={roster.historicalUnread} label={`${roster.historicalUnread} tin nhắn chưa đọc trong lịch sử`}/></AdminButton></AdminWorkspaceManagement>}
@@ -810,6 +817,8 @@ export function InternalChatPanel({
                 </Button>
               )}
               {messages.map((message,index) => {
+                const messageReceipts = delivery?.conversationId === id ? delivery.messages[message.id] || [] : [];
+                const summary = delivery?.conversationId === id && delivery.messages[message.id] ? { seen: messageReceipts.filter(row=>row.seen).length, total: messageReceipts.length } : undefined;
                 const renderKey=messageRenderKey(message),snapshot=entrySnapshot.current;
                 const animate=active&&!state.historyMode[id]&&!message.error&&(message.pending||((atBottom.current||composerPinned.current)&&snapshot.id===id&&snapshot.ready&&!snapshot.keys.has(renderKey)&&BigInt(message.sequence||"0")>snapshot.latest));
                 return (
@@ -920,7 +929,8 @@ export function InternalChatPanel({
                     </span>}
                   </ChatMessageBody>
                   {message.pending&&<span className={styles.deliveryStatus} role="status">Đang gửi…</span>}
-                  {!state.historyMode[id]&&!message.pending&&!message.error&&message.id===latestOutgoing?.id&&<ChatDeliveryStatus label={chatDeliveryLabel(message,delivery?.conversationId===id&&delivery.messageId===message.id?delivery:undefined,{vault,group:conversation?.kind==="COMMON"})} receipts={delivery?.conversationId===id&&delivery.messageId===message.id?delivery.receipts:[]} interactive={!vault&&!message.pending&&!message.error} onDetails={()=>showModal({kind:"receipts",message})}/>}
+                  {/* Pending status replaces our previous marker immediately, keeping acknowledgement geometry stable. */}
+                  {!state.historyMode[id]&&!message.pending&&!message.error&&(message.id===latestOutgoing?.id||(message.sender?.id!==userId&&deliveryIds.has(message.id)))&&<ChatDeliveryStatus label={chatDeliveryLabel(message,summary,{vault,group:conversation?.kind==="COMMON"})} receipts={messageReceipts} interactive={!vault} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
               );})}
