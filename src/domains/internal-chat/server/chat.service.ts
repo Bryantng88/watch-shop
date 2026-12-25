@@ -1,4 +1,5 @@
 import {chatMentionIds} from "../shared/chat-mentions";
+import { CHAT_RECEIPT_BATCH_LIMIT } from "../shared/chat-delivery";
 import { recordChatActivity } from "./chat-presence.service";
 import {chatTypingPeople} from "./chat-typing.service";
 import {waitingVaultBenConversation} from "./vault-ben-continuation";
@@ -18,6 +19,7 @@ import type {
   ChatBootstrap,
   ChatMessagePage,
   ChatPerson,
+  ChatReceiptBatch,
   ChatReferenceInput,
 } from "../shared/chat.types";
 import {
@@ -554,20 +556,34 @@ export async function chatReceipts(
   messageId: string,
   actor: ChatActor,
 ) {
-  const conversation = await assertChatConversation(
-      prisma,
-      conversationId,
-      actor,
-    ),
-    message = await prisma.internalChatMessage.findFirst({
-      where: { id: messageId, conversationId },
-      select: { sequence: true, senderId: true },
+  const batch = await chatReceiptBatch(conversationId, [messageId], actor);
+  if (!Object.prototype.hasOwnProperty.call(batch, messageId)) throw new ChatError("Không tìm thấy tin nhắn.", 404);
+  return batch[messageId];
+}
+
+export async function chatReceiptBatch(conversationId: string, messageIds: string[], actor: ChatActor): Promise<ChatReceiptBatch> {
+  if (!messageIds.length || messageIds.length > CHAT_RECEIPT_BATCH_LIMIT) throw new ChatError(`Chỉ tải trạng thái đọc của tối đa ${CHAT_RECEIPT_BATCH_LIMIT} tin nhắn một lần.`);
+  const conversation = await assertChatConversation(prisma, conversationId, actor);
+  const messages = await prisma.internalChatMessage.findMany({
+    where: { conversationId, id: { in: [...new Set(messageIds)] }, sequence: { gt: conversation.visibleAfterSequence } },
+    select: { id: true },
+  });
+  const result: ChatReceiptBatch = Object.fromEntries(messages.map(message => [message.id, []]));
+  if (!messages.length) return result;
+  const snapshots = await prisma.internalChatRecipient.findMany({
+    where: { messageId: { in: messages.map(message => message.id) } },
+    orderBy: [{ messageId: "asc" }, { userId: "asc" }],
+  });
+  const users = snapshots.length ? await prisma.user.findMany({ where: { id: { in: [...new Set(snapshots.map(row => row.userId))] } }, select: personSelect }) : [];
+  const people = new Map(users.map(user => [user.id, user]));
+  for (const row of snapshots) {
+    const person = people.get(row.userId);
+    result[row.messageId]?.push({
+      person: person ? chatPerson(person) : { id: row.userId, name: row.nameSnapshot, avatarUrl: null, active: false },
+      seen: Boolean(row.readAt), readAt: row.readAt?.toISOString() || null,
     });
-  if (!message) throw new ChatError("Không tìm thấy tin nhắn.", 404);
-  if(message.sequence<=conversation.visibleAfterSequence)throw new ChatError("Không tìm thấy tin nhắn.",404);
-  const snapshots=await prisma.internalChatRecipient.findMany({where:{messageId},orderBy:{userId:"asc"}});
-  const users=await prisma.user.findMany({where:{id:{in:snapshots.map(r=>r.userId)}},select:personSelect});
-  return snapshots.map(r=>{const person=users.find(u=>u.id===r.userId);return {person:person?chatPerson(person):{id:r.userId,name:r.nameSnapshot,avatarUrl:null,active:false},seen:Boolean(r.readAt),readAt:r.readAt?.toISOString()||null};});
+  }
+  return result;
 }
 export async function chatReferenceLookup(
   input: ChatReferenceInput,

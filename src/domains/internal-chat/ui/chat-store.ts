@@ -13,6 +13,7 @@ import type {
   ChatMessage,
   ChatMessagePage,
   ChatReceipt,
+  ChatReceiptBatch,
   ChatReadState,
   ChatReference,
   ChatReferenceInput,
@@ -775,6 +776,11 @@ export function createChatStore(userId: string) {
       return request<ChatReceipt[]>(
         `${endpoint}?conversationId=${encodeURIComponent(id)}&receipts=${encodeURIComponent(messageId)}`,
       );
+    },
+    receiptBatch(id: string, messageIds: string[], signal?: AbortSignal) {
+      const params = new URLSearchParams({ conversationId: id });
+      messageIds.forEach(messageId => params.append("receiptMessage", messageId));
+      return request<ChatReceiptBatch>(`${endpoint}?${params}`, { signal });
     },
     async mute(id: string, muted: boolean) {
       await post({ action: "mute", conversationId: id, muted });
