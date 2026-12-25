@@ -5,6 +5,7 @@ import "./AdminAppearance.css";
 import "./AdminSimpleInteractions.css";
 import {ADMIN_SIMPLE_PALETTES,normalizeSimplePalette,simplePaletteColors,type AdminSimplePalette} from "./AdminSimplePalette";
 import { ADMIN_DARK_COLORS, ADMIN_UI_FOUNDATION } from "./admin-ui.foundation";
+import { ADMIN_CHAT_BUBBLE_STYLES, normalizeChatBubbleStyle, type AdminChatBubbleStyle } from "./AdminChatBubbleStyle";
 
 export type NavigationProfile = "simple" | "dark";
 const changed = "admin-navigation-profile-changed";
@@ -45,6 +46,30 @@ export function useAdminSimplePalette(userId?:string){
 }
 
 const desktopPaletteQuery="(min-width: 761px)";
+const bubbleChoices = new Map<string, AdminChatBubbleStyle>();
+export function useAdminChatBubbleStyle(userId?: string) {
+  const key = `admin:chat-bubbles:v1:${userId ?? "anonymous"}`;
+  const snapshot = useCallback(() => {
+    if (bubbleChoices.has(key)) return bubbleChoices.get(key)!;
+    try { return normalizeChatBubbleStyle(localStorage.getItem(key)); } catch { return "soft" as const; }
+  }, [key]);
+  const subscribe = useCallback((notify: () => void) => {
+    const storage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) { bubbleChoices.delete(key); notify(); }
+    };
+    window.addEventListener(changed, notify);
+    window.addEventListener("storage", storage);
+    return () => { window.removeEventListener(changed, notify); window.removeEventListener("storage", storage); };
+  }, [key]);
+  const bubbleStyle = useSyncExternalStore(subscribe, snapshot, () => "soft" as const);
+  const setBubbleStyle = (value: AdminChatBubbleStyle) => {
+    const next = normalizeChatBubbleStyle(value);
+    try { localStorage.setItem(key, next); bubbleChoices.delete(key); } catch { bubbleChoices.set(key, next); }
+    window.dispatchEvent(new Event(changed));
+  };
+  return { bubbleStyle, setBubbleStyle };
+}
+
 const subscribeDesktopPalette=(notify:()=>void)=>{const query=window.matchMedia(desktopPaletteQuery);query.addEventListener("change",notify);return()=>query.removeEventListener("change",notify);};
 /** Simple palette choices belong to desktop; mobile retains its existing blue UI. */
 export function useAdminDesktopPalette(){return useSyncExternalStore(subscribeDesktopPalette,()=>window.matchMedia(desktopPaletteQuery).matches,()=>false);}
@@ -55,7 +80,25 @@ const NavigationProfileContext = createContext<{profile:NavigationProfile;palett
 export function AdminNavigationProfileProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const { profile } = useAdminNavigationProfile(userId);
   const { palette } = useAdminSimplePalette(userId);
+  const { bubbleStyle } = useAdminChatBubbleStyle(userId);
   const desktop=useAdminDesktopPalette();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const previous = root.getAttribute("data-admin-chat-bubbles");
+    const tokens = ADMIN_CHAT_BUBBLE_STYLES[bubbleStyle];
+    const keys = ["surface", "text", "muted", "link"] as const;
+    const prior = keys.map(key => root.style.getPropertyValue(`--admin-chat-own-${key}`));
+    root.setAttribute("data-admin-chat-bubbles", bubbleStyle);
+    keys.forEach(key => root.style.setProperty(`--admin-chat-own-${key}`, tokens[key]));
+    return () => {
+      if (previous === null) root.removeAttribute("data-admin-chat-bubbles");
+      else root.setAttribute("data-admin-chat-bubbles", previous);
+      keys.forEach((key, index) => {
+        if (prior[index]) root.style.setProperty(`--admin-chat-own-${key}`, prior[index]);
+        else root.style.removeProperty(`--admin-chat-own-${key}`);
+      });
+    };
+  }, [bubbleStyle, userId]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     const previous = root.getAttribute("data-admin-appearance");

@@ -6,10 +6,10 @@
   --chat-text: var(--admin-color-text, #18283c);
   --chat-muted: var(--admin-color-muted, #6b7b8f);
   --chat-blue: var(--admin-color-link, #3478ca);
-  --chat-own-surface: var(--chat-hover);
-  --chat-own-text: var(--chat-text);
-  --chat-own-muted: var(--chat-muted);
-  --chat-own-link: var(--chat-blue);
+  --chat-own-surface: var(--admin-chat-own-surface, var(--chat-hover));
+  --chat-own-text: var(--admin-chat-own-text, var(--chat-text));
+  --chat-own-muted: var(--admin-chat-own-muted, var(--chat-muted));
+  --chat-own-link: var(--admin-chat-own-link, var(--chat-blue));
   background: var(--chat-bg);
   color: var(--chat-text);
   display: flex;
@@ -1615,13 +1615,16 @@
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:transparent;--workspace-overflow-active:transparent;}}
 
-/* Chat message colors stay independent of Simple header and hover palette choices. */
+/* Simple fallback for chat hosts without the shell; profile tokens win. */
 :global(html[data-admin-appearance="simple"]) .root {
-  --chat-own-surface: #eaf3ff;
-  --chat-own-text: #163e68;
-  --chat-own-muted: #496a8d;
-  --chat-own-link: #1d4ed8;
+  --chat-own-surface: var(--admin-chat-own-surface, #eaf3ff);
+  --chat-own-text: var(--admin-chat-own-text, #163e68);
+  --chat-own-muted: var(--admin-chat-own-muted, #496a8d);
+  --chat-own-link: var(--admin-chat-own-link, #1d4ed8);
 }
+/* Profile-owned chat tones apply equally to desktop, phone and dock. */
 .message[data-own=true] .bubbleStamp { color: var(--chat-own-muted); }
+.message[data-media][data-own=true] .bubbleStamp { color: var(--chat-muted); }
 .message[data-own=true] .mention { color: var(--chat-own-link); }
+:global(html[data-admin-chat-bubbles="vivid"]) .message[data-own=true] .mention { text-decoration: underline; text-underline-offset: 2px; }
 .message:not([data-own=true]) > .deliveryStatus { grid-column: 2; justify-self: start; justify-content: flex-start; }
