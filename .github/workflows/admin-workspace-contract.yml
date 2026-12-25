@@ -18,6 +18,8 @@ on:
       - 'scripts/check-workspace-*.cjs'
       - 'scripts/check-work-header.cjs'
       - 'scripts/check-chat-composer-focus.cjs'
+      - 'scripts/check-admin-field-focus.cjs'
+      - 'scripts/audit-admin-fields.cjs'
       - 'scripts/check-admin-workspace-seams.cjs'
       - 'scripts/smoke-work-responsive-ui.cjs'
       - 'scripts/lib/admin-fixture-esbuild.cjs'
@@ -54,6 +56,10 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
       - run: node scripts/check-chat-composer-focus.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
+      - run: node scripts/audit-admin-fields.cjs
+      - run: node scripts/check-admin-field-focus.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/workspace-browser/node_modules/playwright
       - run: node scripts/check-admin-workspace-seams.cjs

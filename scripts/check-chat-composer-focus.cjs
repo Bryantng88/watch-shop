@@ -6,7 +6,7 @@ const root='src/domains/shared/ui/admin-design-contract/';
  await build({stdin:{contents:`import chat from './src/domains/internal-chat/ui/InternalChat.module.css';import surface from './${root}AdminChatSurface.module.css';import{ADMIN_SIMPLE_PALETTES}from'./${root}AdminSimplePalette';window.composerFixture={chat,surface,palettes:ADMIN_SIMPLE_PALETTES};`,loader:'js',resolveDir:process.cwd()},bundle:true,platform:'browser',format:'iife',outfile:'.generated/composer-focus/fixture.js'});
  const moduleCSS=await fs.readFile('.generated/composer-focus/fixture.css','utf8'),script=await fs.readFile('.generated/composer-focus/fixture.js','utf8');
  const globals=await fs.readFile('src/app/globals.css','utf8'),appearance=await fs.readFile(root+'AdminAppearance.css','utf8'),interactions=await fs.readFile(root+'AdminSimpleInteractions.css','utf8');
- const oldInteractions=interactions.replace(',[data-admin-composed-editor])):not(:disabled)', ')):not(:disabled)');
+ const oldInteractions=interactions.replace(/:not\(:where\(\[data-admin-topbar\] \*,\[data-admin-preserve-colors\] \*,\[data-admin-composed-editor\].*?\)\):not\(:disabled\)/, ':not(:where([data-admin-topbar] *,[data-admin-preserve-colors] *)):not(:disabled)');
  assert.notEqual(oldInteractions,interactions,'fixture must reproduce the old generic focus selector');
  const footer=JSON.parse(require('node:child_process').execFileSync('python',['-c',`import ast,json;from pathlib import Path;t=ast.parse(Path('scripts/generate-admin-interaction-adapter.py').read_text());print(json.dumps([n.args[0].value for n in ast.walk(t) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='append' and n.args and isinstance(n.args[0],ast.Constant) and isinstance(n.args[0].value,str) and 'data-admin-composed-editor' in n.args[0].value]))`],{encoding:'utf8'}));
  assert.equal(footer.length,1);const generatedFocus=footer[0].split('\n').find(line=>line.includes(':is(a,button,input,textarea')&&line.includes(':focus-visible'));assert(interactions.includes(generatedFocus),'generator must retain the composed-editor focus exception');
@@ -26,10 +26,11 @@ const root='src/domains/shared/ui/admin-design-contract/';
     document.getElementById('root').innerHTML=`<div class="admin-ui"><form>${content('form-')}<label>Bình thường<input id="ordinary-input"/><textarea id="ordinary-textarea"></textarea></label></form>${content('outside-')}</div>`;
     return {colors};
    },{mode,host});
-   const style=await page.addStyleTag({content:order==='global-last'?moduleCSS+globals+appearance+oldInteractions:globals+appearance+oldInteractions+moduleCSS});
+   const style=await page.addStyleTag({content:order==='global-last'?moduleCSS+globals+appearance+interactions:globals+appearance+interactions+moduleCSS});
    const state=async id=>page.locator('#'+id).evaluate(e=>{const s=getComputedStyle(e);return{border:s.borderTopWidth,outline:s.outlineWidth,outlineStyle:s.outlineStyle,shadow:s.boxShadow,background:s.backgroundColor,color:s.color}});
+   const ordinary={};for(const id of ['ordinary-input','ordinary-textarea']){await page.locator('#'+id).focus();ordinary[id]=await state(id);assert(ordinary[id].shadow!=='none'||ordinary[id].outlineStyle!=='none','ordinary fields retain native/form focus');}
+   await style.evaluate((e,content)=>{e.textContent=content},order==='global-last'?moduleCSS+globals+appearance+oldInteractions:globals+appearance+oldInteractions+moduleCSS);
    await page.locator('#form-reply').focus();const old=await state('form-reply');if(mode!=='dark')assert(Number.parseFloat(old.outline)>0,'pre-fix Simple focus must reproduce the inner outline');
-   const ordinary={};for(const id of ['ordinary-input','ordinary-textarea']){await page.locator('#'+id).focus();ordinary[id]=await state(id);}
    await style.evaluate((e,content)=>{e.textContent=content},order==='global-last'?moduleCSS+globals+appearance+interactions:globals+appearance+interactions+moduleCSS);
    for(const id of ['form-reply','form-normal','outside-reply','outside-normal']){
     await page.locator('#'+id).blur();const idle=await state(id);assert.equal(idle.border,'0px');assert.equal(idle.outline,'0px');
