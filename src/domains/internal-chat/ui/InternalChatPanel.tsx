@@ -929,7 +929,8 @@ export function InternalChatPanel({
                     </span>}
                   </ChatMessageBody>
                   {message.pending&&<span className={styles.deliveryStatus} role="status">Đang gửi…</span>}
-                  {!state.historyMode[id]&&!message.pending&&!message.error&&(deliveryIds.has(message.id)||message.id===latestOutgoing?.id)&&<ChatDeliveryStatus label={chatDeliveryLabel(message,summary,{vault,group:conversation?.kind==="COMMON"})} receipts={messageReceipts} interactive={!vault} onDetails={()=>showModal({kind:"receipts",message})}/>}
+                  {/* Pending status replaces our previous marker immediately, keeping acknowledgement geometry stable. */}
+                  {!state.historyMode[id]&&!message.pending&&!message.error&&(message.id===latestOutgoing?.id||(message.sender?.id!==userId&&deliveryIds.has(message.id)))&&<ChatDeliveryStatus label={chatDeliveryLabel(message,summary,{vault,group:conversation?.kind==="COMMON"})} receipts={messageReceipts} interactive={!vault} onDetails={()=>showModal({kind:"receipts",message})}/>}
                 </article>
                 </Fragment>
               );})}
