@@ -8,6 +8,12 @@ inside a legacy form, and emphasize that line on focus using the shared focus
 color. Boxed fields retain their border/ring recipe. Composed search/chat controls
 continue to delegate focus to their outer surface. This corrects focus ownership;
 it does not migrate all forms to underline inputs or remove intentional borders.
+The legacy form reset must also preserve bottom-only controls declared with
+`border-b` (without a full `border`) and transparent editors. A transparent,
+borderless input inside a bordered/ringed control delegates focus to that outer
+surface; keep its dimensions, padding and business callbacks. Mobile business
+search forms likewise own the focus indicator instead of their inner input.
+Standalone outline-none fields retain a visible focus border.
 
 Composed chat editors use `data-admin-composed-editor` with the shared
 `AdminChatSurface.composerEditor` variant. Their outer composer owns the surface,
