@@ -1,5 +1,14 @@
 # Admin UI language contract — v2
 
+Native field focus correction: the Simple interaction bridge must not force an
+extra rectangular outline on text inputs, textareas or selects. Their native or
+component focus treatment owns the indicator; checkbox/radio/action keyboard
+outlines remain. Existing underline controls keep their bottom-only shape, even
+inside a legacy form, and emphasize that line on focus using the shared focus
+color. Boxed fields retain their border/ring recipe. Composed search/chat controls
+continue to delegate focus to their outer surface. This corrects focus ownership;
+it does not migrate all forms to underline inputs or remove intentional borders.
+
 Composed chat editors use `data-admin-composed-editor` with the shared
 `AdminChatSurface.composerEditor` variant. Their outer composer owns the surface,
 border and focus feedback; legacy standalone form textarea rules must not add a

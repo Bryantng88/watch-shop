@@ -424,9 +424,9 @@ a {
 }
 
 /* input / select / textarea */
-.admin-ui form input:not([type='checkbox']):not([type='radio']):not([type='range']),
-.admin-ui form select,
-.admin-ui form textarea:not([data-admin-composed-editor]) {
+.admin-ui form input:not([type='checkbox']):not([type='radio']):not([type='range']):not(:where(.border-0.border-b)),
+.admin-ui form select:not(:where(.border-0.border-b)),
+.admin-ui form textarea:not([data-admin-composed-editor]):not(:where(.border-0.border-b)) {
   border-radius: 0 !important;
   border: 1px solid var(--af-border) !important;
   background: var(--af-bg) !important;
@@ -435,7 +435,7 @@ a {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.admin-ui form textarea:not([data-admin-composed-editor]) {
+.admin-ui form textarea:not([data-admin-composed-editor]):not(:where(.border-0.border-b)) {
   min-height: 110px;
 }
 
@@ -444,12 +444,20 @@ a {
   color: #94a3b8;
 }
 
-.admin-ui form input:not([type='checkbox']):not([type='radio']):focus,
-.admin-ui form select:focus,
-.admin-ui form textarea:not([data-admin-composed-editor]):focus {
+.admin-ui form input:not([type='checkbox']):not([type='radio']):not(:where(.border-0.border-b)):focus,
+.admin-ui form select:not(:where(.border-0.border-b)):focus,
+.admin-ui form textarea:not([data-admin-composed-editor]):not(:where(.border-0.border-b)):focus {
   outline: none !important;
-  border-color: var(--af-border-strong) !important;
+  border-color: var(--admin-color-focusRing, var(--af-border-strong)) !important;
   box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.12) !important;
+}
+
+/* Existing underline fields own their focus, inside forms and in panel editors.
+   Keep their geometry; a second bottom pixel makes keyboard focus visible. */
+.admin-ui :is(input, textarea, select, button).border-0.border-b:focus:not(:disabled):not([aria-disabled="true"]) {
+  outline: none !important;
+  border-bottom-color: var(--admin-color-focusRing, #64748b) !important;
+  box-shadow: inset 0 -1px 0 var(--admin-color-focusRing, #64748b) !important;
 }
 
 /* giảm cảm giác cứng của viền */
