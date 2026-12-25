@@ -178,7 +178,7 @@ authorization for the exact existing target SHA and app image digest. Dispatch
 | `confirmation` | `FINALIZE` |
 | `release_tag` | Existing annotated `production-*` tag |
 | `expected_sha` | Full approved target commit SHA |
-| `expected_app_image` | Inspected immutable running app `sha256:…` ID |
+| `expected_app_image` | Inspected immutable running app `sha256:â€¦` ID |
 | `expected_previous_sha` | Full commit currently referenced by `releases/current` |
 | `expected_primary` | Recorded database primary: `nas` or `supabase` |
 | `expected_epoch` | Recorded positive database epoch |
@@ -249,3 +249,22 @@ running services and current pointer for inspection.
 ## QNAP build output
 
 The legacy `Unknown system error -10 ... mkdir /app/.next/...` is an observed overlay2 build failure on this NAS; it is not a TypeScript failure or database outage. The current Dockerfile keeps Next's parallel output in a bounded 2 GiB tmpfs mount, then serially archives standalone/static artifacts into image layers. Runtime extracts the same artifacts with the nextjs UID/GID; build credentials remain a BuildKit secret. Do not fall back to the legacy builder with this Dockerfile: it cannot handle the required secret mount. Do not delete Docker storage or restart the Docker daemon to work around this build error.
+
+
+## Ben worker image depth
+
+Repeatedly layering each Ben release on the previous release can exhaust Docker
+storage-driver layer depth (`max depth exceeded`) during container creation,
+even when the image build succeeds. The release Dockerfile copies the deployed
+filesystem into a fresh scratch stage before applying the reviewed protocol
+files. This preserves deployed CLI/launcher files while bounding image layers.
+The guarded reattachment still copies the existing container's complete runtime
+configuration, mounts, user, restrictions and environment; image defaults are
+not used as a substitute for that configuration.
+
+Before any database work or application replacement, the runner creates and
+removes a never-started Ben candidate with the same guarded configuration. An
+image-creation or cleanup failure aborts the release at that boundary. The later
+running-worker connectivity check and app/worker rollback remain mandatory.
+Do not delete Docker storage, weaken runtime restrictions, or bypass attachment
+checks to work around an exhausted image chain.

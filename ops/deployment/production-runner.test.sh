@@ -40,7 +40,7 @@ case "$1" in
   if [[ "$*" == *'build ben-worker-release'* && "${FAKE_FAIL_WORKER:-0}" == 1 ]]; then exit 47; fi
   if [[ "$*" == *'backfill-purchase-request-work.ts --production --apply'* && "${FAKE_FAIL_BACKFILL:-0}" == 1 ]]; then exit 48; fi
   if [[ "$*" == *'up -d --no-deps app'* ]]; then touch "$FAKE_APP_STATE"; fi;;
- run) if [[ "$*" == *recovery-prepare-runtime.mjs* ]]; then [[ "${FAKE_FAIL_RECOVERY_PREPARE:-0}" != 1 ]]; elif [[ "$*" == *VENDOR_RUNTIME_IMAGE=sha256:* ]]; then [[ "${FAKE_FAIL_VENDOR:-0}" != 1 ]]; else [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]]; fi;;
+ run) if [[ "$*" == *'--preflight'* && "${FAKE_FAIL_PREFLIGHT:-0}" == 1 ]]; then exit 49; fi; if [[ "$*" == *recovery-prepare-runtime.mjs* ]]; then [[ "${FAKE_FAIL_RECOVERY_PREPARE:-0}" != 1 ]]; elif [[ "$*" == *VENDOR_RUNTIME_IMAGE=sha256:* ]]; then [[ "${FAKE_FAIL_VENDOR:-0}" != 1 ]]; else [[ "$*" == *BEN_WORKER_IMAGE=sha256:* ]]; fi;;
  *) exit 96;;
 esac
 DOCKER
@@ -55,6 +55,9 @@ mkdir "$WATCHSHOP_DATABASE_RECOVERY_STATE_DIR" "$WATCHSHOP_DATABASE_RECOVERY_MAI
 if FAKE_FAIL_WORKER=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/first.log" 2>&1; then exit 1; fi
 [[ -f "$fixture/releases/release-aaaaaaaa/.build-retry-allowed" ]]
 if grep -q 'db-backup' "$FAKE_CALLS"; then exit 1; fi
+if FAKE_FAIL_PREFLIGHT=1 bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/preflight.log" 2>&1; then exit 1; fi
+if grep -q 'db-backup' "$FAKE_CALLS"; then exit 1; fi
+if grep -q 'up -d --no-deps app' "$FAKE_CALLS"; then exit 1; fi
 touch "$WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR/maintenance"
 if bash "$root/ops/deployment/deploy-production-runner.sh" > "$fixture/maintenance.log" 2>&1; then exit 1; fi
 grep -q 'Database recovery maintenance is active' "$fixture/maintenance.log"
@@ -71,6 +74,8 @@ grep -q 'Production deployed successfully' "$fixture/retry.log"
 worker_line="$(grep -n 'build ben-worker-release' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
 backup_line="$(grep -n 'db-backup' "$FAKE_CALLS" | head -1 | cut -d: -f1)"
 [[ "$worker_line" -lt "$backup_line" ]]
+creation_line="$(grep -n -- '--preflight' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
+[[ "$worker_line" -lt "$creation_line" && "$creation_line" -lt "$backup_line" ]]
 preflight_line="$(grep -n 'backfill-purchase-request-work.ts --production$' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
 apply_line="$(grep -n 'backfill-purchase-request-work.ts --production --apply' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"
 app_line="$(grep -n 'up -d --no-deps app' "$FAKE_CALLS" | tail -1 | cut -d: -f1)"

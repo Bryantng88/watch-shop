@@ -1,5 +1,10 @@
 # Preserve the deployed runtime/CLI and launcher; update the reviewed extraction/chat protocols.
 ARG BASE_WORKER_IMAGE
-FROM ${BASE_WORKER_IMAGE}
+FROM ${BASE_WORKER_IMAGE} AS deployed
+# Each release snapshots the deployed filesystem instead of inheriting its
+# accumulated overlay layers. Runtime/CLI/launcher files remain identical;
+# reattach-ben-worker preserves the existing container's complete runtime config.
+FROM scratch
+COPY --from=deployed / /
 COPY ops/codex-worker/acquisition-quick-name.mjs ops/codex-worker/acquisition-quick-name-schema.json /opt/worker/
 COPY ops/codex-worker/customer-assistant-protocol.mjs ops/codex-worker/customer-turn-schema.json /opt/worker/
