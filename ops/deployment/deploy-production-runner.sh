@@ -137,6 +137,17 @@ compose --profile tools build ben-worker-release
 new_worker_image="$($docker_bin image inspect "watch-shop-ben:$image_tag" --format='{{.Id}}')"
 [[ "$new_worker_image" =~ ^sha256:[0-9a-f]{64}$ ]] || die "Cannot identify candidate Ben worker image"
 
+reattach_ben() {
+  "$docker_bin" run --rm --network none --user 0 --entrypoint node \
+    -e "BEN_WORKER_IMAGE=$1" \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    -v "$release_dir/ops/deployment/reattach-ben-worker.cjs:/reattach-ben-worker.cjs:ro" \
+    "watch-shop:$image_tag" /reattach-ben-worker.cjs "${@:2}"
+}
+
+log "Checking Ben image creation before database work"
+reattach_ben "$new_worker_image" --preflight
+
 # The recovery controller and production releases share one host-side lease.
 # A failed database transfer deliberately retains its lease/maintenance marker.
 if [[ -d "$recovery_state_dir" ]]; then
@@ -172,14 +183,6 @@ compose --profile tools run --rm migrate
 
 log "Refreshing the Watch List projection"
 compose --profile tools run --rm migrate npm run projection:rebuild-watch-list
-
-reattach_ben() {
-  "$docker_bin" run --rm --network none --user 0 --entrypoint node \
-    -e "BEN_WORKER_IMAGE=$1" \
-    -v /var/run/docker.sock:/var/run/docker.sock \
-    -v "$release_dir/ops/deployment/reattach-ben-worker.cjs:/reattach-ben-worker.cjs:ro" \
-    "watch-shop:$image_tag" /reattach-ben-worker.cjs
-}
 
 log "Starting application image watch-shop:$image_tag"
 compose up -d --no-deps app

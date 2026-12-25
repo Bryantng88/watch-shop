@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {reattach} = require('./reattach-ben-worker.cjs');
+const {reattach,preflight} = require('./reattach-ben-worker.cjs');
 function fixture(failProbe=false, aligned=false) {
  const calls=[];
  const rows={
@@ -53,4 +53,28 @@ test('failed image update restores previous worker and rejects mutable image ref
  assert.ok(f.calls.some(x=>x.path==='/containers/old/start'));
  assert.ok(!f.calls.some(x=>x.path==='/containers/old'&&x.method==='DELETE'));
  const invalid=fixture();await assert.rejects(reattach(invalid.api,async()=>{},'worker:latest'));assert.equal(invalid.calls.length,0);
+});
+
+
+test('creation preflight preserves config and removes candidate without starting/stopping services', async()=>{
+ const f=fixture(),image='sha256:'+'a'.repeat(64);await preflight(f.api,image);
+ const c=f.calls.find(x=>x.path.startsWith('/containers/create')).body;
+ assert.equal(c.Image,image);assert.deepEqual(c.Env,f.rows.old.Config.Env);
+ assert.deepEqual(c.HostConfig,{...f.rows.old.HostConfig,NetworkMode:'container:app-new'});
+ assert.ok(f.calls.some(x=>x.method==='DELETE'&&x.path==='/containers/new'));
+ assert.ok(!f.calls.some(x=>/\/(start|stop|rename|exec)/.test(x.path)));
+});
+
+test('preflight propagates image depth failure without changing existing services', async()=>{
+ const f=fixture(),calls=[];
+ const api=async(...args)=>{calls.push(args);if(args[1].startsWith('/containers/create'))throw Error('Docker image exceeds storage layer limit');return f.api(...args)};
+ await assert.rejects(preflight(api,'sha256:'+'a'.repeat(64)),/storage layer limit/);
+ assert.equal(calls.filter(x=>x[0]!=='GET').length,1);
+ const invalid=fixture();await assert.rejects(preflight(invalid.api,'worker:latest'));assert.equal(invalid.calls.length,0);
+});
+
+test('preflight fails closed when candidate cleanup fails',async()=>{
+ const f=fixture();const api=async(...args)=>{if(args[0]==='DELETE')throw Error('cleanup failed');return f.api(...args)};
+ await assert.rejects(preflight(api,'sha256:'+'a'.repeat(64)),/cleanup failed/);
+ assert.ok(!f.calls.some(x=>/\/(start|stop|rename)/.test(x.path)));
 });
