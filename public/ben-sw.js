@@ -71,8 +71,8 @@ self.addEventListener("push", event => {
     const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true}).catch(()=>[]);
     const visible=windows.filter(client=>client.visibilityState==="visible"&&client.focused);
     for(const client of visible){
-      const active=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(false);},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.active===true);};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(false);}});
-      if(active){quiet=true;break;}
+      const result=await new Promise(resolve=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve({});},250);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve({active:event.data?.active===true,webSoundHandled:event.data?.webSoundHandled===true});};try{client.postMessage({type:"CHAT_PUSH_VISIBILITY",conversationId:room,messageId:message,supportsWebSound:true,webSoundDeadline:Date.now()+200},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve({});}});
+      if(result.active||result.webSoundHandled){quiet=true;break;}
     }
   }
   let body=detailed?pushText(p.body,220):label||"Bạn có công việc mới";

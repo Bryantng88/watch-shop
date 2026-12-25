@@ -90,6 +90,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         orderBy: { sequence: "desc" },
         take: 1,
         select: {
+          id: true,
           sequence: true,
           senderId: true,
           benReply: {select:{id:true}},
@@ -158,6 +159,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
         unreadCount: unread.get(c.id) || 0,
         lastMessage: message
           ? {
+              id: message.id,
               body: message.body.slice(0, 180),
               senderId: message.senderId,
               isBen: Boolean(message.benReply),

@@ -6,6 +6,7 @@ import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {AdminWorkspaceCreate,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
+import { ChatSoundControl } from "./ChatSoundControl";
 import {ChatBenResult} from "./ChatBenResult";
 import { ChatMessageBody } from "./ChatMessageBody";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
@@ -615,6 +616,7 @@ export function InternalChatPanel({
   const notificationOpen=state.selected===NOTIFICATION_CONVERSATION_ID;
   const notificationPage=state.notificationPage;
   const rosterTools = (<div className={styles.rosterTools}>
+      <AdminWorkspaceManagement><ChatSoundControl store={store} disabled={state.expired}/></AdminWorkspaceManagement>
       {state.bootstrap?.canCreateGroup&&<AdminWorkspaceCreate><AdminButton variant="quiet" density="compact" title="Tạo nhóm" aria-label="Tạo nhóm" onClick={()=>showModal({kind:"createGroup"})}><Plus/><span className={styles.createLabel}>Tạo nhóm</span></AdminButton></AdminWorkspaceCreate>}
       {Boolean(state.bootstrap?.managedGroups?.length)&&<AdminWorkspaceManagement><AdminButton variant="quiet" onClick={()=>showModal({kind:"groups"})}>Các nhóm bạn quản lý</AdminButton></AdminWorkspaceManagement>}
       {roster.historical.length > 0 && <AdminWorkspaceManagement><AdminButton variant="quiet" aria-pressed={showHistoricalPeople} onClick={()=>setShowHistoricalPeople(value=>!value)}>{showHistoricalPeople ? "Người đang hoạt động" : `Lịch sử người dùng đã ngừng hoạt động (${roster.historical.length})`}<UnreadBadge count={roster.historicalUnread} label={`${roster.historicalUnread} tin nhắn chưa đọc trong lịch sử`}/></AdminButton></AdminWorkspaceManagement>}
