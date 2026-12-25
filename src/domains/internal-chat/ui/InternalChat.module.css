@@ -1627,4 +1627,15 @@
 .message[data-media][data-own=true] .bubbleStamp { color: var(--chat-muted); }
 .message[data-own=true] .mention { color: var(--chat-own-link); }
 :global(html[data-admin-chat-bubbles="vivid"]) .message[data-own=true] .mention { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Sent reply context is a light, bounded preview outside the answer bubble. */
+.replyContext{grid-column:2;grid-row:1;justify-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:fit-content;max-width:min(240px,100%);min-width:0;margin-bottom:4px;color:var(--chat-muted);}
+.replyContextLabel{display:flex;align-items:center;gap:4px;max-width:100%;font-size:11px;line-height:14px;}
+.replyContextLabel svg{width:12px;height:12px;flex:none;}
+.replyContextLabel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.replyExcerpt{box-sizing:border-box;max-width:100%;padding:4px 8px;border-radius:10px;background:var(--chat-surface);color:var(--chat-muted);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.message[data-reply=true] > .avatar,.message[data-reply=true] > .messageBody{grid-row:2;}
+.message[data-reply=true] > .messageBody{width:fit-content;max-width:100%;justify-self:start;}
+.message[data-own=true] > .replyContext{grid-column:1;justify-self:end;align-items:flex-end;}
+.message[data-reply=true][data-own=true] > .messageBody{justify-self:end;}
 .message:not([data-own=true]) > .deliveryStatus { grid-column: 2; justify-self: start; justify-content: flex-start; }

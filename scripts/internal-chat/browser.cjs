@@ -517,12 +517,12 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
     await dock.getByRole("textbox",{name:"Nội dung tin nhắn",exact:true}).fill("Đã kiểm tra theo tin gốc");
     await dock.getByRole("button",{name:"Gửi tin nhắn",exact:true}).click();
     const response = dock.locator("article").filter({hasText:"Đã kiểm tra theo tin gốc"});
-    await response.locator("p").getByText(original.body,{exact:true}).waitFor();
+    await response.locator("[data-chat-reply-context]").getByText(original.body,{exact:true}).waitFor();
     assert.equal(sent.at(-1).replyToId,original.id,"reply sends the source id");
     assert.equal(rows["room-direct"].at(-1).replyTo.id,original.id,"saved reply retains its source");
     await page.evaluate(()=>window.chatStore.select("room-common"));
     await dock.getByRole("button",{name:"Nhắn riêng với Vi",exact:true}).click();
-    await response.locator("p").getByText(original.body,{exact:true}).waitFor();
+    await response.locator("[data-chat-reply-context]").getByText(original.body,{exact:true}).waitFor();
     const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHz8AAAAASUVORK5CYII=","base64");
     assert.equal(await dock.getByLabel("Chụp ảnh bằng camera",{exact:true}).getAttribute("capture"),"environment");
     await dock.getByLabel("Chọn ảnh hoặc tệp",{exact:true}).setInputFiles([{name:"phone.png",mimeType:"image/png",buffer:png},{name:"retry.png",mimeType:"image/png",buffer:png}]);
