@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Real Web Audio, shared store and menu controls with fixture HTTP data. */
 const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
+const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
 
 (async()=>{
   const root=process.cwd(),out=path.join(root,'.generated/chat-sound');await fs.mkdir(out,{recursive:true});
@@ -36,7 +36,7 @@ const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('pla
     res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><style>'+css.css+'\nbody{margin:0;font:14px Arial;background:#fff;color:#18283c}.fixture{max-width:620px;padding:20px}.caption{font-size:12px;color:#64748b;margin-bottom:16px}.hint{line-height:1.7;color:#64748b;margin-top:24px}#gesture{padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:20px}html{--admin-color-canvas:#fff;--admin-color-text:#18283c;--admin-color-body:#334155;--admin-color-muted:#64748b;--admin-color-divider:#e2e8f0;--admin-color-controlBorder:#cbd5e1;--admin-color-link:#2563eb}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>');
   });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--autoplay-policy=user-gesture-required']});
+    browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox','--autoplay-policy=user-gesture-required']});
     const origin='http://127.0.0.1:'+server.address().port,context=await browser.newContext({viewport:{width:1000,height:700}});
     const open=async(page)=>{await page.goto(origin);await page.waitForFunction(()=>window.fixtureStore?.getSnapshot().bootstrap);};
     const menu=async(page)=>{const button=page.getByRole('button',{name:'Thao tác khu vực',exact:true});if(await button.getAttribute('aria-expanded')!=='true')await button.click();};

@@ -55,7 +55,7 @@ async function checkWorker(response, {visible=true,kind='INTERNAL_CHAT',fail=fal
   let worker=await checkWorker({active:false,webSoundHandled:true});
   assert.equal(worker.notifications.length,1,'visual push remains visible');assert.equal(worker.notifications[0].options.silent,true,'OS sound is silent only after web acknowledgement');
   assert.equal(worker.requests[0].supportsWebSound,true);assert(worker.requests[0].webSoundDeadline>=Date.now()-300);
-  worker=await checkWorker({active:true,webSoundHandled:false});assert.equal(worker.notifications.length,0,'existing visible-message suppression is preserved');
+  worker=await checkWorker({active:true,webSoundHandled:false});assert.equal(worker.notifications.length,1,'visible chat still refreshes a notification for iOS userVisibleOnly');assert.equal(worker.notifications[0].options.silent,true);assert.equal(worker.notifications[0].options.renotify,false);
   for(const [response,options]of [[{active:false},{}],[{active:false,webSoundHandled:false},{}],[{active:false,webSoundHandled:true},{visible:false}],[null,{fail:true}],[null,{timeout:true}],[{active:false,webSoundHandled:true},{kind:'REMINDER'}]]){
     worker=await checkWorker(response,options);assert.equal(worker.notifications.length,1);assert.equal(worker.notifications[0].options.silent,undefined,'background/old clients/errors/timeouts/work alerts retain their normal sound');
   }

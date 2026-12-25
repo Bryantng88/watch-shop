@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Real chat panel/store/styles; unrelated assistant/editor ports are isolated. */
 const fs=require('node:fs/promises'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
-const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
+const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss');
 
 (async()=>{
   const root=process.cwd(),out=path.join(root,'.generated/group-receipts');await fs.mkdir(out,{recursive:true});
@@ -48,7 +48,7 @@ const {build}=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require('pla
   });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
   const rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number),luminance=color=>rgb(color).map(value=>{value/=255;return value<=.04045?value/12.92:((value+.055)/1.055)**2.4}).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0),contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
+    browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
     for(const palette of ['gray','blue','purple','dark'])for(const width of [1440,390])for(const dock of [false,true]){
       requests=[];version=0;batchDelay=0;const page=await browser.newPage({viewport:{width,height:1000},isMobile:width===390,hasTouch:width===390}),errors=[];page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(12000);
       await page.goto(origin+'/?palette='+palette+(dock?'&dock=1':''));const datRow=page.locator('[data-message-id="g-dat"]');await datRow.getByRole('button',{name:/Đã xem 2\/3/}).waitFor();
