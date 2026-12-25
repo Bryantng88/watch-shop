@@ -85,6 +85,7 @@ export type ChatReceipt = {
   readAt: string | null;
   seen: boolean;
 };
+export type ChatReceiptBatch = Record<string, ChatReceipt[]>;
 export type ChatDraft = {
   body: string;
   mentions: string[];
