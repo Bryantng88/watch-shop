@@ -35,6 +35,7 @@ export CONFIRMATION=FINALIZE RELEASE_TAG=production-fixture EXPECTED_RELEASE_SHA
 export EXPECTED_PREVIOUS_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 export EXPECTED_APP_IMAGE=sha256:1111111111111111111111111111111111111111111111111111111111111111
 export EXPECTED_PRIMARY=nas EXPECTED_EPOCH=1 GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
+export EXPECTED_MIGRATION_HISTORY=1111111111111111111111111111111111111111111111111111111111111111
 export WATCHSHOP_CONFIG_DIR="$fixture/config" WATCHSHOP_RELEASE_ROOT="$fixture/releases"
 export WATCHSHOP_DATABASE_RECOVERY_STATE_DIR="$fixture/state" WATCHSHOP_DATABASE_RECOVERY_MAINTENANCE_DIR="$fixture/ingress"
 export WATCHSHOP_DOCKER_BIN="$fixture/bin/docker"
@@ -54,6 +55,7 @@ reject() {
   [[ -z "$(find "$target" -name 'FINALIZATION-*' -print)" ]]
 }
 reject env CONFIRMATION=DEPLOY
+reject env EXPECTED_MIGRATION_HISTORY=''
 reject env FAKE_TAG_TYPE=commit
 reject env FAKE_NON_ANCESTOR=1
 reject env EXPECTED_PREVIOUS_SHA=dddddddddddddddddddddddddddddddddddddddd
@@ -72,10 +74,15 @@ reject env
 rmdir "$fixture/state/data-plane.lock"
 reject env FAKE_VERIFY_FAIL=1
 [[ ! -e "$fixture/state/data-plane.lock" ]]
+# The real runner has Docker on PATH but not at the NAS-host default path.
+# Prove fallback reaches the verifier while preserving state on probe failure.
+reject env WATCHSHOP_DOCKER_BIN="$fixture/nonexistent-host-docker" FAKE_VERIFY_FAIL=1
+grep -q 'Verification failed; runtime and current pointer preserved' "$fixture/result"
+export WATCHSHOP_DOCKER_BIN="$fixture/nonexistent-host-docker"
 bash "$root/ops/deployment/finalize-production-runner.sh" > "$fixture/success" 2>&1
 [[ "$(readlink "$fixture/releases/current")" == "$target" ]]
 [[ "$(find "$target" -name 'FINALIZATION-*' -type f | wc -l)" -eq 1 ]]
 [[ ! -e "$fixture/state/data-plane.lock" && ! -e "$target/.build-retry-allowed" ]]
 grep -q 'no service or database changes performed' "$fixture/success"
 if grep -Eq 'compose|build|retag|migrate|backfill|up -d' "$FAKE_CALLS"; then exit 1; fi
-echo 'PASS finalization: exact identity, metadata, canonical env, lease, failure preservation and verified pointer publication'
+echo 'PASS finalization: configured Docker and PATH fallback, exact identity, metadata, canonical env, lease, failure preservation and verified pointer publication'

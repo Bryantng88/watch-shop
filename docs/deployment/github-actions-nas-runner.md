@@ -182,6 +182,38 @@ authorization for the exact existing target SHA and app image digest. Dispatch
 | `expected_previous_sha` | Full commit currently referenced by `releases/current` |
 | `expected_primary` | Recorded database primary: `nas` or `supabase` |
 | `expected_epoch` | Recorded positive database epoch |
+| `expected_migration_history` | SHA256 fingerprint of the explicitly inspected migration history |
+
+Before requesting approval, inspect migration history using the existing app's
+runtime identity with a read-only query. Review names/checksums and unfinished
+entries, including legacy entries not present in the target source tree. Do not
+delete history or grant extra database privileges to make this pass. The approved
+fingerprint binds **all** records, their checksums and completion/rollback times;
+any subsequent history change fails verification. A completed legacy migration
+is accepted only as part of that explicitly reviewed fingerprint. Every target
+migration must still be completed and no migration may remain unfinished.
+
+To collect the fingerprint (prints only a digest and counts; inspect names and
+checksums separately before approval), use the existing Docker CLI and app:
+
+```bash
+docker exec -i watch-shop-app-1 node <<'NODE'
+const { PrismaClient } = require('@prisma/client');
+const { createHash } = require('node:crypto');
+const p = new PrismaClient();
+(async () => {
+  const rows = await p.$queryRawUnsafe('SELECT migration_name, checksum, finished_at, rolled_back_at FROM public._prisma_migrations');
+  const entries = rows.map(r => JSON.stringify([
+    r.migration_name, r.checksum,
+    r.finished_at ? new Date(r.finished_at).toISOString() : null,
+    r.rolled_back_at ? new Date(r.rolled_back_at).toISOString() : null,
+  ])).sort();
+  console.log(JSON.stringify({ fingerprint: createHash('sha256').update(JSON.stringify(entries)).digest('hex'),
+    records: rows.length, unfinished: rows.filter(r => !r.finished_at && !r.rolled_back_at).length }));
+})().catch(() => { console.error('MIGRATION_HISTORY_INSPECTION_FAILED'); process.exitCode = 1; })
+  .finally(() => p.$disconnect());
+NODE
+```
 
 The user must approve the same protected `production` Environment. If its ref
 policy does not permit dispatch from protected main, stop for an explicit policy
@@ -199,7 +231,7 @@ canonical environment files, absence of maintenance/build-retry markers, healthy
 stable app/Ben/vendor/notification/controller/proxy containers, correct Ben
 namespace and release revision, matching vendor and notification image/database
 profiles, private vendor surface and valid nginx configuration. Read-only probes
-verify connectivity, **exact completed migration history**, authenticated recovery
+verify connectivity, **completed target migrations and the exact reviewed history fingerprint**, authenticated recovery
 primary/epoch, no blocked/pending transfer, and a matching restore drill verified
 within 24 hours. Missing provisioned services fail closed in this initial flow;
 it does not adopt an unknown runtime topology.

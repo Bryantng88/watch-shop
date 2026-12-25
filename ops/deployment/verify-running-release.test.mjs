@@ -2,10 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
-import { verifyRunningRelease, probe } from './verify-running-release.mjs';
+import {
+  verifyRunningRelease,
+  probe,
+  migrationHistoryFingerprint,
+} from './verify-running-release.mjs';
 
 const sha = 'a'.repeat(40),
   image = `sha256:${'1'.repeat(64)}`;
+const completed = {
+  migration_name: '20260101_init',
+  checksum: '1'.repeat(64),
+  finished_at: '2026-01-01T00:00:00.000Z',
+  rolled_back_at: null,
+};
 function fixture() {
   const env = [
     'DATABASE_URL=postgresql://runtime:fixture@db/app',
@@ -84,6 +94,7 @@ const options = {
   primary: 'nas',
   epoch: 1,
   migrations: ['20260101_init'],
+  migrationHistory: migrationHistoryFingerprint([completed]),
   pause: async () => {},
 };
 test('verifies all services with inspection and fixed read-only probes only', async () => {
@@ -207,9 +218,9 @@ test('read-only exec timeout is bounded', async () => {
   assert.equal(polls, 60);
 });
 
-async function emittedCode(fragment) {
+async function emittedCode(fragment, overrides = {}) {
   const f = fixture();
-  await verifyRunningRelease({ ...options, api: f.api });
+  await verifyRunningRelease({ ...options, ...overrides, api: f.api });
   return f.codes.find((c) => c[2]?.includes(fragment))[2];
 }
 const failedExit = {
@@ -264,27 +275,25 @@ test('actual controller probe rejects blocked, pending, stale, wrong-primary and
   ])
     await assert.rejects(run(patch), /EXIT_1/);
 });
-test('actual migration probe requires exact completed target history and always disconnects', async () => {
+test('actual migration probe requires completed target history and exact reviewed fingerprint', async () => {
   const code = await emittedCode('SELECT migration_name');
-  const completed = {
-    migration_name: '20260101_init',
-    finished_at: 'fixture',
-    rolled_back_at: null,
-  };
   let disconnects = 0;
   const run = (rows) =>
     vm.runInNewContext(code, {
-      require: () => ({
-        PrismaClient: class {
-          async $queryRawUnsafe(sql) {
-            assert.match(sql, /^SELECT /);
-            return rows;
-          }
-          async $disconnect() {
-            disconnects++;
-          }
-        },
-      }),
+      require: (name) =>
+        name === 'node:crypto'
+          ? crypto
+          : {
+              PrismaClient: class {
+                async $queryRawUnsafe(sql) {
+                  assert.match(sql, /^SELECT /);
+                  return rows;
+                }
+                async $disconnect() {
+                  disconnects++;
+                }
+              },
+            },
       process: failedExit,
     });
   await run([completed]);
@@ -294,5 +303,69 @@ test('actual migration probe requires exact completed target history and always 
     run([completed, { ...completed, migration_name: 'future_migration' }]),
     /EXIT_1/,
   );
-  assert.equal(disconnects, 4);
+  await assert.rejects(
+    run([{ ...completed, checksum: '2'.repeat(64) }]),
+    /EXIT_1/,
+  );
+  await assert.rejects(
+    run([{ ...completed, finished_at: '2026-01-02' }]),
+    /EXIT_1/,
+  );
+  assert.equal(disconnects, 6);
+});
+
+test('explicitly reviewed legacy history is accepted but later history drift still fails', async () => {
+  const legacy = { ...completed, migration_name: '20250101_legacy' };
+  const code = await emittedCode('SELECT migration_name', {
+    migrationHistory: migrationHistoryFingerprint([completed, legacy]),
+  });
+  const run = (rows) =>
+    vm.runInNewContext(code, {
+      require: (name) =>
+        name === 'node:crypto'
+          ? crypto
+          : {
+              PrismaClient: class {
+                async $queryRawUnsafe() {
+                  return rows;
+                }
+                async $disconnect() {}
+              },
+            },
+      process: failedExit,
+    });
+  await run([legacy, completed]);
+  await assert.rejects(run([legacy]), /EXIT_1/);
+  await assert.rejects(run([completed]), /EXIT_1/);
+  await assert.rejects(
+    run([legacy, completed, { ...completed, migration_name: 'unreviewed' }]),
+    /EXIT_1/,
+  );
+});
+
+test('migration fingerprint is order-independent and binds checksums and completion times', () => {
+  const other = { ...completed, migration_name: 'another' };
+  assert.equal(
+    migrationHistoryFingerprint([completed, other]),
+    migrationHistoryFingerprint([other, completed]),
+  );
+  assert.notEqual(
+    migrationHistoryFingerprint([completed]),
+    migrationHistoryFingerprint([{ ...completed, checksum: 'changed' }]),
+  );
+  assert.notEqual(
+    migrationHistoryFingerprint([completed]),
+    migrationHistoryFingerprint([{ ...completed, finished_at: '2026-01-02' }]),
+  );
+});
+
+test('missing reviewed migration fingerprint fails before Docker access', async () => {
+  await assert.rejects(
+    verifyRunningRelease({
+      ...options,
+      migrationHistory: '',
+      api: () => assert.fail(),
+    }),
+    /REVIEWED_MIGRATION_HISTORY_REQUIRED/,
+  );
 });

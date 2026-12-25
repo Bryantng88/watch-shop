@@ -4,6 +4,21 @@ import { docker, environment } from '../database/recovery-docker.mjs';
 
 const digest = /^sha256:[a-f0-9]{64}$/;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
+// Bind finalization to explicitly inspected history, including reviewed legacy
+// migrations. Names alone cannot distinguish old history from drift.
+export function migrationHistoryFingerprint(rows) {
+  const entries = rows
+    .map((r) =>
+      JSON.stringify([
+        r.migration_name,
+        r.checksum,
+        r.finished_at ? new Date(r.finished_at).toISOString() : null,
+        r.rolled_back_at ? new Date(r.rolled_back_at).toISOString() : null,
+      ]),
+    )
+    .sort();
+  return createHash('sha256').update(JSON.stringify(entries)).digest('hex');
+}
 function requireGate(ok, code) {
   if (!ok) throw Error(code);
 }
@@ -42,6 +57,7 @@ export async function verifyRunningRelease({
   primary,
   epoch,
   migrations,
+  migrationHistory,
   api = docker,
   pause = (ms) => new Promise((r) => setTimeout(r, ms)),
 }) {
@@ -60,6 +76,10 @@ export async function verifyRunningRelease({
       migrations.length > 0 &&
       migrations.every((m) => /^[a-zA-Z0-9_]+$/.test(m)),
     'EXPECTED_MIGRATIONS_REQUIRED',
+  );
+  requireGate(
+    /^[a-f0-9]{64}$/.test(migrationHistory || ''),
+    'REVIEWED_MIGRATION_HISTORY_REQUIRED',
   );
   const tag = `release-${sha.slice(0, 8)}`;
   const names = [
@@ -151,7 +171,7 @@ export async function verifyRunningRelease({
   await probe(
     api,
     app.Id,
-    `const {PrismaClient}=require('@prisma/client');const p=new PrismaClient();(async()=>{const rows=await p.$queryRawUnsafe('SELECT migration_name, finished_at, rolled_back_at FROM public._prisma_migrations');const expected=${JSON.stringify(migrations)};const done=rows.filter(r=>r.finished_at&&!r.rolled_back_at);if(rows.some(r=>!r.finished_at&&!r.rolled_back_at)||expected.some(n=>!done.some(r=>r.migration_name===n))||done.some(r=>!expected.includes(r.migration_name)))throw Error('MIGRATIONS_NOT_COMPLETE');})().then(()=>p.$disconnect()).catch(async()=>{await p.$disconnect();process.exit(1)});`,
+    `const {PrismaClient}=require('@prisma/client');const {createHash}=require('node:crypto');const p=new PrismaClient();(async()=>{const rows=await p.$queryRawUnsafe('SELECT migration_name, checksum, finished_at, rolled_back_at FROM public._prisma_migrations');const expected=${JSON.stringify(migrations)};const done=rows.filter(r=>r.finished_at&&!r.rolled_back_at);if(rows.some(r=>!r.finished_at&&!r.rolled_back_at)||expected.some(n=>!done.some(r=>r.migration_name===n)))throw Error('MIGRATIONS_NOT_COMPLETE');const actual=(${migrationHistoryFingerprint.toString()})(rows);if(actual!==${JSON.stringify(migrationHistory)})throw Error('MIGRATION_HISTORY_CHANGED');})().then(()=>p.$disconnect()).catch(async()=>{await p.$disconnect();process.exit(1)});`,
     pause,
   );
   await probe(
@@ -198,6 +218,7 @@ export async function verifyRunningRelease({
     image,
     primary,
     epoch,
+    migrationHistory,
     services: after.map((c, i) => ({
       name: names[i],
       id: c.Id,
@@ -217,6 +238,7 @@ if (
       image: process.env.EXPECTED_APP_IMAGE,
       primary: process.env.EXPECTED_PRIMARY,
       epoch: Number(process.env.EXPECTED_EPOCH),
+      migrationHistory: process.env.EXPECTED_MIGRATION_HISTORY,
       migrations: (await readFile('/expected-migrations', 'utf8'))
         .trim()
         .split('\n'),
