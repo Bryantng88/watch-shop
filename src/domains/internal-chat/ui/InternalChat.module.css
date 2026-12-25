@@ -1373,8 +1373,7 @@
 .message > .messageBody{grid-column:2;grid-row:1;}
 .message[data-own=true]{grid-template-columns:minmax(0,1fr);column-gap:0;}
 .message[data-own=true] > .messageBody{grid-column:1;justify-self:end;max-width:100%;}
-.senderLabel{grid-column:2;box-sizing:border-box;padding-left:0;color:var(--chat-muted);font-size:11px;line-height:16px;}
-.senderLabel{display:block;margin-bottom:4px;color:var(--chat-blue);font-weight:500;}
+.senderLabel{display:block;grid-column:2;box-sizing:border-box;padding-left:0;color:var(--chat-muted);font-size:11px;line-height:16px;margin-bottom:4px;font-weight:500;}
 .bubbleStamp{display:flex;align-items:center;gap:5px;margin-top:4px;color:var(--chat-muted);font-size:10px;line-height:16px;}
 .message[data-own=true] .bubbleStamp{justify-content:flex-end;text-align:right;padding:0;}
 .message[data-grouped=true]{margin-top:-4px;}
