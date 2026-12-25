@@ -1,3 +1,7 @@
+import { Suspense } from "react";
+import { PersonalWorkFrame } from "@/domains/personal-work/ui/PersonalWorkFrame";
+import { PersonalWorkPanelState } from "@/domains/personal-work/ui/PersonalWorkPanelState";
+import type { PersonalWorkPageData } from "@/domains/personal-work/shared/personal-work.types";
 import { WorkChatLayout } from "@/domains/internal-chat/ui/WorkChatLayout";
 import { redirect } from "next/navigation";
 import { getCurrentUserPermissions, requirePermission } from "@/server/auth/requirePermission";
@@ -24,13 +28,35 @@ export default async function PersonalWorkPage({searchParams}: {searchParams: Pr
     return <><link rel="manifest" href="/ben.webmanifest" crossOrigin="use-credentials"/><WorkChatLayout userId={current.id} canViewWork={false}>{null}</WorkChatLayout></>;
   }
   const user = await requirePermission(PERMISSIONS.TASK_VIEW);
-  const data=await getPersonalWorkPageData(user,{summary:true});
-  const query: WorkListQuery = {view: params.view === "list" ? "ALL" : "TODAY", scope: "ALL", domain: "ALL", day: scheduleDate(new Date())};
+  const compact = params.view === "list";
+  const work = <Suspense fallback={<PersonalWorkPanelState compact={compact} />}>
+    <PersonalWorkContent user={user} params={params} compact={compact} />
+  </Suspense>;
+  return <><link rel="manifest" href="/ben.webmanifest" crossOrigin="use-credentials" />{compact ? work : <PersonalWorkFrame userId={current.id}>{work}</PersonalWorkFrame>}</>;
+}
+
+async function PersonalWorkContent({ user, params, compact }: {
+  user: Awaited<ReturnType<typeof requirePermission>>;
+  params: Record<string, string | string[] | undefined>;
+  compact: boolean;
+}) {
+  let data: PersonalWorkPageData;
+  try {
+    data = await getPersonalWorkPageData(user, {
+      summary: true,
+      // The redirect graph is only consumed when opening a linked/merged item.
+      includeMergedRedirects: Boolean(params.item || params.work),
+    });
+  } catch {
+    // A work outage must not tear down the independently authorized chat pane.
+    return <PersonalWorkPanelState failed compact={compact} />;
+  }
+  const query: WorkListQuery = {view: compact ? "ALL" : "TODAY", scope: "ALL", domain: "ALL", day: scheduleDate(new Date())};
   try {
     const page = await getWorkListPage(query, user, data);
-    return <><link rel="manifest" href="/ben.webmanifest" crossOrigin="use-credentials" /><PersonalWorkClient data={{...data, initialList: {query, page}}} /></>;
+    return <PersonalWorkClient embedded={!compact} data={{...data, initialList: {query, page}}} />;
   } catch {
     // Keep the authorized overview available; the list owns a single retry state.
-    return <><link rel="manifest" href="/ben.webmanifest" crossOrigin="use-credentials" /><PersonalWorkClient data={data} /></>;
+    return <PersonalWorkClient embedded={!compact} data={data} />;
   }
 }

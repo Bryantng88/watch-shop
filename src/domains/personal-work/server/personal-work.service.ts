@@ -250,7 +250,7 @@ export function normalizePersonalDomain(value: unknown): PersonalWorkDomain {
   return domainKeys.has(domain) ? domain : "GENERAL";
 }
 
-export async function getPersonalWorkPageData(auth: unknown, options: {detail?: boolean; summary?: boolean; ids?: string[]; row?: boolean; context?: PersonalWorkPageData} = {}): Promise<PersonalWorkPageData> {
+export async function getPersonalWorkPageData(auth: unknown, options: {detail?: boolean; summary?: boolean; includeMergedRedirects?: boolean; ids?: string[]; row?: boolean; context?: PersonalWorkPageData} = {}): Promise<PersonalWorkPageData> {
   const userId = getAuthUserId(auth);
   if (!userId) throw new Error("Không xác định được người dùng");
   const adminObserver=Boolean(options.ids?.length)&&await isPersonalWorkAdmin(prisma,userId);
@@ -429,6 +429,9 @@ export async function getPersonalWorkPageData(auth: unknown, options: {detail?: 
     },
   };
   if(options.ids) return {...data, items: await hydratePersonalWorkObjects(prisma,userId,data.items)};
+  if (options.summary && options.includeMergedRedirects === false) {
+    return {...data, pagination: true, mergedWorkRedirects: {}};
+  }
   const visibleOriginIds=items.flatMap(row=>row.checklists.filter(e=>e.personalShares.some(s=>s.userId===userId)).flatMap(e=>e.mergedFromTaskItemId?[e.mergedFromTaskItemId]:[]));
   const merged=await prisma.taskItem.findMany({where:{mergedIntoTaskItemId:{not:null},OR:[{personalOwnerUserId:userId},{personalShares:{some:{userId}}},{id:{in:visibleOriginIds}}]},select:{id:true,mergedIntoTaskItemId:true}});
   for(let depth=0;depth<50;depth++){
