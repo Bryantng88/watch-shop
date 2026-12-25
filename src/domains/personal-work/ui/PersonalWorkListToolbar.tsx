@@ -28,7 +28,7 @@ export function PersonalWorkListToolbar({ inline = false, hideViews = false, vie
       <label>Phạm vi<select aria-label="Phạm vi công việc" value={scope} onChange={event=>onScope(event.target.value as typeof scope)}><option value="MINE">Của tôi</option><option value="SHARED">Chia sẻ</option><option value="ALL">Tất cả</option></select></label>
       <label>Loại việc<select aria-label="Loại công việc" value={domain} onChange={event=>onDomain(event.target.value)}><option value="ALL">Tất cả</option>{categories.map(category=><option key={category.key} value={category.key}>{category.parentKey?`WatchShop / ${category.label}`:category.label}</option>)}</select></label>
     </div>
-    <AdminButton variant="quiet" density="compact" ref={trigger} type="button" aria-label={`Bộ lọc công việc: ${filterLabel}`} aria-controls={open?panelId:undefined} aria-expanded={open} onClick={() => setOpen(value => !value)}><SlidersHorizontal aria-hidden="true"/>Bộ lọc{(domain !== "ALL" || scope !== "ALL") && <span aria-label="Đang lọc công việc">{Number(domain!=="ALL")+Number(scope!=="ALL")}</span>}</AdminButton>
+    <AdminButton variant="quiet" density="compact" ref={trigger} type="button" data-workspace-control-action title={`Bộ lọc công việc: ${filterLabel}`} aria-label={`Bộ lọc công việc: ${filterLabel}`} aria-controls={open?panelId:undefined} aria-expanded={open} onClick={() => setOpen(value => !value)}><SlidersHorizontal aria-hidden="true"/><span data-workspace-control-label>Bộ lọc</span>{(domain !== "ALL" || scope !== "ALL") && <span aria-label="Đang lọc công việc">{Number(domain!=="ALL")+Number(scope!=="ALL")}</span>}</AdminButton>
     {open && <PersonalWorkFloatingPanel anchor={trigger.current} onClose={close} label="Bộ lọc công việc" id={panelId} className={styles.filters}>
       <div className={styles.filterContent}>
       <div data-panel-heading className={styles.filterHeading}><strong>Bộ lọc công việc</strong><AdminButton iconOnly variant="quiet" density="compact" type="button" aria-label="Đóng bộ lọc" onClick={() => { setOpen(false); trigger.current?.focus(); }}><X aria-hidden="true" /></AdminButton></div>
@@ -40,3 +40,4 @@ export function PersonalWorkListToolbar({ inline = false, hideViews = false, vie
     </PersonalWorkFloatingPanel>}
   </div>;
 }
+

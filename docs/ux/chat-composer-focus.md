@@ -26,3 +26,21 @@ Release check: the GitHub production workflow for the PR #284 release commit
 The preceding PR #282–283 release reports success and lacks the composed-editor
 reset. Workflow state is not a live attestation of the image running on the NAS;
 this task did not access or deploy the NAS.
+
+## Desktop work controls
+
+The work view selector now occupies the desktop heading's secondary line,
+replacing the duplicate summary. Filter and merge actions move into the same
+heading through the shared `MobileBusinessToolbar desktopInHeader` slot. The
+opt-in slot keeps one set of controls and uses the existing mobile panel below
+761 px. Other workspaces retain their current placement.
+
+Narrow desktop panes keep the filter and merge buttons as named icons; labels
+return when the pane is wide enough. Actions retain their callbacks, floating
+panels and keyboard focus. The heading stays 64 px high.
+
+`node scripts/check-work-header.cjs` renders the actual work heading and tools,
+checking 604, 360 and 260 px desktop panes plus a 390 px phone. It exercises view
+selection, filters, the merge dialog, the creation menu and responsive placement.
+The composer regression above covers ordinary chat and reply equally; disabling
+reply does not restore the inner textarea border.
