@@ -3,7 +3,25 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 const source=readFileSync('public/ben-sw.js','utf8');
-function worker(fetch, overrides={}){const events={};vm.runInNewContext(source,{self:{location:{origin:'https://example.test'},addEventListener:(name,fn)=>events[name]=fn,skipWaiting(){},clients:{claim(){}},...overrides},URL,Response,fetch});return events;}
+function worker(fetch, overrides={}){const events={};vm.runInNewContext(source,{self:{location:{origin:'https://example.test'},addEventListener:(name,fn)=>events[name]=fn,skipWaiting(){},clients:{claim(){}},...overrides},URL,Response,fetch,setTimeout,clearTimeout});return events;}
+
+test('work push wakes every open surface with content-free hints after OS display',async()=>{
+ const order=[],hints=[];
+ const events=worker(undefined,{registration:{showNotification:async()=>order.push('display')},clients:{matchAll:async()=>[
+  {postMessage(){throw Error('closed window');}},
+  {focused:false,postMessage:data=>{order.push('hint');hints.push(data);}},
+  {visibilityState:'hidden',postMessage:data=>hints.push(data)},
+ ]}});
+ let done;events.push({data:{json:()=>({type:'work',kind:'ASSIGNED',presentation:{version:1,title:'Private fixture',body:'Private body'}})},waitUntil:p=>{done=p;}});await done;
+ assert.deepEqual(order,['display','hint']);assert.equal(hints.length,2);
+ for(const hint of hints){assert.equal(hint.kind,'ASSIGNED');assert.deepEqual(Object.keys(hint).sort(),['kind','type']);}
+});
+
+test('failed window enumeration never prevents a visible delivered notification',async()=>{
+ let shown=0,done;
+ const events=worker(undefined,{registration:{showNotification:async()=>{shown++;}},clients:{matchAll:async()=>{throw Error('resume');}}});
+ events.push({data:{json:()=>({type:'work',kind:'ASSIGNED'})},waitUntil:p=>{done=p;}});await done;assert.equal(shown,1);
+});
 test('Ben worker leaves APIs and other admin documents untouched',()=>{
  const events=worker(()=>{throw Error('Unexpected fetch');});
  for(const [mode,path] of [['cors','/api/admin/customer-assistant'],['navigate','/admin/watches'],['navigate','/login']])events.fetch({request:{method:"GET",mode,url:'https://example.test'+path},respondWith(){assert.fail('Must not intercept');}});

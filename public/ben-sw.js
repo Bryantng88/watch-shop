@@ -100,6 +100,11 @@ self.addEventListener("push", event => {
     ...(quiet?{silent:true,renotify:false}:chatGroup?{renotify:false}:{}),
     data: { route: workNotificationRoute(payload.route ?? (isWork ? "/admin/personal-work?view=list" : undefined)),...(group?{grouped}:{}) },
   });
+  // The visible OS notification never waits for UI invalidation. Hints contain
+  // no content/counts; every client reloads through its current authenticated API.
+  let hintTimer,openWindows=[];
+  try{openWindows=await Promise.race([Promise.resolve().then(()=>self.clients.matchAll({type:"window",includeUncontrolled:true})),new Promise(resolve=>{hintTimer=setTimeout(()=>resolve([]),250);})]);}catch{}finally{clearTimeout(hintTimer);}
+  for(const client of openWindows){try{client.postMessage({type:"BEN_NOTIFICATION_RECEIVED",kind:label?payload.kind:""});}catch{}}
   }));
 });
 self.addEventListener("notificationclick", event => {

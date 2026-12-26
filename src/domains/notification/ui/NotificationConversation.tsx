@@ -34,6 +34,7 @@ import {
 import { INBOX_CHANGED, parseInboxPage, type InboxPage } from "../shared/inbox";
 import { NOTIFICATION_CATEGORIES } from "../shared/conversation";
 import { writeRead } from "./inbox-client";
+import {NOTIFICATION_REFRESH_MS,subscribeNotificationPush} from "./push-refresh";
 import styles from "./NotificationConversation.module.css";
 const icons: Record<string, SystemIdentityIconId> = {
   "Công việc": "work",
@@ -81,6 +82,7 @@ export function NotificationConversation({
     generation = useRef(0),
     initial = useRef(true);
   const ownerValid = useRef(true);
+  const requestPending = useRef(false);
   const current = useRef(page);
   current.current = page;
   activeRef.current = active;
@@ -101,8 +103,10 @@ export function NotificationConversation({
     return p.toString();
   }, [category, view, query]);
   const load = useCallback(
-    async (append = false) => {
+    async (append = false, background = false) => {
       if (!activeRef.current) return;
+      if (background && requestPending.current) return;
+      requestPending.current = true;
       controller.current?.abort();
       const c = new AbortController();
       controller.current = c;
@@ -165,6 +169,7 @@ export function NotificationConversation({
         if (!c.signal.aborted && mounted.current)
           setError(uiFeedbackMessage(cause, "Chưa tải được thông báo."));
       } finally {
+        if (version === generation.current) requestPending.current = false;
         if (mounted.current && version === generation.current) {
           setLoading(false);
           setLoadingMore(false);
@@ -193,7 +198,7 @@ export function NotificationConversation({
   useEffect(() => {
     if (!active) return;
     const refresh = () => {
-      if (document.visibilityState === "visible" && bottom.current) void load();
+      if (document.visibilityState === "visible" && bottom.current) void load(false, true);
     };
     const applyChange = (
       d:
@@ -237,13 +242,15 @@ export function NotificationConversation({
         }
       }
     };
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, NOTIFICATION_REFRESH_MS);
+    const unsubscribePush = subscribeNotificationPush(refresh);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener(INBOX_CHANGED, changed);
     window.addEventListener("storage", storage);
     return () => {
       clearInterval(timer);
+      unsubscribePush();
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener(INBOX_CHANGED, changed);
