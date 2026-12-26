@@ -2954,9 +2954,15 @@ profile, account-permission change or cross-device synchronization.
 The Media workspace keeps its global review as the primary header action. Title/SKU
 regeneration, contextual daily work, reshoot, return and withdrawal use the shared
 AdminRowActionMenu. Keep permission, availability, confirmation and busy guards.
-Section headers show only a compact saved/completion status, without decorative
-camera icons or competing primary controls. A section footer owns secondary
+Section headers show only a compact saved/completion Badge (variant="status"), without decorative
+camera icons or competing primary controls. A section footer owns primary
 completion and a labelled quiet Save draft action shown only while dirty. Completed
 sections omit the completion action; uncertain states offer recheck in the footer.
 This is layout only: no new autosave, tab advance or changes to completion receipts.
 Other Watch editing modes retain their existing header controls.
+
+The shared Badge status variant follows foundation badge metrics: 12/16px at 600,
+4px/8px padding, 24px minimum height and 6px radius, without shadow or heavy ring.
+Saved/incomplete and loading use neutral; unsaved/uncertain use attention; confirmed
+completion uses success. Colors use theme variables in both appearances. Existing
+legacy badge callers retain their current rendering until deliberately migrated.

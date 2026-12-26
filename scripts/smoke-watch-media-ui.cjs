@@ -56,7 +56,9 @@ function App(){const [state,setState]=useState(null);useEffect(()=>{fetch('/fixt
   await page.goto(url);await page.getByRole('button',{name:/^3\s*Hình ảnh/}).click();await page.getByRole('status').filter({hasText:'Đã lưu'}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Tạo lại tên & SKU',exact:true}).count(),0);
   assert.equal(await page.getByRole('button',{name:'Lưu tạm',exact:true}).count(),0);
+  const badge=page.getByRole('status').locator('[data-admin-status-badge]');await badge.waitFor();const metrics=await badge.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.lineHeight,s.fontWeight,s.borderRadius,s.minHeight]});assert.deepEqual(metrics,['12px','16px','600','6px','24px']);assert.equal(await page.getByRole('button',{name:'Hoàn tất mục',exact:true}).getAttribute('data-admin-button'),'primary');
   assert.equal(await page.locator('[data-admin-form-section] header button').count(),0);
+  await page.locator('[data-admin-form-section] > header').screenshot({path:path.join(dir,'media-status-badge.png')});
   for(const width of [1280,390]){await page.setViewportSize({width,height:width===1280?760:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(dir,'media-actions-'+width+'.png'),fullPage:true});}
   await page.setViewportSize({width:1280,height:760});await page.getByRole('button',{name:'Thao tác khác',exact:true}).click();await page.getByRole('menuitem',{name:'Tạo việc WatchShop',exact:true}).waitFor();await page.screenshot({path:path.join(dir,'media-actions-menu.png'),fullPage:true});await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Chọn ảnh',exact:true}).click();await page.getByRole('button',{name:'Lưu tạm',exact:true}).waitFor();await page.screenshot({path:path.join(dir,'media-actions-dirty.png'),fullPage:true});
