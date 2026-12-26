@@ -2948,3 +2948,25 @@ to own text bubbles, captions, timestamps and mentions in workspace and dock.
 Keep incoming bubbles, real media, quote/reference surfaces and read/send behavior
 unchanged. Preview/runtime share the same tone registry. This is not a server
 profile, account-permission change or cross-device synchronization.
+
+### Watch Media action hierarchy
+
+The Media workspace keeps its global review as the primary header action. Title/SKU
+regeneration, contextual daily work, reshoot, return and withdrawal use the shared
+AdminRowActionMenu. Keep permission, availability, confirmation and busy guards.
+Section headers show only a compact saved/completion Badge (variant="status"), without decorative
+camera icons or competing primary controls. A section footer owns primary
+completion and an icon-only quiet Save draft action (tooltip and accessible name) shown only while dirty. Completed
+sections omit the completion action; uncertain states offer recheck in the footer.
+This is layout only: no new autosave, tab advance or changes to completion receipts.
+Other Watch editing modes retain their existing header controls.
+
+The shared Badge status variant follows foundation badge metrics: 12/16px at 600,
+4px/8px padding, 24px minimum height and 6px radius, without shadow or heavy ring.
+Saved/incomplete and loading use neutral; unsaved/uncertain use attention; confirmed
+completion uses success. Colors use theme variables in both appearances. Existing
+legacy badge callers retain their current rendering until deliberately migrated.
+
+The compact Watch gallery toolbar uses the same shared quiet circular icon action
+as Save and overflow for both NAS selection and Sharp editing. Keep accessible
+names, tooltips and empty-gallery/locked disabling; non-compact pickers are unchanged.

@@ -1,5 +1,7 @@
 "use client";
-import { Save, Camera, RotateCcw, MoreHorizontal } from "lucide-react";
+import { WatchMediaPartActions } from "../ui/edit/WatchMediaPartActions";
+import { buildWatchTitleFromForm, buildWatchSkuSuggestionFromForm, shouldRegenerateWatchSku } from "../shared/watch-title-sku.helpers";
+import { Camera, RotateCcw, MoreHorizontal, WandSparkles, ClipboardPlus } from "lucide-react";
 import { AdminRowActionMenu } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
@@ -141,17 +143,6 @@ function missingRequiredMediaWorkPartLabels(doneState: Record<MediaWorkPart, boo
   ).map((part) => part.label);
 }
 
-function MediaWorkDoneButton({ label, done, dirty, ready, statusUnknown, onRecheck, disabled, onSaveDraft, onComplete }: {
-  label: string; done: boolean; dirty: boolean; ready: boolean; statusUnknown: boolean; onRecheck: () => void; disabled?: boolean; onSaveDraft: () => void; onComplete: () => void;
-}) {
-  if (statusUnknown) return <div className="flex items-center gap-2 text-xs text-amber-700"><span role="status">Chưa xác nhận được trạng thái</span><AdminButton variant="quiet" type="button" disabled={disabled} onClick={onRecheck} density="compact" iconOnly aria-label="Kiểm tra lại" title="Kiểm tra lại"><RotateCcw size={16}/></AdminButton></div>;
-  if (!ready) return <span role="status" className="text-xs text-slate-500">Đang tải kho ảnh…</span>;
-  return <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-    <span role="status" className={done?"text-xs font-medium text-emerald-700":"text-xs text-slate-500"}>{done?(dirty?"Đã hoàn tất · chưa lưu":"Đã hoàn tất"):dirty?"Có thay đổi chưa lưu":"Đã lưu · chưa hoàn tất"}</span>
-    <AdminButton variant="quiet" density="compact" type="button" disabled={disabled || (done && !dirty)} onClick={onSaveDraft} title={`Lưu tạm ${label}; chưa đánh dấu xong`} iconOnly aria-label="Lưu tạm"><Save size={16}/></AdminButton>
-    <AdminButton variant="primary" density="compact" type="button" disabled={disabled || done} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`}>Hoàn tất mục</AdminButton>
-  </div>;
-}
 
 function setStepStatus(
   steps: AppProgressStep[],
@@ -1638,9 +1629,10 @@ export default function WatchFormClient({
     }
   };
 
-  const mediaDoneAction = (part: MediaWorkPart) =>
+  const mediaDoneAction = (part: MediaWorkPart, placement: "status" | "footer" | "inline" = isMediaMode ? "status" : "inline") =>
     isMediaProgressContext ? (
-      <MediaWorkDoneButton
+      <WatchMediaPartActions
+        placement={placement}
         label={
           MEDIA_WORK_PARTS.find((item) => item.key === part)?.label ?? part
         }
@@ -1665,15 +1657,8 @@ export default function WatchFormClient({
 
   const mediaImageActions = isMediaProgressContext ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {workspaceBindingId && !isMediaWorkspaceDone ? (
-        <AdminButton variant="quiet" density="compact" iconOnly aria-label="Yêu cầu chụp lại" title="Yêu cầu chụp lại"
-          type="button"
-          disabled={mediaSubmitPending || isMediaWorkspaceReturned}
-          onClick={() => setReshootNoteOpen(true)}
-        >
-          <Camera size={16}/>
-        </AdminButton>
-      ) : null}
+      {!isMediaMode && workspaceBindingId && !isMediaWorkspaceDone ? <AdminButton variant="quiet" density="compact" iconOnly aria-label="Yêu cầu chụp lại" title="Yêu cầu chụp lại" type="button" disabled={mediaSubmitPending || isMediaWorkspaceReturned} onClick={()=>setReshootNoteOpen(true)}><Camera size={16}/></AdminButton> : null}
+
       {reshootNoteOpen ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[1px]">
           <div data-admin-keep-border className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
@@ -1778,10 +1763,16 @@ export default function WatchFormClient({
 
   const mediaHeaderActions = isMediaProgressContext ? (
     <>
-      <AdminRowActionMenu iconOnly triggerIcon={<MoreHorizontal size={16}/>} label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
-        ...(canReturnMediaWorkspace && !isMediaWorkspaceDone ? [{key:"return",label:"Trả về",onSelect:()=>{void returnMediaWorkspaceFromModal();}}] : []),
-        {key:"withdraw",label:"Bỏ khỏi quy trình media",disabled:!workspaceBindingId,onSelect:()=>{void withdrawFromMedia();}},
-      ]}/>
+      <WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection} renderTrigger={({open,disabled:checkingWork,label,existingWork}) => (
+        <AdminRowActionMenu iconOnly triggerShape="circle" triggerIcon={<MoreHorizontal size={16}/>} label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
+          ...(isMediaMode ? [{key:"regenerate",label:"Tạo lại tên & SKU",icon:<WandSparkles size={16}/>,onSelect:()=>setFormValues(prev=>({...prev,basic:{...prev.basic,title:buildWatchTitleFromForm(prev,brandOptions)},header:{...prev.header,...(shouldRegenerateWatchSku(prev.header.sku)?{sku:buildWatchSkuSuggestionFromForm(prev,brandOptions)}:{})}}))}] : []),
+          ...(isMediaMode ? [{key:"daily",label,icon:<ClipboardPlus size={16}/>,disabled:checkingWork,onSelect:open}] : []),
+          ...(isMediaMode&&existingWork?[{key:"existing",label:`Xem ${existingWork.count} việc media đang mở`,onSelect:()=>{window.open(existingWork.href,"_blank","noopener,noreferrer");}}]:[]),
+          ...(isMediaMode&&workspaceBindingId&&!isMediaWorkspaceDone&&(activeMediaSection==="image"||activeMediaSection==="cover")?[{key:"reshoot",label:"Yêu cầu chụp lại",icon:<Camera size={16}/>,disabled:isMediaWorkspaceReturned,onSelect:()=>setReshootNoteOpen(true)}]:[]),
+          ...(canReturnMediaWorkspace && !isMediaWorkspaceDone ? [{key:"return",label:"Trả về",onSelect:()=>{void returnMediaWorkspaceFromModal();}}] : []),
+          {key:"withdraw",label:"Bỏ khỏi quy trình media",disabled:!workspaceBindingId,onSelect:()=>{void withdrawFromMedia();}},
+        ]}/>
+      )}/>
       {isMediaWorkspaceDone ? (
         <>
           <span className="text-xs font-medium text-emerald-700">
@@ -1930,6 +1921,7 @@ export default function WatchFormClient({
       <div data-media-workspace className={embedded ? "min-w-0 space-y-4 bg-white p-3 sm:p-4" : "min-w-0 space-y-4 bg-white"}>
         <WatchEditHeader
           compact
+          hideRegenerate={isMediaProgressContext}
           submitVariant={isMediaProgressContext && !isMediaWorkspaceDone ? "secondary" : "primary"}
           values={values}
           brands={brandOptions}
@@ -1941,7 +1933,7 @@ export default function WatchFormClient({
           canReviewContent={canReviewContent}
           hideBack={false}
           hideSubmit={fromMediaWorkspace || fromPhotoshootWorkspace}
-          headerActions={isMediaMode ? <><WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection}/>{mediaHeaderActions}</> : mediaHeaderActions}
+          headerActions={isMediaMode && !isMediaProgressContext ? <><WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection}/>{mediaHeaderActions}</> : mediaHeaderActions}
           breadcrumbs={[
             { label: "Watches", href: returnTo },
             { label: values.basic.title || "Edit" },
@@ -1999,6 +1991,7 @@ export default function WatchFormClient({
               </div>
             ) : null}
           </div>
+          {mediaDoneAction(activeMediaSection === "basic" ? "profile" : activeMediaSection, "footer")}
         </div>
         <WatchSpecModal
           open={specModalOpen}
@@ -2023,7 +2016,7 @@ export default function WatchFormClient({
         onBack={handleBack}
         canReviewContent={canReviewContent}
         hideSubmit={fromMediaWorkspace}
-        headerActions={isMediaMode ? <><WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection}/>{mediaHeaderActions}</> : mediaHeaderActions}
+        headerActions={isMediaMode && !isMediaProgressContext ? <><WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection}/>{mediaHeaderActions}</> : mediaHeaderActions}
         breadcrumbs={[
           { label: "Watches", href: returnTo },
           { label: values.basic.title || "Edit" },
