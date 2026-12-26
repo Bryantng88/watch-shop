@@ -2956,7 +2956,7 @@ regeneration, contextual daily work, reshoot, return and withdrawal use the shar
 AdminRowActionMenu. Keep permission, availability, confirmation and busy guards.
 Section headers show only a compact saved/completion Badge (variant="status"), without decorative
 camera icons or competing primary controls. A section footer owns primary
-completion and a labelled quiet Save draft action shown only while dirty. Completed
+completion and an icon-only quiet Save draft action (tooltip and accessible name) shown only while dirty. Completed
 sections omit the completion action; uncertain states offer recheck in the footer.
 This is layout only: no new autosave, tab advance or changes to completion receipts.
 Other Watch editing modes retain their existing header controls.
