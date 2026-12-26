@@ -156,7 +156,7 @@ export function createChatStore(userId: string) {
       /* Storage is optional. */
     }
   };
-  async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  async function request<T>(url: string, init?: RequestInit, timeoutMs = 20000): Promise<T> {
     if (state.expired)
       throw new ChatRequestError("Phiên đăng nhập đã hết hạn.", 401);
     const controller = new AbortController();
@@ -164,7 +164,7 @@ export function createChatStore(userId: string) {
     const externalAbort=()=>controller.abort();
     if(init?.signal?.aborted)controller.abort();
     init?.signal?.addEventListener("abort",externalAbort,{once:true});
-    const timeout = setTimeout(() => controller.abort(), 20000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         ...init,
@@ -172,7 +172,11 @@ export function createChatStore(userId: string) {
         credentials: "same-origin",
         signal: controller.signal,
       });
-      const body = await response.json().catch(() => ({}));
+      const body = await response.json().catch((error: unknown) => {
+        if (controller.signal.aborted || error instanceof Error && ["AbortError", "TimeoutError", "TypeError"].includes(error.name)) throw error;
+        return {};
+      });
+      if (controller.signal.aborted) throw controller.signal.reason;
       if (!response.ok) {
         if (response.status === 401) reset();
         throw new ChatRequestError(
@@ -846,10 +850,13 @@ export function createChatStore(userId: string) {
       const form = new FormData();
       form.set("file", file);
       form.set("uploadId", uploadId);
+      // Wait for the complete upload and private-storage confirmation.
       const attachment = await request<ChatAttachment>(
         `${endpoint}/files?conversationId=${encodeURIComponent(id)}`,
         { method: "POST", body: form },
+        60000,
       );
+      if (attachment?.id !== uploadId) throw new ChatRequestError("Chưa xác nhận tải xong. Thử lại.", 502);
       await previous;
       const draft = store.draft(id);
       if (draft.attachments.length >= CHAT_ATTACHMENT_LIMIT) {
@@ -860,6 +867,12 @@ export function createChatStore(userId: string) {
         attachments: [...draft.attachments, attachment],
       });
       return attachment;
+      } catch (error) {
+        if (!(error instanceof ChatRequestError) && error instanceof Error && ["AbortError", "TimeoutError", "TypeError"].includes(error.name)) {
+          if (disposed || state.expired) throw new ChatRequestError("Phiên chat đã kết thúc. Vui lòng đăng nhập lại.", 401);
+          throw new ChatRequestError("Tải ảnh/tệp bị gián đoạn. Thử lại.", 0);
+        }
+        throw error;
       } finally {
         await previous;
         release();
