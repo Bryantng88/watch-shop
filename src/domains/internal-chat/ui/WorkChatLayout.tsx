@@ -40,8 +40,8 @@ export function WorkChatLayout({
   const lastFocusedPane=useRef<"messages"|"work"|null>(null);
   const [workVisible,setWorkVisible] = useState(true);
   const wideWorkspace=workspaceWidth>=THREE_PANE_MIN_WIDTH;
-  const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:canViewWork&&workVisible&&wideWorkspace?WORK_MIN_WIDTH+CHAT_MIN_WIDTH:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
-  const workPane=useAdminSplitResize(workspace,"admin:chat:work-width:v1",canViewWork,{initialWidth:420,minWidth:WORK_MIN_WIDTH,maxWidth:800,minContentWidth:rosterPane.width+CHAT_MIN_WIDTH,collapseWidth:THREE_PANE_MIN_WIDTH,collapsible:false,direction:-1,label:"Điều chỉnh độ rộng công việc"});
+  const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{gap:0,initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:canViewWork&&workVisible&&wideWorkspace?WORK_MIN_WIDTH+CHAT_MIN_WIDTH:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
+  const workPane=useAdminSplitResize(workspace,"admin:chat:work-width:v1",canViewWork,{gap:0,initialWidth:420,minWidth:WORK_MIN_WIDTH,maxWidth:800,minContentWidth:rosterPane.width+CHAT_MIN_WIDTH,collapseWidth:THREE_PANE_MIN_WIDTH,collapsible:false,direction:-1,label:"Điều chỉnh độ rộng công việc"});
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
   );

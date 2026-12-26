@@ -28,3 +28,10 @@ components at 344–1440 CSS pixels, including touch at unfolded 853 pixels with
 routing and business actions use isolated test ports; this is layout/state
 regression coverage, not chat-transport acceptance. Screenshots use synthetic
 data. Validate on physical Fold hardware after an authorized deployment.
+
+
+The chat workspace has contiguous pane seams, so both shared resize hooks use
+`gap: 0`. Other split layouts retain the foundation gap by default. This avoids
+unnecessarily clamping the default roster at narrow desktop widths and shifting
+it when Work is toggled. Remember actual content focus before a breakpoint can
+hide and blur the editor; preserve that pane when the observer runs afterward.
