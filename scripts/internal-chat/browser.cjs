@@ -594,6 +594,7 @@ new Function("require", "exports", "module", require("esbuild").buildSync({
       await shell.getByRole("button",{name:"Đóng hướng dẫn",exact:true}).click();
       if(viewport.width>760){
         const list=shell.getByRole("list",{name:"Danh sách kiểm tra cuộn"});
+        if(!await list.isVisible())await shell.getByRole("button",{name:"Hiển thị công việc",exact:true}).click();
         const overflow=await list.evaluate(el=>({inner:getComputedStyle(el).overflowY,owner:getComputedStyle(el.parentElement.parentElement).overflowY,scroll:el.parentElement.parentElement.scrollHeight>el.parentElement.parentElement.clientHeight}));
         assert.equal(overflow.inner,"visible");assert.equal(overflow.owner,"auto");assert.ok(overflow.scroll,"long work list owns one scroll region");
       }

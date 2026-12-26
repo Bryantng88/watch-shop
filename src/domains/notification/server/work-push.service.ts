@@ -1,3 +1,4 @@
+import {deliverWorkPushBatch} from "./work-push-batch";
 import {allowedNotificationPush} from "./policy.service";
 import {inboxDetail} from "./inbox.service";
 import { chatPushPresentation } from "@/domains/internal-chat/server/chat-notifications";
@@ -114,9 +115,9 @@ export async function queuePersonalChange(db: DB, id: string, actorId: string, k
   for(let offset=0;offset<deliveries.length;offset+=200)await db.workPushDelivery.createMany({data:deliveries.slice(offset,offset+200),skipDuplicates:true});
 }
 
-export async function runWorkPush(now = new Date(), send: typeof sendNotification = sendNotification) {
+export async function runWorkPush(now = new Date(), send: typeof sendNotification = sendNotification, options: {reminders?: boolean} = {}) {
   // Catch up after short outages, without flooding users with old reminders.
-  const items = await prisma.taskItem.findMany({ where: { personalOwnerUserId: { not: null }, mergedIntoTaskItemId:null, status: { notIn: ["DONE", "CANCELLED"] },
+  const items = options.reminders === false ? [] : await prisma.taskItem.findMany({ where: { personalOwnerUserId: { not: null }, mergedIntoTaskItemId:null, status: { notIn: ["DONE", "CANCELLED"] },
     reminderMinutes: {not:null}, dueAt: { gte: new Date(now.getTime() - 15 * 60000), lte: new Date(now.getTime()+60*60000) } }, include: { personalShares: true }, orderBy: [{dueAt:"asc"},{id:"asc"}], take: 500 });
   for (const item of items) {
     if (!personalEventTiming(item).timed || !item.dueAt || item.reminderMinutes===null || item.dueAt.getTime()-item.reminderMinutes*60000 > now.getTime() || item.dueAt.getTime()-item.reminderMinutes*60000 < now.getTime()-15*60000) continue;
@@ -135,11 +136,11 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
   const rows = await prisma.workPushDelivery.findMany({ where: { deliveredAt: null, attempts: { lt: 5 }, availableAt: { lte: now },
     OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] }, orderBy: { createdAt: "asc" }, take: 100 });
   let sent = 0;
-  for (const row of rows) {
+  await deliverWorkPushBatch(rows, async row => {
     const leaseUntil = new Date(Date.now() + 60000);
     const claim = await prisma.workPushDelivery.updateMany({ where: { id: row.id, deliveredAt: null, attempts: row.attempts,
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] }, data: { leaseUntil, attempts: { increment: 1 } } });
-    if (!claim.count) continue;
+    if (!claim.count) return;
     try {
       const subscription = await prisma.benPushSubscription.findFirst({ where: { endpoint: row.endpoint, userId: row.userId, updatedAt: row.subscriptionVersion, user: { isActive: true } } });
       const item = row.taskItemId ? await prisma.taskItem.findUnique({where:{id:row.taskItemId},include:{personalShares:true,task:true}}) : null;
@@ -152,13 +153,13 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
       const canRead = Boolean(entryShared) || Boolean(fullRead);
       const notification = await prisma.notification.findUnique({where:{dedupeKey:row.notificationKey}});
       if(!notification||!await allowedNotificationPush(prisma,row.userId,notification)){
-       await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});continue;
+       await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});return;
       }
       let businessDisplay:{title:string;body:string;actor:string}|null=null;
       if(row.kind==="BUSINESS_INBOX"){
        const user=await prisma.user.findFirst({where:{id:row.userId,isActive:true},include:{roles:{include:{permissions:true}}}});
        const detail=user?await inboxDetail({id:user.id,roles:user.roles.map(r=>r.name),permissions:user.roles.flatMap(r=>r.permissions.map(p=>p.code))},notification.id):null;
-       if(!detail||detail.unavailableReason){await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});continue;}
+       if(!detail||detail.unavailableReason){await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});return;}
        businessDisplay={title:notificationText(detail.title,110),body:notificationText(detail.message,220),actor:detail.actor||""};
       }
       const chatDelivery=row.kind==="INTERNAL_CHAT";
@@ -185,7 +186,7 @@ export async function runWorkPush(now = new Date(), send: typeof sendNotificatio
         await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{deliveredAt:new Date(),leaseUntil:null}});
       } else await prisma.workPushDelivery.updateMany({where:{id:row.id,leaseUntil},data:{leaseUntil:null,availableAt:new Date(Date.now()+Math.min(900,30*2**row.attempts)*1000)}});
     }
-  }
-  await prisma.workPushDelivery.deleteMany({where:{createdAt:{lt:new Date(now.getTime()-30*86400000)}}});
+  }, row=>row.endpoint);
+  if(options.reminders !== false) await prisma.workPushDelivery.deleteMany({where:{createdAt:{lt:new Date(now.getTime()-30*86400000)}}});
   return { reminders: items.length, sent, configured: true };
 }

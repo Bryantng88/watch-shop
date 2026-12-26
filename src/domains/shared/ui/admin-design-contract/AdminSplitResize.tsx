@@ -12,9 +12,10 @@ export const ADMIN_SPLIT_RESIZE_STYLE = {
 } as CSSProperties;
 
 /** Opt-in layout state only: never remount content or alter domain selections. */
-type ResizeOptions = {initialWidth?:number;minWidth?:number;maxWidth?:number;minContentWidth?:number;collapseWidth?:number;collapsible?:boolean;direction?:1|-1;label?:string};
+type ResizeOptions = {initialWidth?:number;minWidth?:number;maxWidth?:number;minContentWidth?:number;collapseWidth?:number;collapsible?:boolean;direction?:1|-1;label?:string;gap?:number};
 export function useAdminSplitResize(layout: RefObject<HTMLElement | null>, storageKey: string, enabled = true, options:ResizeOptions = {}) {
   const initial=options.initialWidth??F.splitWorkspace.sidebarWidth,min=options.minWidth??spec.minSidebarWidth,max=options.maxWidth??spec.maxSidebarWidth,contentMin=options.minContentWidth??spec.minContentWidth,collapseWidth=options.collapseWidth??F.splitWorkspace.collapseWidth,collapsible=options.collapsible??true,direction=options.direction??1;
+  const gap=options.gap??F.page.splitGap;
   const [width, setWidth] = useState<number>(initial);
   const [maximum, setMaximum] = useState<number>(spec.maxSidebarWidth);
   const [resizing, setResizing] = useState(false);
@@ -22,7 +23,7 @@ export function useAdminSplitResize(layout: RefObject<HTMLElement | null>, stora
   const expanded = useRef<number>(initial);
   const latest = useRef<number>(initial);
   const drag = useRef<{ id: number; x: number; width: number; previous: number } | null>(null);
-  const limit = () => Math.min(max, Math.max(min, (layout.current?.clientWidth ?? collapseWidth) - contentMin - F.page.splitGap));
+  const limit = () => Math.min(max, Math.max(min, (layout.current?.clientWidth ?? collapseWidth) - contentMin - gap));
   const apply = (value: number) => { latest.current = value; if (value > 0) expanded.current = value; setWidth(value); };
   const normalize = (value: number) => collapsible&&value < spec.collapseAt ? 0 : Math.min(limit(), Math.max(min, value));
   const persist = (value: number) => { try { localStorage.setItem(storageKey, String(value)); localStorage.setItem(`${storageKey}:expanded`, String(value > 0 ? value : expanded.current)); } catch { /* Storage is optional; resizing still works. */ } };
@@ -40,10 +41,10 @@ export function useAdminSplitResize(layout: RefObject<HTMLElement | null>, stora
   useLayoutEffect(() => {
     const node = layout.current;
     if (!enabled || !node) return;
-    const update = () => { setWide(node.clientWidth >= collapseWidth); setMaximum(Math.min(max, Math.max(min, node.clientWidth - contentMin - F.page.splitGap))); };
+    const update = () => { setWide(node.clientWidth >= collapseWidth); setMaximum(Math.min(max, Math.max(min, node.clientWidth - contentMin - gap))); };
     update(); const observer = new ResizeObserver(update); observer.observe(node);
     return () => observer.disconnect();
-  }, [enabled, layout,collapseWidth,max,min,contentMin]);
+  }, [enabled, layout,collapseWidth,max,min,contentMin,gap]);
   const effectiveWidth = Math.min(width, maximum);
   const toggle = () => { const next = effectiveWidth === 0 ? normalize(expanded.current) : 0; apply(next); persist(next); };
   const props: HTMLAttributes<HTMLDivElement> = {

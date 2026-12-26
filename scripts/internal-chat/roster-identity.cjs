@@ -33,13 +33,29 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
     await peer.click();
     const shell=p.locator('.desktopTopbar header').first(),shellBounds=await shell.boundingBox();assert.equal(shellBounds.height,49,'compact topbar is 48px plus border');
     const workspace=p.locator('[data-chat-workspace]'),panel=workspace.locator(':scope > [class*=workPanel]'),thread=panel.locator(':scope > [class*=workspaceChat]'),work=workspace.getByLabel('Khu vực công việc',{exact:true});
-    await work.waitFor();
+    const compact=width<1000;
+    if(compact)assert.equal(await work.isVisible(),false,"compact starts with chat visible");else await work.waitFor();
     const whole=await workspace.boundingBox(),side=await workspace.locator(':scope > aside').boundingBox(),room=await panel.locator('[class*=roomHeader]').boundingBox();
     assert(Math.abs(whole.y-(shellBounds.y+shellBounds.height))<1,'workspace seams meet the global header');
     assert(Math.abs(whole.y-side.y)<1&&Math.abs(side.y+side.height-(whole.y+whole.height))<1,'roster divider spans workspace height');
     assert(Math.abs(whole.y+whole.height-844)<1,'pane dividers reach viewport bottom');
     const rosterHeader=await workspace.locator('[data-admin-navigation-header]').boundingBox(),firstRow=await nav.getByRole('button',{name:'Thông báo',exact:true}).boundingBox();assert.equal(rosterHeader.height,64,'roster heading shares workspace height');assert(Math.abs(firstRow.y-rosterHeader.y-rosterHeader.height-12)<1,'first conversation follows heading without a blank band');const title=await workspace.locator('[data-admin-navigation-header] h2').boundingBox();assert(Math.abs(title.x-(await nav.getByRole('button',{name:'Thông báo',exact:true}).locator('img, [class*=avatar]').first().boundingBox()).x)<2,'heading aligns with leading identity');
     assert(Math.abs(room.x-(side.x+side.width))<1,'chat header divider meets roster divider');
+    if(compact){
+      const rosterWidth=(await nav.boundingBox()).width;
+      assert.equal(await workspace.getAttribute('data-chat-layout'),'compact');
+      assert(Math.abs(room.x+room.width-whole.x-whole.width)<1,'compact chat fills available content track');
+      await p.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await work.waitFor({state:'visible'});
+      assert.equal(await panel.isVisible(),false,'compact Work replaces chat rather than squeezing it');
+      const workBox=await work.boundingBox();assert(Math.abs(workBox.x-side.x-side.width)<1,'compact Work meets roster seam');assert(Math.abs(workBox.x+workBox.width-whole.x-whole.width)<1,'compact Work fills available content');
+      await peer.click();await panel.waitFor({state:'visible'});assert.equal(await work.isVisible(),false);
+      const chat=await thread.boundingBox(),composer=await panel.locator('[class*=composerArea]').boundingBox();
+      assert(Math.abs(chat.x+chat.width-whole.x-whole.width)<1,'returning compact chat fills the track');
+      assert(Math.abs(composer.x+composer.width-whole.x-whole.width)<1,'compact composer fills the track');
+      assert(Math.abs(chat.height-whole.height)<1,'compact chat fills workspace height');
+      assert(composer.y+composer.height<=whole.y+whole.height+1,'compact composer stays within viewport');
+      assert(Math.abs((await nav.boundingBox()).width-rosterWidth)<1,'compact switching preserves roster width');
+    }else{
     assert(Math.abs(room.x+room.width-(await work.boundingBox()).x)<1,'chat header divider meets Work divider');
     const split=await panel.boundingBox(),rosterWidth=(await nav.boundingBox()).width;
     await p.getByRole('button',{name:'Ẩn công việc',exact:true}).click();await p.waitForFunction(()=>document.querySelector('[data-chat-workspace]')?.getAttribute('data-work-visible')==='false');
@@ -50,9 +66,10 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
     assert(Math.abs(composer.x+composer.width-(frame.x+frame.width))<1,'composer grows with the chat');
     assert(Math.abs(chat.height-frame.height)<1,'chat fills the bounded workspace height');
     assert(composer.y+composer.height<=frame.y+frame.height+1,'composer stays inside the current display limit');
-    assert(Math.abs((await nav.boundingBox()).width-rosterWidth)<1,'roster width stays steady when work is toggled');
+    const afterRosterWidth=(await nav.boundingBox()).width;assert(Math.abs(afterRosterWidth-rosterWidth)<1,'roster width stays steady when work is toggled '+JSON.stringify({width,theme,rosterWidth,afterRosterWidth,layout:await workspace.getAttribute('data-chat-layout'),style:await workspace.getAttribute('style')}));
     if(width===1920&&theme==='dark'){await fs.mkdir(path.join(root,'.generated/roster-262'),{recursive:true});await p.screenshot({path:path.join(root,'.generated/roster-262','desktop-expanded-1920.png')});}
     await p.getByRole('button',{name:'Hiển thị công việc',exact:true}).click();await work.waitFor({state:'visible'});assert(Math.abs((await panel.boundingBox()).width-split.width)<1,'opening Work restores the split layout');
+    }
     await groupRow.click();
   }
   for(const [name,title]of [['Tạo nhóm','Tạo nhóm'],['Các nhóm bạn quản lý','Các nhóm bạn quản lý']]){

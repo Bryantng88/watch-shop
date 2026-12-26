@@ -46,6 +46,10 @@ async function main(){
   await queueWorkNotification(prisma,{...queue('self-'+suffix),userId:owner.id});assert.equal(await prisma.notification.count({where:{dedupeKey:'self-'+suffix}}),0);
   console.log('push fixture: reminders');
   await prisma.taskItem.update({where:{id:item.id},data:{dueAt:new Date(Date.now()-1000)}});
+  await queueWorkNotification(prisma,queue('fast-only-'+suffix));const beforeFast=calls;
+  await runWorkPush(new Date(),fakeSend,{reminders:false});assert.equal(calls,beforeFast+1);
+  assert.equal(await prisma.notification.count({where:{userId:recipient.id,type:'WORK_REMINDER'}}),0,'lightweight delivery must not perform reminder scans');
+  await runWorkPush(new Date(),fakeSend,{reminders:false});assert.equal(calls,beforeFast+1,'fast ticks retain delivery idempotency');
   await Promise.all([runWorkPush(new Date(),fakeSend),runWorkPush(new Date(),fakeSend)]);
   assert.equal(await prisma.notification.count({where:{userId:recipient.id,type:'WORK_REMINDER'}}),1);
   // A cancelled item must never get a new reminder.

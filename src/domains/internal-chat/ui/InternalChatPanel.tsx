@@ -130,9 +130,10 @@ const kindNames = {
   SERVICE: "Phiếu dịch vụ",
 };
 const time=chatFullTime;
-function ConversationMeta({message,unread=0}:{message?:{createdAt:string}|null;unread?:number}) {
+function ConversationMeta({message,unread=0,reader}:{message?:{createdAt:string}|null;unread?:number;reader?:{person:ChatPerson;readAt:string}|null}) {
   if(!message&&!unread)return null;
-  return <span className={styles.navMeta}>{message&&<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>}{unread>0&&<UnreadBadge count={unread} label={`${unread} tin nhắn chưa đọc`}/>}</span>;
+  const seen=reader&&Number.isFinite(Date.parse(reader.readAt))?reader:null;
+  return <span className={styles.navMeta}>{message&&(seen?<span className={styles.navSeen} role="img" aria-label={`${seen.person.name} đã xem`} title={`${seen.person.name} đã xem · ${time(seen.readAt)}\nTin cuối · ${time(message.createdAt)}`}><span aria-hidden="true"><Avatar person={seen.person}/></span></span>:<time dateTime={message.createdAt} title={time(message.createdAt)}>{chatPreviewTime(message.createdAt)}</time>)}{unread>0&&<UnreadBadge count={unread} label={`${unread} tin nhắn chưa đọc`}/>}</span>;
 }
 
 function Modal({title,onClose,children,actionSheet=false,busy=false}:{title:string;onClose:()=>void;children:ReactNode;actionSheet?:boolean;busy?:boolean}) {
@@ -656,7 +657,7 @@ export function InternalChatPanel({
     {showHistoricalPeople && <p className="px-3 py-2 text-xs text-slate-500">Lịch sử người dùng đã ngừng hoạt động</p>}
     {sortedPeople.map(person=>{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===person.id);
-      return <Button data-mobile-row className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b></span>{(chat?.lastMessage||!person.active)&&<small>{chat?.lastMessage?chatPreviewText(chat.lastMessage,userId):"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}<ConversationMeta message={chat?.lastMessage} unread={chat?.unreadCount}/></Button>;
+      return <Button data-mobile-row className={styles.conversationRow} data-opening={opening==="person:"+person.id||undefined} aria-busy={opening==="person:"+person.id||undefined} data-unread={Boolean(chat?.unreadCount)} key={person.id} aria-label={`Nhắn riêng với ${person.name}`} aria-pressed={!vault&&!inbox&&!ben&&conversation?.id===chat?.id&&Boolean(chat)} disabled={busy||opening==="person:"+person.id} onClick={()=>void selectPerson(person.id)}><span className={styles.navAvatar}><Avatar person={person}/></span><span className={styles.navCopy}><span className={styles.navTop}><b title={chatPersonLabel(person)}>{person.name}{person.position&&<span className={styles.personPosition}> ({person.position})</span>}</b></span>{(chat?.lastMessage||!person.active)&&<small>{chat?.lastMessage?chatPreviewText(chat.lastMessage,userId):"Chỉ xem lịch sử"}</small>}</span>{opening==="person:"+person.id&&<Loader2 className={styles.openingSpinner} aria-hidden="true"/>}<ConversationMeta message={chat?.lastMessage} unread={chat?.unreadCount} reader={chat?.kind==="DIRECT"&&!chat.isVault&&chat.other?.id===person.id&&chat.lastMessage?.senderId===userId&&!chat.lastMessage.isBen&&chat.lastMessage.seenByOtherAt?{person,readAt:chat.lastMessage.seenByOtherAt}:null}/></Button>;
     })}
 
     </div>
