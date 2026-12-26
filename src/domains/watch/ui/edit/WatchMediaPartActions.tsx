@@ -15,7 +15,7 @@ export function WatchMediaPartActions({ label, done, dirty, ready, statusUnknown
     <span className="text-xs text-slate-500">{label}</span>
     <div className="flex items-center gap-2">
       {statusUnknown ? <AdminButton variant="secondary" density="compact" type="button" disabled={disabled} onClick={onRecheck}><RotateCcw size={16}/>Kiểm tra lại</AdminButton> : ready && <>
-        {dirty && <AdminButton variant="quiet" density="compact" iconOnly aria-label="Lưu tạm" title="Lưu tạm" type="button" disabled={disabled} onClick={onSaveDraft}><Save size={16}/></AdminButton>}
+        {dirty && <AdminButton variant="quiet" density="compact" iconOnly shape="circle" aria-label="Lưu tạm" title="Lưu tạm" type="button" disabled={disabled} onClick={onSaveDraft}><Save size={16}/></AdminButton>}
         {!done && <AdminButton variant="primary" density="compact" type="button" disabled={disabled} onClick={onComplete} title={`Lưu và xác nhận hoàn tất ${label}`}>Hoàn tất mục</AdminButton>}
       </>}
     </div>
