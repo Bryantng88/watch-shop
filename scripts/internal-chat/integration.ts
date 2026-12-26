@@ -253,6 +253,7 @@ async function main() {
   await assert.rejects(chat.chatReceipts(direct, copies[0].id, observer));
   let receipts = await chat.chatReceipts(direct, copies[0].id, a);
   assert.equal(receipts.find((r) => r.person.id === b.id)?.seen, false);
+  assert.equal((await chat.chatBootstrap(a)).conversations.find(c=>c.id===direct)!.lastMessage!.seenByOtherAt,undefined,"unread direct preview keeps its time");
   const second = await chat.sendChat(input(direct, "Second"), a);
   await prisma.user.update({where:{id:b.id},data:{lastActiveAt:null}});
   const readObserved=Date.now();
@@ -267,6 +268,11 @@ async function main() {
   assert.ok((await prisma.user.findUniqueOrThrow({where:{id:b.id}})).lastActiveAt!.getTime()>=readObserved,"confirmed reads update the same activity record");
   receipts = await chat.chatReceipts(direct, copies[0].id, a);
   assert.equal(receipts.find((r) => r.person.id === b.id)?.seen, true);
+  const [senderRoster,recipientRoster,latestReceipts]=await Promise.all([chat.chatBootstrap(a),chat.chatBootstrap(b),chat.chatReceipts(direct,second.id,a)]);
+  assert.equal(senderRoster.conversations.find(c=>c.id===direct)!.lastMessage!.id,second.id);
+  assert.equal(senderRoster.conversations.find(c=>c.id===direct)!.lastMessage!.seenByOtherAt,latestReceipts.find(row=>row.person.id===b.id)!.readAt,"roster uses the canonical recipient read timestamp");
+  assert.equal(recipientRoster.conversations.find(c=>c.id===direct)!.lastMessage!.seenByOtherAt,undefined,"incoming preview keeps its time");
+  assert.equal(senderRoster.conversations.find(c=>c.id===common)!.lastMessage!.seenByOtherAt,undefined,"group preview keeps its time");
   assert.equal(
     (await chat.chatBootstrap(b)).conversations.find((c) => c.id === direct)
       ?.unreadCount,
@@ -278,6 +284,7 @@ async function main() {
   );
   await chat.muteChat(direct, true, b);
   const quiet = await chat.sendChat(input(direct, "Muted"), a);
+  assert.equal((await chat.chatBootstrap(a)).conversations.find(c=>c.id===direct)!.lastMessage!.seenByOtherAt,undefined,"new outgoing preview clears the previous read timestamp");
   assert.equal(
     await prisma.notification.count({
       where: { metadata: { path: ["chatMessageId"], equals: quiet.id } },
