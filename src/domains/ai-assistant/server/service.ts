@@ -874,7 +874,7 @@ export async function approveAssistantPersonalWork(
             : drafts[0].linkedWatch
               ? `Đã tạo việc${drafts[0].plan.priority === "URGENT" ? " Gấp" : ""} gắn với ${drafts[0].linkedWatch.title}${drafts[0].assignee ? `, giao ${drafts[0].assignee.name || "người đã chọn"}` : ""}. Bạn có thể theo dõi trong Công việc.`
               : "Đã tạo công việc trong Quản lý công việc.",
-      ["TASK_VIEW"],
+      ["TASK_VIEW", ...(drafts.some(draft => draft.linkedWatch) ? ["PRODUCT_VIEW"] : [])],
     );
     next.messages[next.messages.length-1].requiredTaskIds=[...results.map(result=>result.item.id),...updated.map(item=>item.id)];
     await tx.customerAssistantConversation.update({

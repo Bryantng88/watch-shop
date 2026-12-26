@@ -56,7 +56,10 @@ async function main(){
  assert.equal(context.messages[1].text,"Kính trầy, cần tìm kính thay");
  await assistantWorker("lookup",{...linkedRun,lookup:{tool:"personalWork.categories"}});
  await assistantWorker("lookup",{...linkedRun,lookup:{tool:"personalWork.people",query:peer.id}});
- await assistantWorker("lookup",{...linkedRun,lookup:{tool:"watches.detail",productId:product.id}});
+ const selectedWatch=await assistantWorker("lookup",{...linkedRun,lookup:{tool:"watches.search",query:product.id}});
+ assert.equal((selectedWatch as {evidence:{result:{matches:{id:string}[]}}}).evidence.result.matches[0].id,product.id);
+ const watchDetail=await assistantWorker("lookup",{...linkedRun,lookup:{tool:"watches.detail",productId:product.id}});
+ assert.equal((watchDetail as {evidence:{result:{id:string}}}).evidence.result.id,product.id);
  await assistantWorker("finish",{...linkedRun,reply:"Creating ordinary work",personalWorkPlan:{...plan,title:linkedTitle,note:"Kính trầy, cần tìm kính thay",categoryKey:"TECHNICAL",assigneeUserId:peer.id,priority:"URGENT",tags:["Gấp"],linkedWatchProductId:product.id}});
  const linked=await prisma.taskItem.findFirstOrThrow({where:{title:linkedTitle},include:{personalShares:true,executions:true}});
  assert.equal(linked.personalOwnerUserId,owner.id);

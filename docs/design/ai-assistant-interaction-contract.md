@@ -735,7 +735,7 @@ Ambiguous references, missing selected replies and truncated exchanges require
 clarification. Preview-open activity is not assumed to be tracked.
 
 For linked task creation, personalWorkPlan.linkedWatchProductId is an optional
-product ID, refreshed through watches.detail in the active lease. The server
+product ID, uniquely resolved by watches.search and refreshed through watches.detail in the active lease. The server
 checks PRODUCT_VIEW, resolves the current Watch ID, and passes targets through
 createPersonalWorkItem. Existing TECHNICAL/SALES target rules, target metadata,
 activity/outbox, assignment/sharing and idempotent automatic receipts remain
