@@ -1638,4 +1638,7 @@
 .message[data-reply=true] > .messageBody{width:fit-content;max-width:100%;justify-self:start;}
 .message[data-own=true] > .replyContext{grid-column:1;justify-self:end;align-items:flex-end;}
 .message[data-reply=true][data-own=true] > .messageBody{justify-self:end;}
-.message:not([data-own=true]) > .deliveryStatus { grid-column: 2; justify-self: start; justify-content: flex-start; }
+/* Receipt markers share the thread's right edge; incoming bubbles keep their width. */
+.message:not([data-own=true]) { width:100%; max-width:100%; }
+.message:not([data-own=true]) > .messageBody { width:fit-content; max-width:calc(100% - 66px); justify-self:start; }
+.message:not([data-own=true]) > .deliveryStatus { grid-column:2; justify-self:end; justify-content:flex-end; }
