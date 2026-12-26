@@ -95,6 +95,7 @@ jobs:
       - run: node --import tsx --test src/domains/internal-chat/shared/chat-presentation.test.ts
       - run: node scripts/internal-chat/mentions.cjs
       - run: node scripts/internal-chat/policy.cjs
+      - run: node scripts/internal-chat/roster-read-policy.cjs
       - run: node scripts/notification-conversation/policy.cjs
       - run: node --import tsx --test src/domains/notification/server/business-inbox-policy.test.ts
       - name: Lint notification conversation
@@ -142,6 +143,7 @@ jobs:
           node scripts/check-mobile-touch-feedback.cjs
           node scripts/internal-chat/mobile-gutters.cjs
           node scripts/internal-chat/roster-identity.cjs
+          node scripts/internal-chat/roster-preview.cjs
           node scripts/internal-chat/message-cards.cjs
           node scripts/internal-chat/message-actions.cjs
           node scripts/internal-chat/readers.cjs

@@ -108,7 +108,14 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
   const ids = conversations
     .map((c) => (c.firstUserId === actor.id ? c.secondUserId : c.firstUserId))
     .filter((id): id is string => Boolean(id));
-  const [people, others, counts] = await Promise.all([
+  const directPreviews = conversations.flatMap(c => {
+    const message = c.messages[0];
+    const otherId = c.firstUserId === actor.id ? c.secondUserId : c.firstUserId;
+    return c.kind === "DIRECT" && !isPersonalVaultConversation(c) && otherId && otherId !== actor.id &&
+      message && message.senderId === actor.id && !message.benReply && message.sequence > historyFloor(c, actor.id)
+      ? [{ messageId: message.id, userId: otherId }] : [];
+  });
+  const [people, others, counts, previewReceipts] = await Promise.all([
     chatRoster(prisma),
     prisma.user.findMany({ where: { id: { in: ids } }, select: personSelect }),
     prisma.internalChatMessage.groupBy({
@@ -126,7 +133,13 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
       },
       _count: { _all: true },
     }),
+    directPreviews.length ? prisma.internalChatRecipient.findMany({
+      where: { OR: directPreviews, readAt: { not: null } },
+      select: { messageId: true, userId: true, readAt: true },
+      take: 501,
+    }) : Promise.resolve([]),
   ]);
+  const previewReads = new Map(previewReceipts.map(row => [`${row.messageId}:${row.userId}`, row.readAt]));
   const users = new Map(others.map((u) => [u.id, u])),
     unread = new Map(counts.map((c) => [c.conversationId, c._count._all]));
   return {
@@ -164,6 +177,7 @@ export async function chatBootstrap(actor: ChatActor): Promise<ChatBootstrap> {
               id: message.id,
               body: message.body.slice(0, 180),
               senderId: message.senderId,
+              seenByOtherAt: previewReads.get(`${message.id}:${otherId}`)?.toISOString(),
               isBen: Boolean(message.benReply),
               senderName: message.benReply ? "Ben" : message.sender?.name || "Thành viên",
               createdAt: message.createdAt.toISOString(),
