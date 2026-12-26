@@ -29,12 +29,20 @@ async function main(){
   const separators=page.getByRole('separator');
   if(width>760){
    const header=heading.locator('xpath=ancestor::header'),h=await header.boundingBox(),identity=header.locator('[data-workspace-icon]'),icon=await (await identity.isVisible()?identity:heading).boundingBox();assert.equal(Math.round(icon.x-h.x),20,'First visible Work identity retains20px inset from the divider');const action=await menu.boundingBox();assert(Math.round(h.x+h.width-action.x-action.width)>=20,'overflow action retains20px trailing inset');
+   const compact=width<1000;
+   if(compact){
+    assert.equal(await separators.count(),0,'compact tablet has no inactive resize handles');
+    assert.equal(await page.locator('[data-chat-pane="messages"]').isVisible(),false,'Work entry shows one compact content pane');
+    await page.setViewportSize({width:1280,height:900});await page.waitForFunction(()=>document.querySelector('[data-chat-workspace]')?.dataset.chatLayout==='wide');
+    assert.equal(await page.getByRole('textbox',{name:'Tên công việc',exact:true}).inputValue(),'Bản nháp giữ khi kéo','draft survives widening tablet for resize');
+   }
    assert.equal(await separators.count(),2);for(const separator of await separators.all()){
     const before=Number(await separator.getAttribute('aria-valuenow'));await separator.focus();await separator.press((await separator.getAttribute('aria-label')).includes('danh sách')?'ArrowLeft':'ArrowRight');const after=Number(await separator.getAttribute('aria-valuenow'));assert.notEqual(after,before);
     const box=await separator.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+100);await page.mouse.down();await page.mouse.move(box.x+box.width/2-32,box.y+100);await page.mouse.up();
    }
    assert.equal(await page.getByRole('textbox',{name:'Tên công việc',exact:true}).inputValue(),'Bản nháp giữ khi kéo');
    const widths=await separators.evaluateAll(es=>es.map(e=>e.getAttribute('aria-valuenow')));await page.reload();await heading.waitFor();assert.deepEqual(await separators.evaluateAll(es=>es.map(e=>e.getAttribute('aria-valuenow'))),widths,'pane sizes survive reload');
+   if(compact){await page.setViewportSize({width,height:900});await page.waitForFunction(()=>document.querySelector('[data-chat-workspace]')?.dataset.chatLayout==='compact');assert.equal(await separators.count(),0,'returning to tablet hides resize handles');}
   }else{
    for(const separator of await separators.all())assert.equal(await separator.isVisible(),false);
    const header=heading.locator('xpath=ancestor::header');const box=await header.boundingBox();assert(Math.abs(box.x)<1&&Math.abs(box.width-width)<1,'mobile header spans viewport');
