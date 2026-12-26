@@ -2966,3 +2966,7 @@ The shared Badge status variant follows foundation badge metrics: 12/16px at 600
 Saved/incomplete and loading use neutral; unsaved/uncertain use attention; confirmed
 completion uses success. Colors use theme variables in both appearances. Existing
 legacy badge callers retain their current rendering until deliberately migrated.
+
+The compact Watch gallery toolbar uses the same shared quiet circular icon action
+as Save and overflow for both NAS selection and Sharp editing. Keep accessible
+names, tooltips and empty-gallery/locked disabling; non-compact pickers are unchanged.
