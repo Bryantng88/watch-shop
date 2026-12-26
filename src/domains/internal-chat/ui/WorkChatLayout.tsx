@@ -37,6 +37,7 @@ export function WorkChatLayout({
   const workspace=useRef<HTMLDivElement>(null);
   const [workspaceWidth,setWorkspaceWidth]=useState(0);
   const lastLayout=useRef<{width:number;mobile:boolean}|null>(null);
+  const lastFocusedPane=useRef<"messages"|"work"|null>(null);
   const [workVisible,setWorkVisible] = useState(true);
   const wideWorkspace=workspaceWidth>=THREE_PANE_MIN_WIDTH;
   const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:canViewWork&&workVisible&&wideWorkspace?WORK_MIN_WIDTH+CHAT_MIN_WIDTH:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
@@ -69,10 +70,13 @@ export function WorkChatLayout({
       const previous=lastLayout.current;
       if(previous&&((previous.width>=THREE_PANE_MIN_WIDTH&&width<THREE_PANE_MIN_WIDTH)||(!previous.mobile&&isPhone))){
         const focused=document.activeElement;
-        if(element.querySelector('[data-chat-pane="messages"]')?.contains(focused)){
+        // A breakpoint can hide/blur the focused editor before ResizeObserver
+        // runs. Preserve the last actual content focus across that brief gap.
+        const pane=element.querySelector('[data-chat-pane="messages"]')?.contains(focused)?"messages":element.querySelector('[data-chat-pane="work"]')?.contains(focused)?"work":!focused||focused===document.body?lastFocusedPane.current:null;
+        if(pane==="messages"){
           setMobileChat(true);
           if(isPhone)setMobileThread(true);
-        }else if(element.querySelector('[data-chat-pane="work"]')?.contains(focused))setMobileChat(false);
+        }else if(pane==="work")setMobileChat(false);
       }
       lastLayout.current={width,mobile:isPhone};
       setWorkspaceWidth(width);
@@ -177,7 +181,7 @@ export function WorkChatLayout({
           <div ref={setNavigationTarget} />
         </aside>
         <div {...rosterPane.separatorProps} className={`${styles.paneResize} ${styles.rosterResize}`}/>
-        <div className={styles.workPanel} data-chat-pane="messages">
+        <div className={styles.workPanel} data-chat-pane="messages" onFocusCapture={()=>{lastFocusedPane.current="messages";}}>
           <InternalChatPanel
             userId={userId}
             active={mobile?(mobileChat&&mobileThread):(!compactWorkspace||mobileChat)}
@@ -196,7 +200,7 @@ export function WorkChatLayout({
           />
         </div>
         {canViewWork&&<div {...workPane.separatorProps} className={`${styles.paneResize} ${styles.workResize}`}/>}
-        {canViewWork&&<div className={styles.workList} data-chat-pane="work" aria-label="Khu vực công việc">
+        {canViewWork&&<div className={styles.workList} data-chat-pane="work" aria-label="Khu vực công việc" onFocusCapture={()=>{lastFocusedPane.current="work";}}>
           <AdminWorkspaceChromeProvider>{children}</AdminWorkspaceChromeProvider>
         </div>}
       </div>
