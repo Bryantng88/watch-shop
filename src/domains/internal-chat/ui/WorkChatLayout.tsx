@@ -38,6 +38,7 @@ export function WorkChatLayout({
   const [workspaceWidth,setWorkspaceWidth]=useState(0);
   const lastLayout=useRef<{width:number;mobile:boolean}|null>(null);
   const lastFocusedPane=useRef<"messages"|"work"|null>(null);
+  const focusRevealedWork=useRef(false);
   const [workVisible,setWorkVisible] = useState(true);
   const wideWorkspace=workspaceWidth>=THREE_PANE_MIN_WIDTH;
   const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{gap:0,initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:canViewWork&&workVisible&&wideWorkspace?WORK_MIN_WIDTH+CHAT_MIN_WIDTH:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
@@ -53,6 +54,15 @@ export function WorkChatLayout({
     );
   const compactWorkspace=canViewWork&&!mobile&&!wideWorkspace;
   const displayedWork=canViewWork&&(compactWorkspace?!mobileChat:workVisible);
+  // Move focus after React commits the revealed pane, never into its hidden DOM.
+  useLayoutEffect(()=>{
+    if(!focusRevealedWork.current)return;
+    focusRevealedWork.current=false;
+    if(!compactWorkspace||mobileChat)return;
+    const pane=workspace.current?.querySelector<HTMLElement>('[data-chat-pane="work"]');
+    const target=pane?.querySelector<HTMLElement>('[data-work-toolbar] button:not(:disabled)')||pane;
+    target?.focus({preventScroll:true});
+  },[compactWorkspace,mobileChat]);
   const handled = useRef("");
   useEffect(() => {
     const media = matchMedia("(max-width:760px)"),
@@ -193,14 +203,14 @@ export function WorkChatLayout({
             workVisible={canViewWork&&((mobile||compactWorkspace)?!mobileChat:workVisible)}
             onToggleWork={canViewWork?()=>{
               if(mobile||compactWorkspace){
+                focusRevealedWork.current=compactWorkspace;
                 setMobileChat(false);
-                if(compactWorkspace)requestAnimationFrame(()=>workspace.current?.querySelector<HTMLElement>('[data-chat-pane="work"] [data-work-toolbar] button')?.focus({preventScroll:true}));
               }else setWorkVisible(value=>!value);
             }:undefined}
           />
         </div>
         {canViewWork&&<div {...workPane.separatorProps} className={`${styles.paneResize} ${styles.workResize}`}/>}
-        {canViewWork&&<div className={styles.workList} data-chat-pane="work" aria-label="Khu vực công việc" onFocusCapture={()=>{lastFocusedPane.current="work";}}>
+        {canViewWork&&<div className={styles.workList} data-chat-pane="work" tabIndex={-1} aria-label="Khu vực công việc" onFocusCapture={()=>{lastFocusedPane.current="work";}}>
           <AdminWorkspaceChromeProvider>{children}</AdminWorkspaceChromeProvider>
         </div>}
       </div>
