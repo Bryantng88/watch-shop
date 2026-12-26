@@ -1,3 +1,4 @@
+import { resolveAssistantWorkWatch } from "./personal-work-watch";
 import {codexExecutionReadiness} from "@/domains/personal-work/server/codex/codex-config";
 import type { DB } from "@/server/db/client";
 import { listPersonalCategories } from "@/domains/personal-work/server/personal-work-categories.service";
@@ -30,6 +31,9 @@ export async function preparePersonalWork(
       (e.result.categories as { key: string }[]).some((c) => c.key === plan.categoryKey),
   );
   if (!category || !seen) throw new AssistantError("Cần tra cứu lại nhóm công việc của bạn.", 409);
+  const linkedWatch = plan.linkedWatchProductId
+    ? await resolveAssistantWorkWatch(db, await assistantActor(db, userId), category.domain, plan.linkedWatchProductId, entries)
+    : null;
   if (
     plan.kind === "TASK" &&
     plan.workType &&
@@ -65,5 +69,5 @@ export async function preparePersonalWork(
   const calendarTargets = await benCalendarTargets(db, userId, assignee?.id, plan.dueAt);
   // Connection policy is server-owned, never selected by model output.
   plan.syncGoogle = calendarTargets.length > 0;
-  return { plan, revision, calendarTargets, categoryLabel: category.label, shares, ...(assignee ? {assignee} : {}) };
+  return { plan, revision, calendarTargets, categoryLabel: category.label, shares, ...(assignee ? {assignee} : {}), ...(linkedWatch ? { linkedWatch: { id: linkedWatch.id, productId: linkedWatch.productId, title: linkedWatch.title, sku: linkedWatch.sku } } : {}) };
 }

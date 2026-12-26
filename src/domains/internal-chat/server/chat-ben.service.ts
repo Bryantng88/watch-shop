@@ -28,7 +28,7 @@ export async function drainChatBenInvocations(limit=5) {
    if(continuation&&!await prisma.customerAssistantConversation.findFirst({where:{id:request.assistantConversationId!,ownerId:request.requesterId},select:{id:true}}))throw new AssistantError("Phiên Ben không thuộc người gọi.",403);
    const command=benChatCommand(source.body,isPersonalVaultConversation(room));
    if(command===null)throw new AssistantError("Nguồn yêu cầu không hợp lệ.",403);
-   // No private assistant history, chat history or another member's attachments are silently copied.
+   // Claim-time context is bounded to the authorized source room; private Ben history and attachment bytes are never copied.
    const result=await sendAssistant(request.requesterId,{...(continuation?{id:request.assistantConversationId!}:{}),requestKey:request.id,text:command||"Bạn hỏi mình muốn Ben hỗ trợ việc gì nhé.",screenPath:null});
    await prisma.internalChatBenInvocation.updateMany({where:{id:request.id,status:"PENDING"},data:{assistantConversationId:result.id,status:"STARTED",errorCode:null}});
   } catch(error) {

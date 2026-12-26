@@ -577,6 +577,12 @@
                 30,
                 60
               ]
+            },
+            "linkedWatchProductId": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -594,7 +600,8 @@
             "checklist",
             "assigneeUserId",
             "codex",
-            "reminderMinutes"
+            "reminderMinutes",
+            "linkedWatchProductId"
           ]
         },
         {
@@ -917,6 +924,12 @@
                   30,
                   60
                 ]
+              },
+              "linkedWatchProductId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -934,7 +947,8 @@
               "checklist",
               "assigneeUserId",
               "codex",
-              "reminderMinutes"
+              "reminderMinutes",
+              "linkedWatchProductId"
             ]
           }
         },

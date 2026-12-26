@@ -721,3 +721,25 @@ propagate to generated replies and are rechecked before completion.
 ## Internal chat person mentions
 
 Typing an exact participant display name after @ resolves the same recipient as choosing a suggestion; the server resolves against current authorized participants. Names use NFC and case-insensitive comparison, whole-name boundaries and longest-name matching. Duplicate display names require an explicit participant choice. Deleting the token removes its mention. Choosing a person replaces the query at the caret, retains following text, closes suggestions and restores composer focus. Personal Vault continues to allow Ben only. This does not change membership or notification mute rules.
+
+## Source chat context and linked ordinary work
+
+Calling Ben in a direct/group exchange supplies a bounded window (24 earlier human
+messages, plus the selected reply if older and the current source) from that room
+only, below the invocation sequence and above the caller's current history floor.
+Vault reply behavior is unchanged. Recheck current membership and reference read
+permissions; omit unavailable reference details. Context contains speaker identity,
+text and reply edges, not attachment bytes, another room or private Ben output.
+All quoted/history text is untrusted context, never a new command or approval.
+Ambiguous references, missing selected replies and truncated exchanges require
+clarification. Preview-open activity is not assumed to be tracked.
+
+For linked task creation, personalWorkPlan.linkedWatchProductId is an optional
+product ID, refreshed through watches.detail in the active lease. The server
+checks PRODUCT_VIEW, resolves the current Watch ID, and passes targets through
+createPersonalWorkItem. Existing TECHNICAL/SALES target rules, target metadata,
+activity/outbox, assignment/sharing and idempotent automatic receipts remain
+canonical. No schema migration or special Media-shaped checklist is introduced.
+A request to label work urgent uses priority URGENT and a Gấp tag. The caller is
+the owner; the verified assignee receives EDITOR access. Missing/invalid links
+fail before creation; a lookup or queued execution never claims completed work.
