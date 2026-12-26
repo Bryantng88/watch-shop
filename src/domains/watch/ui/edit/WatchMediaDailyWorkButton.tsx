@@ -1,6 +1,6 @@
 "use client";
 import { AdminAnchorAction, AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ClipboardPlus, ClipboardList, X } from "lucide-react";
 import { useNotify } from "@/domains/shared/feedback/AppToastProvider";
@@ -8,7 +8,7 @@ import { MEDIA_DAILY_PARTS, mediaDayToday, type MediaDailyRequest, type DailyMed
 import { addDailyMediaWorkAction, mediaDailyAssigneesAction, mediaDailyStateAction } from "../../client/media-work/media-daily.actions";
 import { mediaDailyChanged } from "../../client/media-work/media-daily-state";
 type Person={id:string;name:string|null;email:string|null};
-export default function WatchMediaDailyWorkButton({productId,watchTitle,sku,part}:{productId:string;watchTitle:string;sku:string;part:MediaDailyRequest['part']}) {
+export default function WatchMediaDailyWorkButton({productId,watchTitle,sku,part,renderTrigger}:{productId:string;watchTitle:string;sku:string;part:MediaDailyRequest['part'];renderTrigger?:(props:{open:()=>void;disabled:boolean;label:string;existingWork?:{count:number;href:string}})=>ReactNode}) {
   const [open,setOpen]=useState(false),[users,setUsers]=useState<Person[]>([]),[assignee,setAssignee]=useState(''),[day,setDay]=useState(mediaDayToday),[request,setRequest]=useState(''),[pending,setPending]=useState(false),[error,setError]=useState('');
   const [summary,setSummary]=useState<DailyMediaWorkSummary>(),[checking,setChecking]=useState(true),[statusError,setStatusError]=useState(false);
   const refreshStatus=useRef<()=>void>(()=>{});
@@ -33,9 +33,11 @@ export default function WatchMediaDailyWorkButton({productId,watchTitle,sku,part
     catch(reason){setError(reason instanceof Error?reason.message:'Chưa tạo được đầu việc.');}
     finally{setPending(false);}
   }
+  const triggerLabel=checking?'Kiểm tra việc…':statusError?'Thử kiểm tra việc':summary?.count?'Thêm yêu cầu khác':'Tạo việc WatchShop';
+  function openDialog(){if(statusError){refreshStatus.current();return;}identity.current=null;setOpenedPart(part);setRequest('Xử lý '+MEDIA_DAILY_PARTS[part].toLowerCase());setDay(mediaDayToday());setError('');setOpen(true);}
   return <>
-    {summary?.count&&summary.taskItemId?<AdminAnchorAction variant="quiet" density="compact" href={'/admin/personal-work?view=list&item='+encodeURIComponent(summary.taskItemId)} target="_blank" rel="noreferrer" title="Mở các đầu việc media đang có"><ClipboardList size={15}/>{summary.count} việc media đang mở</AdminAnchorAction>:null}
-    <AdminButton variant="quiet" density="compact" iconOnly aria-label={checking?"Kiểm tra việc…":statusError?"Thử kiểm tra việc":summary?.count?"Thêm yêu cầu khác":"Tạo việc WatchShop"} title={checking?"Kiểm tra việc…":statusError?"Thử kiểm tra việc":summary?.count?"Thêm yêu cầu khác":"Tạo việc WatchShop"} ref={trigger} type="button" disabled={checking} onClick={()=>{if(statusError){refreshStatus.current();return;}identity.current=null;setOpenedPart(part);setRequest('Xử lý '+MEDIA_DAILY_PARTS[part].toLowerCase());setDay(mediaDayToday());setError('');setOpen(true);}}><ClipboardPlus size={16}/></AdminButton>
+    {!renderTrigger&&summary?.count&&summary.taskItemId?<AdminAnchorAction variant="quiet" density="compact" href={'/admin/personal-work?view=list&item='+encodeURIComponent(summary.taskItemId)} target="_blank" rel="noreferrer" title="Mở các đầu việc media đang có"><ClipboardList size={15}/>{summary.count} việc media đang mở</AdminAnchorAction>:null}
+    {renderTrigger ? renderTrigger({open:()=>{if(document.activeElement instanceof HTMLButtonElement)trigger.current=document.activeElement;openDialog();},disabled:checking,label:triggerLabel,existingWork:summary?.count&&summary.taskItemId?{count:summary.count,href:'/admin/personal-work?view=list&item='+encodeURIComponent(summary.taskItemId)}:undefined}) : <AdminButton variant="quiet" density="compact" iconOnly aria-label={checking?"Kiểm tra việc…":statusError?"Thử kiểm tra việc":summary?.count?"Thêm yêu cầu khác":"Tạo việc WatchShop"} title={checking?"Kiểm tra việc…":statusError?"Thử kiểm tra việc":summary?.count?"Thêm yêu cầu khác":"Tạo việc WatchShop"} ref={trigger} type="button" disabled={checking} onClick={openDialog}><ClipboardPlus size={16}/></AdminButton>}
 
     {open&&typeof document!=='undefined'&&createPortal(<div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={event=>{if(event.target===event.currentTarget)close();}}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="media-work-title" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl" onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close();}if(event.key==='Tab'){const nodes=dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]');if(!nodes?.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}}}>

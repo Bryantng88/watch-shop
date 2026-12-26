@@ -34,6 +34,7 @@ type Props = {
     hideBack?: boolean;
     headerActions?: React.ReactNode;
     hideSubmit?: boolean;
+    hideRegenerate?: boolean;
 };
 
 function getOverallReviewStatus(values: WatchFormValues) {
@@ -152,6 +153,7 @@ export default function WatchEditHeader({
     hideBack = false,
     headerActions,
     hideSubmit = false,
+    hideRegenerate = false,
     inlineImage = null,
 }: Props) {
     const brandName =
@@ -229,7 +231,7 @@ export default function WatchEditHeader({
                     ) : null}
                 </div>
 
-                <div className={compact ? "flex min-w-0 flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-start sm:justify-between" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
+                <div className={compact ? hideRegenerate ? "flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-3" : "flex min-w-0 flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-start sm:justify-between" : "flex shrink-0 flex-wrap items-center justify-end gap-2"}>
                     <div className={compact ? "flex min-w-0 flex-wrap items-center gap-2" : "contents"}>
                     {!hideBack ? (
                     <AdminButton variant="quiet"
@@ -243,7 +245,7 @@ export default function WatchEditHeader({
 
                     ) : null}
 
-                    {productId ? (
+                    {productId && !hideRegenerate ? (
                         <RegenerateTitleSkuButton
                             compact={compact}
                             values={values}

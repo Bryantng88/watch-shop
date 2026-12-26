@@ -2948,3 +2948,15 @@ to own text bubbles, captions, timestamps and mentions in workspace and dock.
 Keep incoming bubbles, real media, quote/reference surfaces and read/send behavior
 unchanged. Preview/runtime share the same tone registry. This is not a server
 profile, account-permission change or cross-device synchronization.
+
+### Watch Media action hierarchy
+
+The Media workspace keeps its global review as the primary header action. Title/SKU
+regeneration, contextual daily work, reshoot, return and withdrawal use the shared
+AdminRowActionMenu. Keep permission, availability, confirmation and busy guards.
+Section headers show only a compact saved/completion status, without decorative
+camera icons or competing primary controls. A section footer owns secondary
+completion and a labelled quiet Save draft action shown only while dirty. Completed
+sections omit the completion action; uncertain states offer recheck in the footer.
+This is layout only: no new autosave, tab advance or changes to completion receipts.
+Other Watch editing modes retain their existing header controls.
