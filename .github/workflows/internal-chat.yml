@@ -146,6 +146,7 @@ jobs:
           node scripts/internal-chat/message-actions.cjs
           node scripts/internal-chat/readers.cjs
           node scripts/internal-chat/mention-colors.cjs
+          node scripts/internal-chat/fold-layout.cjs
           node scripts/check-chat-sound-browser.cjs
           node scripts/check-chat-group-receipts-ui.cjs
           node scripts/internal-chat/typing-browser.cjs

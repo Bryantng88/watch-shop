@@ -1585,6 +1585,11 @@
  .paneResize:is(:hover,:focus-visible)::before,.workLayout[data-resizing=true]>.paneResize::before{width:2px;background:var(--admin-color-focusRing,#60a5fa)}
  .workLayout[data-resizing=true]{user-select:none;cursor:col-resize}
  .workspaceNavigation .navCopy{justify-content:center;gap:2px}
+ /* Fold/tablet panes keep the roster and one usable content surface. */
+ .workLayout[data-chat-workspace][data-chat-layout="compact"]{grid-template-columns:var(--chat-roster-width,240px) minmax(0,1fr)}
+ .workLayout[data-chat-workspace][data-chat-layout="compact"]>.workList{grid-column:2}
+ .workLayout[data-chat-workspace][data-chat-layout="compact"][data-work-visible="true"]>.workPanel{display:none}
+ .workLayout[data-chat-workspace][data-chat-layout="compact"]>.paneResize{display:none}
 }
 .rosterTools .createLabel{display:inline}
 @media(max-width:760px){

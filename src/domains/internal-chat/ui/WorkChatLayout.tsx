@@ -14,6 +14,10 @@ import styles from "./InternalChat.module.css";
 import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface.module.css";
 import { ADMIN_CHAT_SURFACE_STYLE } from "@/domains/shared/ui/admin-design-contract/AdminChatSurface";
 
+const THREE_PANE_MIN_WIDTH = 1000;
+const CHAT_MIN_WIDTH = 360;
+const WORK_MIN_WIDTH = 400;
+
 export function WorkChatLayout({
   userId,
   disabled = false,
@@ -31,9 +35,12 @@ export function WorkChatLayout({
   const [mobileThread,setMobileThread]=useState(false);
   const [retrying,setRetrying]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
-  const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
-  const workPane=useAdminSplitResize(workspace,"admin:chat:work-width:v1",canViewWork,{initialWidth:360,minWidth:260,maxWidth:800,minContentWidth:rosterPane.width+260,collapseWidth:761,collapsible:false,direction:-1,label:"Điều chỉnh độ rộng công việc"});
+  const [workspaceWidth,setWorkspaceWidth]=useState(0);
+  const lastLayout=useRef<{width:number;mobile:boolean}|null>(null);
   const [workVisible,setWorkVisible] = useState(true);
+  const wideWorkspace=workspaceWidth>=THREE_PANE_MIN_WIDTH;
+  const rosterPane=useAdminSplitResize(workspace,"admin:chat:roster-width:v1",true,{initialWidth:240,minWidth:180,maxWidth:360,minContentWidth:canViewWork&&workVisible&&wideWorkspace?WORK_MIN_WIDTH+CHAT_MIN_WIDTH:520,collapseWidth:761,collapsible:false,label:"Điều chỉnh độ rộng danh sách hội thoại"});
+  const workPane=useAdminSplitResize(workspace,"admin:chat:work-width:v1",canViewWork,{initialWidth:420,minWidth:WORK_MIN_WIDTH,maxWidth:800,minContentWidth:rosterPane.width+CHAT_MIN_WIDTH,collapseWidth:THREE_PANE_MIN_WIDTH,collapsible:false,direction:-1,label:"Điều chỉnh độ rộng công việc"});
   const [navigationTarget, setNavigationTarget] = useState<HTMLElement | null>(
     null,
   );
@@ -43,6 +50,8 @@ export function WorkChatLayout({
       userId,
       !disabled,
     );
+  const compactWorkspace=canViewWork&&!mobile&&!wideWorkspace;
+  const displayedWork=canViewWork&&(compactWorkspace?!mobileChat:workVisible);
   const handled = useRef("");
   useEffect(() => {
     const media = matchMedia("(max-width:760px)"),
@@ -51,11 +60,22 @@ export function WorkChatLayout({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = workspace.current;
     if (!element) return;
     const frame = element.closest("main");
     const measure = () => {
+      const width=element.clientWidth,isPhone=window.matchMedia("(max-width:760px)").matches;
+      const previous=lastLayout.current;
+      if(previous&&((previous.width>=THREE_PANE_MIN_WIDTH&&width<THREE_PANE_MIN_WIDTH)||(!previous.mobile&&isPhone))){
+        const focused=document.activeElement;
+        if(element.querySelector('[data-chat-pane="messages"]')?.contains(focused)){
+          setMobileChat(true);
+          if(isPhone)setMobileThread(true);
+        }else if(element.querySelector('[data-chat-pane="work"]')?.contains(focused))setMobileChat(false);
+      }
+      lastLayout.current={width,mobile:isPhone};
+      setWorkspaceWidth(width);
       const viewport = window.visualViewport;
       const bottom = Math.min(viewport ? viewport.height + viewport.offsetTop : window.innerHeight, frame?.getBoundingClientRect().bottom ?? window.innerHeight);
       const top = Math.max(0, element.getBoundingClientRect().top);
@@ -64,6 +84,7 @@ export function WorkChatLayout({
     };
     const observer = new ResizeObserver(measure);
     if (frame) observer.observe(frame);
+    observer.observe(element);
     measure();
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
@@ -130,7 +151,7 @@ export function WorkChatLayout({
   useLayoutEffect(()=>{if(!disabled&&navigationInShell)return registerChatNavigation(chatNavigation);},[disabled,navigationInShell,registerChatNavigation,chatNavigation]);
   if (disabled) return <>{children}</>;
   return (
-    <AdminWorkspaceChromeProvider onReveal={()=>{setWorkVisible(true);if(mobile)setMobileChat(false);}}>
+    <AdminWorkspaceChromeProvider onReveal={()=>{setWorkVisible(true);if(mobile||compactWorkspace)setMobileChat(false);}}>
       {!navigationInShell&&<MobileBusinessNavigation {...chatNavigation}/>}
       {mobile&&business.pushControls&&<AdminWorkspaceManagement>{business.pushControls}</AdminWorkspaceManagement>}
       <div
@@ -138,7 +159,8 @@ export function WorkChatLayout({
         className={styles.workLayout}
         style={{...ADMIN_CHAT_SURFACE_STYLE,"--chat-roster-width":`${rosterPane.width}px`,"--chat-work-width":`${workPane.width}px`} as CSSProperties}
         data-resizing={rosterPane.resizing||workPane.resizing||undefined}
-        data-work-visible={canViewWork&&workVisible}
+        data-work-visible={displayedWork}
+        data-chat-layout={mobile?"mobile":compactWorkspace?"compact":"wide"}
         data-chat-workspace
         data-mobile-chat={mobileChat}
         data-mobile-thread={mobileThread}
@@ -155,21 +177,26 @@ export function WorkChatLayout({
           <div ref={setNavigationTarget} />
         </aside>
         <div {...rosterPane.separatorProps} className={`${styles.paneResize} ${styles.rosterResize}`}/>
-        <div className={styles.workPanel}>
+        <div className={styles.workPanel} data-chat-pane="messages">
           <InternalChatPanel
             userId={userId}
-            active={!mobile || (mobileChat&&mobileThread)}
+            active={mobile?(mobileChat&&mobileThread):(!compactWorkspace||mobileChat)}
             navigationTarget={navigationTarget}
             headerActionsTarget={headerActionsTarget}
-            onOpenConversation={()=>setMobileThread(true)}
+            onOpenConversation={()=>{setMobileChat(true);setMobileThread(true);}}
             onBack={mobile?()=>setMobileThread(false):undefined}
             mobileNavigation={mobile}
-            workVisible={canViewWork&&(mobile ? !mobileChat : workVisible)}
-            onToggleWork={canViewWork?()=>mobile?setMobileChat(false):setWorkVisible(value=>!value):undefined}
+            workVisible={canViewWork&&((mobile||compactWorkspace)?!mobileChat:workVisible)}
+            onToggleWork={canViewWork?()=>{
+              if(mobile||compactWorkspace){
+                setMobileChat(false);
+                if(compactWorkspace)requestAnimationFrame(()=>workspace.current?.querySelector<HTMLElement>('[data-chat-pane="work"] [data-work-toolbar] button')?.focus({preventScroll:true}));
+              }else setWorkVisible(value=>!value);
+            }:undefined}
           />
         </div>
         {canViewWork&&<div {...workPane.separatorProps} className={`${styles.paneResize} ${styles.workResize}`}/>}
-        {canViewWork&&<div className={styles.workList} aria-label="Khu vực công việc">
+        {canViewWork&&<div className={styles.workList} data-chat-pane="work" aria-label="Khu vực công việc">
           <AdminWorkspaceChromeProvider>{children}</AdminWorkspaceChromeProvider>
         </div>}
       </div>
