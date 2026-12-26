@@ -42,10 +42,15 @@ Use `runBusinessEventTransaction` with one declared policy:
   apparent failed save. Log a sanitized operational signal; worker recovery owns
   retry. Never use an untracked `void promise` as durable delivery.
 
-The existing authenticated notification tick runs bounded durable recovery with
-`after()` every cycle (normally 15 seconds plus cycle duration). It claims consumers,
+The authenticated notification worker checks ready push deliveries every three
+seconds plus cycle duration. Lightweight ticks skip reminder scans, retention
+cleanup and durable recovery. Full ticks retain their 15-second cadence and run
+bounded durable recovery with `after()`. It claims consumers,
 projections and Calendar jobs; it does not perform a full drift-repair scan each
 cycle. Keep the notification worker enabled and monitor backlog age/dead deliveries.
+Push provider requests run at most four at once, preserving FIFO per device; existing per-delivery leases,
+subscription revision/access checks and retry backoff remain mandatory. A cycle
+awaits all started lanes before returning, including failures.
 The existing system-job maintenance path remains a second recovery entry point.
 
 Explicit external operations such as creating a shipping label or verifying a
@@ -134,3 +139,21 @@ credentials or provider errors. Extend fixed-label timing to other measured hots
 
 See [rollout and audit](interaction-latency-rollout-20261213.md) for completed scope,
 remaining verification and deliberately retained provider operations.
+
+
+## Notification refresh latency
+
+An arriving Ben push broadcasts a content-free invalidation hint to open clients
+only after displaying the OS notification. Each visible surface reloads its
+current authenticated endpoint; hints never supply counts/content or mark a
+notification/message as read. Focus/resume refresh and no-push polling remain
+available. Inbox summary and notification conversation fallback refresh every
+five seconds; chat checks selected messages every two seconds (one while typing)
+and checks a five-second freshness threshold for conversation summaries. Hidden
+documents do not poll data.
+Overlapping background loads are coalesced rather than repeatedly aborted.
+
+These are scheduling intervals, not end-to-end delivery guarantees. Provider/OS
+background scheduling, network time, permission checks and cycle execution add
+latency. Real Android/iOS delivery must be measured on devices separately from
+mock tests, provider HTTP acknowledgement and foreground UI invalidation.

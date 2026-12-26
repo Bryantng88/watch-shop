@@ -1,4 +1,5 @@
 "use client";
+import {subscribeNotificationPush,NOTIFICATION_REFRESH_MS} from "@/domains/notification/ui/push-refresh";
 import { createChatSound } from "./chat-sound";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
 import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
@@ -419,7 +420,7 @@ export function createChatStore(userId: string) {
     ticking = true;
     try {
       if (document.visibilityState === "visible") {
-        if (!state.bootstrap || Date.now() - lastBootstrap > 10000)
+        if (!state.bootstrap || Date.now() - lastBootstrap > NOTIFICATION_REFRESH_MS)
           await refreshBootstrap();
         if (
           visible &&
@@ -434,7 +435,7 @@ export function createChatStore(userId: string) {
       ticking = false;
       if (timer) clearTimeout(timer);
       if (members && !disposed)
-        timer = setTimeout(() => void tick(), visible ? (state.benActivity[state.selected]||state.typing[state.selected]?.length)?1000:3000 : 20000);
+        timer = setTimeout(() => void tick(), document.visibilityState === "visible" ? visible ? (state.benActivity[state.selected]||state.typing[state.selected]?.length)?1000:2000 : NOTIFICATION_REFRESH_MS : 20000);
     }
   }
   const pushVisibility=(event:MessageEvent)=>{
@@ -458,12 +459,20 @@ export function createChatStore(userId: string) {
     if (e.key === storageKey) readStoredDrafts();
     if(e.key===INBOX_CHANGED&&e.newValue){try{if(JSON.parse(e.newValue).userId===userId)void refreshNotifications();}catch{/* Ignore unrelated storage. */}}
   };
+  let unsubscribePush: (()=>void)|undefined;
   function connect(active: boolean) {
     members++;
     if (active) visible++;
     if (members === 1) {
       disposed = false;
       sound.start();
+      unsubscribePush=subscribeNotificationPush(kind=>{
+        if(disposed||!members)return;
+        if(kind==="INTERNAL_CHAT"){
+          void refreshBootstrap().catch(()=>{});
+          if(visible&&!state.historyMode[state.selected])void loadMessages(state.selected).catch(()=>{});
+        }else void refreshNotifications();
+      });
       readStoredDrafts();
       if (typeof BroadcastChannel !== "undefined") {
         channel = new BroadcastChannel(`watchshop:internal-chat:${userId}`);
@@ -484,6 +493,7 @@ export function createChatStore(userId: string) {
       if (!visible)stopTyping();
       if (!members) {
         sound.stop();
+        unsubscribePush?.();unsubscribePush=undefined;
         if (timer) clearTimeout(timer);
         document.removeEventListener("visibilitychange", wake);
         window.removeEventListener("focus", wake);
