@@ -34,6 +34,7 @@ import {
 } from "@/domains/watch/shared/cover-image-adjustment";
 import {StorefrontVisibilityPanel} from "./StorefrontVisibilityPanel";
 import CoverImageEditorDialog from "./CoverImageEditorDialog";
+import type { CoverMaskEdit } from "../../shared/cover-mask";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
 type ReviewStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
@@ -551,30 +552,34 @@ export default function WatchImageSection({
         } finally { setRemovingBackground(false); }
     };
 
-    const handleLocalAdjustment = async (adjustment: CoverImageAdjustment) => {
+    const handleLocalAdjustment = async (adjustment: CoverImageAdjustment, mask?: CoverMaskEdit) => {
         if (!reusableSharpKey || !reusableSharpBaseAdjustment || sharpPending || removingBackground) return;
         setSharpPending(true);
         setCoverEditorError(null);
         try {
-            const res = await fetch(`/api/admin/watches/${productId}/storefront-image/sharp`, {
+            const res = await fetch(mask ? `/api/admin/watches/${productId}/storefront-image/mask` : `/api/admin/watches/${productId}/storefront-image/sharp`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    storageKey: reusableSharpKey,
-                    adjustment,
-                    baseAdjustment: reusableSharpBaseAdjustment,
+                body: JSON.stringify(mask ? {
+                    action: "apply", storageKey: reusableSharpKey, sourceStorageKey: mask.sourceStorageKey, strokes: mask.strokes, adjustment,
+                } : {
+                    storageKey: reusableSharpKey, adjustment, baseAdjustment: reusableSharpBaseAdjustment,
                 }),
             });
             const json = await res.json().catch(() => null);
             if (!res.ok) throw new Error(json?.error || "Không dựng lại được bố cục local.");
             const outputKey = String(json?.data?.storageKey ?? "").trim();
             if (!outputKey) throw new Error("Sharp không trả về khóa ảnh kết quả.");
+            const cutoutKey = mask ? String(json?.data?.cutoutStorageKey ?? "").trim() : "";
+            if (mask && !cutoutKey) throw new Error("Chưa nhận được vùng ảnh đã chỉnh.");
             setPendingCoverKey(outputKey);
             setHasProcessedCover(true);
             // Keep canonical source plus absolute transforms for both opaque and alpha
             // edits. The API may have consumed an inbox key while ingesting it.
             const canonicalSourceKey = String(json?.data?.sourceStorageKey ?? reusableSharpKey);
-            const layout = sharpLayoutAfterLocalEdit(canonicalSourceKey, outputKey, reusableSharpBaseAdjustment, adjustment);
+            const layout = mask ? { baseKey: cutoutKey, baseAdjustment: { ...DEFAULT_COVER_IMAGE_ADJUSTMENT, zoomPercent: 80 }, adjustment }
+                : sharpLayoutAfterLocalEdit(canonicalSourceKey, outputKey, reusableSharpBaseAdjustment, adjustment);
+            if (mask) setProcessingSourceKey(canonicalSourceKey);
             setLocalLayoutBaseKey(layout.baseKey);
             setLocalLayoutBaseAdjustment(layout.baseAdjustment);
             setCoverAdjustment(layout.adjustment);
@@ -935,6 +940,7 @@ export default function WatchImageSection({
                 sourceKey={reusableSharpKey}
                 previewSrc={resolveMediaPreviewSrc(reusableSharpKey)}
                 originalPreviewSrc={resolveMediaPreviewSrc(processingSourceKey || selectedCoverKey)}
+                originalSourceKey={processingSourceKey}
                 baseAdjustment={reusableSharpBaseAdjustment}
                 initialValue={coverAdjustment}
                 hasCutout={isTransparentSharpCoverKey(reusableSharpKey)}
@@ -945,7 +951,7 @@ export default function WatchImageSection({
                 onClose={() => { setCoverEditorError(null); setCoverEditorOpen(false); }}
                 onRemoveBackground={() => void handleRemoveBackground()}
                 onAdjustmentChange={setCoverAdjustment}
-                onApply={value => void handleLocalAdjustment(value)}
+                onApply={(value, mask) => void handleLocalAdjustment(value, mask)}
             /> : null}
 
             {showCover && coverPreviewOpen && coverPreviewSrc ? (

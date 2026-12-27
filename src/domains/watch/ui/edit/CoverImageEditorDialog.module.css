@@ -13,3 +13,14 @@
 
 .previewToolbar,.previewHint{flex-shrink:0}.segment{padding:2px;border:1px solid var(--ce-border);border-radius:var(--ce-radius)}.segment button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 10px;border-radius:6px;white-space:nowrap}.iconActions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:36px;white-space:nowrap}.iconActions button:last-child{grid-column:1/-1}.iconActions svg{flex-shrink:0}.iconActions button[aria-pressed=true]{background:var(--ce-focus);color:var(--ce-blue)}
 @media(pointer:coarse){.positionGrid{grid-template-columns:repeat(3,44px)}.positionGrid button{width:44px;height:44px}}
+
+.maskEditor{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;flex:none}.maskEditor[data-active=true]{flex:1}
+.maskToolbar,.maskActions,.maskSettings{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}.maskToolbar{justify-content:space-between;flex:none}.maskToolbar svg{width:16px;height:16px;flex:none}.maskToolbar button{min-height:32px;white-space:nowrap}.maskToolbar button[aria-pressed=true]{color:var(--ce-blue);background:var(--ce-focus)}
+.maskSettings label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ce-muted)}.maskSettings input{width:88px;min-height:32px;accent-color:var(--ce-blue)}
+.maskStage{position:relative;flex:1;min-height:200px;overflow:hidden;border:1px solid var(--ce-border);border-radius:var(--ce-radius);background-color:var(--ce-canvas);background-image:linear-gradient(45deg,var(--ce-divider) 25%,transparent 25%),linear-gradient(-45deg,var(--ce-divider) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--ce-divider) 75%),linear-gradient(-45deg,transparent 75%,var(--ce-divider) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}.maskStage[hidden]{display:none}.maskStage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}.maskStage[data-tool=pan] canvas{cursor:grab}.maskStage canvas:focus-visible{outline:2px solid var(--ce-ring);outline-offset:-3px}
+.maskCursor{display:none;position:absolute;left:0;top:0;border:1px solid var(--ce-blue);border-radius:50%;box-shadow:0 0 0 1px var(--ce-canvas);pointer-events:none}
+.maskLoadError{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:var(--ce-canvas);color:var(--ce-danger);font-size:13px}
+@media(max-width:767px){.previewPane:has(.maskEditor[data-active=true]){height:min(68dvh,600px);min-height:420px}.maskSettings{width:100%}.maskStage{min-height:220px}.maskEditor .previewHint{display:block;font-size:11px}.maskSettings input{min-height:44px}.maskToolbar button{min-height:44px}}
+@media(pointer:coarse){.maskToolbar button{min-width:44px;min-height:44px}}
+
+.previewStage[hidden]{display:none}

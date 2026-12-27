@@ -9,15 +9,17 @@ import { AdminFormDialog } from "@/domains/shared/ui/admin-design-contract/Admin
 import { useSharpLivePreview } from "@/domains/media/client/useSharpLivePreview";
 import { type CoverImageAdjustment } from "../../shared/cover-image-adjustment";
 import styles from "./CoverImageEditorDialog.module.css";
+import { CoverMaskEditor, type CoverMaskTool } from "./CoverMaskEditor";
+import type { CoverMaskEdit, CoverMaskStroke } from "../../shared/cover-mask";
 import { COVER_TONE_CONTROLS, DEFAULT_COVER_IMAGE_TONE, normalizeCoverImageTone } from "../../shared/cover-image-tone";
 import { sharpShadowControls, SHADOW_CONTROL_LIMITS } from "../../shared/sharp-shadow";
 
 type Props = {
   productId: string; title: string; sourceKey: string | null; previewSrc: string | null;
-  originalPreviewSrc: string | null; baseAdjustment: CoverImageAdjustment | null;
+  originalPreviewSrc: string | null; originalSourceKey?: string | null; baseAdjustment: CoverImageAdjustment | null;
   initialValue: CoverImageAdjustment; hasCutout: boolean; canRemoveBackground: boolean;
   removingBackground: boolean; saving: boolean; error?: string | null;
-  onClose: () => void; onRemoveBackground: () => void; onAdjustmentChange: (value: CoverImageAdjustment) => void; onApply: (value: CoverImageAdjustment) => void;
+  onClose: () => void; onRemoveBackground: () => void; onAdjustmentChange: (value: CoverImageAdjustment) => void; onApply: (value: CoverImageAdjustment, mask?: CoverMaskEdit) => void;
 };
 
 function RangeControl({ label, value, min, max, unit = "%", step = 1, disabled = false, onChange }: {
@@ -32,14 +34,20 @@ export default function CoverImageEditorDialog(props: Props) {
   const [value, setValue] = useState(props.initialValue);
   const [showOriginal, setShowOriginal] = useState(false);
   const [previewRetry, setPreviewRetry] = useState(0);
+  const [maskTool, setMaskTool] = useState<CoverMaskTool>(null);
+  const [maskStrokes, setMaskStrokes] = useState<CoverMaskStroke[]>([]);
+  const [maskBusy, setMaskBusy] = useState(false), [maskError, setMaskError] = useState<string | null>(null);
+  useEffect(() => { setMaskStrokes([]); setMaskTool(null); setMaskError(null); }, [props.originalSourceKey]);
+  const maskAvailable = props.hasCutout && Boolean(props.originalSourceKey && props.sourceKey);
+  const hasMaskEdits = maskAvailable && maskStrokes.length > 0;
   useEffect(() => { setValue({ ...props.initialValue, shadowMode: props.hasCutout ? props.initialValue.shadowMode : "none" }); }, [props.initialValue, props.hasCutout]);
   const busy = props.removingBackground || props.saving;
   const shadow = sharpShadowControls(value);
   const tone = normalizeCoverImageTone(value.tone);
   const preview = useSharpLivePreview({
-    enabled: Boolean(props.sourceKey && props.baseAdjustment && !busy),
-    url: `/api/admin/watches/${props.productId}/storefront-image/sharp/preview?retry=${previewRetry}`,
-    body: { storageKey: props.sourceKey, adjustment: value, baseAdjustment: props.baseAdjustment }, delay: 450,
+    enabled: Boolean(props.sourceKey && props.baseAdjustment && !busy && !maskTool && !showOriginal),
+    url: hasMaskEdits ? `/api/admin/watches/${props.productId}/storefront-image/mask?retry=${previewRetry}` : `/api/admin/watches/${props.productId}/storefront-image/sharp/preview?retry=${previewRetry}`,
+    body: hasMaskEdits ? { action: "preview", storageKey: props.sourceKey, sourceStorageKey: props.originalSourceKey, strokes: maskStrokes, adjustment: value } : { storageKey: props.sourceKey, adjustment: value, baseAdjustment: props.baseAdjustment }, delay: 450,
   });
   const change = (next: CoverImageAdjustment) => {
     setShowOriginal(false); setValue(next); props.onAdjustmentChange(next);
@@ -47,12 +55,12 @@ export default function CoverImageEditorDialog(props: Props) {
   const update = <K extends keyof CoverImageAdjustment>(key: K, next: CoverImageAdjustment[K]) => change({ ...value, [key]: next });
   const reset = () => change({ ...value, horizontalAlignment: "center", verticalAlignment: "center", horizontalOffsetPercent: 0, verticalOffsetPercent: 0, orientationDegrees: 0, rotationDegrees: 0, flipHorizontal: false, zoomPercent: props.hasCutout ? 80 : 100 });
   const previewSrc = showOriginal ? props.originalPreviewSrc : preview.src || props.previewSrc;
-  const error = props.error || preview.error;
+  const error = props.error || (maskTool ? maskError : preview.error);
   return <AdminFormDialog layout="media" title="Xử lý ảnh Cover" description={props.title} busy={busy} onClose={props.onClose}
     footer={<div className={styles.footer} style={editorStyle}>
       <span>Áp dụng tạo ảnh chờ xác nhận Cover.</span>
       <div><AdminButton variant="secondary" onClick={props.onClose} disabled={busy}>Đóng</AdminButton>
-        <AdminButton variant="primary" onClick={() => props.onApply(value)} disabled={busy || preview.pending || Boolean(preview.error) || !props.sourceKey}>
+        <AdminButton variant="primary" onClick={() => props.onApply(value, hasMaskEdits ? { sourceStorageKey: props.originalSourceKey!, strokes: maskStrokes } : undefined)} disabled={busy || (!maskTool && preview.pending) || (Boolean(maskTool) && maskBusy) || Boolean(maskTool ? maskError : preview.error) || !props.sourceKey}>
           {props.saving && <Loader2 className={styles.spin} aria-hidden="true"/>}{props.saving ? "Đang áp dụng…" : "Áp dụng ảnh"}
         </AdminButton></div>
     </div>}>
@@ -60,17 +68,21 @@ export default function CoverImageEditorDialog(props: Props) {
       <section className={styles.previewPane} aria-label="Xem trước ảnh">
         <div className={styles.previewToolbar}>
           <div role="group" aria-label="So sánh ảnh" className={styles.segment}>
-            <AdminButton variant="contextual" density="compact" aria-pressed={!showOriginal} onClick={() => setShowOriginal(false)}>Kết quả</AdminButton>
-            <AdminButton variant="contextual" density="compact" aria-pressed={showOriginal} onClick={() => setShowOriginal(true)}>Trước xử lý</AdminButton>
+            <AdminButton variant="contextual" density="compact" aria-pressed={!showOriginal && !maskTool} onClick={() => { setShowOriginal(false); setMaskTool(null); setMaskError(null); }}>Kết quả</AdminButton>
+            <AdminButton variant="contextual" density="compact" aria-pressed={showOriginal && !maskTool} onClick={() => { setShowOriginal(true); setMaskTool(null); }}>Trước xử lý</AdminButton>
           </div>
-          <span className={styles.previewStatus} role="status">{props.removingBackground ? "Đang xóa phông…" : props.saving ? "Đang áp dụng…" : preview.pending ? "Đang cập nhật…" : ""}</span>
+          <span className={styles.previewStatus} role="status">{props.removingBackground ? "Đang xóa phông…" : props.saving ? "Đang áp dụng…" : !maskTool && !showOriginal && preview.pending ? "Đang cập nhật…" : ""}</span>
         </div>
-        <div className={styles.previewStage} data-admin-preserve-colors data-transparent={!showOriginal && value.backgroundMode === "transparent"}>
+        {maskAvailable && <CoverMaskEditor productId={props.productId} sourceStorageKey={props.originalSourceKey!} cutoutStorageKey={props.sourceKey!}
+          tool={maskTool} onToolChange={tool => { setMaskTool(tool); setShowOriginal(false); }} strokes={maskStrokes} onChange={setMaskStrokes}
+          disabled={busy} onBusy={setMaskBusy} onError={setMaskError}/>}
+        {props.hasCutout && !maskAvailable && <p className={styles.previewHint}>Chọn lại ảnh gốc và xóa phông để dùng cọ Giữ lại / Xóa.</p>}
+        <div className={styles.previewStage} hidden={Boolean(maskTool)} data-admin-preserve-colors data-transparent={!showOriginal && value.backgroundMode === "transparent"}>
           {previewSrc ? /* PNG/blob preview must not be optimized or re-encoded. */ <img src={previewSrc} alt={showOriginal ? "Ảnh trước xử lý" : "Ảnh Cover sau xử lý"} className={styles.previewImage}/> : <span>Chưa có ảnh xem trước</span>}
           {props.removingBackground && <div className={styles.processing}><Loader2 className={styles.spin} aria-hidden="true"/><span>Đang tách đồng hồ khỏi nền</span></div>}
         </div>
         <p className={styles.previewHint}>Ảnh gốc được giữ lại. Xem kỹ viền đồng hồ trước khi áp dụng.</p>
-      </section>} tools={<fieldset className={styles.controls} disabled={busy} aria-label="Công cụ xử lý ảnh">
+      </section>} tools={<fieldset className={styles.controls} disabled={busy || Boolean(maskTool)} aria-label="Công cụ xử lý ảnh">
         {error && <div className={styles.error} role="alert">{error}{!props.error && preview.error && <AdminButton variant="quiet" density="compact" onClick={() => setPreviewRetry(current => current + 1)}>Thử lại preview</AdminButton>}</div>}
         <section className={styles.section}>
           <div className={styles.sectionHeading}><h3>Nền & bóng</h3>{props.hasCutout && <span>Đã xóa phông</span>}</div>

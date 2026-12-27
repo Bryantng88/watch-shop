@@ -141,8 +141,33 @@ export async function getWatchMediaOwner(productId: string) {
   return watch;
 }
 
+export class WatchCoverMaskSourceError extends Error {}
+
+/** Read-only mask inputs: exact canonical objects, same source root, live Watch binding. */
+export async function getWatchCoverMaskInputs(input: { productId: string; sourceStorageKey: string; cutoutStorageKey: string }) {
+  const watch = await getWatchMediaOwner(input.productId);
+  const objects = await prisma.mediaObject.findMany({
+    where: { storageKey: { in: [input.sourceStorageKey, input.cutoutStorageKey] }, availability: { not: MediaObjectAvailability.DELETED } },
+    select: { id: true, storageKey: true, sourceMediaObjectId: true, derivativeVariant: true },
+  });
+  const sourceObject = objects.find(item => item.storageKey === input.sourceStorageKey);
+  const cutoutObject = objects.find(item => item.storageKey === input.cutoutStorageKey);
+  if (!sourceObject || !cutoutObject || sourceObject.id === cutoutObject.id ||
+    ["cover-cutout", "cover-cutout-mask", "photoroom-cutout"].includes(sourceObject.derivativeVariant || "") ||
+    (sourceObject.sourceMediaObjectId || sourceObject.id) !== (cutoutObject.sourceMediaObjectId || cutoutObject.id) ||
+    !["cover-cutout", "cover-cutout-mask", "photoroom-cutout"].includes(cutoutObject.derivativeVariant || ""))
+    throw new WatchCoverMaskSourceError("Ảnh gốc và ảnh tách nền không khớp. Hãy chọn ảnh gốc và xóa phông lại.");
+  const binding = await prisma.mediaBinding.findFirst({
+    where: { ownerType: MediaOwnerType.WATCH, ownerId: watch.id, mediaObjectId: cutoutObject.id, lifecycle: { not: MediaBindingLifecycle.REMOVED } },
+    select: { id: true },
+  });
+  if (!binding) throw new WatchCoverMaskSourceError("Ảnh tách nền không còn thuộc Watch này.");
+  return { watch, sourceObject, cutoutObject };
+}
+
 export async function storeWatchMediaDerivatives(input: {
   watch: WatchMediaOwner;
+  retainedMediaObjectIds?: string[];
   sourceMediaObjectId: string;
   outputs: Array<{
     variant: string;
@@ -185,7 +210,7 @@ export async function storeWatchMediaDerivatives(input: {
   // never repeat external processing.
   await bindPreparedDerivatives({ watch: input.watch, created });
 
-  const keepIds = new Set([rootId, input.sourceMediaObjectId, ...created.map((item) => item.mediaObjectId)]);
+  const keepIds = new Set([rootId, input.sourceMediaObjectId, ...(input.retainedMediaObjectIds ?? []), ...created.map((item) => item.mediaObjectId)]);
   const staleBindings = await prisma.mediaBinding.findMany({
     where: {
       ownerType: MediaOwnerType.WATCH,
