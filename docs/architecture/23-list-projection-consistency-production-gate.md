@@ -97,6 +97,11 @@ Rules:
 - cancellation stops pending client work only and cannot undo a committed item;
 - after reload, clear/intersect selection and recompute eligibility so an item
   cannot be submitted twice from a stale row.
+- Flow list bulk selection is scoped to the current page and filters. Changing
+  stage, presentation, page, search or filters clears selection. Reload intersects
+  selected IDs with authoritative rows; command payloads and available actions
+  are derived from current visible DTOs, never a cached selected-row snapshot.
+
 
 This applies to row, modal, drag/drop and bulk entry points. A bulk delivery
 helper is shared infrastructure, not domain-specific Photoshoot behavior.
