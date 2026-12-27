@@ -460,7 +460,7 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   if(db===prisma)return runBusinessEventTransaction((tx,delivery)=>createPersonalWorkItem(input,auth,tx,{...identity,deferConsumers:undefined,onEvent:event=>delivery.track(event)}),{deferConsumers:identity?.deferConsumers,allowNoEvents:Boolean(input.eventAudienceKeys),...(input.eventAudienceKeys?{timeout:30000}: {})});
   if(input.eventAudienceKeys){
     if(!isPersonalEvent(input.workType)||!input.eventRequestId||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.eventRequestId))throw new Error("Yêu cầu tạo sự kiện không hợp lệ.");
-    await db.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"event-announcement:"+input.eventRequestId}))`;
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"event-announcement:"+input.eventRequestId},0))`;
     const existing=await db.taskItem.findUnique({where:{id:input.eventRequestId}});
     if(existing){if(existing.personalOwnerUserId!==userId||existing.workTypeId!=="EVENT")throw new Error("Yêu cầu tạo sự kiện không hợp lệ.");return existing;}
   }
