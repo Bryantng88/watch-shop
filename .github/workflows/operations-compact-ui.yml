@@ -7,6 +7,7 @@ on:
       - 'src/domains/coordination/ui/Operation*'
       - 'src/domains/coordination/ui/TechnicalIssueListView*'
       - 'src/domains/coordination/ui/FlowItemListView.tsx'
+      - 'src/domains/coordination/ui/current-flow-selection*'
       - 'src/domains/coordination/ui/OperationRowActions.tsx'
       - 'src/domains/coordination/shared/technical-issue-list.ts'
       - 'tests/browser/technical-issue-list.fixture.tsx'
@@ -57,6 +58,7 @@ jobs:
       - run: node --import tsx --test src/domains/admin-home/application/*.test.ts
       - run: npx prisma db push --skip-generate
       - run: node --import tsx scripts/smoke-operations-execution.ts
+      - run: node --import tsx --test src/domains/coordination/ui/current-flow-selection.test.ts
       - run: npx tsc --noEmit
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/operations-ui.css --minify
       - run: npm install --prefix /tmp/operations-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
