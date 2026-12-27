@@ -735,15 +735,8 @@ export default function WatchImageSection({
                         />
                     ) : null}
 
-                    {showCover ? <div data-admin-form-panel className={[
-                        "rounded-3xl border border-slate-200 bg-white p-4 shadow-sm",
-                        "",
-                    ].join(" ")}>
-                        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                            <div className="text-sm font-semibold text-slate-900">Ảnh Cover storefront</div>
-                            <div className="text-sm text-slate-500">Chọn đúng một ảnh từ kho Cover của phân khúc Watch.</div>
-                        </div>
-                        <div className="grid gap-4 md:grid-cols-[168px_minmax(0,1fr)] md:items-stretch">
+                    {showCover ? <div data-admin-form-panel className="min-w-0">
+                        <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-4 sm:grid-cols-[120px_minmax(0,1fr)] items-start">
                             <AdminButton variant="contextual"
                                 type="button"
                                 onClick={() => coverPreviewSrc
@@ -751,7 +744,7 @@ export default function WatchImageSection({
                                     : setCoverPickerOpen(true)}
                                 disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
                                 aria-label={coverPreviewSrc ? "Xem trước ảnh Cover trên storefront" : "Chọn ảnh Cover"}
-                                className="aspect-[3/4] w-full max-w-[168px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+                                className="aspect-[3/4] w-full max-w-[120px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {coverPreviewSrc ? (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -764,23 +757,13 @@ export default function WatchImageSection({
                                     <span className="text-xs text-slate-500">Chọn ảnh</span>
                                 )}
                             </AdminButton>
-                            <div className="flex min-w-0 flex-wrap content-start items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+                            <div className="flex min-w-0 flex-wrap content-start items-center gap-2">
                                 <div className="mb-1 basis-full">
                                     <div className="text-sm font-semibold text-slate-900">
                                         {coverDraftLoading ? "Đang tải Cover đang làm dở…" : pendingCoverKey ? "Preview đang chờ xác nhận" : hasProcessedCover ? "Cover đã xử lý" : "Cover hiện tại"}
                                     </div>
-                                    <div className="mt-0.5 text-xs text-slate-500">
-                                        {pendingCoverKey ? "Kiểm tra preview trước khi xác nhận đưa lên storefront." : "Bạn có thể đổi ảnh hoặc tiếp tục xử lý trước khi xác nhận bản mới."}
-                                    </div>
+                                    {pendingCoverKey && <p className="mt-1 text-xs text-slate-500">Kiểm tra ảnh trước khi xác nhận Cover.</p>}
                                 </div>
-                                <AdminButton variant="quiet" density="compact"
-                                    type="button"
-                                    onClick={() => setCoverPickerOpen(true)}
-                                    disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
-                                    className="order-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
-                                >
-                                    {currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
-                                </AdminButton>
                                 {coverDraftError && <div role="alert" className="basis-full text-xs text-rose-700">{coverDraftError}<AdminButton variant="quiet" density="compact" onClick={() => setCoverDraftRetry(value => value + 1)}>Thử tải lại Cover</AdminButton></div>}
                                 {pendingCoverKey ? (
                                     <span className="text-xs font-medium text-emerald-700">Ảnh mới đang chờ xác nhận</span>
@@ -791,14 +774,6 @@ export default function WatchImageSection({
                                         onClick={() => void handleCoverDraftSelect(processingSourceKey)}>
                                         <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                                         Dùng ảnh trước xử lý
-                                    </AdminButton>
-                                ) : null}
-                                {(pendingCoverKey || currentCoverKey) ? (
-                                    <AdminButton variant="contextual" density="compact" type="button"
-                                        onClick={() => { setCoverEditorError(null); setCoverEditorOpen(true); }}
-                                        disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}>
-                                        <Sparkles className="h-4 w-4 text-violet-500" aria-hidden="true" />
-                                        Xử lý ảnh
                                     </AdminButton>
                                 ) : null}
                                 {pendingCoverKey ? (
@@ -812,11 +787,28 @@ export default function WatchImageSection({
                                         {coverPending ? "Đang xử lý..." : "Xác nhận Cover"}
                                     </AdminButton>
                                 ) : null}
+                                <div className="basis-full min-w-0"><StorefrontVisibilityPanel compact actions={<div className="flex items-center gap-2">                                <AdminButton variant="quiet" density="compact"
+                                    type="button"
+                                    onClick={() => setCoverPickerOpen(true)}
+                                    disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
+                                    iconOnly shape="circle"
+                                    aria-label={currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
+                                    title={currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
+                                >
+                                    <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                                </AdminButton>
+                                {(pendingCoverKey || currentCoverKey) ? (
+                                    <AdminButton variant="quiet" density="compact" type="button" iconOnly shape="circle"
+                                        aria-label="Xử lý ảnh Cover" title="Xử lý ảnh Cover"
+                                        onClick={() => { setCoverEditorError(null); setCoverEditorOpen(true); }}
+                                        disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}>
+                                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                                    </AdminButton>
+                                ) : null}
+</div>} checks={storefrontChecks} published={quickPublished} pending={publishPending} dirty={isFormDirty} onPublishedChange={value=>handleQuickPublish(value)}/></div>
                             </div>
                         </div>
                     </div> : null}
-
-                    {showCover && <StorefrontVisibilityPanel checks={storefrontChecks} published={quickPublished} pending={publishPending} dirty={isFormDirty} onPublishedChange={value=>handleQuickPublish(value)}/> }
 
                     {showGallery ? <div
                         className={[

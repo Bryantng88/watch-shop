@@ -2970,3 +2970,7 @@ legacy badge callers retain their current rendering until deliberately migrated.
 The compact Watch gallery toolbar uses the same shared quiet circular icon action
 as Save and overflow for both NAS selection and Sharp editing. Keep accessible
 names, tooltips and empty-gallery/locked disabling; non-compact pickers are unchanged.
+
+Cover media editing uses the same quiet circular icon actions as Gallery for choosing/replacing and processing its image. Keep the thumbnail, actions and compact storefront visibility control together without nested cards. Retain visible eligibility warnings and confirmation before publication. Completed, clean media sections omit empty action footers.
+
+Notification policy channel cells use shared AdminSwitch for direct saving. Keep unsupported/unconfigured channels as explanatory text. Preserve the full recipient scope, server authorization, version conflict checks and audit on each save; retain prior state on failure and disable conflicting edits while a request is pending.
