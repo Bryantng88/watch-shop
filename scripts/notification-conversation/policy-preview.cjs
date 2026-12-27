@@ -2,8 +2,8 @@
 const {build}=require('../lib/admin-fixture-esbuild.cjs'),http=require('node:http'),path=require('node:path'),fs=require('node:fs');
 async function createPolicyPreview(){
  const root=path.resolve(__dirname,'../..');
- const cssDir=path.join(root,'.next/static/css');
- const globalCss=fs.existsSync(cssDir)?fs.readdirSync(cssDir).map(f=>fs.readFileSync(path.join(cssDir,f),'utf8')).find(css=>css.includes('tailwindcss')||css.includes('.text-sm{'))||'':'';
+ // Compile the current application CSS: clean CI has no .next build artifacts.
+ const globalCss=(await require('postcss')([require('tailwindcss')({...require(path.join(root,'tailwind.config.js')),content:[path.join(root,'src/**/*.{ts,tsx}')],corePlugins:{preflight:true}})]).process(fs.readFileSync(path.join(root,'src/app/globals.css'),'utf8'),{from:undefined})).css;
  const stamp=new Date().toISOString(),definitions=[
   ['WORK_ASSIGNED','Được giao công việc','Công việc',true,true,false,true,true],
   ['WORK_REMINDER','Đến giờ nhắc việc','Công việc',true,true,false,true,true],
