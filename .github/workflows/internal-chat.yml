@@ -40,6 +40,10 @@ on:
       - "scripts/check-chat-group-receipts-ui.cjs"
       - "scripts/internal-chat/**"
       - "scripts/notification-conversation/**"
+      - "scripts/check-event-announcement-db.ts"
+      - "src/domains/personal-work/server/event-audience.service.ts"
+      - "src/domains/personal-work/server/personal-work.service.ts"
+      - "src/domains/user/server/announcement-role-audience.service.ts"
       - ".github/workflows/internal-chat.yml"
 permissions:
   contents: read
@@ -123,6 +127,7 @@ jobs:
       - run: timeout 120s node --import tsx scripts/notification-conversation/integration.ts
       - run: node --import tsx --test src/domains/notification/shared/policy.test.ts
       - run: timeout 120s node --import tsx scripts/notification-conversation/policy-integration.ts
+      - run: timeout 120s node --import tsx scripts/check-event-announcement-db.ts
       - name: Lint changed chat and integration surfaces
         run: npx eslint src/domains/internal-chat src/domains/ai-assistant/AiAssistant.tsx src/domains/ai-assistant/BenLauncher.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/notification/server/inbox.service.ts src/domains/notification/server/work-push.service.ts src/domains/notification/shared/inbox-classification.ts src/app/api/admin/internal-chat src/server/auth/admin-api-policy.ts scripts/internal-chat scripts/notification-conversation src/domains/notification/ui/NotificationConversation.tsx src/domains/notification/server/inbox.service.ts scripts/smoke-ben-performance-browser.cjs scripts/smoke-work-responsive-ui.cjs
       - run: npx tsc --noEmit

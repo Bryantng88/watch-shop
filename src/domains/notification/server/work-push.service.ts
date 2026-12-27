@@ -27,6 +27,10 @@ export async function queueWorkNotification(db:DB,input:WorkNotificationInput){
   await queueWorkRecipient(db,{...input,userId,key,...(userId!==input.userId&&["ASSIGNED","SHARED"].includes(input.kind)?{presentation:{title:input.presentation?.title||input.title,body:input.kind==="SHARED"?"Cập nhật chia sẻ công việc":"Cập nhật giao công việc",actor:"",scope:"FULL" as const}}:{})});
  }
 }
+/** Announcements target only the explicit recipient snapshot, without admin-observer fanout. */
+export async function queueEventAnnouncementNotification(db:DB,input:{key:string;userId:string;actorId:string;taskItemId:string;title:string;route:string}){
+ return queueWorkRecipient(db,{...input,kind:"SHARED",presentation:{title:notificationText(input.title,110),body:"Bạn nhận được một thông báo sự kiện.",actor:"",scope:"FULL"}});
+}
 async function queueWorkRecipient(db:DB,input:WorkNotificationInput) {
   const user = await db.user.findFirst({ where: { id: input.userId, isActive: true }, select: { id: true } });
   if (!user) return;

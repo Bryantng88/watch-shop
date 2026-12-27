@@ -1,3 +1,4 @@
+import {shareEventAudience} from "./event-audience.service";
 import { updateChecklistProgress } from "./checklist-progress.service";
 import { syncDetachedChecklistWork } from "./detached-checklist-sync.service";
 import { enqueueLinkedCalendarSync } from "./calendar-sync-outbox.repo";
@@ -49,6 +50,8 @@ import {
 const domainKeys = new Set<string>(PERSONAL_WORK_DOMAINS.map((item) => item.key));
 
 type PersonalWorkInput = {
+  eventAudienceKeys?: string[];
+  eventRequestId?:string;
   reminderMinutes?: number | null;
   title: string;
   note?: string | null;
@@ -454,8 +457,15 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   const userId = getAuthUserId(auth);
   if (!userId) throw new Error("Không xác định được người dùng");
   if ((input.categoryKey || input.domain) === "MEDIA") throw new Error("Hãy tạo yêu cầu từ Xử lý Media của đồng hồ để dùng chung luồng WatchShop.");
-  if(db===prisma)return runBusinessEventTransaction((tx,delivery)=>createPersonalWorkItem(input,auth,tx,{...identity,deferConsumers:undefined,onEvent:event=>delivery.track(event)}),{deferConsumers:identity?.deferConsumers});
+  if(db===prisma)return runBusinessEventTransaction((tx,delivery)=>createPersonalWorkItem(input,auth,tx,{...identity,deferConsumers:undefined,onEvent:event=>delivery.track(event)}),{deferConsumers:identity?.deferConsumers,allowNoEvents:Boolean(input.eventAudienceKeys),...(input.eventAudienceKeys?{timeout:30000}: {})});
+  if(input.eventAudienceKeys){
+    if(!isPersonalEvent(input.workType)||!input.eventRequestId||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.eventRequestId))throw new Error("Yêu cầu tạo sự kiện không hợp lệ.");
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"event-announcement:"+input.eventRequestId},0))`;
+    const existing=await db.taskItem.findUnique({where:{id:input.eventRequestId}});
+    if(existing){if(existing.personalOwnerUserId!==userId||existing.workTypeId!=="EVENT")throw new Error("Yêu cầu tạo sự kiện không hợp lệ.");return existing;}
+  }
   const title = input.title.trim();
+  if (input.eventAudienceKeys && (title.length>500||(input.note?.length??0)>10000))throw new Error("Tiêu đề tối đa 500 ký tự, nội dung tối đa 10.000 ký tự.");
   if (!title) throw new Error("Vui lòng nhập nội dung công việc");
   if (input.reminderMinutes !== undefined && ![null,0,10,15,30,60].includes(input.reminderMinutes)) throw new Error("Thời gian nhắc không hợp lệ");
   if(isContinuousWork(input.workType))assertContinuousSchedule(input);
@@ -463,7 +473,9 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   const category = await resolvePersonalCategory(userId, input.categoryKey || normalizePersonalDomain(input.domain));
   const domain = category.domain;
   const workType = isPersonalEvent(input.workType) ? "EVENT" : isContinuousWork(input.workType) ? "CONTINUOUS" : category.id ? null : normalizeWorkType(input.workType, domain);
-  if (isPersonalEvent(workType) && !schedule.dueAt) throw new Error("Sự kiện cần ngày diễn ra");
+  if(isPersonalEvent(workType)&&!schedule.dueAt&&!input.eventAudienceKeys)throw new Error("Sự kiện cần ngày diễn ra");
+  if(input.eventAudienceKeys && !isPersonalEvent(workType))throw new Error("Nhóm thông báo chỉ dành cho sự kiện.");
+  if(input.eventAudienceKeys && (input.dueAt||input.scheduledEndAt||input.reminderMinutes!=null||input.targets?.length))throw new Error("Sự kiện thông báo chỉ gồm nội dung và nhóm nhận.");
   if (isPersonalEvent(workType) && input.tags?.some(t=>t.trim().toLowerCase()==="codex")) throw new Error("Sự kiện không gửi cho Codex thực hiện");
   const resolvedTargets = await Promise.all(
     (input.targets || []).map((target) => resolvePersonalWorkTarget(domain, target, db)),
@@ -478,7 +490,7 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
   return withDbTransaction(db, async (tx) => {
     const item = await tx.taskItem.create({
       data: {
-        ...(identity ? { id: identity.systemId } : {}),
+        ...(input.eventAudienceKeys?{id:input.eventRequestId}:identity ? { id: identity.systemId } : {}),
         reminderMinutes: input.reminderMinutes,
         title, note: input.note?.trim() || null,
         personalOwnerUserId: userId, assignedToUserId: identity?.assignedToUserId??userId,
@@ -506,7 +518,8 @@ export async function createPersonalWorkItem(input: PersonalWorkInput, auth: unk
       } });
     }
     const event=await recordPersonalWorkCreated(tx,{item,ownerUserId:userId,actorUserId:identity?.actorUserId??userId,assignedToUserId:item.assignedToUserId??userId,domain,tags:input.tags??[],targets:identity?.eventTargets??targets},{deferConsumers:identity?.deferConsumers});identity?.onEvent?.(event);
-    await queueWorkNotification(tx,{key:`work:CREATED:${item.id}:${userId}`,userId,actorId:identity?.actorUserId??userId,taskItemId:item.id,kind:"CREATED",title:item.title,route:`/admin/personal-work?item=${encodeURIComponent(item.id)}`});
+    if(!input.eventAudienceKeys)await queueWorkNotification(tx,{key:`work:CREATED:${item.id}:${userId}`,userId,actorId:identity?.actorUserId??userId,taskItemId:item.id,kind:"CREATED",title:item.title,route:`/admin/personal-work?item=${encodeURIComponent(item.id)}`});
+    if(input.eventAudienceKeys)await shareEventAudience(tx,item,auth,input.eventAudienceKeys);
     return item;
   });
 }
@@ -648,7 +661,8 @@ export async function updatePersonalWorkItem(
       : nextStart ? current.scheduledEndAt : null;
   const hasChecklist=await db.taskItemChecklist.count({where:{taskItemId:input.id}})>0;
   const schedule = hasChecklist ? {dueAt:current.dueAt,scheduledEndAt:current.scheduledEndAt,estimatedDays:current.estimatedDays} : validatePersonalSchedule(nextStart, nextEnd);
-  if(event && !schedule.dueAt)throw new Error("Sự kiện cần ngày diễn ra");
+
+  if(event&&current.dueAt&&!schedule.dueAt)throw new Error("Sự kiện có lịch cần giữ ngày diễn ra.");
   const ownerId = current.personalOwnerUserId || current.task?.createdByUserId || current.task?.assignedToUserId;
   const category = input.categoryKey !== undefined
     ? await resolvePersonalCategory(ownerId || current.userId, input.categoryKey)
