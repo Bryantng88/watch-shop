@@ -1,0 +1,8 @@
+.control { position:relative; display:inline-flex; align-items:center; width:36px; height:22px; padding:3px; border:0; border-radius:9999px; background:var(--admin-color-tertiary,#94a3b8); cursor:pointer; vertical-align:middle; flex-shrink:0; }
+.control > span { width:16px; height:16px; border-radius:50%; background:#fff; transition:transform 150ms; }
+.control[aria-checked="true"] { background:var(--admin-color-link,#1d4ed8); }
+.control[aria-checked="true"] > span { transform:translateX(14px); }
+.control:focus-visible { outline:2px solid var(--admin-color-focusRing,#60a5fa); outline-offset:3px; }
+.control:disabled { opacity:.5; cursor:default; }
+@media(pointer:coarse) { .control::after { content:""; position:absolute; inset:-11px -4px; } }
+@media(prefers-reduced-motion:reduce) { .control > span { transition:none; } }

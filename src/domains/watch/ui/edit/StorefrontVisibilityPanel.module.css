@@ -19,3 +19,11 @@
 @media(prefers-reduced-motion:reduce) { .toggle > span { transition:none; } }
 
 .priceControl { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; min-height:32px; }
+
+.compact { margin-top:0; padding:0; border-top:0; max-width:480px; }
+.compact .heading { justify-content:flex-start; flex-wrap:wrap; gap:12px; }
+.compact .heading h3 { font-size:12px; line-height:16px; font-weight:500; }
+.compact .state { display:none; }
+
+.visibilityControl { display:flex; flex:1; align-items:center; justify-content:space-between; gap:12px; }
+.compact .visibilityControl { flex:initial; gap:8px; }

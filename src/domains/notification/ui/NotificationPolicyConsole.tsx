@@ -1,7 +1,8 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useMemo,useRef,useState} from "react";
 import {Archive,ArrowUpRight,ChevronDown,Search,SlidersHorizontal} from "lucide-react";
 import {AdminButton,AdminDisclosureSummary} from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import {AdminSwitch} from "@/domains/shared/ui/admin-design-contract/AdminSwitch";
 import {AdminDataTable} from "@/domains/shared/ui/admin-design-contract/AdminDataTable";
 import {AdminPanelFooter} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import {AdminFormDialog} from "@/domains/shared/ui/admin-design-contract/AdminContentDialog";
@@ -16,18 +17,30 @@ const time=(value:string)=>new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:
 export function NotificationPolicyConsole({initialData,embedded=false}:{initialData:PolicyConsoleData;embedded?:boolean}){
  const [data,setData]=useState(initialData),[query,setQuery]=useState(""),[group,setGroup]=useState("all"),[view,setView]=useState("all"),[draft,setDraft]=useState<PolicyRow|null>(null),[archive,setArchive]=useState(false),[pending,setPending]=useState(false),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[personQuery,setPersonQuery]=useState("");
  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
+ const channelLock=useRef(false);
+ const [channelPending,setChannelPending]=useState<string|null>(null);
  const groups=[...new Set(data.rows.map(r=>r.group))];
  const filtered=useMemo(()=>data.rows.filter(r=>(group==="all"||r.group===group)&&(view==="all"||(view==="enabled"?(r.inboxEnabled||r.pushEnabled||r.zaloEnabled&&r.zaloRuleCount>0):!r.inboxEnabled&&!r.pushEnabled&&(!r.zaloEnabled||!r.zaloRuleCount)))&&`${r.label} ${r.group}`.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi"))),[data,group,view,query]);
  const grouped=groups.map(name=>({name,rows:filtered.filter(row=>row.group===name)})).filter(section=>section.rows.length>0);
  async function refresh(){setRefreshing(true);try{const next=await readUiResponse(await fetch("/api/admin/notification-policy",{cache:"no-store"}),"Chưa tải được quy tắc.") as PolicyConsoleData;if(next.userId!==data.userId)throw Error("Tài khoản đã thay đổi. Vui lòng tải lại trang.");setData(next);}finally{setRefreshing(false);}}
- function edit(row:PolicyRow){setDraft({...row,roleNames:[...row.roleNames],userIds:[...row.userIds]});setPersonQuery("");setError("");setNotice("");}
+ function edit(row:PolicyRow){if(pending||channelLock.current)return;setDraft({...row,roleNames:[...row.roleNames],userIds:[...row.userIds]});setPersonQuery("");setError("");setNotice("");}
  async function save(){if(!draft||pending)return;setPending(true);setError("");let saved=false;try{const input:EventPolicy={eventKey:draft.eventKey,inboxEnabled:draft.inboxEnabled,pushEnabled:draft.pushEnabled,zaloEnabled:draft.zaloEnabled,recipientMode:draft.recipientMode,roleNames:draft.roleNames,userIds:draft.userIds,version:draft.version};await readUiResponse(await fetch("/api/admin/notification-policy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",input})}),"Chưa lưu được quy tắc.");saved=true;setDraft(null);setNotice(`Đã lưu quy tắc “${draft.label}”.`);await refresh();}catch(e){if(saved)setNotice("Đã lưu quy tắc. Chưa làm mới được danh sách; bấm Làm mới để kiểm tra.");else setError(uiFeedbackMessage(e,"Chưa lưu được quy tắc. Lựa chọn của bạn vẫn được giữ."));}finally{setPending(false);}}
  async function archiveOld(){if(pending)return;setPending(true);setError("");let saved=false;try{await readUiResponse(await fetch("/api/admin/notification-policy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"archive",input:{version:data.archiveVersion,confirm:"ARCHIVE"}})}),"Chưa lưu trữ được thông báo.");saved=true;setArchive(false);setNotice("Đã chuyển thông báo cũ sang lịch sử. Không thay đổi trạng thái đã đọc.");await refresh();}catch(e){if(saved)setNotice("Đã lưu trữ thông báo. Chưa làm mới được số lượng; bấm Làm mới để kiểm tra.");else setError(uiFeedbackMessage(e,"Chưa lưu trữ được thông báo."));}finally{setPending(false);}}
  const Shell=embedded?AdminManagementSection:AdminManagementPage;
- const channel=(on:boolean,available=true)=>!available?<span className={styles.muted}>Chưa cấu hình</span>:<span className={on?styles.title:styles.muted}>{on?"Bật":"Tắt"}</span>;
+ async function saveChannel(row:PolicyRow,field:"inboxEnabled"|"pushEnabled"|"zaloEnabled",enabled:boolean){
+  if(channelLock.current||pending||refreshing||draft||archive)return;
+  channelLock.current=true;setPending(true);setChannelPending(`${row.eventKey}:${field}`);setError("");setNotice("");let saved=false;
+  try{const input:EventPolicy={eventKey:row.eventKey,inboxEnabled:row.inboxEnabled,pushEnabled:row.pushEnabled,zaloEnabled:row.zaloEnabled,recipientMode:row.recipientMode,roleNames:row.roleNames,userIds:row.userIds,version:row.version};input[field]=enabled;
+   await readUiResponse(await fetch("/api/admin/notification-policy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save",input})}),"Chưa lưu được kênh thông báo.");saved=true;
+   setData(previous=>({...previous,rows:previous.rows.map(item=>item.eventKey===row.eventKey?{...item,[field]:enabled,version:row.version+1}:item)}));
+   setNotice(`Đã ${enabled?"bật":"tắt"} kênh thông báo cho “${row.label}”.`);await refresh();
+  }catch(e){if(saved)setNotice("Đã lưu thay đổi. Chưa làm mới được danh sách; bấm Làm mới để kiểm tra.");else setError(uiFeedbackMessage(e,"Chưa lưu được thay đổi. Trạng thái cũ được giữ nguyên."));}
+  finally{channelLock.current=false;setPending(false);setChannelPending(null);}
+ }
+ const channel=(row:PolicyRow,field:"inboxEnabled"|"pushEnabled"|"zaloEnabled",label:string,available=true)=>!available?<span className={styles.muted}>Chưa cấu hình</span>:<AdminSwitch checked={row[field]} aria-label={`${label} · ${row.label}`} title={row[field]?"Bật":"Tắt"} disabled={pending||refreshing||!!draft||archive} busy={channelPending===`${row.eventKey}:${field}`} onCheckedChange={value=>void saveChannel(row,field,value)}/>;
  const audience=(row:PolicyRow)=>row.recipientMode==="ELIGIBLE"?"Người nhận đủ quyền nghiệp vụ":[row.roleNames.length?`${row.roleNames.length} vai trò`:"",row.userIds.length?`${row.userIds.length} người`:""].filter(Boolean).join(" · ");
  const toggle=(field:"roleNames"|"userIds",key:string,checked:boolean)=>setDraft(r=>r?{...r,[field]:checked?[...new Set([...r[field],key])]:r[field].filter(v=>v!==key)}:r);
- return <Shell title="Quy tắc thông báo" description="Chọn sự kiện cần thông báo, người nhận và kênh gửi. Chỉ bật những cập nhật có ích cho người xử lý." actions={<><a href="/admin/system/channels/zalo" className={styles.muted}>Kết nối & mẫu Zalo <ArrowUpRight size={14} className="inline"/></a><AdminRefreshAction loading={refreshing} onRefresh={()=>{setError("");void refresh().catch(e=>setError(uiFeedbackMessage(e,"Chưa làm mới được cấu hình.")));}}/></>}>
+ return <Shell title="Quy tắc thông báo" description="Chọn sự kiện cần thông báo, người nhận và kênh gửi. Chỉ bật những cập nhật có ích cho người xử lý." actions={<><a href="/admin/system/channels/zalo" className={styles.muted}>Kết nối & mẫu Zalo <ArrowUpRight size={14} className="inline"/></a><AdminRefreshAction loading={refreshing||pending} onRefresh={()=>{if(channelLock.current)return;setError("");void refresh().catch(e=>setError(uiFeedbackMessage(e,"Chưa làm mới được cấu hình.")));}}/></>}>
   <div className={styles.flow} style={ADMIN_MANAGEMENT_STYLE}>
    <div className={styles.toolbar}><label className={styles.search}><Search size={18} aria-hidden="true"/><input className={styles.input} aria-label="Tìm loại thông báo" placeholder="Tìm loại thông báo…" value={query} onChange={e=>{setQuery(e.target.value);setExpanded({});}}/></label><select className={styles.select} aria-label="Nhóm nghiệp vụ" value={group} onChange={e=>{setGroup(e.target.value);setExpanded({});}}><option value="all">Tất cả nghiệp vụ</option>{groups.map(g=><option key={g}>{g}</option>)}</select></div>
    <AdminViewTabs label="Trạng thái quy tắc" items={[{value:"all",label:"Tất cả",count:data.rows.length},{value:"enabled",label:"Đang bật"},{value:"disabled",label:"Đang tắt"}]} value={view} onValueChange={value=>{setView(value);setExpanded({});}}/>
@@ -39,9 +52,9 @@ export function NotificationPolicyConsole({initialData,embedded=false}:{initialD
     <AdminDisclosureSummary><ChevronDown size={16} aria-hidden="true"/><span>{section.name}</span><span className={styles.groupCount}>{section.rows.length} loại</span></AdminDisclosureSummary>
    <AdminDataTable label={`Quy tắc thông báo ${section.name}`} rowDividers={false} mobile="stack" minWidth={760} items={section.rows} rowKey={r=>r.eventKey} columns={[
     {key:"event",label:"Sự kiện",primary:true,cell:r=><div><div className={styles.title}>{r.label}</div></div>},
-    {key:"inbox",label:"Trong ứng dụng",cell:r=>r.inboxSupported?channel(r.inboxEnabled):<span className={styles.muted}>Chưa hỗ trợ</span>},
-    {key:"push",label:"Đẩy trên thiết bị",cell:r=>r.pushSupported?channel(r.pushEnabled):<span className={styles.muted}>Chưa hỗ trợ</span>},
-    {key:"zalo",label:"Zalo",cell:r=>r.zaloSupported?channel(r.zaloEnabled,r.zaloRuleCount>0):<span className={styles.muted}>—</span>},
+    {key:"inbox",label:"Trong ứng dụng",cell:r=>r.inboxSupported?channel(r,"inboxEnabled","Trong ứng dụng"):<span className={styles.muted}>Chưa hỗ trợ</span>},
+    {key:"push",label:"Đẩy trên thiết bị",cell:r=>r.pushSupported?channel(r,"pushEnabled","Đẩy trên thiết bị"):<span className={styles.muted}>Chưa hỗ trợ</span>},
+    {key:"zalo",label:"Zalo",cell:r=>r.zaloSupported?channel(r,"zaloEnabled","Zalo",r.zaloRuleCount>0):<span className={styles.muted}>—</span>},
     {key:"audience",label:"Người nhận",cell:r=><span className={styles.muted}>{audience(r)}</span>},
     {key:"action",label:"Thao tác",cell:r=><AdminButton variant="quiet" density="compact" onClick={()=>edit(r)} aria-label={`Chỉnh quy tắc ${r.label}`}><SlidersHorizontal size={16}/>Chỉnh</AdminButton>},
    ]}/></details>)}
