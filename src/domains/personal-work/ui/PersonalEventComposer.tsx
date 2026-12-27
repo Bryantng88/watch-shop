@@ -1,0 +1,12 @@
+"use client";
+import {useRef,useState} from "react";
+import {AdminButton} from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import {ADMIN_MANAGEMENT_STYLE} from "@/domains/shared/ui/admin-design-contract/AdminManagement";
+import {createPersonalWorkAction} from "../actions/personal-work.actions";
+import {PersonalEventAudiencePicker} from "./PersonalEventAudiencePicker";
+import styles from "./PersonalEventAnnouncement.module.css";
+export function PersonalEventComposer({onCreated,onBusyChange}:{onCreated:()=>void;onBusyChange:(busy:boolean)=>void}){
+ const [title,setTitle]=useState(""),[note,setNote]=useState(""),[keys,setKeys]=useState<string[]>([]),[pending,setPending]=useState(false),[error,setError]=useState("");const lock=useRef(false),requestId=useRef<string|null>(null);
+ async function send(){if(lock.current)return;if(!title.trim()||!keys.length){setError("Nhập tiêu đề và chọn ít nhất một nhóm nhận.");return}lock.current=true;setPending(true);onBusyChange(true);setError("");try{await createPersonalWorkAction({title:title.trim(),note:note.trim(),workType:"EVENT",domain:"GENERAL",categoryKey:"GENERAL",dueAt:null,scheduledEndAt:null,reminderMinutes:null,targets:[],tags:[],eventAudienceKeys:keys,eventRequestId:requestId.current??(requestId.current=crypto.randomUUID())});onCreated()}catch(e){setError(e instanceof Error?e.message:"Chưa gửi được sự kiện. Nội dung được giữ lại.")}finally{lock.current=false;setPending(false);onBusyChange(false)}}
+ return <div className={styles.flow} style={ADMIN_MANAGEMENT_STYLE} aria-label="Tạo sự kiện thông báo"><p className={styles.meta}>Thông báo cho nhóm, theo dõi người đã xem.</p><label className={styles.field}><span>Tiêu đề</span><input autoFocus className={styles.input} aria-label="Tên sự kiện" placeholder="Ví dụ: Thông báo nghỉ lễ sắp tới" maxLength={500} value={title} onChange={e=>setTitle(e.target.value)} disabled={pending}/></label><label className={styles.field}><span>Nội dung</span><textarea className={styles.input} aria-label="Nội dung sự kiện" maxLength={10000} value={note} onChange={e=>setNote(e.target.value)} disabled={pending}/></label><PersonalEventAudiencePicker keys={keys} onChange={setKeys} disabled={pending}/>{error&&<p role="alert" className={styles.error}>{error}</p>}<div><AdminButton type="button" variant="primary" disabled={pending||!title.trim()||!keys.length} onClick={()=>void send()}>{pending?"Đang gửi…":"Gửi sự kiện"}</AdminButton></div></div>;
+}

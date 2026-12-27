@@ -1,0 +1,15 @@
+.flow { display:flex; flex-direction:column; gap:16px; color:var(--am-text); font-size:14px; line-height:20px; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field > span,.meta { font-size:12px; line-height:16px; color:var(--am-muted); }
+.input { width:100%; max-width:100%; min-height:36px; border:1px solid var(--am-border); border-radius:8px; padding:8px 12px; background:var(--am-canvas); color:var(--am-text); font:inherit; }
+textarea.input { min-height:96px; resize:vertical; }
+.input:focus-visible { outline:2px solid var(--am-ring); outline-offset:2px; }
+.groups { display:flex; flex-wrap:wrap; gap:8px; }
+.receivers { display:flex; flex-direction:column; gap:8px; max-height:300px; overflow:auto; }
+.receiver { display:flex; align-items:center; gap:8px; min-height:40px; }
+.receiver > span:first-of-type { flex:1; min-width:0; }
+.body { white-space:pre-wrap; overflow-wrap:anywhere; }
+.error { color:var(--am-error); }
+@media(max-width:600px) { .input { min-height:44px; font-size:16px; } }
+
+.groups > button { max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; text-align:left; }
