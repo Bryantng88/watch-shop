@@ -65,7 +65,17 @@ blocks, borders or shadows. Hover/focus retain the shared focus surface and ring
 Keep the existing stretched destination link, fixed trailing12/16 time,44px touch
 read controls, centered day labels and accessible high-priority marker. The time
 tooltip retains group/actor/full timestamp; unavailable reasons stay in the line.
-Do not parse titles to invent categories, merge events or change read/permission rules.
+Unread rows use semibold for the entire text line, including object title and time;
+read rows use regular, quieter text. Viewport visibility or dwell never marks a
+notice read. Only a positioned, visible full-content tooltip (mouse hover or
+keyboard focus), opening its destination, or an explicit read control does so.
+Hover intent only delays showing the tooltip, never writes before it is visible.
+Use shared AdminTooltip with a scrollable full-text body; preserve hover into the
+preview and Escape dismissal. Failed writes keep the unread styling and offer
+explicit retry. Touch opens details without synthetic hover. In the Unread filter,
+keep a previewed row present until its preview closes, then remove the now-read row.
+Keep owner/active-tab/history guards. Do not parse titles to invent categories or
+merge events. Notification delivery and authorization are unchanged.
 
 Parent Work scheduling uses two date fields (start/end). Only a same-day range
 shows start time and duration in hours; leaving time empty preserves an all-day

@@ -131,7 +131,7 @@
   border: 0;
   border-radius: 0;
 }
-.card[data-unread="true"] h3 { font-weight: 600; color: var(--admin-color-text, #020617); }
+.card[data-unread="true"] h3,.card[data-unread="true"] .line p,.card[data-unread="true"] footer { font-weight: 600; color: var(--admin-color-text, #020617); }
 .cardTop { display: contents; }
 .line { grid-column: 2; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 20px; }
 .line h3 { display: inline; margin: 0; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--admin-color-body, #334155); }
@@ -255,3 +255,8 @@
 :global(html[data-admin-appearance="dark"]) .card{background:var(--admin-color-canvas,#141c26)}
 
 .card[data-unread="true"] .openHint{display:none}
+
+.fullPreview { white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; }
+.fullPreview strong { display: block; font-weight: 600; }
+.fullPreview p { margin: 8px 0; white-space: pre-wrap; }
+.fullPreview small { color: var(--admin-color-muted, #64748b); font-size: 12px; line-height: 16px; }

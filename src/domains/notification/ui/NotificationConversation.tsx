@@ -2,7 +2,7 @@
 import {AdminWorkspaceHeader,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {NotificationPreferencesDialog} from "./NotificationPreferencesDialog";
 import {Settings2} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminTooltip } from "@/domains/shared/ui/admin-design-contract/AdminTooltip";
 import {
   AdminPanel,
   ADMIN_PANEL,
@@ -65,6 +66,42 @@ export function NotificationConversation({
   summary?: InboxPage | null;
 }) {
   const [preferencesOpen,setPreferencesOpen]=useState(false);
+  const previewId = useId();
+  const pointerFocus = useRef(false);
+  const [preview, setPreview] = useState<{id:string;anchor:HTMLElement}|null>(null);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keepPreview = useCallback(() => { clearTimeout(closeTimer.current); }, []);
+  const closePreview = useCallback(() => {
+    clearTimeout(previewTimer.current);
+    clearTimeout(closeTimer.current);
+    setPreview(null);
+  }, []);
+  const leavePreview = useCallback(() => {
+    clearTimeout(previewTimer.current);
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setPreview(null), 150);
+  }, []);
+  const showPreview = (id:string, anchor:HTMLElement, immediate=false) => {
+    clearTimeout(previewTimer.current);
+    clearTimeout(closeTimer.current);
+    if (immediate) setPreview({id,anchor});
+    else previewTimer.current = setTimeout(() => setPreview({id,anchor}), 250);
+  };
+  useEffect(() => () => { clearTimeout(previewTimer.current); clearTimeout(closeTimer.current); }, []);
+  useEffect(() => {
+    const keyboard = (event:KeyboardEvent) => { if(event.key === "Tab") pointerFocus.current = false; };
+    document.addEventListener("keydown", keyboard, true);
+    return () => document.removeEventListener("keydown", keyboard, true);
+  }, []);
+
+  useEffect(() => {
+    if (!preview) return;
+    const dismiss = (event:KeyboardEvent) => { if(event.key === "Escape") closePreview(); };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [preview,closePreview]);
+
   const [page, setPage] = useState<InboxPage | null>(null),
     [loading, setLoading] = useState(false),
     [loadingMore, setLoadingMore] = useState(false),
@@ -103,6 +140,7 @@ export function NotificationConversation({
     if (query.trim()) p.set("q", query.trim());
     return p.toString();
   }, [category, view, query]);
+  useEffect(() => { closePreview(); }, [params,active,filters,preferencesOpen,closePreview]);
   const load = useCallback(
     async (append = false, background = false) => {
       if (!activeRef.current) return;
@@ -280,7 +318,7 @@ export function NotificationConversation({
         Math.min(box.bottom, clip.bottom, window.innerHeight) -
           Math.max(box.top, clip.top, 0),
       );
-    return box.height > 0 && visible / box.height >= 0.6;
+    return box.height > 0 && visible > 0;
   }, []);
   const markRead = useCallback(
     (id: string, manual = false) => {
@@ -331,53 +369,12 @@ export function NotificationConversation({
     },
     [onRefreshSummary, readable],
   );
-  useEffect(() => {
-    if (!active || filters || view === "unread" || view === "archived" || !root.current) return;
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const scan = () => {
-      for (const item of page?.items || []) {
-        if (item.isRead || failed.current.has(item.id)) continue;
-        if (readable(item.id)) {
-          if (!timers.has(item.id))
-            timers.set(
-              item.id,
-              setTimeout(() => {
-                timers.delete(item.id);
-                if (readable(item.id)) markRead(item.id);
-              }, 900),
-            );
-        } else {
-          clearTimeout(timers.get(item.id));
-          timers.delete(item.id);
-        }
-      }
-    };
-    const node = root.current,
-      observer = new IntersectionObserver(scan, {
-        root: node,
-        threshold: [0, 0.6, 1],
-      });
-    node
-      .querySelectorAll("[data-notification-id]")
-      .forEach((element) => observer.observe(element));
-    node.addEventListener("scroll", scan, { passive: true });
-    window.addEventListener("focus", scan);
-    document.addEventListener("visibilitychange", scan);
-    scan();
-    return () => {
-      observer.disconnect();
-      for (const timer of timers.values()) clearTimeout(timer);
-      node.removeEventListener("scroll", scan);
-      window.removeEventListener("focus", scan);
-      document.removeEventListener("visibilitychange", scan);
-    };
-  }, [active, filters, view, page?.items, markRead, readable]);
   const items = useMemo(
     () =>
       [...(page?.items || [])]
         .filter((item) =>
           view === "unread"
-            ? !item.isRead
+            ? !item.isRead || preview?.id === item.id
             : view === "read"
               ? item.isRead
               : true,
@@ -387,8 +384,9 @@ export function NotificationConversation({
             Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
             a.id.localeCompare(b.id),
         ),
-    [page?.items, view],
+    [page?.items, view, preview?.id],
   );
+  const previewItem = preview ? page?.items.find(item=>item.id===preview.id) : null;
   const label =
       NOTIFICATION_CATEGORIES.find((item) => item.value === category)?.label ||
       "Tất cả",
@@ -539,6 +537,11 @@ export function NotificationConversation({
                 data-notification-id={item.id}
                 data-unread={!item.isRead || undefined}
                 className={styles.card}
+                onPointerEnter={event=>{if(event.pointerType === "mouse") showPreview(item.id,event.currentTarget);}}
+                onPointerLeave={leavePreview}
+                onPointerDown={()=>{pointerFocus.current=true;}}
+                onFocus={event=>{if(!pointerFocus.current && (event.target as HTMLElement).matches("a:focus-visible")) showPreview(item.id,event.currentTarget,true);}}
+                onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget)) leavePreview();}}
               >
                 <div className={styles.cardTop}>
                   {item.imageUrl ? (
@@ -554,8 +557,8 @@ export function NotificationConversation({
                       <SystemIdentityIcon iconId={iconId} variant="line" size={20} />
                     </span>
                   )}
-                  <div className={styles.line} title={[item.message, item.title, item.unavailableReason].filter(Boolean).join("\n")}>
-                    <h3>{item.destination ? <Link className={styles.open} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.message.trim() || item.title}</Link> : item.message.trim() || item.title}</h3>
+                  <div className={styles.line}>
+                    <h3>{item.destination ? <Link className={styles.open} aria-describedby={preview?.id===item.id?previewId:undefined} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.message.trim() || item.title}</Link> : item.message.trim() || item.title}</h3>
                     <p>{item.message.trim() ? item.title : ""}{!item.destination && <span className={styles.unavailable}> · {item.unavailableReason || "Không có liên kết chi tiết."}</span>}</p>
                   </div>
                   {!item.isRead&&<AdminButton {...button} className={styles.readAction} aria-label={`Đánh dấu đã đọc: ${item.title}`} title="Đánh dấu đã đọc" onClick={()=>markRead(item.id,true)}>
@@ -573,6 +576,14 @@ export function NotificationConversation({
           );
         })}
       </div>
+      {preview && previewItem && active && !filters && !preferencesOpen && <AdminTooltip key={preview.id} id={previewId} anchor={preview.anchor} scrollable onPointerEnter={keepPreview} onPointerLeave={leavePreview} onShown={()=>markRead(previewItem.id)}>
+        <div className={styles.fullPreview}>
+          <strong>{previewItem.title}</strong>
+          <p>{previewItem.message}</p>
+          {previewItem.unavailableReason && <p>{previewItem.unavailableReason}</p>}
+          <small>{previewItem.group} · {previewItem.actor || "Hệ thống"} · {chatFullTime(previewItem.createdAt)}</small>
+        </div>
+      </AdminTooltip>}
       <div className={styles.systemNote}>
         <Bell size={13} />
         Thông báo tự động · Nội dung theo quyền của bạn
