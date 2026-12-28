@@ -27,14 +27,25 @@ uses a subtle neutral background only: no blue left stripe, inset selection line
 or outlined flash card. Preserve keyboard focus indication and existing selection
 semantics. Chat rows never paint their old bounds over the newly opened thread.
 
-Sent chat replies show a muted reply label and single-line, ellipsized neutral
-excerpt above the answer bubble, capped at 240px and the available message width.
+Sent chat replies show a muted reply label and a readable, at-most-two-line neutral
+excerpt above the answer bubble, capped at 280px and the available message width.
+Textless originals show authorized business type/title or image/file names instead
+of a generic placeholder. Include a small 32px lazy thumbnail when available; the
+excerpt text remains readable if the image fails. Build previews only from the
+original message's currently authorized references and ready, nondeleted files.
+Keep the existing same-conversation and visible-history boundaries.
 The excerpt has no accent stripe or nested bordered card; it never stretches the
 colored answer bubble. Incoming avatars align with the answer, not the excerpt.
 Use this same presentation for workspace, dock, phone, both appearance themes and
 both own-bubble styles. Image replies retain their unframed image silhouette.
 Keep full quote text available on hover, the existing reply snapshot/send payload,
 and the separate composer cancellation/draft behavior unchanged.
+Opening or reopening a normal chat follows the latest message, including cached
+threads and content that grows after images or asynchronous cards load. Keep
+following while the user stays at the end; deliberate upward scrolling by wheel,
+touch, keyboard or scrollbar pauses following. Explicit history/search jumps keep
+their selected anchor until the user returns to the latest messages.
+
 Direct-chat recent activity has a small static success-green dot and soft halo
 beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,
@@ -45,6 +56,11 @@ business group, retaining real photo thumbnails. Read items use a clear canvas
 surface; unread items have a restrained focus tint and blue read-action dot,
 without a left accent stripe. Titles and body use text/body tokens; only category
 and actor/time metadata are muted. Midnight retains borderless list surfaces.
+The conversation feed has a centered reading column (up to 760px), left-aligned
+day separators and flat read rows. Use the shared 40px group identity, focus-title
+and body typography, and a clear blue “Xem chi tiết” navigation cue. This cue
+belongs to the existing stretched title link, without adding a second action.
+Unread rows use the full focus surface and their existing blue read control.
 Do not invent categories from notification titles or change read/permission rules.
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share

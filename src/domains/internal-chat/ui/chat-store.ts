@@ -2,6 +2,7 @@
 import {subscribeNotificationPush,NOTIFICATION_REFRESH_MS} from "@/domains/notification/ui/push-refresh";
 import { createChatSound } from "./chat-sound";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
+import { chatReplyImage } from "../shared/chat-reply-preview";
 import {INBOX_CHANGED,parseInboxPage,type InboxPage} from "@/domains/notification/shared/inbox";
 import {NOTIFICATION_CONVERSATION_ID} from "@/domains/notification/shared/conversation";
 import { boundedMessageWindow } from "../shared/chat-window";
@@ -284,6 +285,7 @@ export function createChatStore(userId: string) {
                     0,
                     100,
                   ),
+                  ...(chatReplyImage(draft.replyTo.imageUrl) ? { imageUrl: chatReplyImage(draft.replyTo.imageUrl) } : {}),
                 }
               : null,
         };

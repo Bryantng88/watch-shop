@@ -8,11 +8,18 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
  const common={id:'group',kind:'COMMON',name:'Vintic',memberIds:['owner','peer'],accessRevision:'group:1',version:1,latestSequence:'60',lastReadSequence:'0',unreadCount:1,lastMessage:latest,muted:false};
  const rooms=[common,{...common,id:'direct',kind:'DIRECT',name:'Đạt',other:peer,accessRevision:'direct'},{...common,id:'vault',kind:'DIRECT',isVault:true,unreadCount:120,name:'Kho riêng',other:owner,lastMessage:{...latest,senderId:null,isBen:true,senderName:'Thành viên',body:'Ben đã trả lời yêu cầu này.'}}];
  const rows=Array.from({length:60},(_,i)=>({id:'m'+i,sequence:String(i+1),conversationId:'group',sender:i%2?owner:peer,requestId:'request'+i,body:`Tin ${i} · Nội dung đủ dài để kiểm tra cuộn khi mở bàn phím trên điện thoại.`,createdAt:new Date(Date.now()-(60-i)*60000).toISOString(),mentionedUserIds:[],references:[],attachments:[],replyTo:null}));
+ const pendingImages=new Set();let holdImages=false;
+ const photo='<svg xmlns="http://www.w3.org/2000/svg" width="220" height="1600"><rect width="220" height="1600" fill="#c7d5dc"/><circle cx="110" cy="800" r="80" fill="#546675"/></svg>';
+ const releaseImages=()=>{holdImages=false;for(const response of pendingImages)response.end(photo);pendingImages.clear();};
  const server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://localhost'),json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
+  if(u.pathname==='/slow-photo.svg'){res.setHeader('Content-Type','image/svg+xml');res.setHeader('Cache-Control','no-store');if(holdImages){pendingImages.add(res);res.once('close',()=>pendingImages.delete(res));return;}return res.end(photo);}
   if(u.pathname==='/app.js'){res.setHeader('Content-Type','text/javascript');return res.end(built.outputFiles.find(f=>f.path.endsWith('.js')).text)}
   if(u.pathname.startsWith('/api/')){
    if(req.method==='POST')return json({ok:true,sequence:'0'});
-   if(u.searchParams.has('conversationId'))return json({items:u.searchParams.has('around')?rows.slice(10,25):rows,hasOlder:false,hasNewer:u.searchParams.has('around'),readStates:[],recipientIds:['owner','peer'],typing:[{userId:'peer',name:'Đạt',avatarUrl:null,expiresAt:new Date(Date.now()+60000).toISOString()}]});
+   if(u.searchParams.has('conversationId')){
+    const token=new URL(req.headers.referer||'http://fixture').searchParams.get('lateImages'),pageRows=token?rows.map((row,i)=>i>=57&&i<59?{...row,attachments:[{id:'photo-'+i,name:'Ảnh tải chậm '+i,mimeType:'image/svg+xml',size:photo.length,url:'/slow-photo.svg?token='+encodeURIComponent(token)+'&image='+i}]}:row):rows;
+    return json({items:u.searchParams.has('around')?pageRows.slice(10,25):pageRows,hasOlder:false,hasNewer:u.searchParams.has('around'),readStates:[],recipientIds:['owner','peer'],typing:[{userId:'peer',name:'Đạt',avatarUrl:null,expiresAt:new Date(Date.now()+60000).toISOString()}]});
+   }
    return json({userId:'owner',people,conversations:rooms,canCreateGroup:false,managedGroups:[],managedGroup:null});
   }
   res.setHeader('Content-Type','text/html');res.end('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font:14px Arial}*{box-sizing:border-box}main{height:100dvh;overflow:hidden}#root{height:100%}</style><main><div id="root"></div></main><script src="/app.js"></script>');});
@@ -38,5 +45,28 @@ const {build}=require('../lib/admin-fixture-esbuild.cjs'),{chromium}=require(pro
   await input.blur();await scroller.evaluate(e=>{e.scrollTop=100;e.dispatchEvent(new Event('scroll'));});await p.getByRole('button',{name:'Về danh sách hội thoại',exact:true}).click();await roster.getByRole('button',{name:'Vintic',exact:true}).click();await bottom();await input.focus();
 
   await input.blur();await p.evaluate(()=>window.chatStore.around('group','m15'));await p.getByRole('button',{name:'Về tin nhắn mới nhất',exact:true}).waitFor();await input.focus();await p.getByRole('button',{name:'Về tin nhắn mới nhất',exact:true}).waitFor({state:'detached'});await bottom();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await p.close();
- }console.log('PASS sender-aware roster; focus/re-tap, keyboard resize bottom pin, manual history scrolling, history return at 320/390/600');}finally{await browser.close();await new Promise(r=>server.close(r));}
+ }
+ for(const width of [390,1440])for(const readingOlder of [false,true]){
+  holdImages=true;const p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+  await p.goto(origin+'/?lateImages='+width+'-'+readingOlder);const roster=p.getByRole('navigation',{name:'Danh sách hội thoại'});await roster.getByRole('button',{name:'Vintic',exact:true}).click();await p.getByRole('article').last().waitFor();
+  const scroller=p.locator('[class*=messages]').filter({has:p.getByRole('article')}).first(),images=scroller.locator('img[alt^="Ảnh tải chậm"]');
+  const bottom=()=>p.waitForFunction(()=>{const article=document.querySelector('article[data-message-id]'),root=article?.parentElement;return root&&root.scrollHeight-root.scrollTop-root.clientHeight<4;},null,{timeout:4000});
+  await bottom();assert.equal(await images.count(),2);
+  await new Promise((resolve,reject)=>{const started=Date.now(),timer=setInterval(()=>{if(pendingImages.size>=2){clearInterval(timer);resolve();}else if(Date.now()-started>4000){clearInterval(timer);reject(Error('delayed images were not requested'));}},20)});
+  if(readingOlder)await scroller.evaluate(e=>{e.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:-100}));e.scrollTop=100;e.dispatchEvent(new Event('scroll'));});
+  releaseImages();await images.evaluateAll(es=>Promise.all(es.map(image=>image.complete?Promise.resolve():new Promise(resolve=>image.addEventListener('load',resolve,{once:true})))));
+  if(readingOlder){await p.waitForTimeout(80);assert(await scroller.evaluate(e=>e.scrollTop<150),'late images must not pull someone reading older messages to the bottom');}
+  else{
+   await bottom();
+   const composer=p.getByRole('textbox',{name:'Nội dung tin nhắn',exact:true});await composer.focus();await composer.blur();
+   await scroller.getByRole('article').last().evaluate(e=>{const detail=document.createElement('div');detail.style.height='240px';detail.textContent='Nội dung tải muộn';e.append(detail);});
+   await bottom();
+   await scroller.evaluate(e=>{e.scrollTop=100;e.dispatchEvent(new Event('scroll'));});
+   await scroller.getByRole('article').last().evaluate(e=>{e.lastElementChild.style.height='400px';});await p.waitForTimeout(80);assert(await scroller.evaluate(e=>e.scrollTop<150),'intentional scrollbar/keyboard-style upward scrolling cancels following');
+   if(width<=760)await p.getByRole('button',{name:'Về danh sách hội thoại',exact:true}).click();await roster.getByRole('button',{name:'Nhắn riêng với Đạt',exact:true}).click();await p.getByRole('article').last().waitFor();await bottom();
+   if(width<=760)await p.getByRole('button',{name:'Về danh sách hội thoại',exact:true}).click();await roster.getByRole('button',{name:'Vintic',exact:true}).click();await bottom();
+  }
+  assert.deepEqual(errors,[]);await p.close();
+ }
+ console.log('PASS sender-aware roster; focus/re-tap, keyboard resize, history return, delayed images/content on entry, manual reading preserved, cached conversation reopen; 320/390/600/1440');}finally{releaseImages();await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});

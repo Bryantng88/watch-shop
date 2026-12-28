@@ -112,6 +112,7 @@ jobs:
       - run: node --import tsx --test src/domains/shared/ui/navigation/mobile-business-routes.test.ts
       - run: node --import tsx --test src/domains/internal-chat/server/ben-conversation-context.test.ts
       - run: node scripts/internal-chat/vault-reply-context.cjs
+      - run: node scripts/internal-chat/reply-preview.cjs
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/check-chat-sound-policy.cjs
       - run: node scripts/check-chat-receipt-batch.cjs

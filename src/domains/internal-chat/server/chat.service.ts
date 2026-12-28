@@ -1,5 +1,7 @@
 import {chatMentionIds} from "../shared/chat-mentions";
 import { CHAT_RECEIPT_BATCH_LIMIT } from "../shared/chat-delivery";
+import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
+import { chatReplyPreview } from "../shared/chat-reply-preview";
 import { recordChatActivity } from "./chat-presence.service";
 import {chatTypingPeople} from "./chat-typing.service";
 import {waitingVaultBenConversation} from "./vault-ben-continuation";
@@ -242,6 +244,13 @@ export async function chatMessages(
           conversationId: true,
           sequence: true,
           body: true,
+          references: true,
+          attachments: {
+            where: { ready: true, deletionQueuedAt: null },
+            select: { id: true, name: true, mimeType: true },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: CHAT_ATTACHMENT_LIMIT,
+          },
           sender: { select: { name: true } },
         },
       },
@@ -273,12 +282,14 @@ export async function chatMessages(
     const parsed = chatReferenceInput.array().max(5).safeParse(raw);
     return parsed.success ? parsed.data : [];
   };
-  for (const row of page)
-    for (const ref of references(row.references)) {
+  for (const row of page) {
+    const quote = row.replyTo?.conversationId === id && row.replyTo.sequence > conversation.visibleAfterSequence ? row.replyTo : null;
+    for (const source of quote ? [row, quote] : [row]) for (const ref of references(source.references)) {
       const key = ref.type + ":" + ref.id;
       if (!referenceMap.has(key))
         referenceMap.set(key, resolveChatReference(prisma, ref, actor));
     }
+  }
   const [benReplies,benRequest,typing]=await Promise.all([projectChatBenReplies(page.map(m=>m.id),conversation,actor),prisma.internalChatBenInvocation.findFirst({
     where:{requesterId:actor.id,status:{in:["PENDING","STARTED"]},source:{conversationId:id,senderId:actor.id,sequence:{gt:conversation.visibleAfterSequence}},...(conversation.kind==="COMMON"?{requesterMembershipId:conversation.activeMembership?.id||null}:{})},
     select:{status:true,assistantConversationId:true},orderBy:{source:{sequence:"desc"}},
@@ -294,38 +305,47 @@ export async function chatMessages(
     })),
     recipientIds,
     items: await Promise.all(
-      page.map(async (m) => ({
-        id: m.id,
-        sequence: String(m.sequence),
-        conversationId: id,
-        requestId: m.requestId,
-        recipientSnapshotKnown: m.recipientSnapshotKnown,
-        sender: m.sender ? chatPerson(m.sender) : null,
-        body: benReplies.get(m.id)?.body ?? m.body,
-        ben: benReplies.get(m.id)?.ben,
-        createdAt: m.createdAt.toISOString(),
-        mentionedUserIds: m.mentionedUserIds,
-        references: await Promise.all(
-          references(m.references).map(
-            (ref) => referenceMap.get(ref.type + ":" + ref.id)!,
+      page.map(async (m) => {
+        const quote = m.replyTo?.conversationId === id && m.replyTo.sequence > conversation.visibleAfterSequence ? m.replyTo : null;
+        const preview = quote ? chatReplyPreview({
+          body: quote.body,
+          references: await Promise.all(references(quote.references).map(ref => referenceMap.get(ref.type + ":" + ref.id)!)),
+          attachments: quote.attachments.map(file => ({ ...file, url: `/api/admin/internal-chat/files/${encodeURIComponent(file.id)}` })),
+        }) : null;
+        return {
+          id: m.id,
+          sequence: String(m.sequence),
+          conversationId: id,
+          requestId: m.requestId,
+          recipientSnapshotKnown: m.recipientSnapshotKnown,
+          sender: m.sender ? chatPerson(m.sender) : null,
+          body: benReplies.get(m.id)?.body ?? m.body,
+          ben: benReplies.get(m.id)?.ben,
+          createdAt: m.createdAt.toISOString(),
+          mentionedUserIds: m.mentionedUserIds,
+          references: await Promise.all(
+            references(m.references).map(
+              (ref) => referenceMap.get(ref.type + ":" + ref.id)!,
+            ),
           ),
-        ),
-        replyTo:
-          m.replyTo?.conversationId === id && m.replyTo.sequence > conversation.visibleAfterSequence
-            ? {
-                id: m.replyTo.id,
-                body: m.replyTo.body.slice(0, 300),
-                senderName: m.replyTo.sender?.name || "Thành viên",
-              }
-            : null,
-        attachments: m.attachments.map((a) => ({
-          id: a.id,
-          name: a.name,
-          mimeType: a.mimeType,
-          size: a.size,
-          url: `/api/admin/internal-chat/files/${encodeURIComponent(a.id)}`,
-        })),
-      })),
+          replyTo:
+            quote && preview
+              ? {
+                  id: quote.id,
+                  body: preview.text,
+                  senderName: quote.sender?.name || "Thành viên",
+                  ...(preview.imageUrl ? { imageUrl: preview.imageUrl } : {}),
+                }
+              : null,
+          attachments: m.attachments.map((a) => ({
+            id: a.id,
+            name: a.name,
+            mimeType: a.mimeType,
+            size: a.size,
+            url: `/api/admin/internal-chat/files/${encodeURIComponent(a.id)}`,
+          })),
+        };
+      }),
     ),
     hasOlder: after === undefined && rows.length > 30,
     hasNewer: options.around

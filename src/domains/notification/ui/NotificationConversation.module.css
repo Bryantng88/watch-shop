@@ -7,7 +7,7 @@
   height: 100%;
   color: var(--admin-color-text, #18283c);
   background: var(--admin-color-canvas, #fff);
-  font-size: 13px;
+  font-size: 14px;
 }
 .header { color:inherit; }
 .header > button {
@@ -37,7 +37,10 @@
   align-items: center;
   justify-content: space-between;
   min-height: 40px;
-  padding: 4px 0;
+  box-sizing: border-box;
+  width: min(100%, 792px);
+  margin-inline: auto;
+  padding: 4px 16px;
   gap: 8px;
   flex: none;
 }
@@ -67,7 +70,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 760px;
+  margin: 0 auto 8px;
   padding: 4px 8px;
   border: 1px solid var(--admin-color-divider, #dce4ee);
   border-radius: 9px;
@@ -97,30 +103,34 @@
   overflow-anchor: auto;
   padding: 0 16px 16px;
 }
+.entry { width: 100%; max-width: 760px; margin-inline: auto; }
 .day {
-  width: fit-content;
-  margin: 14px auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--admin-color-softSurface, #f6f8fb);
-  color: var(--admin-color-muted, #6b7b8f);
-  font-size: 11px;
-  line-height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 8px;
+  color: var(--admin-color-body, #334155);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
 }
+.day::after { content: ""; flex: 1; border-bottom: 1px solid var(--admin-color-divider, #e2e8f0); }
 .card {
   position: relative;
-  width: min(100%, 640px);
+  width: 100%;
   box-sizing: border-box;
-  margin: 0 0 10px;
-  padding: 14px 14px 12px 62px;
+  margin: 0 0 4px;
+  padding: 16px 16px 14px 72px;
   background: var(--admin-color-canvas, #fff);
-  border-radius: 10px;
-  border: 1px solid var(--admin-color-divider, #dce4ee);
+  border-radius: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--admin-color-divider, #e2e8f0);
 }
 .card[data-unread="true"] {
-  background: color-mix(in srgb,var(--admin-color-focusSurface,#edf3fb) 65%,var(--admin-color-canvas,#fff));
-  border-color: var(--admin-color-focusDivider,#dbeafe);
+  background: var(--admin-color-focusSurface, #eff6ff);
+  border-color: transparent;
 }
+.card[data-unread="true"] h3 { font-weight: 700; }
 .cardTop {
   display: flex;
   align-items: flex-start;
@@ -132,28 +142,29 @@
 }
 .cardTop small {
   display: block;
-  color: var(--admin-color-muted, #6b7b8f);
-  font-size: 11px;
-  font-weight: 500;
-  margin-bottom: 4px;
+  color: color-mix(in srgb,var(--notification-accent,#2563eb) 45%,var(--admin-color-text,#020617));
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
 .cardTop h3 {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .kindIcon,
 .photo {
   position: absolute;
-  top: 14px;
-  left: 12px;
+  top: 16px;
+  left: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   overflow: hidden;
   border-radius: 10px;
   background: transparent;
@@ -161,8 +172,8 @@
 }
 .kindIcon svg,
 .photo svg {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
 }
 .photo img {
   width: 100%;
@@ -174,47 +185,42 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin: 4px 0 6px;
-  line-height: 1.5;
+  margin: 6px 0 10px;
+  line-height: 20px;
   color: var(--admin-color-body, #334155);
-  font-size: 13px;
+  font-size: 14px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   flex: none;
   border-radius: 50%;
   background: var(--admin-color-link, #2563eb);
-  box-shadow: 0 0 0 2px color-mix(in srgb,var(--admin-color-link,#2563eb) 12%,transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--admin-color-link,#2563eb) 14%,transparent);
 }
 .dot[data-read="true"] {
   opacity: 0;
 }
 .attention {
-  color: var(--admin-color-warning,#a16207);
+  color: var(--admin-color-attention,#c2410c);
   font-weight: 600;
 }
 .card footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   min-height: 24px;
   color: var(--admin-color-muted, #6b7b8f);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
 }
-.card footer button {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  min-height: 28px;
-  border: 0;
-  background: transparent;
-  color: var(--admin-color-link, #3478ca);
-  cursor: pointer;
-}
+.card footer time { white-space: nowrap; }
+.card footer > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.openHint { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--admin-color-link, #1d4ed8); font-weight: 600; pointer-events: none; }
 .open {
   color: inherit;
   text-decoration: none;
@@ -224,12 +230,11 @@
 .card:has(.open:hover) { background: var(--admin-color-focusSurface, #edf3fb); }
 .open:focus-visible { outline: none; }
 .card:has(.open:focus-visible) { outline: 2px solid var(--admin-color-link, #3478ca); outline-offset: -2px; }
-.card footer button { position: relative; z-index: 1; }
 .cardTop .dot { margin-top: 6px; }
 .unavailable {
   display: block;
   color: var(--admin-color-muted, #6b7b8f);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .older {
@@ -286,13 +291,13 @@
     background: rgb(255 255 255 / 12%);
   }
   .tools {
-    padding: 4px 12px;
+    padding: 4px 16px;
   }
   .tools button {
     min-height: 36px;
   }
   .search {
-    margin: 0 16px 8px;
+    margin: 0 auto 8px;
   }
   .search input {
     font-size: 16px;
@@ -301,21 +306,21 @@
     padding: 0 16px 12px;
   }
   .card {
-    padding: 12px 12px 12px 60px;
+    padding: 14px 12px 12px 68px;
   }
+  .kindIcon,.photo { top: 14px; left: 12px; }
   .cardTop h3 {
-    font-size: 14px;
+    font-size: 16px;
   }
   .cardTop small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .card > p {
     font-size: 14px;
   }
   .card footer {
-    font-size: 11px;
+    font-size: 12px;
   }
-  .card footer button { min-width: 44px; min-height: 44px; margin: -10px -8px -10px 0; }
   .systemNote {
     padding: 12px 8px max(12px, env(safe-area-inset-bottom));
     font-size: 11px;
@@ -325,7 +330,7 @@
 @media(max-width:760px){.header{--workspace-heading-color:var(--admin-chat-header-text,#fff)}}
 
 /* One read-state position: unread dot becomes its action on hover/focus. */
-.cardTop .readAction{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:28px;padding:0;margin:-4px -4px 0 0;border:0;border-radius:50%;background:transparent;color:var(--admin-color-link,#3478ca);cursor:pointer}
+.cardTop .readAction{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:32px;height:32px;min-height:32px;padding:0;margin:-6px -4px 0 0;border:0;border-radius:50%;background:transparent;color:var(--admin-color-link,#3478ca);cursor:pointer}
 .readAction .dot,.readAction .readCheck{grid-area:1/1;margin:0}
 .readAction .readCheck{opacity:0}
 .readAction:hover .dot,.readAction:focus-visible .dot{opacity:0}
@@ -333,5 +338,5 @@
 .readAction:focus-visible{outline:2px solid var(--admin-color-link,#3478ca);outline-offset:2px}
 @media(pointer:coarse){.cardTop .readAction{width:44px;height:44px;min-height:44px;margin:-10px -10px -6px 0}}
 
-:global(html[data-admin-appearance="dark"]) .card{border-color:transparent;background:var(--admin-color-softSurface,#1c2735)}
+:global(html[data-admin-appearance="dark"]) .card{border-color:transparent;background:var(--admin-color-canvas,#11191f)}
 :global(html[data-admin-appearance="dark"]) .card[data-unread="true"]{background:var(--admin-color-focusSurface,#20354e)}

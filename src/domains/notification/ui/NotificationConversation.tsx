@@ -2,10 +2,11 @@
 import {AdminWorkspaceHeader,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {NotificationPreferencesDialog} from "./NotificationPreferencesDialog";
 import {Settings2} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Bell,
   Check,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { ADMIN_UI_FOUNDATION as foundation } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import {
   AdminPanel,
   ADMIN_PANEL,
@@ -528,7 +530,7 @@ export function NotificationConversation({
         {items.map((item, index) => {
           const iconId = item.kindLabel === "Hệ thống" ? "system" : icons[item.group] || "notification";
           return (
-            <div key={item.id}>
+            <div key={item.id} className={styles.entry}>
               {(index === 0 ||
                 chatDay(items[index - 1].createdAt) !==
                   chatDay(item.createdAt)) && (
@@ -538,6 +540,7 @@ export function NotificationConversation({
                 data-notification-id={item.id}
                 data-unread={!item.isRead || undefined}
                 className={styles.card}
+                style={{ "--notification-accent": foundation.identityIcon.colors[iconId] } as CSSProperties}
               >
                 <div className={styles.cardTop}>
                   {item.imageUrl ? (
@@ -579,7 +582,7 @@ export function NotificationConversation({
                       {chatClock(item.createdAt)}
                     </time>
                   </span>
-
+                  {item.destination && <span className={styles.openHint} aria-hidden="true">Xem chi tiết<ArrowUpRight size={14}/></span>}
                 </footer>
                 {!item.destination&&<small className={styles.unavailable}>{item.unavailableReason || "Không có liên kết chi tiết."}</small>}
               </article>
