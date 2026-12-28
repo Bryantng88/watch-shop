@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS fixture runner, no live business API. */
 // Actual OpenTargetAction + same-origin iframe; unrelated business modules are
 // fixture adapters. No business API is called by this browser test.
 const fs = require("node:fs/promises");
@@ -55,12 +56,12 @@ const { chromium } = require(
         "export function useAppDialog(){return {confirm:async()=>{window.confirmations++;return window.allowClose}}}";
     mocks.set(name, body);
   }
-  const tmp = await fs.mkdtemp("/tmp/media-close-");
+  const tmp = await fs.mkdtemp(path.join(require("node:os").tmpdir(), "media-close-"));
   await esbuild.build({
     stdin: {
       resolveDir: root,
       loader: "tsx",
-      contents: `import React from 'react';import{createRoot}from'react-dom/client';import{OpenTargetAction}from'${file}';window.reloads=0;window.transitions=0;window.confirmations=0;window.allowClose=true;window.fixtureRouter={refresh:()=>window.reloads++,push:()=>{}};createRoot(document.getElementById('app')).render(React.createElement(OpenTargetAction,{queueItem:{id:'binding',href:'/editor',targetId:'watch',targetType:'WATCH',status:'IN_PROGRESS',preview:{title:'Fixture watch'}},transition:{metadata:{intent:'OPEN_TARGET',presentation:'MODAL',targetMode:new URLSearchParams(location.search).has('legacy')?'edit':'media'}},className:'',onRefreshRequested:()=>window.reloads++,onTransitionApplied:()=>window.transitions++}));`,
+      contents: `import React from 'react';import{createRoot}from'react-dom/client';import{OpenTargetAction}from${JSON.stringify(file)};window.reloads=0;window.transitions=0;window.confirmations=0;window.allowClose=true;window.fixtureRouter={refresh:()=>window.reloads++,push:()=>{}};createRoot(document.getElementById('app')).render(React.createElement(OpenTargetAction,{queueItem:{id:'binding',href:'/editor',targetId:'watch',targetType:'WATCH',status:'IN_PROGRESS',preview:{title:'Fixture watch'}},transition:{metadata:{intent:'OPEN_TARGET',presentation:'MODAL',targetMode:new URLSearchParams(location.search).has('legacy')?'edit':'media'}},className:'',onRefreshRequested:()=>window.reloads++,onTransitionApplied:()=>window.transitions++}));`,
     },
     outfile: path.join(tmp, "app.js"),
     bundle: true,
@@ -113,6 +114,7 @@ const { chromium } = require(
         .getByRole("button", { name: "Xử lý media", exact: true })
         .click();
       await page.locator("iframe").waitFor();
+      await page.waitForFunction(() => { const frame=document.querySelector("iframe");return frame?.contentDocument?.readyState === "complete" && frame.contentWindow?.location.pathname.includes("/editor"); });
     };
     const send = async (data) => {
       const frame = page.frames().find((f) => f.url().includes("/editor"));

@@ -796,14 +796,14 @@ export default function WatchImageSection({
                                     type="button"
                                     onClick={() => setCoverPickerOpen(true)}
                                     disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}
-                                    iconOnly shape="circle"
+                                    iconOnly iconLevel={2}
                                     aria-label={currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
                                     title={currentCoverKey ? "Đổi ảnh Cover" : "Chọn ảnh Cover"}
                                 >
                                     <ImageIcon className="h-4 w-4" aria-hidden="true" />
                                 </AdminButton>
                                 {(pendingCoverKey || currentCoverKey) ? (
-                                    <AdminButton variant="quiet" density="compact" type="button" iconOnly shape="circle"
+                                    <AdminButton variant="quiet" density="compact" type="button" iconOnly iconLevel={2}
                                         aria-label="Xử lý ảnh Cover" title="Xử lý ảnh Cover"
                                         onClick={() => { setCoverEditorError(null); setCoverEditorOpen(true); }}
                                         disabled={coverPending || removingBackground || sharpPending || coverDraftLoading || Boolean(coverDraftError)}>
@@ -822,7 +822,7 @@ export default function WatchImageSection({
                         ].join(" ")}
                     >
                         <MediaPickerMulti compactActions
-                            toolbarActions={<AdminButton variant="quiet" density="compact" iconOnly shape="circle" aria-label="Chỉnh ảnh bằng Sharp" type="button" onClick={() => setGallerySharpOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
+                            toolbarActions={<AdminButton variant="quiet" density="compact" iconOnly iconLevel={2} aria-label="Chỉnh ảnh bằng Sharp" type="button" onClick={() => setGallerySharpOpen(true)} disabled={locked || galleryImages.length === 0} title="Chỉnh sáng, màu, tương phản và độ nét; xem trước khi áp dụng. Ảnh gốc được giữ lại.">
                                 <Sparkles className="h-4 w-4"/>
                             </AdminButton>}
                             chosenCollapsed={chosenCollapsed}

@@ -1,15 +1,21 @@
 "use client";
 
 import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
+import { AdminRowActionMenu, type AdminRowMenuAction } from "@/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
+import { MoreHorizontal } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect, useRef, useState } from "react";
 import { Share2, X, Loader2 } from "lucide-react";
 import type { PersonalWorkShare, PersonalWorkUser } from "../shared/personal-work.types";
 
-export function PersonalChecklistShare({ users, shares, onSave, showCount = true }: {
+export function PersonalChecklistShare({ users, shares, onSave, showCount = true, menuActions, menuLabel = "Thao tác đầu việc", canShare = true, disabled = false }: {
   users: PersonalWorkUser[];
   shares: PersonalWorkShare[];
   showCount?: boolean;
+  menuActions?: AdminRowMenuAction[];
+  menuLabel?: string;
+  canShare?: boolean;
+  disabled?: boolean;
   onSave: (shares: PersonalWorkShare[]) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +34,7 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape" && !pending.current) {
         setOpen(false);
-        trigger.current?.focus();
+        (trigger.current ?? root.current?.querySelector("button"))?.focus();
       }
     }
     document.addEventListener("pointerdown", outside);
@@ -54,12 +60,12 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
   }
 
   return <span ref={root} className="relative shrink-0">
-    <AdminButton iconOnly variant="quiet" density="compact" ref={trigger} type="button" aria-label="Chia sẻ đầu việc" aria-expanded={open} aria-haspopup="dialog"
+    {menuActions ? <AdminRowActionMenu label={menuLabel} status={null} iconOnly layer="dialogPopover" iconLevel={2} triggerIcon={<MoreHorizontal size={16}/>} disabled={disabled || busy} actions={[...(canShare ? [{key:"share",label:"Chia sẻ",icon:<Share2 size={16}/>,onSelect:()=>{setDraft(shares);setError("");setOpen(true);}}] : []),...menuActions]}/> : <AdminButton iconOnly variant="quiet" density="compact" ref={trigger} type="button" aria-label="Chia sẻ đầu việc" aria-expanded={open} aria-haspopup="dialog"
       title={shares.length ? shares.map(s => s.user.name || s.user.email).join(", ") : "Chia sẻ đầu việc"}
       onClick={() => { if (!busy) { setDraft(shares); setError(""); setOpen(!open); } }}
       className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-md hover:bg-slate-100 ${shares.length ? "text-violet-600" : "text-slate-400"}`}>
       <Share2 className="h-3.5 w-3.5" />{showCount && shares.length > 0 && <span className="text-xs">{shares.length}</span>}
-    </AdminButton>
+    </AdminButton>}
     {open && <span role="dialog" aria-label="Chia sẻ đầu việc" aria-busy={busy}
       className="absolute right-0 top-full z-40 mt-1 block w-64 max-w-[80vw] rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
       <span className="flex items-center gap-1">
@@ -70,7 +76,7 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
           <option value="">+ Chia sẻ đầu việc</option>
           {users.filter(u => !draft.some(s => s.user.id === u.id)).map(u => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}
         </select>
-        <AdminButton iconOnly variant="quiet" density="compact" type="button" disabled={busy} aria-label="Đóng chia sẻ đầu việc" onClick={() => { setOpen(false); trigger.current?.focus(); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-50">
+        <AdminButton iconOnly variant="quiet" density="compact" type="button" disabled={busy} aria-label="Đóng chia sẻ đầu việc" onClick={() => { setOpen(false); (trigger.current ?? root.current?.querySelector("button"))?.focus(); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-50">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
         </AdminButton>
       </span>
