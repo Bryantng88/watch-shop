@@ -2,11 +2,11 @@
 import {AdminWorkspaceHeader,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {NotificationPreferencesDialog} from "./NotificationPreferencesDialog";
 import {Settings2} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowUpRight,
+  ChevronRight,
   Bell,
   Check,
   ChevronDown,
@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
-import { ADMIN_UI_FOUNDATION as foundation } from "@/domains/shared/ui/admin-design-contract/admin-ui.foundation";
 import {
   AdminPanel,
   ADMIN_PANEL,
@@ -540,7 +539,6 @@ export function NotificationConversation({
                 data-notification-id={item.id}
                 data-unread={!item.isRead || undefined}
                 className={styles.card}
-                style={{ "--notification-accent": foundation.identityIcon.colors[iconId] } as CSSProperties}
               >
                 <div className={styles.cardTop}>
                   {item.imageUrl ? (
@@ -548,43 +546,28 @@ export function NotificationConversation({
                       <AdminAvatarImage
                         src={item.imageUrl}
                         alt={`Ảnh ${item.title}`}
-                        fallback={<SystemIdentityIcon iconId={iconId} />}
+                        fallback={<SystemIdentityIcon iconId={iconId} size={32} />}
                       />
                     </span>
                   ) : (
                     <span className={styles.kindIcon}>
-                      <SystemIdentityIcon iconId={iconId} />
+                      <SystemIdentityIcon iconId={iconId} size={32} />
                     </span>
                   )}
-                  <div>
-                    <small>
-                      {item.kindLabel === "Hệ thống" ? "Hệ thống" : item.group}
-                      {!item.unavailableReason &&
-                        ["HIGH", "URGENT"].includes(item.priority) && (
-                          <span className={styles.attention}> · Cần xử lý</span>
-                        )}
-                    </small>
+                  <div className={styles.line}>
                     <h3>{item.destination ? <Link className={styles.open} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.title}</Link> : item.title}</h3>
+                    <p>{item.message}{!item.destination && <span className={styles.unavailable}> · {item.unavailableReason || "Không có liên kết chi tiết."}</span>}</p>
                   </div>
                   {!item.isRead&&<AdminButton {...button} className={styles.readAction} aria-label={`Đánh dấu đã đọc: ${item.title}`} title="Đánh dấu đã đọc" onClick={()=>markRead(item.id,true)}>
                     <i className={styles.dot} aria-hidden="true"/>
                     <Check size={16} className={styles.readCheck} aria-hidden="true"/>
                   </AdminButton>}
                 </div>
-                <p>{item.message}</p>
-                <footer>
-                  <span>
-                    {item.actor || "Hệ thống"} ·{" "}
-                    <time
-                      dateTime={item.createdAt}
-                      title={chatFullTime(item.createdAt)}
-                    >
-                      {chatClock(item.createdAt)}
-                    </time>
-                  </span>
-                  {item.destination && <span className={styles.openHint} aria-hidden="true">Xem chi tiết<ArrowUpRight size={14}/></span>}
+                <footer title={`${item.group} · ${item.actor || "Hệ thống"} · ${chatFullTime(item.createdAt)}`}>
+                  <time dateTime={item.createdAt}>{chatClock(item.createdAt)}</time>
+                  {!item.unavailableReason && ["HIGH", "URGENT"].includes(item.priority) && <span className={styles.attention} role="img" aria-label="Cần xử lý" title="Cần xử lý"/>}
+                  {item.destination && <span className={styles.openHint} aria-hidden="true"><ChevronRight size={16}/></span>}
                 </footer>
-                {!item.destination&&<small className={styles.unavailable}>{item.unavailableReason || "Không có liên kết chi tiết."}</small>}
               </article>
             </div>
           );

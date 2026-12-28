@@ -55,17 +55,18 @@ beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,
 groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
-Notification feed items reuse the system identity icon for their authorized
-business group, retaining real photo thumbnails. Read items use a clear canvas
-card surface; unread items have a restrained focus tint and blue read-action dot,
-without a left accent stripe. Titles and body use text/body tokens; only category
-and actor/time metadata are muted. Both themes use quiet card boundaries, with readable title/body contrast.
-The conversation feed has a centered reading column (up to 760px), centered
-standalone day labels and separated cards for read and unread items. Use the shared 40px group identity, focus-title
-and body typography, and a clear blue “Xem chi tiết” navigation cue. This cue
-belongs to the existing stretched title link, without adding a second action.
-Unread rows use the full focus surface and their existing blue read control.
-Do not invent categories from notification titles or change read/permission rules.
+Notification feed items use one borderless 56px reading row within the existing
+760px column, on desktop and mobile. Reuse the shared 32px authorized group icon
+or real photo. Title (14/20 semibold) and update body (14/20 regular) occupy one
+continuous, ellipsized line; keep full text in the accessible DOM. Time uses
+12/16 metadata, with group/actor/full time available on its tooltip. Omit repeated
+category headings, System actor labels and “Xem chi tiết” text. The entire row
+retains the existing stretched title link; a quiet trailing chevron cues navigation.
+Unread rows use a restrained focus tint and the existing blue read-action control
+in that trailing position instead. Preserve 44px touch targets, keyboard focus,
+centered day labels and real image colors. High priority retains its accessible
+attention marker. Unavailable destinations remain non-navigable with their reason
+in the same line. Do not merge events, invent categories or change read/permissions.
 
 Parent Work scheduling uses two date fields (start/end). Only a same-day range
 shows start time and duration in hours; leaving time empty preserves an all-day
