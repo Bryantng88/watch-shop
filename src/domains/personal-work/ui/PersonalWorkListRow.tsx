@@ -51,12 +51,12 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watchshop",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"codex",GENERAL:"personal",WORK:"work"};
   const groupIcon:SystemIdentityIconId=event?"event":/cafe|coffee|ca phe/.test(categoryName)?"coffee":categoryIcons[item.category.parentKey||item.category.key]||categoryIcons[item.category.domain]||"work";
   const ownerLabel = item.owner.name || item.owner.email || "Người dùng";
-  const categoryIdentity = <span role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="color" size={40}/></span>;
+  const categoryIdentity = <span role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="line" size={24}/></span>;
   const responsibleLabel = item.assignee?.name || ownerLabel;
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
-    {hasContext ? <AdminButton variant="contextual" iconOnly className={styles.mobileIdentity} type="button" aria-label={`Người tạo ${ownerLabel}. Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={e => toggleContext(e.currentTarget)}>{categoryIdentity}</AdminButton> : <span className={styles.mobileIdentity} title={`Người tạo ${ownerLabel}`}>{categoryIdentity}</span>}
+    {hasContext ? <AdminButton variant="quiet" density="compact" iconOnly iconLevel={2} className={styles.mobileIdentity} type="button" aria-label={`Người tạo ${ownerLabel}. Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={e => toggleContext(e.currentTarget)}>{categoryIdentity}</AdminButton> : <span className={styles.mobileIdentity} title={`Người tạo ${ownerLabel}`}>{categoryIdentity}</span>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}

@@ -9,6 +9,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
  try{for(const width of[320,390,760,1440]){
   const p=await browser.newPage({viewport:{width,height:844},hasTouch:width<=760}),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin+'/admin/personal-work?full=1&section=work');await p.locator('[data-work-row]').first().waitFor();
+  const icons=p.locator('[data-work-row] [class*=mobileIdentity] [data-system-icon]');
+  assert.ok(await icons.count()>0);
+  assert.ok(await icons.evaluateAll(nodes=>nodes.every(icon=>icon.getAttribute('width')==='24' && !Array.from(icon.children).some(child=>child.tagName.toLowerCase()==='circle'))),'work list uses existing 24px line icons without colored discs');
   const create=p.getByRole('button',{name:'Tạo việc nhanh',exact:true});
   if(width<=760){
    await create.waitFor();assert.equal((await create.innerText()).trim(),'');const geometry=await create.evaluate(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,radius:getComputedStyle(e).borderRadius};});assert.equal(geometry.w,48);assert.equal(geometry.h,48);assert.equal(geometry.radius,'50%');

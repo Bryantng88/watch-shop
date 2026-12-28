@@ -1,7 +1,8 @@
 # Admin UI language contract — v2
 
-Work list rows use the category's shared color identity as their sole leading
-image on desktop and phones. Do not repeat a creator avatar or overlay a second
+Work list rows use the category's existing shared line icon (level 2), 24px in
+muted semantic color, as their sole leading identity on desktop and phones.
+Use SystemIdentityIcon variant="line"; no colored disc, avatar or new glyph set. Do not repeat a creator avatar or overlay a second
 category badge there. Keep the title about the work; responsible person is quiet
 metadata (assignee name, falling back to creator). Creator/sharing avatars remain
 in contextual details and share panels. Preserve accessible creator identity and
