@@ -11,7 +11,9 @@ together at the trailing edge, aligned centrally; avoid isolated icons at opposi
 ends. Expanded lifecycle forms may take the full available width.
 
 Compact Work rows keep title first and responsible person plus schedule in the
-secondary band. Checklist progress is one trailing bar + completed/total group;
+secondary band at 11/16px. Tighten that band toward the title with a 20px visual
+height, retaining row separation and the 44px touch target for schedule actions.
+Checklist progress is one trailing bar + completed/total group;
 the percentage remains in its accessible progress value and descriptive title.
 Code, actual creation timestamp, update details, attachment count and sharing
 remain available from the category/context trigger instead of extra list columns
