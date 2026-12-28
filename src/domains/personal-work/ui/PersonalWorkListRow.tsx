@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, ChevronRight, Clock3, ExternalLink, Paperclip } from "lucide-react";
+import { Ban, ChevronRight, Clock3, ExternalLink, Paperclip, Zap } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -51,6 +51,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const ownerLabel = item.owner.name || item.owner.email || "Người dùng";
   const categoryIdentity = <span role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="line" size={24}/></span>;
   const responsibleLabel = item.assignee?.name || ownerLabel;
+  const urgent = !event && item.priority === "URGENT" && item.status !== "DONE" && item.status !== "CANCELLED";
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={`${styles.row} ${styles.denseRow}`} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
@@ -58,7 +59,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
-        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${ownerLabel} - ${item.title}`} title={`${ownerLabel} - ${item.title}`} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}><span>{event?"Sự kiện":item.category.label==="WatchShop"?<>Watch<wbr/>Shop</>:item.category.label}</span></span>}{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
+        <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${ownerLabel} - ${item.title}${urgent ? " · Gấp" : ""}`} title={`${ownerLabel} - ${item.title}`} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}><span>{event?"Sự kiện":item.category.label==="WatchShop"?<>Watch<wbr/>Shop</>:item.category.label}</span></span>}{!event&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(urgent?<span data-work-priority="urgent" role="img" aria-label="Gấp" title={late?"Gấp · Quá hạn":"Gấp"} className={styles.urgent}><Zap size={14} aria-hidden="true"/></span>:!continuous&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>))}</AdminButton>
 
       </div>
       <div className={styles.meta}>

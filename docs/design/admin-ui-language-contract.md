@@ -19,6 +19,12 @@ or repeated metadata icons. Preserve schedule controls, meaningful lifecycle or
 event state, unread/overdue signals, permissions and 44px touch targets. Do not
 remove the underlying metadata or change sorting when simplifying presentation.
 
+Active Work items with priority URGENT show a 14px flat Zap after the title,
+using the semantic attention tone and accessible “Gấp” label. It replaces the
+ordinary open marker instead of adding another signal. HIGH is not URGENT;
+completed/cancelled items and announcements do not show this active priority mark.
+An overdue urgent item retains that information in the marker title and schedule.
+
 ### Icon action levels
 
 Use the shared `AdminButton` quiet + iconOnly appearance and explicit

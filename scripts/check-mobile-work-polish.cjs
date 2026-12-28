@@ -12,6 +12,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   const icons=p.locator('[data-work-row] [class*=mobileIdentity] [data-system-icon]');
   assert.ok(await icons.count()>0);
   assert.ok(await icons.evaluateAll(nodes=>nodes.every(icon=>icon.getAttribute('width')==='24' && !Array.from(icon.children).some(child=>child.tagName.toLowerCase()==='circle'))),'work list uses existing 24px line icons without colored discs');
+  await p.evaluate(()=>{window.__fixture={...window.__fixture,items:window.__fixture.items.map(item=>({...item,priority:item.id==='item-23'?'URGENT':'HIGH'}))};window.__renderFixture();});
+  const urgent=p.locator('[data-work-row="item-23"] [data-work-priority="urgent"]');await urgent.waitFor();
+  assert.equal(await p.locator('[data-work-priority="urgent"]').count(),1,'HIGH does not imply urgent');
+  assert.equal(await urgent.locator('svg').getAttribute('width'),'14');
+  assert.equal(await p.locator('[data-work-row="item-23"] [aria-label="\u0110ang m\u1edf"]').count(),0,'one title marker for urgent work');
   const create=p.getByRole('button',{name:'Tạo việc nhanh',exact:true});
   if(width<=760){
    await create.waitFor();assert.equal((await create.innerText()).trim(),'');const geometry=await create.evaluate(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,radius:getComputedStyle(e).borderRadius};});assert.equal(geometry.w,48);assert.equal(geometry.h,48);assert.equal(geometry.radius,'50%');
@@ -22,6 +27,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    await create.click();await p.getByRole('textbox',{name:'Tên công việc',exact:true}).waitFor();await p.keyboard.press('Escape');
   }else{assert.equal(await create.isVisible(),false);assert.equal(await p.locator('[data-work-row] [class*=desktopShareButton]').count(),0);assert.equal(await p.locator('[data-work-row] [class*=mobileIdentity]').first().isVisible(),true);assert.equal(await p.getByRole('button',{name:'Hiển thị công việc',exact:true}).isVisible(),true);assert.equal(await p.locator('[class*=mobileFilterFields]').isVisible(),false);}
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  for(const status of ['DONE','CANCELLED']){await p.evaluate(status=>{window.__fixture={...window.__fixture,items:window.__fixture.items.map(item=>item.id==='item-23'?{...item,status}:item)};window.__renderFixture();},status);await urgent.waitFor({state:'hidden'});}
   await p.goto(origin+'/admin/services/technician?create=1');const intake=p.getByRole('button',{name:'Tiếp nhận kỹ thuật',exact:true});
   if(width<=760){await intake.waitFor();assert.equal((await intake.innerText()).trim(),'');if(width===390)await p.screenshot({path:output+'/technical-list.png'});await intake.click();await p.getByRole('dialog',{name:'Tiếp nhận kỹ thuật',exact:true}).waitFor();await p.getByRole('button',{name:'Đóng',exact:true}).click();await p.getByRole('dialog',{name:'Tiếp nhận kỹ thuật',exact:true}).waitFor({state:'hidden'});await intake.click();await p.getByRole('dialog',{name:'Tiếp nhận kỹ thuật',exact:true}).waitFor();await p.setViewportSize({width:1440,height:844});await p.getByRole('dialog',{name:'Tiếp nhận kỹ thuật',exact:true}).waitFor({state:'hidden'});assert.equal(await intake.isVisible(),false,'mobile intake does not remain open on desktop');await p.setViewportSize({width,height:844});}else assert.equal(await intake.isVisible(),false);
   await p.goto(origin+'/admin/services/technician');assert.equal(await p.getByRole('button',{name:'Tiếp nhận kỹ thuật',exact:true}).count(),0,'view-only users have no create entry');assert.deepEqual(errors,[]);await p.close();
