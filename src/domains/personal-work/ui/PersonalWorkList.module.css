@@ -224,6 +224,6 @@
  .denseRow .metaDetails{gap:0 6px;}
 }
 
-.denseRow .title .urgent{display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;height:14px;color:var(--admin-color-attention,#c2410c);background:transparent;}
+.denseRow .title .urgent{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;color:var(--admin-color-attention,#c2410c);background:transparent;}
 
 @media(pointer:coarse){.denseRow .meta .schedule{height:44px;min-height:44px;padding-bottom:24px;margin-bottom:-24px;}}

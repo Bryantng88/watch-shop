@@ -21,7 +21,7 @@ or repeated metadata icons. Preserve schedule controls, meaningful lifecycle or
 event state, unread/overdue signals, permissions and 44px touch targets. Do not
 remove the underlying metadata or change sorting when simplifying presentation.
 
-Active Work items with priority URGENT show the shared 14px AdminUrgentIcon
+Active Work items with priority URGENT show the shared 16px AdminUrgentIcon
 after the title: an orange-gold SVG lightning bolt with a restrained static glow,
 no background, circle or animation, and an accessible “Gấp” parent label. Its small
 gold artwork is an intentional priority accent; outline/glow use semantic attention
@@ -29,6 +29,8 @@ tokens and forced-colors retains a readable plain silhouette. It replaces the
 ordinary open marker instead of adding another signal. HIGH is not URGENT;
 completed/cancelled items and announcements do not show this active priority mark.
 An overdue urgent item retains that information in the marker title and schedule.
+Work list overdue markers use the shared AdminOverdueIcon at 16px to match the
+urgent marker; other callers keep their existing size unless explicitly migrated.
 
 ### Icon action levels
 

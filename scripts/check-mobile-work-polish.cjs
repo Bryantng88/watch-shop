@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   await p.evaluate(()=>{window.__fixture={...window.__fixture,items:window.__fixture.items.map(item=>({...item,priority:item.id==='item-23'?'URGENT':'HIGH'}))};window.__renderFixture();});
   const urgent=p.locator('[data-work-row="item-23"] [data-work-priority="urgent"]');await urgent.waitFor();
   assert.equal(await p.locator('[data-work-priority="urgent"]').count(),1,'HIGH does not imply urgent');
-  assert.equal(await urgent.locator('svg').getAttribute('width'),'14');
+  assert.equal(await urgent.locator('svg').getAttribute('width'),'16');
   assert.equal(await p.locator('[data-work-row="item-23"] [aria-label="\u0110ang m\u1edf"]').count(),0,'one title marker for urgent work');
   const create=p.getByRole('button',{name:'Tạo việc nhanh',exact:true});
   if(width<=760){

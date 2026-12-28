@@ -4,7 +4,7 @@ import { useId } from "react";
 import styles from "./AdminUrgentIcon.module.css";
 
 /** Small static priority accent; its parent owns the accessible priority label. */
-export function AdminUrgentIcon({ size = 14 }: { size?: number }) {
+export function AdminUrgentIcon({ size = 16 }: { size?: number }) {
   const gradient = `urgent-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return <svg className={styles.icon} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <defs><linearGradient id={gradient} x1="5" y1="2" x2="14" y2="18" gradientUnits="userSpaceOnUse">
