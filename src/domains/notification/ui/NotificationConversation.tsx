@@ -546,17 +546,17 @@ export function NotificationConversation({
                       <AdminAvatarImage
                         src={item.imageUrl}
                         alt={`Ảnh ${item.title}`}
-                        fallback={<SystemIdentityIcon iconId={iconId} size={24} />}
+                        fallback={<SystemIdentityIcon iconId={iconId} variant="line" size={20} />}
                       />
                     </span>
                   ) : (
                     <span className={styles.kindIcon}>
-                      <SystemIdentityIcon iconId={iconId} size={24} />
+                      <SystemIdentityIcon iconId={iconId} variant="line" size={20} />
                     </span>
                   )}
-                  <div className={styles.line}>
-                    <h3>{item.destination ? <Link className={styles.open} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.title}</Link> : item.title}</h3>
-                    <p>{item.message}{!item.destination && <span className={styles.unavailable}> · {item.unavailableReason || "Không có liên kết chi tiết."}</span>}</p>
+                  <div className={styles.line} title={[item.message, item.title, item.unavailableReason].filter(Boolean).join("\n")}>
+                    <h3>{item.destination ? <Link className={styles.open} href={item.destination} onClick={()=>{if(!item.isRead)void writeRead(item.id,true).catch(()=>{});}}>{item.message.trim() || item.title}</Link> : item.message.trim() || item.title}</h3>
+                    <p>{item.message.trim() ? item.title : ""}{!item.destination && <span className={styles.unavailable}> · {item.unavailableReason || "Không có liên kết chi tiết."}</span>}</p>
                   </div>
                   {!item.isRead&&<AdminButton {...button} className={styles.readAction} aria-label={`Đánh dấu đã đọc: ${item.title}`} title="Đánh dấu đã đọc" onClick={()=>markRead(item.id,true)}>
                     <i className={styles.dot} aria-hidden="true"/>
