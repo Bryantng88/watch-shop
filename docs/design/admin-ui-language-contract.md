@@ -35,6 +35,12 @@ Use this same presentation for workspace, dock, phone, both appearance themes an
 both own-bubble styles. Image replies retain their unframed image silhouette.
 Keep full quote text available on hover, the existing reply snapshot/send payload,
 and the separate composer cancellation/draft behavior unchanged.
+Opening or reopening a normal chat follows the latest message, including cached
+threads and content that grows after images or asynchronous cards load. Keep
+following while the user stays at the end; deliberate upward scrolling by wheel,
+touch, keyboard or scrollbar pauses following. Explicit history/search jumps keep
+their selected anchor until the user returns to the latest messages.
+
 Direct-chat recent activity has a small static success-green dot and soft halo
 beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,

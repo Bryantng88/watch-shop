@@ -226,7 +226,9 @@ export function InternalChatPanel({
     textarea = useRef<HTMLTextAreaElement>(null),
     mediaComposer = useRef<ChatMediaHandle>(null),
     atBottom = useRef(true),
-    composerPinned = useRef(false),
+    followLatest = useRef(true),
+    lastThreadVisible = useRef(false),
+    lastScrollPosition = useRef({ id: "", top: 0, height: 0 }),
     lastConversation = useRef(""),
     lastRead = useRef({ id: "", message: "", at: 0 }),
     readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -241,6 +243,7 @@ export function InternalChatPanel({
     ben = state.selected === "ben-review";
   const otherActivity=conversation?.kind==="DIRECT"&&conversation.other?chatObservedActivity(conversation.other.id,conversation.other.lastActiveAt,messages,state.reads[id]?.states||[]):null;
   const entryReady=Boolean(state.reads[id]),entryLoading=Boolean(state.loading[id]);
+  const inHistory = Boolean(state.historyMode[id]);
   // Initial unread history survives failed read acknowledgements. Fresh live
   // messages at the bottom must not insert a new divider and shift the bubbles.
   const entryUnreadKey=id+":"+(conversation?.accessRevision||"");
@@ -303,6 +306,7 @@ export function InternalChatPanel({
   });
   const openingPerson=opening?.startsWith("person:")?inboxPeople.find(person=>person.id===opening.slice(7)):undefined;
   const openingOther=Boolean(openingPerson&&(conversation?.kind!=="DIRECT"||conversation.other?.id!==openingPerson.id));
+  const threadVisible = active && !inbox && !ben && !openingOther;
   const error = localErrors[id] || state.errors[id] || state.error;
   const mutateDraft = (patch: Parameters<typeof store.updateDraft>[1]) => {
     if (id) store.updateDraft(id, patch);
@@ -316,43 +320,61 @@ export function InternalChatPanel({
   const openingRequest = useRef(0);
   useEffect(()=>()=>{openingRequest.current++;},[]);
   const select=async(target:string)=>{
-    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening(target);setInbox(false);setPicker(null);setQuery("");atBottom.current=true;setViewingLatest(true);followLatest.current=true;setJump(null);
     const loading=store.select(target).then(()=>state.historyMode[target]?store.latest(target):undefined);onOpenConversation?.();
     try{await loading;}catch(error){if(request===openingRequest.current)fail(target,error);}finally{if(request===openingRequest.current)setOpening(null);}
   };
   useLayoutEffect(() => {
+    const entering = threadVisible && (!lastThreadVisible.current || lastConversation.current !== id);
+    lastThreadVisible.current = threadVisible;
     const root = scroller.current;
-    if (!root) return;
-    if (lastConversation.current !== id) {
+    if (!root || !threadVisible) return;
+    if (entering) {
       lastConversation.current = id;
+      followLatest.current = true;
       atBottom.current = true;
       setViewingLatest(true);
+    }
+    if ((atBottom.current || followLatest.current) && !inHistory && !jump) {
       root.scrollTop = root.scrollHeight;
-    } else if ((atBottom.current||composerPinned.current) && !state.historyMode[id])
-      root.scrollTop = root.scrollHeight;
-  }, [id, messages.length, state.historyMode, benActivity, typers.length]);
+      lastScrollPosition.current = { id, top: root.scrollTop, height: root.scrollHeight };
+    }
+  }, [threadVisible, id, messages.length, entryLoading, inHistory, jump, benActivity, typers.length]);
   const focusLatest=()=>{
-    composerPinned.current=true;atBottom.current=true;setViewingLatest(true);setJump(null);
+    followLatest.current=true;atBottom.current=true;setViewingLatest(true);setJump(null);
     if(state.historyMode[id])void store.latest(id).catch(error=>fail(id,error));
     const root=scroller.current;if(root)root.scrollTop=root.scrollHeight;
   };
   useLayoutEffect(()=>{
-    const root=scroller.current;if(!active||!id||!root)return;
-    let frame=0;
+    const root=scroller.current;if(!threadVisible||!id||!root)return;
+    let frame=0,live=true;
     const pin=()=>{
-      if((!atBottom.current&&!composerPinned.current)||state.historyMode[id]||jump)return;
-      root.scrollTop=root.scrollHeight;atBottom.current=true;
+      if(!live||(!atBottom.current&&!followLatest.current)||inHistory||jump)return;
+      root.scrollTop=root.scrollHeight;atBottom.current=true;setViewingLatest(true);
+      lastScrollPosition.current={id,top:root.scrollTop,height:root.scrollHeight};
     };
-    const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(pin);};
+    const schedule=()=>{if(!live)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(pin);};
+    // Media and asynchronous message cards resize the content, not the viewport.
+    // Observe existing direct children without adding a wrapper or changing history anchors.
     const observer=new ResizeObserver(schedule);observer.observe(root);
+    for(const child of root.children)observer.observe(child);
+    const children=new MutationObserver(records=>{
+      for(const record of records){
+        for(const node of record.removedNodes)if(node instanceof Element)observer.unobserve(node);
+        for(const node of record.addedNodes)if(node instanceof Element)observer.observe(node);
+      }
+      schedule();
+    });
+    children.observe(root,{childList:true});
     root.addEventListener("load",schedule,true);
     window.visualViewport?.addEventListener("resize",schedule);
     window.visualViewport?.addEventListener("scroll",schedule);
     schedule();
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();root.removeEventListener("load",schedule,true);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule);};
-  },[active,id,state.historyMode,jump]);
+    return()=>{live=false;cancelAnimationFrame(frame);children.disconnect();observer.disconnect();root.removeEventListener("load",schedule,true);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule);};
+  },[threadVisible,id,inHistory,jump]);
   useLayoutEffect(() => {
     if (!jump || !scroller.current) return;
+    followLatest.current = false; atBottom.current = false; setViewingLatest(false);
     const node = Array.from(
       scroller.current.querySelectorAll<HTMLElement>("[data-message-id]"),
     ).find((n) => n.dataset.messageId === jump);
@@ -532,7 +554,7 @@ export function InternalChatPanel({
   const send = async (retryMessage?: ChatMessage) => {
     if (!id || sending || uploading[id]) return;
     textarea.current?.focus({preventScroll:true});
-    composerPinned.current=true;
+    followLatest.current=true;
     setLocalErrors((current) => ({ ...current, [id]: "" }));
     setPicker(null);
     atBottom.current = true;
@@ -612,7 +634,7 @@ export function InternalChatPanel({
     );
   };
   async function selectPerson(personId:string){
-    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;setViewingLatest(true);composerPinned.current=false;setJump(null);
+    const request=++openingRequest.current;setOpening("person:"+personId);setInbox(false);setPicker(null);atBottom.current=true;setViewingLatest(true);followLatest.current=true;setJump(null);
     try{
       const chat=state.bootstrap?.conversations.find(c=>c.kind==="DIRECT"&&c.other?.id===personId);
       if(chat){const loading=store.select(chat.id).then(()=>state.historyMode[chat.id]?store.latest(chat.id):undefined);onOpenConversation?.();await loading;}
@@ -785,14 +807,23 @@ export function InternalChatPanel({
             </div>
             <div
               ref={scroller}
-              onWheel={()=>{composerPinned.current=false;}}
-              onTouchMove={()=>{composerPinned.current=false;}}
+              onWheel={()=>{followLatest.current=false;}}
+              onTouchMove={()=>{followLatest.current=false;}}
+              onKeyDown={event=>{if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key))followLatest.current=false;}}
+              onPointerDown={event=>{
+                const root=event.currentTarget,bounds=root.getBoundingClientRect();
+                if(event.target===root&&(event.clientX-bounds.left>=root.clientWidth||event.clientY-bounds.top>=root.clientHeight))followLatest.current=false;
+              }}
               className={styles.messages}
               onScroll={() => {
                 const root = scroller.current;
                 if (root) {
-                  const latest=root.scrollHeight-root.scrollTop-root.clientHeight<70;
-                  atBottom.current=latest;setViewingLatest(latest);
+                  const latest=root.scrollHeight-root.scrollTop-root.clientHeight<70,previous=lastScrollPosition.current;
+                  if(jump)followLatest.current=false;
+                  else if(latest)followLatest.current=true;
+                  else if(previous.id===id&&root.scrollTop<previous.top-1&&root.scrollHeight===previous.height)followLatest.current=false;
+                  atBottom.current=latest&&!jump;setViewingLatest(latest&&!jump);
+                  lastScrollPosition.current={id,top:root.scrollTop,height:root.scrollHeight};
                 }
               }}
             >
@@ -821,7 +852,7 @@ export function InternalChatPanel({
                 const messageReceipts = delivery?.conversationId === id ? delivery.messages[message.id] || [] : [];
                 const summary = delivery?.conversationId === id && delivery.messages[message.id] ? { seen: messageReceipts.filter(row=>row.seen).length, total: messageReceipts.length } : undefined;
                 const renderKey=messageRenderKey(message),snapshot=entrySnapshot.current;
-                const animate=active&&!state.historyMode[id]&&!message.error&&(message.pending||((atBottom.current||composerPinned.current)&&snapshot.id===id&&snapshot.ready&&!snapshot.keys.has(renderKey)&&BigInt(message.sequence||"0")>snapshot.latest));
+                const animate=active&&!state.historyMode[id]&&!message.error&&(message.pending||((atBottom.current||followLatest.current)&&snapshot.id===id&&snapshot.ready&&!snapshot.keys.has(renderKey)&&BigInt(message.sequence||"0")>snapshot.latest));
                 return (
                 <Fragment key={renderKey}>
                 {startsChatTimeBlock(messages[index-1],message)&&<div className={styles.dateMarker}><time dateTime={message.createdAt} title={time(message.createdAt)}>{chatTimeBlockLabel(message.createdAt)}</time></div>}
@@ -942,7 +973,7 @@ export function InternalChatPanel({
               <Button
                 className={styles.historyButton}
                 onClick={() => {
-                  atBottom.current = true;
+                  followLatest.current = true; atBottom.current = true;
                   void store.latest(id).catch((error) => fail(id, error));
                 }}
               >
@@ -1114,7 +1145,7 @@ export function InternalChatPanel({
                   }
                   onFocus={focusLatest}
                   onPointerDown={event=>{if(document.activeElement===event.currentTarget)focusLatest();}}
-                  onBlur={()=>{composerPinned.current=false;store.typing(id,false);}}
+                  onBlur={()=>{store.typing(id,false);}}
                   onChange={(e) => {
                     if(active)store.typing(id,Boolean(e.target.value.trim()));
                     mutateDraft({ body: e.target.value, mentions:vault?[]:chatMentionIds(e.target.value,eligiblePeople,draft.mentions) });
