@@ -127,7 +127,7 @@ if (require.main === module) (async () => {
     await page.keyboard.press('Escape'); await schedule.waitFor({ state: 'hidden' });
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')?.startsWith('Lịch CV-23:'),null,{timeout:3000});
     assert.equal(await row(23).getByRole('button', { name: /^Lịch CV-23:/ }).evaluate(el => el === document.activeElement), true);
-    const sharing = row(23).getByRole('button', { name: /^Chia sẻ CV-23:/ });
+    const sharing = row(23).getByRole('button', { name: 'Người tạo Long. Thông tin thêm CV-23', exact: true });
     await page.mouse.click(8,8);
     await sharing.hover();
     assert.equal(await page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }).count(), 0);
@@ -225,7 +225,7 @@ if (require.main === module) (async () => {
     assert.equal(await phone.getByRole('tooltip').count(),0,'pointer focus waits for the activation click');
     await updateHint.tap();
     await phone.getByRole('tooltip').waitFor(); await phone.touchscreen.tap(phone.viewportSize().width-2,2); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
-    await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: /^Chia sẻ CV-23:/ }).tap();
+    await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: 'Người tạo Long. Thông tin thêm CV-23', exact: true }).tap();
     const recipients = phone.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true });
     await recipients.waitFor();
     for (const name of ['Vi', 'Nam', 'Hoa']) assert.equal(await recipients.getByText(name, { exact: true }).count(), 1);
@@ -237,7 +237,7 @@ if (require.main === module) (async () => {
 
       await phone.getByRole('button', { name: '← Danh sách công việc', exact: true }).tap();
     }
-    await phone.locator('[data-work-row="shared"]').getByRole('button', { name: /^Chia sẻ CV-40:/ }).tap();
+    await phone.locator('[data-work-row="shared"]').getByRole('button', { name: 'Người tạo Vi. Thông tin thêm CV-40', exact: true }).tap();
     const scopedSharing = phone.getByRole('group', { name: 'Thông tin thêm CV-40', exact: true });
     await scopedSharing.waitFor();
     assert.equal(await scopedSharing.getByText('Vi', { exact: true }).count(), 1);
