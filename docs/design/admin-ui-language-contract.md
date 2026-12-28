@@ -1,5 +1,14 @@
 # Admin UI language contract — v2
 
+Work detail on phones (up to 760px) uses a compact scrolling header, inline title
+category and shared status Badge. Source-work links live under additional details;
+history starts collapsed and expands into the page's main scroll rather than a
+second scroll area. Save appears only for editable changed drafts; lifecycle actions
+use the shared overflow menu. Desktop keeps its header/footer layout and expanded
+history. Checklist rows put sharing, detach and delete into one shared
+AdminRowActionMenu with icons and short labels; retain permissions, share editor,
+confirmation and mutation feedback.
+
 Native field focus correction: the Simple interaction bridge must not force an
 extra rectangular outline on text inputs, textareas or selects. Their native or
 component focus treatment owns the indicator; checkbox/radio/action keyboard

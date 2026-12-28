@@ -66,6 +66,26 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
    assert.equal(await add.inputValue(),'Giữ nội dung khi lỗi');assert.ok(await dialog.isVisible());
    await add.press('Escape');assert.equal(await add.count(),0);assert.ok(await dialog.isVisible());
   }
+  await page.setViewportSize({width:390,height:844});await open();
+  let detail=page.getByRole('dialog');
+  assert.equal(await detail.getByRole('button',{name:'Chia s\u1ebb \u0111\u1ea7u vi\u1ec7c',exact:true}).count(),0);
+  await detail.getByRole('button',{name:`Th\u00eam thao t\u00e1c cho ${titles[1]}`,exact:true}).click();
+  const menu=page.getByRole('menu');await menu.waitFor();
+  assert.ok(await menu.getByRole('menuitem',{name:'Chia s\u1ebb',exact:true}).isVisible());
+  assert.ok(await menu.getByRole('menuitem',{name:'T\u00e1ch vi\u1ec7c',exact:true}).isVisible());
+  assert.ok(await menu.getByRole('menuitem',{name:'X\u00f3a',exact:true}).isVisible());
+  assert.equal(await menu.locator('button svg').count(),3);
+  await menu.getByRole('menuitem',{name:'Chia s\u1ebb',exact:true}).click();
+  await page.getByRole('dialog',{name:'Chia s\u1ebb \u0111\u1ea7u vi\u1ec7c',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await detail.locator('details[aria-label="L\u1ecbch s\u1eed c\u1eadp nh\u1eadt"]').getAttribute('open'),null);
+  const headerPosition=await detail.locator('[data-heading-body]').evaluate(el=>getComputedStyle(el.parentElement).position);
+  assert.equal(headerPosition,'static');
+  assert.equal(await detail.getByRole('button',{name:'L\u01b0u thay \u0111\u1ed5i',exact:true}).isVisible(),false);
+  await detail.getByRole('button',{name:'S\u1eeda t\u00ean c\u00f4ng vi\u1ec7c',exact:true}).click();
+  await detail.getByRole('textbox',{name:'Vi\u1ec7c c\u1ea7n l\u00e0m',exact:true}).fill('Updated work');
+  assert.ok(await detail.getByRole('button',{name:'L\u01b0u thay \u0111\u1ed5i',exact:true}).isVisible());
+  await page.screenshot({path:path.join(process.env.WORK_CHECKLIST_SHOTS||'/tmp/work-checklist-mobile','compact-detail-mobile.png')});
   await open('VIEWER');row=page.getByRole('dialog').locator('[data-work-checklist-row]').first();assert.equal(await row.getByRole('button',{name:`Sửa ${titles[0]}`,exact:true}).count(),0);assert.equal(await row.getByRole('button',{name:`Xóa ${titles[0]}`,exact:true}).count(),0);assert.ok(await row.getByRole('button',{name:`Hoàn thành ${titles[0]}`,exact:true}).isDisabled());assert.deepEqual(errors,[]);
   console.log('PASS real checklist mobile layout: 320–1440px, short/long titles, owner/editor/viewer, larger fonts, rename payload and completion');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
