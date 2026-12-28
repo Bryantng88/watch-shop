@@ -1,4 +1,6 @@
 "use server";
+import { personalWorkCompletionInput, type PersonalWorkCompletionResult } from "../shared/work-completion";
+import { PurchaseRequestWorkStateError } from "@/domains/purchase-request/shared/purchase-request-work-error";
 
 import { detachPersonalChecklist } from "../server/detach-checklist.service";
 import { calendarScheduleInput } from "../shared/personal-work-schedule";
@@ -174,6 +176,21 @@ export async function finalizePersonalWorkChecklistAction(taskItemId: string) {
   const result = await finalizePersonalWorkWithCalendar(taskItemId, user);
   refresh();
   return result;
+}
+
+export async function completePersonalWorkAction(raw: unknown): Promise<PersonalWorkCompletionResult> {
+  const input = personalWorkCompletionInput.parse(raw);
+  const user = await auth();
+  try {
+    const result = await measureInteraction("personal-work.complete", () => input.finalizeChecklist
+      ? finalizePersonalWorkWithCalendar(input.id, user)
+      : updatePersonalWorkWithCalendar({ id: input.id, status: input.status }, user));
+    refresh();
+    return result;
+  } catch (error) {
+    if (error instanceof PurchaseRequestWorkStateError) return { ok: false, code: error.code, error: error.message };
+    throw error;
+  }
 }
 
 export async function cancelPersonalWorkAction(input:{id:string;reason:string;confirmRunning?:boolean}) {

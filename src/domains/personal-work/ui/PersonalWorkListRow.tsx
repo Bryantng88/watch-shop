@@ -7,7 +7,7 @@ import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButt
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Ban, ChevronRight, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
+import { Ban, ChevronRight, Clock3, ExternalLink, Info, Paperclip, Share2 } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
@@ -15,7 +15,7 @@ import { personalWorkCode } from "../shared/personal-work-code";
 import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
 import { personalWorkUpdateLabel } from "../shared/personal-work-update-label";
 import { PersonalWorkUpdateHint } from "./PersonalWorkUpdateHint";
-import { workRowObject, workRowPresentation } from "../shared/work-row-presentation";
+import { workRowPresentation } from "../shared/work-row-presentation";
 import styles from "./PersonalWorkList.module.css";
 import { SystemIdentityIcon, type SystemIdentityIconId } from "@/domains/shared/ui/icons/SystemIdentityIcon";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
@@ -46,7 +46,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const dayStamp = item.dueAt ? scheduleDate(item.dueAt) : "";
   const compactDate = dayStamp ? `${dayStamp.slice(8,10)}/${dayStamp.slice(5,7)}` : "";
   // A media batch is a work container, never represented by its first watch.
-  const rowObject=workRowObject(item);
   const groupLabel=event?"Sự kiện":item.category.label;
   const categoryName=`${item.category.key} ${item.category.label}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watchshop",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"codex",GENERAL:"personal",WORK:"work"};
@@ -56,7 +55,6 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
-    {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
     {hasContext ? <AdminButton variant="contextual" iconOnly className={styles.mobileIdentity} type="button" aria-label={`Người tạo ${ownerLabel}. Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={e => toggleContext(e.currentTarget)}>{creatorIdentity}</AdminButton> : <span className={styles.mobileIdentity} title={`Người tạo ${ownerLabel}`}>{creatorIdentity}</span>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
@@ -70,8 +68,9 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
         {showSharing && <AdminButton variant="contextual" density="compact" type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
           onClick={e => toggleContext(e.currentTarget)}
+          title={item.sharedWith.length ? `Chia sẻ cho ${item.sharedWith.map(share => share.user.name || share.user.email).join(", ")}` : `Được ${ownerLabel} chia sẻ`}
           className={`${styles.desktopShareButton} inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300`}>
-          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span>
+          <Share2 size={14} aria-hidden="true"/>
         </AdminButton>}
         {item.workKind&&<span className={styles.kindLabel} title={item.workKind.label} style={{color:item.workKind.color}}>{presentation.kind}</span>}
 

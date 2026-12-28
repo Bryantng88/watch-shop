@@ -7,6 +7,7 @@ on:
       - 'src/domains/event/**'
       - 'src/domains/order/server/write/**'
       - 'scripts/check-purchase-request-work*'
+      - 'scripts/internal-chat/work-completion.cjs'
       - '.github/workflows/purchase-request-work.yml'
 permissions:
   contents: read
@@ -34,5 +35,6 @@ jobs:
       - run: npx tsc --noEmit
       - run: node scripts/check-domain-layering.mjs
       - run: node scripts/check-purchase-request-work.cjs
+      - run: node scripts/internal-chat/work-completion.cjs
       - run: npx prisma db push --skip-generate
       - run: node --import tsx scripts/check-purchase-request-work-db.ts

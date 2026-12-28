@@ -12,7 +12,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   await trigger.click();const title=form.getByRole('textbox',{name:'Tên công việc',exact:true});assert.ok(await title.evaluate(el=>el===document.activeElement));await title.fill('Gọi khách xác nhận lịch');await title.press('Escape');assert.equal(await form.isVisible(),false);assert.ok(await trigger.evaluate(el=>el===document.activeElement));await trigger.click();assert.equal(await title.inputValue(),'Gọi khách xác nhận lịch');
   if(width<=640){
    const summary=form.getByRole('button',{name:'Lịch và phân loại',exact:true});
-   assert.equal(await form.getByLabel('Ngày dự kiến',{exact:true}).isVisible(),false);
+   assert.equal(await form.getByLabel('Ngày bắt đầu',{exact:true}).isVisible(),false);
    assert.ok((await form.boundingBox()).height<200,'mobile create starts with two compact rows plus tabs');
    const submit=await form.getByRole('button',{name:'Thêm việc',exact:true}).boundingBox(),summaryBox=await summary.boundingBox();
    assert.ok(Math.abs(submit.y-summaryBox.y)<8,'summary and submit share the action row');
@@ -20,7 +20,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
    assert.ok(await form.getByRole('combobox',{name:'Nhóm công việc',exact:true}).isVisible());
    assert.ok(await form.getByRole('button',{name:/^Lịch thực hiện:/}).isVisible());
 
-   await summary.click();assert.equal(await form.getByLabel('Ngày dự kiến',{exact:true}).isVisible(),false);
+   await summary.click();assert.equal(await form.getByLabel('Ngày bắt đầu',{exact:true}).isVisible(),false);
   }
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   const categorySelect=form.getByRole('combobox',{name:'Nhóm công việc',exact:true});
@@ -45,19 +45,19 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
    assert.ok(doneBounds.y>=bounds.y&&doneBounds.y+doneBounds.height<=bounds.y+bounds.height,'schedule confirmation remains reachable inside the visible sheet');
   }
   await page.keyboard.press('Escape');assert.equal(await schedule.count(),0);assert.ok(await form.isVisible(),'Escape closes schedule without collapsing create');
-  await scheduleTrigger.click();await schedule.getByLabel('Ngày dự kiến',{exact:true}).fill(new Date(Date.now()+86400000).toLocaleDateString('en-CA'));
-  await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('DAY');assert.equal(await schedule.getByLabel('Giờ bắt đầu',{exact:true}).count(),0);
-  await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('TIME');
-  await schedule.getByLabel('Giờ kết thúc',{exact:true}).fill('08:00');await schedule.getByRole('button',{name:'Xong',exact:true}).click();
+  await scheduleTrigger.click();await schedule.getByLabel('Ngày bắt đầu',{exact:true}).fill(new Date(Date.now()+86400000).toLocaleDateString('en-CA'));
+  await schedule.getByLabel('Giờ bắt đầu',{exact:true}).fill('');assert.equal(await schedule.getByLabel('Làm trong (giờ)',{exact:true}).isDisabled(),true);
+  await schedule.getByLabel('Giờ bắt đầu',{exact:true}).fill('23:30');
+  await schedule.getByLabel('Làm trong (giờ)',{exact:true}).fill('2');await schedule.getByRole('button',{name:'Xong',exact:true}).click();
   const actionsBefore=await page.evaluate(()=>window.__actions?.length||0);await form.getByRole('button',{name:'Thêm việc',exact:true}).click();
   await schedule.waitFor();assert.equal(await page.evaluate(()=>window.__actions?.length||0),actionsBefore,'invalid range never submits');
-  await schedule.getByLabel('Giờ kết thúc',{exact:true}).fill('10:30');await schedule.getByRole('button',{name:'Xong',exact:true}).click();
+  await schedule.getByLabel('Giờ bắt đầu',{exact:true}).fill('09:00');await schedule.getByLabel('Làm trong (giờ)',{exact:true}).fill('1.5');await schedule.getByRole('button',{name:'Xong',exact:true}).click();
   assert.ok((await scheduleTrigger.textContent()).includes('Ngày mai · 09:00–10:30'));
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   assert.equal(await form.getByRole('button',{name:'Tùy chọn tạo việc',exact:true}).count(),0,'one shared schedule/options control');
   if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   await scheduleTrigger.click();assert.equal(await page.getByText('Gắn tag codex',{exact:true}).count(),0);
-  await schedule.getByLabel('Chế độ lịch',{exact:true}).selectOption('MULTI');await schedule.getByLabel('Số ngày dự kiến',{exact:true}).fill('2');
+  await schedule.getByLabel('Ngày kết thúc',{exact:true}).fill(new Date(Date.now()+2*86400000).toLocaleDateString('en-CA'));assert.equal(await schedule.getByLabel('Giờ bắt đầu',{exact:true}).count(),0);
   assert.equal(await schedule.getByLabel('Nhắc lịch',{exact:true}).count(),0);
   await schedule.getByLabel('Nhãn bổ sung',{exact:true}).fill('gấp');await assertFits();
   await schedule.getByRole('button',{name:'Xong',exact:true}).click();
@@ -67,7 +67,7 @@ const {buildFixture}=require('./smoke-work-responsive-ui.cjs');const {chromium}=
   await page.evaluate(()=>window.__createFail=true);await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await page.getByRole('alert').waitFor();assert.ok(await form.isVisible());assert.equal(await title.inputValue(),'Gọi khách xác nhận lịch');await page.evaluate(()=>window.__createFail=false);await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await form.waitFor({state:'hidden'});
   const created=await page.evaluate(()=>window.__actions.filter(action=>action.name==='createPersonalWorkAction').at(-1).input);
   assert.equal(created.categoryKey,'WATCHSHOP_ORDER');assert.equal(created.domain,'WATCHSHOP');assert.equal(created.workType,'GENERAL_TASK');assert.deepEqual(created.targets,[]);assert.equal(created.estimatedDays,2);assert.equal(created.reminderMinutes,60);assert.deepEqual(created.tags,['gấp']);
-  assert.ok(created.dueAt.endsWith('T02:00:00.000Z'));assert.ok(created.scheduledEndAt.endsWith('T03:30:00.000Z'));
+  assert.ok(created.dueAt.endsWith('T16:59:59.999Z'));assert.equal(created.scheduledEndAt,null);
   await trigger.click();await title.fill('Việc chưa đặt lịch');if(width<=640)await form.getByRole('button',{name:'Lịch và phân loại',exact:true}).click();
   await scheduleTrigger.click();await schedule.getByRole('button',{name:'Bỏ lịch',exact:true}).click();assert.ok((await scheduleTrigger.textContent()).includes('Chưa có lịch'));
   await form.getByRole('button',{name:'Thêm việc',exact:true}).click();await form.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>window.__actions.filter(action=>action.name==='createPersonalWorkAction').at(-1).input.dueAt),null);

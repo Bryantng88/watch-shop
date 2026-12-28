@@ -21,7 +21,7 @@ const {buildFixture}=require('../smoke-work-responsive-ui.cjs');
    await page.evaluate(()=>{
     const data=window.__fixture,seed=data.items[0],vi=data.availableUsers.find(user=>user.id==='vi'),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date()),due=day+'T23:59:00+07:00';
     const specs=[['mua khóa mã số cho nhà bên Quang Trung',seed.owner,0],['Thông báo nghỉ Tết Dương 31/12 - 1/1',vi,1],['Setup trưng bày Vintic nam',vi,1],['Setup quán cà phê CàLab',vi,14],['Công việc có tiêu đề rất dài cần được giữ rõ ràng trên điện thoại khi có tên người tạo và nhiều đầu việc',seed.owner,100]];
-    window.__fixture={...data,items:specs.map(([title,owner,total],index)=>({...seed,id:'layout-'+index,personalWorkNumber:95+index,title,owner,assignee:seed.owner,targets:[],tags:['mẫu'],dueAt:due,scheduledEndAt:null,sharedWith:[],attachmentCount:index===3?3:0,activities:index?[{...seed.activities[0],occurredAt:new Date(Date.now()-60000).toISOString()}]:[],checklist:Array.from({length:total},(_,i)=>({...seed.checklist[0],id:'step-'+i,isDone:index===3&&i<3})),progressMode:total?'CHECKLIST':'MANUAL',progressPercent:index===3?21:0}))};window.__renderFixture();
+    window.__fixture={...data,items:specs.map(([title,owner,total],index)=>({...seed,id:'layout-'+index,personalWorkNumber:95+index,title,owner,assignee:seed.owner,targets:[],tags:['mẫu'],dueAt:due,scheduledEndAt:null,sharedWith:index===0?seed.sharedWith:[],attachmentCount:index===3?3:0,activities:index?[{...seed.activities[0],occurredAt:new Date(Date.now()-60000).toISOString()}]:[],checklist:Array.from({length:total},(_,i)=>({...seed.checklist[0],id:'step-'+i,isDone:index===3&&i<3})),progressMode:total?'CHECKLIST':'MANUAL',progressPercent:index===3?21:0}))};window.__renderFixture();
    });
    await page.locator('[data-work-row="layout-0"]').waitFor();
    for(const index of [0,1,3,4]){
@@ -29,8 +29,11 @@ const {buildFixture}=require('../smoke-work-responsive-ui.cjs');
     if(mobile){assert((await title.innerText()).startsWith(owner+' - '),'visible creator prefix matches the owner, including another assignee');const box=await row.boundingBox();
      if(index){const geometry=await row.evaluate(e=>{const rect=selector=>e.querySelector(selector).getBoundingClientRect(),body=rect('[class*=body]'),p=rect('[role=progressbar]'),avatar=rect('[class*=mobileIdentity]'),headline=rect('[data-work-headline]');return {p:{x:p.x,w:p.width,y:p.y,h:p.height},center:body.y+body.height/2,avatarCenter:avatar.y+avatar.height/2,headlineRight:headline.right,titleHeight:headline.height};});assert(Math.abs(geometry.p.y+geometry.p.h/2-geometry.center)<1,'progress centered against title and metadata');assert(Math.abs(geometry.avatarCenter-geometry.center)<1,'creator avatar shares the row center');assert(geometry.p.x>=geometry.headlineRight-1,'progress has its own trailing column');assert(geometry.titleHeight<=44,'two-line title bound');}
      assert(box.width<=width,'row fits viewport');
-    }else assert(!(await title.innerText()).startsWith(owner+' - '),'desktop keeps its title presentation');
+    }else{assert((await title.innerText()).startsWith(owner+' - '),'desktop also shows creator prefix');assert(await row.locator('[class*=mobileIdentity]').isVisible(),'desktop creator identity');}
    }
+   if(width===1440){const share=page.locator('[data-work-row="layout-0"]').getByRole('button',{name:'Chia sẻ CV-95: Long',exact:true});assert.equal(await share.locator('svg').count(),1);assert.equal(await share.locator('img').count(),0,'sharing uses an icon rather than another creator photo');await share.click();const popup=page.getByRole('group',{name:'Thông tin thêm CV-95',exact:true});await popup.getByText('Nam',{exact:true}).waitFor();await page.keyboard.press('Escape');}
+   if(width===1440)await page.screenshot({path:path.join(out,theme+'-desktop.png')});
+   if(mobile){const shared=await page.locator('[data-work-row="layout-0"]').getByRole('button',{name:'Chia sẻ CV-95: Long',exact:true}).boundingBox();assert(shared.width>=44&&shared.height>=44,'sharing icon retains a touch target');}
    if(mobile){
     const row=page.locator('[data-work-row="layout-3"]'),schedule=row.getByRole('button',{name:/^Lịch CV-98:/}),update=row.getByRole('button',{name:/^Có cập nhật:/});
     for(const button of [schedule,update]){const b=await button.boundingBox();assert(b.width>=44&&b.height>=44,'compact metadata retains 44px touch targets');}
@@ -40,6 +43,6 @@ const {buildFixture}=require('../smoke-work-responsive-ui.cjs');
    }
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('PASS mobile creator prefixes, centered progress/avatar, compact icons with 44px targets, long titles/counts and schedule/update popovers; desktop title retained; 320/390/405/760/1440px, Simple/Midnight. Synthetic fixtures.');
+  console.log('PASS mobile creator prefixes, centered progress/avatar, compact icons with 44px targets, long titles/counts and schedule/update popovers; desktop creator prefix/identity; 320/390/405/760/1440px, Simple/Midnight. Synthetic fixtures.');
  }finally{if(browser)await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

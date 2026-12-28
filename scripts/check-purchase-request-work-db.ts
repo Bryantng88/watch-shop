@@ -7,6 +7,7 @@ async function main(){
  const {prisma:p}=await import("../src/server/db/client");
  const {ensurePurchaseRequestWork,consumePurchaseRequestWork}=await import("../src/domains/personal-work/server/purchase-request-work.service");
  const {purchaseRequestWorkId}=await import("../src/domains/personal-work/shared/purchase-request-work");
+ const {PurchaseRequestWorkStateError}=await import("../src/domains/purchase-request/shared/purchase-request-work-error");
  const {guardPurchaseRequestWorkMutation}=await import("../src/domains/purchase-request/server/purchase-request-work-lifecycle.service");
  const {completePurchaseRequest}=await import("../src/domains/purchase-request/server/purchase-request.service");
  // db push installs model tables but not the existing production numbering trigger.
@@ -43,7 +44,8 @@ async function main(){
   await Promise.all([consumePurchaseRequestWork(p,event),consumePurchaseRequestWork(p,event)]);
   assert.equal(await p.taskItemActivity.count({where:{id:purchaseRequestWorkId(`activity:${key}`)}}),1);
   assert.equal(await p.notification.count({where:{dedupeKey:`purchase-request:UPDATED:${key}:${userId}`}}),1);
-  await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{status:"DONE"},{id:userId})),/chốt kết quả/);
+  await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{status:"DONE"},{id:userId})),error=>error instanceof PurchaseRequestWorkStateError&&error.code==="PURCHASE_REQUEST_RESULT_REQUIRED");
+  assert.equal((await p.taskItem.findUniqueOrThrow({where:{id}})).status,work.status);
   await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{targets:[]})),/Không gỡ liên kết/);
   await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{status:"CANCELLED",updateBody:"Cancel"},{id:userId,permissions:[]})),/quyền sửa đơn hàng/);
   assert.equal((await p.purchaseRequest.findUniqueOrThrow({where:{id:requestId}})).status,"WAITING");
@@ -54,7 +56,7 @@ async function main(){
   await completePurchaseRequest({id:requestId,outcome:"REJECTED",reason:"Customer declined",actorUserId:userId});
   assert.equal((await p.taskItem.findUniqueOrThrow({where:{id}})).status,"DONE");
   assert.equal((await consumePurchaseRequestWork(p,{...event,eventKey:"purchase_request.created"}) as {skipped:boolean}).skipped,true);
-  await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{status:"TODO"})),/đã chốt kết quả/);
+  await assert.rejects(()=>p.$transaction(tx=>guardPurchaseRequestWorkMutation(tx,id,{status:"TODO"})),error=>error instanceof PurchaseRequestWorkStateError&&error.code==="PURCHASE_REQUEST_ALREADY_CLOSED");
   assert.equal(await p.order.count({where:{purchaseRequest:{id:requestId}}}),0);
   console.log("PASS SQL purchase work: concurrent exactly-once creation, exact role, ambiguity retry, assignment, binding, protected note, deduped updates/notifications, lifecycle guards and confirmed request resolution; no automatic order.");
  }finally{

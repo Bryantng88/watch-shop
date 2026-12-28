@@ -48,7 +48,7 @@ import PersonalWorkTagsField, { parsePersonalWorkTags } from "./PersonalWorkTags
 
 import createStyles from "./PersonalWorkCreate.module.css";
 
-import { PersonalWorkTimeFields } from "./PersonalWorkTimeFields";
+import { PersonalWorkScheduleFields } from "./PersonalWorkScheduleFields";
 
 import { scheduleDate, scheduleTime } from "../shared/personal-work-schedule";
 import { calendarShareLabel } from "../shared/personal-calendar";
@@ -66,7 +66,7 @@ import {
   AdminUserAvatarStack,
   AdminViewTabs,
 } from "@/domains/shared/ui/admin-design-contract";
-import { replacePersonalChecklistSharesAction, addPersonalWorkChecklistItemAction, createPersonalWorkAction, deletePersonalWorkChecklistItemAction, finalizePersonalWorkChecklistAction, replacePersonalWorkSharesAction, searchPersonalWorkTargetsAction, syncPersonalWorkCalendarAction, togglePersonalWorkChecklistItemAction, updatePersonalWorkAction } from "../actions/personal-work.actions";
+import { replacePersonalChecklistSharesAction, addPersonalWorkChecklistItemAction, createPersonalWorkAction, deletePersonalWorkChecklistItemAction, completePersonalWorkAction, replacePersonalWorkSharesAction, searchPersonalWorkTargetsAction, syncPersonalWorkCalendarAction, togglePersonalWorkChecklistItemAction, updatePersonalWorkAction } from "../actions/personal-work.actions";
 import { PERSONAL_WORK_TYPES, type PersonalWorkDomain, type PersonalWorkItem, type PersonalWorkPageData, type PersonalWorkTarget, type PersonalWorkTargetType } from "../shared/personal-work.types";
 import { PersonalWorkShareEditor } from "./PersonalWorkShareEditor";
 
@@ -243,7 +243,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
     if (domain !== "ALL" && !data.categories.some(c => c.key === domain) && !workItems.some(item => (item.category.key === domain || item.workKind?.key === domain))) setDomain("ALL");
   }, [data.categories, workItems, domain]);
   const [editTitle, setEditTitle] = useState("");
-  const [editReminder,setEditReminder]=useState<number|null>(0);
+  const [editReminder,setEditReminder]=useState<number|null>(60);
   const [editNote, setEditNote] = useState("");
   const [editUpdateBody, setEditUpdateBody] = useState("");
   const [editDomain, setEditDomain] = useState<PersonalWorkDomain>("GENERAL");
@@ -334,8 +334,8 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
     void completionMutation.run({
       key: `complete:${item.id}`,
       action: async () => {
-        const result = finalize ? await finalizePersonalWorkChecklistAction(item.id)
-          : await updatePersonalWorkAction({id:item.id, status:done ? "DONE" : "TODO"});
+        const result = await completePersonalWorkAction({id:item.id, status:done ? "DONE" : "TODO", finalizeChecklist:finalize});
+        if (!result.ok) throw new Error(result.error);
         rememberCalendarSave(item, result);
         return result;
       },
@@ -426,7 +426,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
     editingSource.current = workItems;
     setEditingItem(item);
     setEditTitle(item.title);
-    setEditReminder(item.reminderMinutes === undefined ? 0 : item.reminderMinutes);
+    setEditReminder(item.reminderMinutes === undefined ? 60 : item.reminderMinutes);
     setEditTags(item.tags.join(", "));
     setEditNote(item.note || "");
     setEditUpdateBody("");
@@ -500,6 +500,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
             let schedule: {dueAt:string|null;scheduledEndAt:string|null};
             try {
               if(creatingEvent&&!dueAt)throw new Error("Sự kiện cần ngày diễn ra");
+              if(quickTimingError)throw new Error(quickTimingError);
               schedule=!creatingContinuous&&dueAt?personalItemScheduleInput(dueAt,quickStartTime,quickEndTime,estimatedDays,creatingEvent):{dueAt:null,scheduledEndAt:null};
             } catch(error) {
               setQuickTimingError(error instanceof Error?error.message:"Kiểm tra lịch thực hiện.");setQuickScheduleOpen(true);setQuickTimingOpen(true);return;
@@ -576,21 +577,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
           {quickTimingOpen&&!creatingContinuous&&<PersonalWorkFloatingPanel id={quickTimingId} anchor={quickTimingTrigger.current} onClose={closeQuickTiming} label="Lịch thực hiện" className={`${createStyles.scheduleEditor} max-h-[calc(100dvh_-_24px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 shadow-lg`}>
             <h3 className="text-sm font-semibold text-slate-950">Lịch & tùy chọn</h3>
             {quickTimingError&&<p role="alert" className="text-xs text-rose-700">{quickTimingError}</p>}
-            <div className="flex items-center gap-2">
-              <select aria-label="Chế độ lịch" value={estimatedDays>1?"MULTI":!quickStartTime&&!quickEndTime?"DAY":"TIME"} onChange={event=>{
-                const mode=event.target.value;
-                setEstimatedDays(mode==="MULTI"?Math.max(2,estimatedDays):1);
-                if(mode==="DAY"){setQuickStartTime("");setQuickEndTime("");}
-                else if(mode==="TIME"&&!quickStartTime){setQuickStartTime("09:00");setQuickEndTime("10:00");}
-                if(!dueAt)setDueAt(today);
-                setQuickTimingError(null);
-              }} className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm">
-                <option value="TIME">Theo giờ</option><option value="DAY">Cả ngày</option><option value="MULTI">Nhiều ngày</option>
-              </select>
-              {estimatedDays>1&&<label className="flex items-center gap-1 text-xs text-slate-600"><input aria-label="Số ngày dự kiến" type="number" min={2} max={365} value={estimatedDays} onChange={event=>{setEstimatedDays(Math.max(2,Number(event.target.value)||2));setQuickTimingError(null);}} className="h-9 w-16 rounded-lg border border-slate-200 px-2"/>ngày</label>}
-            </div>
-            <label className="flex items-center gap-2 text-xs text-slate-600"><span>{estimatedDays>1?"Bắt đầu":"Ngày"}</span><input aria-label="Ngày dự kiến" type="date" value={dueAt} onChange={event=>{setDueAt(event.target.value);setQuickTimingError(null);}} className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm"/></label>
-            {(quickStartTime||quickEndTime)&&<PersonalWorkTimeFields hideAllDay endOptional start={quickStartTime} end={quickEndTime} onChange={(start,end)=>{setQuickStartTime(start);setQuickEndTime(end);setQuickTimingError(null);}}/>}
+            <PersonalWorkScheduleFields date={dueAt} days={estimatedDays} start={quickStartTime} end={quickEndTime} onValidityChange={setQuickTimingError} onChange={(date,days,start,end)=>{setDueAt(date);setEstimatedDays(days);setQuickStartTime(start);setQuickEndTime(end);}}/>
             <div className="space-y-3">
               <PersonalWorkTagsField value={newTags} onChange={setNewTags} />
             </div>
@@ -752,6 +739,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
               }
               let editedSchedule;
               try {
+                if (editScheduleError) throw new Error(editScheduleError);
                 if (!editingItem.checklist.length && !editDueAt && (editStartTime || editEndTime)) throw new Error("Vui lòng chọn ngày bắt đầu");
                 editedSchedule = editingItem.checklist.length ? {} : editDueAt ? personalItemScheduleInput(editDueAt, editStartTime, editEndTime, editEstimatedDays,isPersonalEvent(editWorkType)) : { dueAt: null, scheduledEndAt: null };
                 setEditScheduleError(null);
@@ -793,15 +781,17 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
           >
             <div className={`${ADMIN_PANEL.businessHeader} sticky top-0 z-10 border-b border-slate-100 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`} data-stacked data-inset>
               <AdminButton variant="contextual" type="button" disabled={pending || completionMutation.hasPending || checklistMutation.hasPending} onClick={() => setEditingItem(null)} className="min-h-11 text-sm font-semibold text-violet-700">← Danh sách công việc</AdminButton>
-              <div>
+              <div data-heading-body>
                 <p className="font-mono text-xs text-slate-600">{personalWorkCode(editingItem.id, editingItem.personalWorkNumber, editingItem.workType)}</p>
                 <h2 id="personal-task-detail-title" className="mt-1 text-lg font-bold leading-6 text-slate-950">
                   {!editingItem.checklistOnly && editingItem.access !== "VIEWER" && editingItem.status!=="CANCELLED" ? <AdminButton variant="quiet" type="button" title="Sửa tên công việc" aria-label="Sửa tên công việc" onClick={() => setEditingTitle(value => !value)} className="max-w-full !p-0 text-left !text-lg !font-bold !leading-6">{editTitle || editingItem.title}</AdminButton> : editingItem.title}
                 </h2>
                 {editingTitle && <input autoFocus aria-label="Việc cần làm" value={editTitle} disabled={pending} onChange={event => setEditTitle(event.target.value)} onKeyDown={event => {if(event.key === "Enter"){event.preventDefault();setEditingTitle(false);}if(event.key === "Escape"){event.stopPropagation();setEditingTitle(false);}}} className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"/>}
-                <p className="mt-1 text-xs text-slate-500">{editingItem.status === "CANCELLED"?"Đã hủy":isContinuousWork(editingItem.workType)?"Đang duy trì":editingItem.status === "DONE" ? "Đã hoàn thành" : "Đang mở"}{!editingItem.checklistOnly && ` · ${editingItem.assignee?.name || editingItem.owner.name || editingItem.owner.email}`}</p>
-                {editingItem.checklistOnly ? <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0"/>{editingItem.owner.name||editingItem.owner.email} chia sẻ đầu việc · {editingItem.status!=="CANCELLED"&&editingItem.checklist.some(e=>e.access === "EDITOR")?"Có thể cập nhật":"Chỉ xem"}</p> : calendarShareLabel(editingItem) && <p className="mt-2 flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0" />{calendarShareLabel(editingItem)}</p>}
-                {editingItem.access==="OWNER"&&<PersonalWorkShareViews shares={editingItem.sharedWith}/>}
+                <div data-work-detail-meta className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-xs text-slate-500">{editingItem.status === "CANCELLED"?"Đã hủy":isContinuousWork(editingItem.workType)?"Đang duy trì":editingItem.status === "DONE" ? "Đã hoàn thành" : "Đang mở"}{!editingItem.checklistOnly && ` · ${editingItem.assignee?.name || editingItem.owner.name || editingItem.owner.email}`}</p>
+                {editingItem.checklistOnly ? <p className="flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0"/>{editingItem.owner.name||editingItem.owner.email} chia sẻ đầu việc · {editingItem.status!=="CANCELLED"&&editingItem.checklist.some(e=>e.access === "EDITOR")?"Có thể cập nhật":"Chỉ xem"}</p> : calendarShareLabel(editingItem) && <p className="flex items-center gap-1.5 text-xs text-violet-700"><Share2 className="h-3.5 w-3.5 shrink-0" />{calendarShareLabel(editingItem)}</p>}
+                {editingItem.access==="OWNER"&&<PersonalWorkShareViews compact shares={editingItem.sharedWith}/>}
+                </div>
                 {editingItem.detachedFrom&&!editingItem.checklistOnly&&<p className="mt-2 text-xs text-slate-500">Tách từ đầu việc “{editingItem.detachedFrom.title}” · <a className="text-blue-700 hover:underline" href={`/admin/personal-work?item=${encodeURIComponent(editingItem.detachedFrom.parentId)}&entry=${encodeURIComponent(editingItem.detachedFrom.entryId)}`}>{editingItem.detachedFrom.number?`CV-${editingItem.detachedFrom.number}`:"Công việc gốc"} ↗</a></p>}
               </div>
             </div>
@@ -985,13 +975,13 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                     Đã xác nhận hoàn thành. Danh sách đầu việc đã được khóa.
                   </p>
                 ) : !isContinuousWork(editingItem.workType) && editingItem.checklist.length > 0 && editingItem.checklist.every((item) => item.isDone) && editingItem.access !== "VIEWER" ? (
-                  <AsyncActionButton variant="secondary"
+                  <AsyncActionButton variant="primary"
                     type="button"
                     pending={completionMutation.isPending(`complete:${editingItem.id}`)}
                     pendingLabel="Đang hoàn thành..."
                     disabled={checklistMutation.hasPending || pending}
                     onClick={() => void completeWork(editingItem, true)}
-                    className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    className="w-full"
                   >
                     Xác nhận hoàn thành công việc
                   </AsyncActionButton>
@@ -1015,51 +1005,13 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
               {editingItem.checklist.length===0&&!isContinuousWork(editWorkType)&&<details open={scheduleExpanded} onToggle={event => setScheduleExpanded(event.currentTarget.open)} data-work-disclosure="schedule" className="pt-2">
                 <AdminDisclosureSummary className="cursor-pointer text-xs font-medium text-slate-600">Lịch · {editDueAt ? `${editDueAt.split("-").reverse().join("/")}${editStartTime ? ` · ${editStartTime}` : " · Cả ngày"}` : "Chưa có lịch"}</AdminDisclosureSummary>
                 <div className="mt-3 space-y-3">
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Ngày bắt đầu</span>
-                  <input
-                    type="date"
-                    value={editDueAt}
-                    disabled={editingItem.access === "VIEWER"}
-                    onChange={(event) => setEditDueAt(event.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
-                  />
-                </label>
+                <PersonalWorkScheduleFields date={editDueAt} days={editEstimatedDays} start={editStartTime} end={editEndTime} disabled={editingItem.access === "VIEWER"} onValidityChange={setEditScheduleError} onChange={(date,days,start,end)=>{setEditDueAt(date);setEditEstimatedDays(days);setEditStartTime(start);setEditEndTime(end);}}/>
               <label className="flex items-center gap-2 text-xs text-slate-600">Nhắc lịch
                 <select aria-label="Nhắc lịch" disabled={editingItem.access === "VIEWER"} value={editReminder === null ? "off" : editReminder} onChange={e=>setEditReminder(e.target.value==="off"?null:Number(e.target.value))} className="h-9 rounded-lg border border-slate-200 px-2">
                   <option value="off">Không nhắc</option><option value="0">Đúng giờ</option>{[10,15,30,60].map(m=><option key={m} value={m}>Trước {m} phút</option>)}
                 </select>
               </label>
-              <PersonalWorkTimeFields endOptional start={editStartTime} end={editEndTime} disabled={editingItem.access === "VIEWER"} onChange={(start, end) => { setEditStartTime(start); setEditEndTime(end); }} />
               {editScheduleError && <p role="alert" className="text-xs text-rose-600">{editScheduleError}</p>}
-              <AdminFormFields>
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-600">Thời lượng dự kiến</span>
-                  <select
-                    value={editEstimatedDays === 1 ? "ONE_DAY" : "MULTI_DAY"}
-                    disabled={editingItem.access === "VIEWER"}
-                    onChange={(event) => setEditEstimatedDays(event.target.value === "ONE_DAY" ? 1 : 2)}
-                    className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-                  >
-                    <option value="ONE_DAY">Trong ngày</option>
-                    <option value="MULTI_DAY">Kéo dài nhiều ngày</option>
-                  </select>
-                </label>
-                {editEstimatedDays > 1 && (
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-slate-600">Số ngày dự kiến</span>
-                    <input
-                      type="number"
-                      min={2}
-                      max={365}
-                      value={editEstimatedDays}
-                      disabled={editingItem.access === "VIEWER"}
-                      onChange={(event) => setEditEstimatedDays(Math.max(2, Number(event.target.value) || 2))}
-                      className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"
-                    />
-                  </label>
-                )}
-              </AdminFormFields>
               {editingItem.calendar.htmlLink && <a href={editingItem.calendar.htmlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline">Mở trong Google <ExternalLink className="h-3.5 w-3.5" /></a>}
               {data.calendar.connected && !editingItem.calendar.synced && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={calendarSyncMutation.isPending(`calendar-sync:${editingItem.id}`)} pendingLabel="Đang đồng bộ…" onClick={() => syncCreatedCalendarTask(editingItem)} className="rounded-lg px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Đồng bộ Google Calendar</AsyncActionButton>}
                 </div>
@@ -1241,7 +1193,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
             <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white py-3">
               <PersonalWorkLifecycleActions key={editingItem.id} item={editingItem} disabled={pending||completionMutation.hasPending||checklistMutation.hasPending} onSaved={text=>{setMessageIsError(false);setMessage(text);setEditingItem(null);setView(editingItem.status==="CANCELLED"?"ALL":"CANCELLED");}}/>
               <div className="ml-auto flex flex-wrap justify-end gap-2">
-                {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && (editingItem.progressMode !== "CHECKLIST" || editingItem.status === "DONE") && editingItem.access !== "VIEWER" && <AsyncActionButton variant="quiet" density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
+                {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && (editingItem.progressMode !== "CHECKLIST" || editingItem.status === "DONE") && editingItem.access !== "VIEWER" && <AsyncActionButton variant={editingItem.status === "DONE" ? "quiet" : "primary"} density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
                 <AdminButton variant="quiet" density="compact"
                   type="button"
                   disabled={pending || completionMutation.hasPending || checklistMutation.hasPending}
