@@ -5,6 +5,7 @@ import {ChatImageAttachment} from "./ChatImageAttachment";
 import {UnreadBadge} from "@/domains/shared/ui/badge/UnreadBadge";
 import {AdminWorkspaceCreate,AdminWorkspaceManagement} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 import { CHAT_ATTACHMENT_LIMIT } from "../shared/chat-limits";
+import { chatReplyImage, chatReplyPreview } from "../shared/chat-reply-preview";
 import { ChatDeliveryStatus } from "./ChatDeliveryStatus";
 import { ChatSoundControl } from "./ChatSoundControl";
 import {ChatBenResult} from "./ChatBenResult";
@@ -87,6 +88,12 @@ import surfaces from "@/domains/shared/ui/admin-design-contract/AdminChatSurface
 const NO_MESSAGES: ChatMessage[] = [];
 const messageRenderKey=(message:ChatMessage)=>`${message.sender?.id||"system"}:${message.requestId||message.id}`;
 const NO_TYPERS: import("../shared/chat.types").ChatTyping[] = [];
+function ReplyExcerpt({ text, imageUrl }: { text: string; imageUrl?: string }) {
+  return <div className={styles.replyExcerpt}>
+    {imageUrl && <Image key={imageUrl} className={styles.replyThumbnail} src={imageUrl} alt="" width={32} height={32} loading="lazy" unoptimized onError={event => { event.currentTarget.hidden = true; }}/>}
+    <span className={styles.replyExcerptText} title={text}>{text}</span>
+  </div>;
+}
 function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <AdminButton
@@ -532,7 +539,8 @@ export function InternalChatPanel({
   }, [modal, store]);
   const replyToMessage = (message: ChatMessage) => {
     if(state.expired||(conversation?.kind==="DIRECT"&&!conversation.other?.active))return;
-    mutateDraft({replyTo:{id:message.id,body:message.body.slice(0,300),senderName:message.ben?"Ben":message.sender?.name||"Thành viên"}});
+    const preview = chatReplyPreview(message);
+    mutateDraft({replyTo:{id:message.id,body:preview.text,senderName:message.ben?"Ben":message.sender?.name||"Thành viên",...(preview.imageUrl?{imageUrl:preview.imageUrl}:{})}});
     setModal(null);requestAnimationFrame(()=>textarea.current?.focus());
   };
   const showModal = (next: ModalState) => {
@@ -849,6 +857,10 @@ export function InternalChatPanel({
                 </Button>
               )}
               {messages.map((message,index) => {
+                const reply = message.replyTo;
+                const quoted = reply ? (reply.body && reply.body !== "Tệp hoặc nghiệp vụ"
+                  ? { text: reply.body, imageUrl: chatReplyImage(reply.imageUrl) }
+                  : chatReplyPreview(messages.find(source => source.id === reply.id))) : null;
                 const messageReceipts = delivery?.conversationId === id ? delivery.messages[message.id] || [] : [];
                 const summary = delivery?.conversationId === id && delivery.messages[message.id] ? { seen: messageReceipts.filter(row=>row.seen).length, total: messageReceipts.length } : undefined;
                 const renderKey=messageRenderKey(message),snapshot=entrySnapshot.current;
@@ -870,9 +882,9 @@ export function InternalChatPanel({
                   tabIndex={-1}
                 >
                   {message.ben?<Image className={`${styles.avatar} ${styles.benAvatar}`} src="/ben/avatar.jpg" alt="Ben" width={32} height={32}/>:message.sender?.id!==userId?<Avatar person={message.sender} />:null}
-                  {message.replyTo && <div className={styles.replyContext} data-chat-reply-context>
+                  {message.replyTo && quoted && <div className={styles.replyContext} data-chat-reply-context>
                     <span className={styles.replyContextLabel}><Reply aria-hidden="true"/><span>{!message.ben&&message.sender?.id===userId?"Bạn đã trả lời":"Trả lời"} {message.replyTo.senderName}</span></span>
-                    <div className={styles.replyExcerpt} title={message.replyTo.body||"Tệp hoặc nghiệp vụ"}>{message.replyTo.body||"Tệp hoặc nghiệp vụ"}</div>
+                    <ReplyExcerpt text={quoted.text} imageUrl={quoted.imageUrl}/>
                   </div>}
                   <ChatMessageBody
                     animate={Boolean(animate)}
@@ -1067,7 +1079,7 @@ export function InternalChatPanel({
                 {draft.replyTo && (
                   <div className={`${styles.quote} ${styles.composeQuote}`} role="group" aria-label="Tin nhắn đang trả lời">
                     <b>Trả lời {draft.replyTo.senderName}</b>
-                    <p>{draft.replyTo.body || "Tệp hoặc nghiệp vụ"}</p>
+                    <ReplyExcerpt text={draft.replyTo.body || "Tin nhắn gốc"} imageUrl={chatReplyImage(draft.replyTo.imageUrl)}/>
                     <Button
                       className={styles.iconButton}
                       aria-label="Bỏ trả lời"

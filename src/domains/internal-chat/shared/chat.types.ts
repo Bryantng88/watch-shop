@@ -35,7 +35,7 @@ export type ChatMessage = {
   createdAt: string;
   mentionedUserIds: string[];
   references: ChatReference[];
-  replyTo: { id: string; body: string; senderName: string } | null;
+  replyTo: { id: string; body: string; senderName: string; imageUrl?: string } | null;
   attachments: ChatAttachment[];
   pending?: boolean;
   error?: string;

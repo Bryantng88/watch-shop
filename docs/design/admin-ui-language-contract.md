@@ -27,8 +27,13 @@ uses a subtle neutral background only: no blue left stripe, inset selection line
 or outlined flash card. Preserve keyboard focus indication and existing selection
 semantics. Chat rows never paint their old bounds over the newly opened thread.
 
-Sent chat replies show a muted reply label and single-line, ellipsized neutral
-excerpt above the answer bubble, capped at 240px and the available message width.
+Sent chat replies show a muted reply label and a readable, at-most-two-line neutral
+excerpt above the answer bubble, capped at 280px and the available message width.
+Textless originals show authorized business type/title or image/file names instead
+of a generic placeholder. Include a small 32px lazy thumbnail when available; the
+excerpt text remains readable if the image fails. Build previews only from the
+original message's currently authorized references and ready, nondeleted files.
+Keep the existing same-conversation and visible-history boundaries.
 The excerpt has no accent stripe or nested bordered card; it never stretches the
 colored answer bubble. Incoming avatars align with the answer, not the excerpt.
 Use this same presentation for workspace, dock, phone, both appearance themes and
