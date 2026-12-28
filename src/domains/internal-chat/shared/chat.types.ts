@@ -101,7 +101,7 @@ export const emptyChatDraft = (): ChatDraft => ({
   replyTo: null,
 });
 
-export type ChatReferenceSearchResult = ChatReferenceInput & { title: string; code: string | null };
+export type ChatReferenceSearchResult = ChatReferenceInput & { title: string; code: string | null; imageUrl?: string | null };
 
 export type ChatHistoryItem = {id:string;messageId:string;title:string;subtitle:string;createdAt:string;url?:string};
 export type ChatHistoryPage = {items:ChatHistoryItem[];nextCursor:string|null};

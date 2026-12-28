@@ -34,6 +34,10 @@ of a generic placeholder. Include a small 32px lazy thumbnail when available; th
 excerpt text remains readable if the image fails. Build previews only from the
 original message's currently authorized references and ready, nondeleted files.
 Keep the existing same-conversation and visible-history boundaries.
+Multiple business references in a sent message stack vertically within the bubble.
+Watch search results pair their title/code with a 40px Inline thumbnail, using the
+existing authorized product display-image fallback and an icon for missing or
+failed images. Keep the bounded search and existing keyboard/selection behavior.
 The excerpt has no accent stripe or nested bordered card; it never stretches the
 colored answer bubble. Incoming avatars align with the answer, not the excerpt.
 Use this same presentation for workspace, dock, phone, both appearance themes and
@@ -72,6 +76,9 @@ same-day end time before submission. New/unspecified reminders default to60 minu
 retain existing explicit reminder/off choices. Checklist-derived schedules keep
 following their children and the dedicated event flow keeps its own behavior.
 Task status/owner, sharing and read receipts share one compact wrapping header row.
+Task update history shows the loaded updates in a keyboard-scrollable region up
+to half the viewport height (capped at24rem), instead of hiding all but two in a
+144px area. Keep the dialog footer reachable and existing activity permissions.
 Stacked business headers mark their content with `data-heading-body` so the shared
 mobile header variant keeps code/title above that metadata row.
 Completion/finalization uses the shared blue primary action. Expected unresolved

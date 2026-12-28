@@ -262,7 +262,6 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
   const [addingChecklist, setAddingChecklist] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [scheduleExpanded, setScheduleExpanded] = useState(false);
-  const [historyExpanded, setHistoryExpanded] = useState(false);
   
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==="visible")setNow(new Date());},60000);return()=>clearInterval(timer);},[]);
@@ -422,7 +421,6 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
     setMessageIsError(false);
     setEditingTitle(false);
     setScheduleExpanded(false);
-    setHistoryExpanded(false);
     editingSource.current = workItems;
     setEditingItem(item);
     setEditTitle(item.title);
@@ -1159,9 +1157,8 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                     {editingItem.activities.length} mốc
                   </span>
                 </div>
-                <div className="max-h-36 space-y-2 overflow-y-auto pr-1">
+                <div role="region" aria-label="Các cập nhật công việc" tabIndex={0} className="max-h-[min(50dvh,24rem)] space-y-2 overflow-y-auto overscroll-contain pr-1">
                   {editingItem.activities
-                    .slice(0, historyExpanded ? undefined : 2)
                     .map((activity) => (
                       <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2" metadata={
                         <p className="text-[11px] text-slate-400">
@@ -1182,7 +1179,6 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                       </PersonalWorkActivityCard>
                     ))}
                 </div>
-                {editingItem.activities.length > 2 && <AdminButton variant="quiet" density="compact" type="button" onClick={() => setHistoryExpanded(value => !value)}>{historyExpanded ? "Thu gọn lịch sử" : `Xem thêm ${editingItem.activities.length - 2} cập nhật`}</AdminButton>}
               </section>
             )}
             {editingItem.access === "VIEWER" && !editingItem.checklistOnly && (

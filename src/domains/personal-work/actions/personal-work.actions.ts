@@ -182,7 +182,7 @@ export async function completePersonalWorkAction(raw: unknown): Promise<Personal
   const input = personalWorkCompletionInput.parse(raw);
   const user = await auth();
   try {
-    const result = await measureInteraction("personal-work.complete", () => input.finalizeChecklist
+    const result = await measureInteraction("personal-work.update", () => input.finalizeChecklist
       ? finalizePersonalWorkWithCalendar(input.id, user)
       : updatePersonalWorkWithCalendar({ id: input.id, status: input.status }, user));
     refresh();
