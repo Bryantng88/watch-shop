@@ -51,6 +51,11 @@ business group, retaining real photo thumbnails. Read items use a clear canvas
 surface; unread items have a restrained focus tint and blue read-action dot,
 without a left accent stripe. Titles and body use text/body tokens; only category
 and actor/time metadata are muted. Midnight retains borderless list surfaces.
+The conversation feed has a centered reading column (up to 760px), left-aligned
+day separators and flat read rows. Use the shared 40px group identity, focus-title
+and body typography, and a clear blue “Xem chi tiết” navigation cue. This cue
+belongs to the existing stretched title link, without adding a second action.
+Unread rows use the full focus surface and their existing blue read control.
 Do not invent categories from notification titles or change read/permission rules.
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
