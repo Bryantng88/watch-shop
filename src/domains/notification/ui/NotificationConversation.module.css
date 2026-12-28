@@ -127,7 +127,7 @@
   box-sizing: border-box;
   margin: 0 0 2px;
   padding: 12px;
-  background: var(--admin-color-canvas, #fff);
+  background: color-mix(in srgb, var(--admin-color-text, #020617) 6%, var(--admin-color-canvas, #fff));
   border: 0;
   border-radius: 8px;
 }
@@ -139,7 +139,7 @@
 .line p { display: inline; margin: 0; font-size: 14px; line-height: 20px; color: var(--admin-color-body, #334155); }
 .line p::before { content: "\00a0\2014\00a0"; color: var(--admin-color-muted, #64748b); }
 .kindIcon,.photo { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; overflow: hidden; border-radius: 8px; }
-.kindIcon svg,.photo svg { width: 32px; height: 32px; }
+.kindIcon svg,.photo svg { width: 24px; height: 24px; }
 .photo img { width: 100%; height: 100%; object-fit: contain; }
 .dot {
   width: 8px;
@@ -253,7 +253,7 @@
 .readAction:focus-visible{outline:2px solid var(--admin-color-link,#3478ca);outline-offset:2px}
 @media(pointer:coarse){.cardTop .readAction{width:44px;height:44px;min-height:44px;margin:0;right:2px}}
 
-:global(html[data-admin-appearance="dark"]) .card{background:var(--admin-color-canvas,#11191f)}
+:global(html[data-admin-appearance="dark"]) .card{background:color-mix(in srgb,var(--admin-color-text,#f1f5f9) 6%,var(--admin-color-canvas,#141c26))}
 :global(html[data-admin-appearance="dark"]) .card[data-unread="true"]{background:var(--admin-color-focusSurface,#20354e)}
 
 .card[data-unread="true"] .openHint{display:none}

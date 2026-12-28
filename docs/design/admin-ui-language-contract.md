@@ -56,12 +56,13 @@ policy as the label; never show it for inactive accounts, unknown/older activity
 groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
 Notification feed items use one borderless 56px reading row within the existing
-760px column, on desktop and mobile. Reuse the shared 32px authorized group icon
-or real photo. Title (14/20 semibold) and update body (14/20 regular) occupy one
+760px column, on desktop and mobile. Reuse the shared 24px authorized group icon in its 32px slot
+or a real 32px photo. Title (14/20 semibold) and update body (14/20 regular) occupy one
 continuous, ellipsized line; keep full text in the accessible DOM. Time uses
 12/16 metadata, with group/actor/full time available on its tooltip. Omit repeated
 category headings, System actor labels and “Xem chi tiết” text. The entire row
 retains the existing stretched title link; a quiet trailing chevron cues navigation.
+Read rows use a light neutral gray (6% text mixed into the canvas token).
 Unread rows use a restrained focus tint and the existing blue read-action control
 in that trailing position instead. Preserve 44px touch targets, keyboard focus,
 centered day labels and real image colors. High priority retains its accessible
