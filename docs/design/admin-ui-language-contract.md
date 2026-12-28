@@ -69,10 +69,12 @@ in list summaries/desktop controls. In mobile Work rows, use the creator/owner a
 photo with initials/broken-image fallback), with a small category identity badge at
 the lower right. Use the existing owner DTO, never the current viewer, assignee or
 latest actor. The avatar opens the existing context/sharing popup when available;
-remove the separate owner/sharing text and avatar from mobile metadata. Keep time,
-updates, attachments and progress centered on one consistent metadata row, with
-wrapping only when required by available width. Desktop sharing avatars, thumbnails
-and category tags retain their presentation. All colored system identity
+prefix the mobile title with the creator name and ` - ` without changing the stored
+task title. Keep time, updates and attachments together in a compact metadata row;
+interactive controls retain their 44px touch targets. Progress occupies a trailing
+column centered against the combined title/metadata block, including two-line
+titles. Allow metadata wrapping only when required by available width. Desktop
+sharing avatars, thumbnails, title text and category tags retain their presentation. All colored system identity
 icons default to compact artwork (88% foreground scale) inside their unchanged
 colored circles: module headers, navigation identities, Work categories,
 Notification and the icon library use this single shared default. Line/soft
