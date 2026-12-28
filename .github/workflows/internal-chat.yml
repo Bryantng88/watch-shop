@@ -113,6 +113,7 @@ jobs:
       - run: node --import tsx --test src/domains/internal-chat/server/ben-conversation-context.test.ts
       - run: node scripts/internal-chat/vault-reply-context.cjs
       - run: node scripts/internal-chat/reply-preview.cjs
+      - run: node scripts/internal-chat/reference-search.cjs
       - run: node scripts/internal-chat/ben-policy.cjs
       - run: node scripts/check-chat-sound-policy.cjs
       - run: node scripts/check-chat-receipt-batch.cjs
@@ -139,6 +140,9 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/check-chat-image-preview.cjs
           node scripts/internal-chat/browser.cjs
+          node scripts/internal-chat/work-overlay.cjs
+          node scripts/internal-chat/work-row-layout.cjs
+          node scripts/internal-chat/work-detail-refinement.cjs
           node scripts/check-notification-refresh-browser.cjs
           node scripts/notification-conversation/browser.cjs
           node scripts/notification-conversation/visual-cards.cjs

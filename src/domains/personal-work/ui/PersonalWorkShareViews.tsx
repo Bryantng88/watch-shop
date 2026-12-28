@@ -6,11 +6,11 @@ import type { PersonalWorkShare } from "../shared/personal-work.types";
 import { PersonalWorkFloatingPanel } from "./PersonalWorkFloatingPanel";
 import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 
-export function PersonalWorkShareViews({ shares }: { shares: PersonalWorkShare[] }) {
+export function PersonalWorkShareViews({ shares, compact = false }: { shares: PersonalWorkShare[]; compact?: boolean }) {
   const [open, setOpen] = useState(false), trigger = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   if (!shares.length) return null;
-  return <div className="relative mt-1">
+  return <div className={compact ? "relative" : "relative mt-1"}>
     <AdminButton ref={trigger} variant="quiet" density="compact" type="button" aria-label="Người nhận đã xem công việc" aria-expanded={open} onClick={() => setOpen(value => !value)}><Eye size={14}/>
       Đã xem {shares.filter(share => share.firstViewedAt).length}/{shares.length}
     </AdminButton>

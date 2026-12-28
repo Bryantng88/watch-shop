@@ -34,6 +34,10 @@ of a generic placeholder. Include a small 32px lazy thumbnail when available; th
 excerpt text remains readable if the image fails. Build previews only from the
 original message's currently authorized references and ready, nondeleted files.
 Keep the existing same-conversation and visible-history boundaries.
+Multiple business references in a sent message stack vertically within the bubble.
+Watch search results pair their title/code with a 40px Inline thumbnail, using the
+existing authorized product display-image fallback and an icon for missing or
+failed images. Keep the bounded search and existing keyboard/selection behavior.
 The excerpt has no accent stripe or nested bordered card; it never stretches the
 colored answer bubble. Incoming avatars align with the answer, not the excerpt.
 Use this same presentation for workspace, dock, phone, both appearance themes and
@@ -53,26 +57,48 @@ groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
 Notification feed items reuse the system identity icon for their authorized
 business group, retaining real photo thumbnails. Read items use a clear canvas
-surface; unread items have a restrained focus tint and blue read-action dot,
+card surface; unread items have a restrained focus tint and blue read-action dot,
 without a left accent stripe. Titles and body use text/body tokens; only category
-and actor/time metadata are muted. Midnight retains borderless list surfaces.
-The conversation feed has a centered reading column (up to 760px), left-aligned
-day separators and flat read rows. Use the shared 40px group identity, focus-title
+and actor/time metadata are muted. Both themes use quiet card boundaries, with readable title/body contrast.
+The conversation feed has a centered reading column (up to 760px), centered
+standalone day labels and separated cards for read and unread items. Use the shared 40px group identity, focus-title
 and body typography, and a clear blue “Xem chi tiết” navigation cue. This cue
 belongs to the existing stretched title link, without adding a second action.
 Unread rows use the full focus surface and their existing blue read control.
 Do not invent categories from notification titles or change read/permission rules.
 
+Parent Work scheduling uses two date fields (start/end). Only a same-day range
+shows start time and duration in hours; leaving time empty preserves an all-day
+schedule. New explicit multi-day selections use the existing all-day/date-count
+encoding. Existing timed or start-only schedules remain unchanged until edited.
+Validate the inclusive date range (maximum365 days), positive duration and
+same-day end time before submission. New/unspecified reminders default to60 minutes;
+retain existing explicit reminder/off choices. Checklist-derived schedules keep
+following their children and the dedicated event flow keeps its own behavior.
+Task status/owner, sharing and read receipts share one compact wrapping header row.
+Task update history shows the loaded updates in a keyboard-scrollable region up
+to half the viewport height (capped at24rem), instead of hiding all but two in a
+144px area. Keep the dialog footer reachable and existing activity permissions.
+Stacked business headers mark their content with `data-heading-body` so the shared
+mobile header variant keeps code/title above that metadata row.
+Completion/finalization uses the shared blue primary action. Expected unresolved
+purchase-request source-state failures cross the action as a bounded typed result;
+the existing transactional guard remains authoritative. Unknown failures retain
+outcome-unknown recovery text and must not trigger automatic mutation replay.
+
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay
-in list summaries/desktop controls. In mobile Work rows, use the creator/owner avatar as the primary identity (stored
+in list summaries/desktop controls. In Work rows on desktop and mobile, use the creator/owner avatar as the primary identity (stored
 photo with initials/broken-image fallback), with a small category identity badge at
 the lower right. Use the existing owner DTO, never the current viewer, assignee or
 latest actor. The avatar opens the existing context/sharing popup when available;
-remove the separate owner/sharing text and avatar from mobile metadata. Keep time,
-updates, attachments and progress centered on one consistent metadata row, with
-wrapping only when required by available width. Desktop sharing avatars, thumbnails
-and category tags retain their presentation. All colored system identity
+prefix the title with the creator name and ` - ` without changing the stored
+task title. Keep time, updates and attachments together in a compact metadata row;
+interactive controls retain their 44px touch targets. Progress occupies a trailing
+column centered against the combined title/metadata block, including two-line
+titles. Allow metadata wrapping only when required by available width. Desktop keeps its creation-date column where space permits. Sharing uses a metadata
+icon with the existing authorized recipient/context popup; the category is the
+small badge on the creator identity. All colored system identity
 icons default to compact artwork (88% foreground scale) inside their unchanged
 colored circles: module headers, navigation identities, Work categories,
 Notification and the icon library use this single shared default. Line/soft
@@ -87,7 +113,7 @@ PR283 scope: only system identity artwork sizing applies globally. All other
 visual refinements are limited to widths up to 760px. The existing desktop
 technical-intake dialog and coordination workspace remain unchanged; the new
 MobileTechnicalIntake is reachable only from the mobile quick-create action and
-closes on a transition to desktop width. Desktop sharing avatars and work controls
+closes on a transition to desktop width. Desktop creator identities, sharing icons and work controls
 retain their original presentation.
 
 Chi tiết đối chiếu NCC theo chứng từ và từng lần thanh toán theo recipe

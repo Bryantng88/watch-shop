@@ -1,6 +1,7 @@
 import type { DB } from "@/server/db/client";
 import type { ChatActor } from "./chat-access";
 import { assertChatStaff } from "./chat-access";
+import { resolveProductDisplayImage } from "@/domains/shared/media/server/display-image";
 import { personalWorkScopeWhere, personalWorkViewAccessWhere, isPersonalWorkAdmin } from "@/domains/personal-work/server/personal-work-access";
 import type { ChatReferenceInput, ChatReferenceSearchResult } from "../shared/chat.types";
 
@@ -18,13 +19,20 @@ export async function searchChatReferences(db: DB, actor: ChatActor, query: stri
       where: { AND: [workAccess ? personalWorkScopeWhere : personalWorkViewAccessWhere(actor.id), { OR: [{ title: contains }, ...(number && Number(number) <= 2147483647 ? [{ personalWorkNumber: Number(number) }] : [])] }] },
       select: { id: true, title: true, personalWorkNumber: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 6,
     }) : [],
-    include("WATCH") && permitted("PRODUCT_VIEW") ? db.product.findMany({ where: { watch: { isNot: null }, OR: [{ title: contains }, { sku: contains }] }, select: { id: true, title: true, sku: true }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 6 }) : [],
+    include("WATCH") && permitted("PRODUCT_VIEW") ? db.product.findMany({
+      where: { watch: { isNot: null }, OR: [{ title: contains }, { sku: contains }] },
+      select: {
+        id: true, title: true, sku: true, primaryImageUrl: true, storefrontImageKey: true,
+        productImage: { where: { role: "INLINE" }, select: { fileKey: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }], take: 1 },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 6,
+    }) : [],
     include("ORDER") && permitted("ORDER_VIEW") ? db.order.findMany({ where: { OR: [{ refNo: contains }, { customerName: contains }] }, select: { id: true, refNo: true, customerName: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 6 }) : [],
     include("SERVICE") && permitted("SERVICE_VIEW") ? db.serviceRequest.findMany({ where: { OR: [{ refNo: contains }, { product: { title: contains } }, { skuSnapshot: contains }] }, select: { id: true, refNo: true, product: { select: { title: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 6 }) : [],
   ]);
   return [
     ...work.map(r => ({ type: "WORK" as const, id: r.id, title: r.title, code: r.personalWorkNumber ? "CV-" + r.personalWorkNumber : null })),
-    ...watches.map(r => ({ type: "WATCH" as const, id: r.id, title: r.title || "Đồng hồ", code: r.sku })),
+    ...watches.map(r => ({ type: "WATCH" as const, id: r.id, title: r.title || "Đồng hồ", code: r.sku, imageUrl: resolveProductDisplayImage(r) })),
     ...orders.map(r => ({ type: "ORDER" as const, id: r.id, title: r.customerName || r.refNo || "Đơn hàng", code: r.refNo })),
     ...services.map(r => ({ type: "SERVICE" as const, id: r.id, title: r.product?.title || r.refNo || "Phiếu dịch vụ", code: r.refNo })),
   ];

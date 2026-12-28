@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import { AdminAvatarImage } from "@/domains/shared/ui/admin-design-contract/AdminAvatarImage";
+import { Watch } from "lucide-react";
 import type { ChatReferenceInput, ChatReferenceSearchResult } from "../shared/chat.types";
 import styles from "./InternalChat.module.css";
 const kinds = { WORK: "Công việc", WATCH: "Đồng hồ", ORDER: "Đơn hàng", SERVICE: "Phiếu dịch vụ" };
@@ -42,7 +44,10 @@ export function ChatReferencePicker({ search, onSelect, busy, kind, initialQuery
     <div className={styles.referenceResults} aria-busy={loading}>
       {results.map((result,index) => <AdminButton key={result.type + result.id} variant="contextual" density="compact" disabled={busy} data-highlighted={selected===index}
         onClick={() => void onSelect(result)} className={styles.referenceResult}>
-        <strong>{result.title}</strong><small>{kinds[result.type]}{result.code ? " · " + result.code : ""}</small>
+        {result.type === "WATCH" && <span className={styles.referenceThumbnail} aria-hidden="true">
+          {result.imageUrl ? <AdminAvatarImage src={result.imageUrl} loading="lazy" fallback={<Watch size={20}/>}/> : <Watch size={20}/>}
+        </span>}
+        <span className={styles.referenceResultCopy}><strong>{result.title}</strong><small>{kinds[result.type]}{result.code ? " · " + result.code : ""}</small></span>
       </AdminButton>)}
       <p role="status" className={styles.hint}>{busy ? "Đang gắn…" : loading ? "Đang tìm…" : error || (!kind && query.trim().length < 2 ? "Nhập ít nhất 2 ký tự để tìm kiếm." : results.length ? "" : "Không có kết quả phù hợp trong phạm vi bạn được xem.")}</p>
     </div>
