@@ -1573,7 +1573,8 @@
 
 @media(max-width:760px){.chatNavigationHeader{--workspace-overflow-background:rgb(255 255 255 / 14%);--workspace-overflow-active:rgb(255 255 255 / 24%)}}
 
-@media(min-width:761px){.workLayout[data-chat-workspace] .workList{overflow:visible;position:relative;z-index:1}}
+/* Keep Work overlays in the workspace layer order, above its resize handles. */
+@media(min-width:761px){.workLayout[data-chat-workspace] .workList{overflow:visible;position:relative;z-index:auto}}
 
 /* The two seams share the workspace resize behavior; mobile remains a single pane. */
 .paneResize{display:none}
