@@ -189,10 +189,11 @@
 .desktopShareAvatar{display:contents;}
 @media(max-width:760px){
  .desktopShareButton.desktopShareButton,.desktopContextButton.desktopContextButton{display:none;}
- /* Keep the 44px touch targets; their content uses a compact 24px band below the title. */
- .meta{align-items:flex-start;min-height:44px;}
- .meta .schedule{height:44px;min-height:44px;padding:0 0 20px;}
- .meta>span>button{height:44px;min-height:44px;padding-top:0;padding-bottom:20px;}
+ /* Only the 24px visual band affects centering; 44px targets extend into the row gutter. */
+ .workspaceWorkBody .row,.row{padding-bottom:10px;}
+ .meta{align-items:flex-start;min-height:24px;}
+ .meta .schedule{position:relative;z-index:1;height:44px;min-height:44px;padding:0 0 20px;margin-bottom:-20px;}
+ .meta>span>button{position:relative;z-index:1;height:44px;min-height:44px;padding-top:0;padding-bottom:20px;margin-bottom:-20px;}
  .meta>span:not(:has(button)){display:inline-flex;align-items:center;min-height:24px;}
  .meta .progress{align-self:flex-start;}
  .mobileQuickCreate{display:contents;}
