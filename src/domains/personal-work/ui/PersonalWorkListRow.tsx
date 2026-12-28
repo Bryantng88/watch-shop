@@ -5,7 +5,7 @@ import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Ban, ChevronRight, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
 import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
@@ -34,6 +34,12 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const root = useRef<HTMLDivElement>(null), scheduleTrigger = useRef<HTMLButtonElement>(null), contextTrigger = useRef<HTMLButtonElement>(null);
   const closePopup = useCallback(() => setPopup(null), []);
   const toggleContext = (trigger: HTMLButtonElement) => { contextTrigger.current = trigger; setPopup(popup === "context" ? null : "context"); };
+  useEffect(() => {
+    if (popup !== "context") return;
+    const media = matchMedia("(max-width:760px)");
+    media.addEventListener("change", closePopup);
+    return () => media.removeEventListener("change", closePopup);
+  }, [popup, closePopup]);
   const accessLabel = item.status==="CANCELLED"?"Đã hủy · Chỉ xem":item.checklistOnly ? (item.checklist.some(entry => entry.access === "EDITOR") ? "Sửa đầu việc" : "Xem đầu việc") : item.access === "EDITOR" ? "Có thể sửa" : "Chỉ xem";
   const showSharing = item.sharedWith.length > 0 || item.access !== "OWNER";
   const hasContext = item.tags.length > 0 || item.targets.length > 0 || item.sharedWith.length > 0 || item.access !== "OWNER" || Boolean(item.assignee && item.assignee.id !== item.owner.id);
