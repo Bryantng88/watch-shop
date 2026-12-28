@@ -1,5 +1,36 @@
 # Admin UI language contract — v2
 
+### Icon action levels
+
+Use the shared `AdminButton` quiet + iconOnly appearance and explicit
+`iconLevel`; `AdminRowActionMenu` accepts the same prop. Level 1 uses the quiet
+circular surface for workspace/list toolbar actions. Level 2 is flat and
+transparent at rest, with no circle or permanent border, for forms, detail
+dialogs, section actions and their embedded checklist menus. Both retain shared
+hover/pressed/disabled/focus feedback, accessible names, descriptive title or
+tooltip and the same 32px desktop / at least 44px touch target. A flat icon is
+not a smaller hit area. Ordinary primary Save/Complete buttons retain their
+meaning and appearance. Legacy `shape` remains compatible; an explicit icon
+level takes precedence. Do not change public storefront buttons.
+
+### Floating UI component map
+
+Existing section 14 and [mobile-panel-contract.md](mobile-panel-contract.md)
+remain the floating UI contract; “popup” is only a general term.
+
+| Surface | Shared implementation | Purpose |
+| --- | --- | --- |
+| Tooltip | AdminTooltip, or native title for a short label | Read-only hover/focus explanation; no form actions |
+| Popover | AdminAnchoredPopover | Small interactive content anchored to a trigger |
+| Action menu | AdminRowActionMenu | Short icon + label commands, keyboard navigation, Escape and focus return |
+| Modal / bottom sheet | AdminPanel via AdminContentDialog / AdminFormDialog | Modal content, focus containment, backdrop and busy/draft dismissal policy |
+| Work responsive panel | PersonalWorkFloatingPanel delegates mobile to AdminPanel | Anchored desktop content becomes a short sheet on phones |
+
+Use the existing semantic tokens, viewport collision rules and layer hierarchy.
+Form-local floating triggers use level 2. Their contents do not inherit circular
+button styling. Do not add another overlay recipe to a domain. Older local
+implementations are migration work, not proof that every popup already conforms.
+
 Work detail on phones (up to 760px) uses a compact scrolling header, inline title
 category and shared status Badge. Source-work links live under additional details;
 history starts collapsed and expands into the page's main scroll rather than a
@@ -3022,11 +3053,11 @@ Saved/incomplete and loading use neutral; unsaved/uncertain use attention; confi
 completion uses success. Colors use theme variables in both appearances. Existing
 legacy badge callers retain their current rendering until deliberately migrated.
 
-The compact Watch gallery toolbar uses the same shared quiet circular icon action
-as Save and overflow for both NAS selection and Sharp editing. Keep accessible
+The compact Watch gallery toolbar uses shared level-2 flat quiet icon actions
+as Save and form overflow for both NAS selection and Sharp editing. Keep accessible
 names, tooltips and empty-gallery/locked disabling; non-compact pickers are unchanged.
 
-Cover media editing uses the same quiet circular icon actions as Gallery for choosing/replacing and processing its image. Keep the thumbnail, actions and compact storefront visibility control together without nested cards. Retain visible eligibility warnings and confirmation before publication. Completed, clean media sections omit empty action footers.
+Cover media editing uses the same level-2 flat quiet icon actions as Gallery for choosing/replacing and processing its image. Keep the thumbnail, actions and compact storefront visibility control together without nested cards. Retain visible eligibility warnings and confirmation before publication. Completed, clean media sections omit empty action footers.
 
 Notification policy channel cells use shared AdminSwitch for direct saving. Keep unsupported/unconfigured channels as explanatory text. Preserve the full recipient scope, server authorization, version conflict checks and audit on each save; retain prior state on failure and disable conflicting edits while a request is pending.
 

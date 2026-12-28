@@ -870,7 +870,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-1">
                     <h3 className="min-w-0 text-sm font-semibold text-slate-900">Các đầu việc</h3>
-                    {!editingItem.checklistLockedAt && editingItem.access !== "VIEWER" && editingItem.status !== "DONE" && editingItem.status !== "CANCELLED" && <AdminButton variant="quiet" iconOnly shape="circle" density="compact" type="button" aria-label={addingChecklist ? "Ẩn thêm đầu việc" : "Thêm đầu việc"} title="Thêm đầu việc" aria-expanded={addingChecklist} onClick={()=>setAddingChecklist(value=>!value)}><Plus className="h-4 w-4"/></AdminButton>}
+                    {!editingItem.checklistLockedAt && editingItem.access !== "VIEWER" && editingItem.status !== "DONE" && editingItem.status !== "CANCELLED" && <AdminButton variant="quiet" iconOnly iconLevel={2} density="compact" type="button" aria-label={addingChecklist ? "Ẩn thêm đầu việc" : "Thêm đầu việc"} title="Thêm đầu việc" aria-expanded={addingChecklist} onClick={()=>setAddingChecklist(value=>!value)}><Plus className="h-4 w-4"/></AdminButton>}
                   </div>
                   {editingItem.checklist.length > 0 && <ProgressMetric appearance="quiet"
                     value={editingItem.progressPercent}
@@ -1233,7 +1233,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
               <PersonalWorkLifecycleActions iconOnly mobileCompact key={editingItem.id} item={editingItem} disabled={pending||completionMutation.hasPending||checklistMutation.hasPending} onSaved={text=>{setMessageIsError(false);setMessage(text);setEditingItem(null);setView(editingItem.status==="CANCELLED"?"ALL":"CANCELLED");}}/>
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && (editingItem.progressMode !== "CHECKLIST" || editingItem.status === "DONE") && editingItem.access !== "VIEWER" && <AsyncActionButton variant={editingItem.status === "DONE" ? "quiet" : "primary"} density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
-                <AdminButton variant="quiet" density="compact" iconOnly shape="circle" aria-label="Đóng" title="Đóng"
+                <AdminButton variant="quiet" density="compact" iconOnly iconLevel={2} aria-label="Đóng" title="Đóng"
                   type="button"
                   disabled={pending || completionMutation.hasPending || checklistMutation.hasPending}
                   onClick={() => setEditingItem(null)}

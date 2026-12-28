@@ -15,7 +15,7 @@ export function WatchPreviewIdentity({ preview, onZoom, onSelectInline }: { prev
         {!preview.imageUrl && onSelectInline ? <InlineImageIcon size={20} aria-hidden="true"/> : <ImageIcon size={20} aria-hidden="true" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview.imageUrl && <img src={preview.imageUrl} alt={preview.title} onError={event => {event.currentTarget.hidden = true;}} className="absolute inset-0 h-full w-full object-cover" />}
-      </AdminButton>{preview.imageUrl && onSelectInline && <AdminButton variant="quiet" shape="circle" iconOnly density="compact" className={s.inlinePhotoAction} aria-label={preview.mediaReview?.inlineImage ? "Đổi ảnh INLINE" : "Chọn ảnh INLINE"} title={preview.mediaReview?.inlineImage ? "Đổi ảnh INLINE" : "Chọn ảnh INLINE"} onClick={onSelectInline}><InlineImageIcon aria-hidden="true"/></AdminButton>}</div>
+      </AdminButton>{preview.imageUrl && onSelectInline && <AdminButton variant="quiet" iconLevel={2} iconOnly density="compact" className={s.inlinePhotoAction} aria-label={preview.mediaReview?.inlineImage ? "Đổi ảnh INLINE" : "Chọn ảnh INLINE"} title={preview.mediaReview?.inlineImage ? "Đổi ảnh INLINE" : "Chọn ảnh INLINE"} onClick={onSelectInline}><InlineImageIcon aria-hidden="true"/></AdminButton>}</div>
       <div className={s.identityText}><p className={s.eyebrow}>Đồng hồ</p>
         <h3 className={s.title}>{preview.title}</h3>
         <div className={s.meta}>

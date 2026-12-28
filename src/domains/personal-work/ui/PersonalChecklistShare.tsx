@@ -60,7 +60,7 @@ export function PersonalChecklistShare({ users, shares, onSave, showCount = true
   }
 
   return <span ref={root} className="relative shrink-0">
-    {menuActions ? <AdminRowActionMenu label={menuLabel} status={null} iconOnly layer="dialogPopover" triggerShape="circle" triggerIcon={<MoreHorizontal size={16}/>} disabled={disabled || busy} actions={[...(canShare ? [{key:"share",label:"Chia sẻ",icon:<Share2 size={16}/>,onSelect:()=>{setDraft(shares);setError("");setOpen(true);}}] : []),...menuActions]}/> : <AdminButton iconOnly variant="quiet" density="compact" ref={trigger} type="button" aria-label="Chia sẻ đầu việc" aria-expanded={open} aria-haspopup="dialog"
+    {menuActions ? <AdminRowActionMenu label={menuLabel} status={null} iconOnly layer="dialogPopover" iconLevel={2} triggerIcon={<MoreHorizontal size={16}/>} disabled={disabled || busy} actions={[...(canShare ? [{key:"share",label:"Chia sẻ",icon:<Share2 size={16}/>,onSelect:()=>{setDraft(shares);setError("");setOpen(true);}}] : []),...menuActions]}/> : <AdminButton iconOnly variant="quiet" density="compact" ref={trigger} type="button" aria-label="Chia sẻ đầu việc" aria-expanded={open} aria-haspopup="dialog"
       title={shares.length ? shares.map(s => s.user.name || s.user.email).join(", ") : "Chia sẻ đầu việc"}
       onClick={() => { if (!busy) { setDraft(shares); setError(""); setOpen(!open); } }}
       className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-md hover:bg-slate-100 ${shares.length ? "text-violet-600" : "text-slate-400"}`}>
