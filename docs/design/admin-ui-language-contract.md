@@ -49,10 +49,14 @@ Do not invent categories from notification titles or change read/permission rule
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay
-in list summaries/desktop controls. In Work rows, keep the category illustration
-as the primary identity; show a muted text sharing trigger instead of an adjacent
-user avatar on mobile, retaining the same sharing popup and desktop avatar.
-The text trigger includes the owner's display name. All colored system identity
+in list summaries/desktop controls. In mobile Work rows, use the creator/owner avatar as the primary identity (stored
+photo with initials/broken-image fallback), with a small category identity badge at
+the lower right. Use the existing owner DTO, never the current viewer, assignee or
+latest actor. The avatar opens the existing context/sharing popup when available;
+remove the separate owner/sharing text and avatar from mobile metadata. Keep time,
+updates, attachments and progress centered on one consistent metadata row, with
+wrapping only when required by available width. Desktop sharing avatars, thumbnails
+and category tags retain their presentation. All colored system identity
 icons default to compact artwork (88% foreground scale) inside their unchanged
 colored circles: module headers, navigation identities, Work categories,
 Notification and the icon library use this single shared default. Line/soft
