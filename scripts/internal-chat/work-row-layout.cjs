@@ -26,23 +26,20 @@ const {buildFixture}=require('../smoke-work-responsive-ui.cjs');
    await page.locator('[data-work-row="layout-0"]').waitFor();
    for(const index of [0,1,3,4]){
     const row=page.locator('[data-work-row="layout-'+index+'"]'),owner=index===1||index===3?'Vi':'Long',title=row.locator('[class*=titleText]');
-    if(mobile){assert((await title.innerText()).startsWith(owner+' - '),'visible creator prefix matches the owner, including another assignee');const box=await row.boundingBox();
+    if(mobile){assert(!(await title.innerText()).startsWith(owner+' - '),'title stays about work');assert.equal(await row.locator('[data-work-responsible]').innerText(),'Long');const box=await row.boundingBox();
      if(index){const geometry=await row.evaluate(e=>{const rect=selector=>e.querySelector(selector).getBoundingClientRect(),body=rect('[class*=body]'),p=rect('[role=progressbar]'),avatar=rect('[class*=mobileIdentity]'),headline=rect('[data-work-headline]');return {p:{x:p.x,w:p.width,y:p.y,h:p.height},center:body.y+body.height/2,avatarCenter:avatar.y+avatar.height/2,headlineRight:headline.right,titleHeight:headline.height};});assert(Math.abs(geometry.p.y+geometry.p.h/2-geometry.center)<1,'progress centered against title and metadata');assert(Math.abs(geometry.avatarCenter-geometry.center)<1,'creator avatar shares the row center');assert(geometry.p.x>=geometry.headlineRight-1,'progress has its own trailing column');assert(geometry.titleHeight<=44,'two-line title bound');}
      assert(box.width<=width,'row fits viewport');
-    }else{assert((await title.innerText()).startsWith(owner+' - '),'desktop also shows creator prefix');assert(await row.locator('[class*=mobileIdentity]').isVisible(),'desktop creator identity');}
+    }else{assert(!(await title.innerText()).startsWith(owner+' - '),'desktop title stays about work');assert(await row.locator('[class*=mobileIdentity]').isVisible(),'desktop creator identity');}
    }
-   if(width===1440){const share=page.locator('[data-work-row="layout-0"]').getByRole('button',{name:'Chia sẻ CV-95: Long',exact:true});assert.equal(await share.locator('svg').count(),1);assert.equal(await share.locator('img').count(),0,'sharing uses an icon rather than another creator photo');await share.click();const popup=page.getByRole('group',{name:'Thông tin thêm CV-95',exact:true});await popup.getByText('Nam',{exact:true}).waitFor();await page.keyboard.press('Escape');}
-   if(width===1440)await page.screenshot({path:path.join(out,theme+'-desktop.png')});
-   if(mobile){const shared=await page.locator('[data-work-row="layout-0"]').getByRole('button',{name:'Chia sẻ CV-95: Long',exact:true}).boundingBox();assert(shared.width>=44&&shared.height>=44,'sharing icon retains a touch target');}
-   if(mobile){
-    const row=page.locator('[data-work-row="layout-3"]'),schedule=row.getByRole('button',{name:/^Lịch CV-98:/}),update=row.getByRole('button',{name:/^Có cập nhật:/});
-    for(const button of [schedule,update]){const b=await button.boundingBox();assert(b.width>=44&&b.height>=44,'compact metadata retains 44px touch targets');}
-    const gaps=await row.evaluate(e=>{const schedule=e.querySelector('[aria-label^="Lịch CV-98:"]'),text=[...schedule.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim()),r=document.createRange();r.selectNodeContents(text);const time=r.getBoundingClientRect(),update=e.querySelector('[aria-label^="Có cập nhật:"] svg').getBoundingClientRect(),file=e.querySelector('[aria-label="3 tệp đính kèm"] svg').getBoundingClientRect();return {timeToUpdate:update.x-time.right,updateToFile:file.x-update.right};});assert(gaps.timeToUpdate<=28&&gaps.updateToFile<=32,'metadata icons stay compact: '+JSON.stringify(gaps));
-    if(width===390){await page.mouse.move(0,890);await page.screenshot({path:path.join(out,theme+'-mobile.png')});}
-    await schedule.tap();await page.getByText('Lịch công việc',{exact:true}).waitFor();await page.keyboard.press('Escape');await update.tap();await page.getByRole('tooltip').waitFor();await page.keyboard.press('Escape');
-   }
+   const contextTrigger=page.locator('[data-work-row="layout-0"]').getByRole('button',{name:/^Ng\u01b0\u1eddi t\u1ea1o/});
+   if(mobile){const target=await contextTrigger.boundingBox();assert(target.width>=44&&target.height>=44,'context keeps touch target');}
+   await contextTrigger.click();const popup=page.getByRole('group',{name:/CV-95$/});await popup.getByText('Nam',{exact:true}).waitFor();await page.keyboard.press('Escape');
+   const row=page.locator('[data-work-row="layout-3"]'),schedule=row.getByRole('button',{name:/^L\u1ecbch CV-98:/});
+   await schedule.click();await page.getByText('L\u1ecbch c\u00f4ng vi\u1ec7c',{exact:true}).waitFor();await page.keyboard.press('Escape');
+   await row.getByRole('button',{name:/^Ng\u01b0\u1eddi t\u1ea1o/}).click();const info=page.getByRole('group',{name:/CV-98$/});await info.waitFor();assert.match(await info.innerText(),/3 t\u1ec7p/);await page.keyboard.press('Escape');
+   if(width===1440||width===390)await page.screenshot({path:path.join(out,theme+'-'+(mobile?'mobile':'desktop')+'.png')});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('PASS mobile creator prefixes, centered progress/avatar, compact icons with 44px targets, long titles/counts and schedule/update popovers; desktop creator prefix/identity; 320/390/405/760/1440px, Simple/Midnight. Synthetic fixtures.');
+  console.log('PASS work titles, centered progress/category icon, 44px context targets, supplementary update/files, schedule popovers and long titles; desktop/mobile; 320/390/405/760/1440px, Simple/Midnight. Synthetic fixtures.');
  }finally{if(browser)await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

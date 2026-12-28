@@ -10,6 +10,15 @@ context triggers. Work detail footer groups quiet cancel/close and primary Save
 together at the trailing edge, aligned centrally; avoid isolated icons at opposite
 ends. Expanded lifecycle forms may take the full available width.
 
+Compact Work rows keep title first and responsible person plus schedule in the
+secondary band. Checklist progress is one trailing bar + completed/total group;
+the percentage remains in its accessible progress value and descriptive title.
+Code, actual creation timestamp, update details, attachment count and sharing
+remain available from the category/context trigger instead of extra list columns
+or repeated metadata icons. Preserve schedule controls, meaningful lifecycle or
+event state, unread/overdue signals, permissions and 44px touch targets. Do not
+remove the underlying metadata or change sorting when simplifying presentation.
+
 ### Icon action levels
 
 Use the shared `AdminButton` quiet + iconOnly appearance and explicit

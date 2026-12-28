@@ -85,64 +85,19 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url + "/?view=list");
     await page.locator("[data-work-row]").first().waitFor();
-    const timestamps = await page
-      .locator("[data-work-row]")
-      .evaluateAll((rows) =>
-        rows.map((row) => ({
-          id: row.dataset.workRow,
-          created: row
-            .querySelector("[data-work-created-at] time")
-            ?.getAttribute("datetime"),
-        })),
-      );
-    const source = await page.evaluate(() =>
-      Object.fromEntries(
-        window.__fixture.items.map((item) => [item.id, item.createdAt]),
-      ),
-    );
-    for (const row of timestamps)
-      assert.equal(
-        row.created,
-        new Date(source[row.id]).toISOString(),
-        "creation time belongs to " + row.id,
-      );
     for (const mode of ["simple", "dark"]) {
-      await page.evaluate(
-        (mode) => (document.documentElement.dataset.adminAppearance = mode),
-        mode,
-      );
-      for (const width of [320, 390, 768, 1440]) {
-        await page.setViewportSize({ width, height: 1000 });
-        assert(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-          "no page overflow " + width,
-        );
-        const row = page.locator("[data-work-row]").first(),
-          date = row.locator("[data-work-created-at]");
-        if(width<=760){assert.equal(await date.isVisible(),false,"mobile keeps creation date in details, not the list");continue;}
-        assert.equal(await row.locator("[data-work-meta]").getByText(/^Tạo /).count(),0,"creation date is not duplicated in metadata");
-        assert.equal(await date.locator("time").evaluate(el => getComputedStyle(el).color), await row.getByRole("button", { name: /^Mở CV/ }).evaluate(el => getComputedStyle(el).color), "creation date has title contrast");
-        assert.equal(await page.locator("[data-work-list-columns]").count(),0,"redundant column headings stay removed");
-        if (width < 520) {
-          assert(await date.getByText("Tạo", { exact: true }).isVisible());
-        } else {
-          const box = await date.boundingBox(),
-            title = await row.getByRole("button", { name: /^Mở CV/ }).boundingBox();
-          assert(
-            title.x + title.width <= box.x,
-            "title does not collide with creation date",
-          );
-          const second = await page
-            .locator("[data-work-row]")
-            .nth(1)
-            .locator("[data-work-created-at]")
-            .boundingBox();
-          assert(
-            Math.abs(second.x + second.width - box.x - box.width) < 2,
-            "creation values align across rows",
-          );
+      await page.evaluate(mode => document.documentElement.dataset.adminAppearance = mode, mode);
+      for (const width of [320,390,768,1440]) {
+        await page.setViewportSize({width,height:1000});
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), "no overflow "+width);
+        assert.equal(await page.locator('[data-work-created-at],[data-work-code]').count(),0);
+        for (const id of ['item-23','item-24']) {
+          const row=page.locator('[data-work-row="'+id+'"]');
+          await row.getByRole('button',{name:/^Ng\u01b0\u1eddi t\u1ea1o/}).click();
+          const context=page.getByRole('group',{name:/^Th\u00f4ng tin th\u00eam CV/});await context.waitFor();
+          const source=await page.evaluate(id=>window.__fixture.items.find(item=>item.id===id).createdAt,id);
+          assert.equal(await context.locator('time').getAttribute('datetime'),new Date(source).toISOString(),'actual creation remains available in context');
+          await page.keyboard.press('Escape');await context.waitFor({state:'hidden'});
         }
       }
     }
@@ -163,7 +118,7 @@ const { buildFixture } = require("./smoke-work-responsive-ui.cjs");
     await page.getByRole("dialog").waitFor();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS creation date: actual createdAt timestamps, fixed aligned desktop column, hidden mobile creation metadata, title separation, Light/Midnight, 320/390/768/1440, split calendar and detail opening.",
+      "PASS creation date: actual createdAt timestamps, creation retained in contextual details, compact metadata, Light/Midnight, 320/390/768/1440, split calendar and detail opening.",
     );
   } finally {
     await browser.close();
