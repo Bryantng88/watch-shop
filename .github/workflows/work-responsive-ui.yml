@@ -20,6 +20,8 @@ on:
       - 'scripts/check-work-viewed-ui.cjs'
       - 'scripts/check-work-checklist-actions.cjs'
       - 'scripts/check-work-mobile-create.cjs'
+      - 'scripts/check-mobile-work-polish.cjs'
+      - 'scripts/lib/mobile-business-fixture.cjs'
       - 'scripts/check-admin-heading-hierarchy.cjs'
       - 'src/components/media/MediaBrowserDialog*'
       - 'scripts/check-media-browser-responsive.cjs'
@@ -62,7 +64,7 @@ jobs:
       - run: node --test tests/pwa/ben-service-worker.test.mjs
       - run: node --import tsx --test src/server/auth/login-destination.test.ts
       - run: npx eslint src/domains/shared/ui/admin-design-contract/AdminViewTabs.tsx src/domains/personal-work/ui/PersonalWorkClient.tsx src/domains/personal-work/ui/PersonalWorkListRow.tsx src/domains/personal-work/ui/PersonalWorkListToolbar.tsx src/domains/personal-work/ui/PersonalWorkFloatingPanel.tsx src/domains/personal-work/ui/PersonalWorkUpdateHint.tsx
-      - run: npx eslint src/domains/shared/feedback/AppToastProvider.tsx scripts/check-work-modal-feedback.cjs scripts/smoke-work-responsive-ui.cjs
+      - run: npx eslint src/domains/shared/feedback/AppToastProvider.tsx scripts/check-work-modal-feedback.cjs scripts/smoke-work-responsive-ui.cjs scripts/check-mobile-work-polish.cjs
       - run: npx eslint src/domains/personal-work/ui/PersonalChecklistTitle.tsx src/domains/work-media/ui/WorkImageAttachments.tsx scripts/check-work-checklist-mobile.cjs
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/work-responsive.css --minify
       - run: npm install --prefix /tmp/work-responsive-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
@@ -76,6 +78,7 @@ jobs:
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-mobile.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-checklist-actions.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-mobile-create.cjs
+      - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-mobile-work-polish.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-admin-heading-hierarchy.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-work-viewed-ui.cjs
       - run: PLAYWRIGHT_MODULE_PATH=/tmp/work-responsive-browser/node_modules/playwright node scripts/check-media-merge-ui.cjs

@@ -112,13 +112,14 @@
   .createdAt time { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 }
 
-/* Mobile business-list recipe: group identity, text hierarchy, disclosure. */
+/* Mobile business-list recipe: creator identity, category badge and disclosure. */
 .rowThumbnail{display:flex;flex:none;}
 .mobileIdentity,.mobileChevron{display:none;}
 @media(max-width:760px){
  .columns,.rowThumbnail{display:none;}
  .workspaceWorkBody .row,.row{align-items:center;gap:12px;padding:8px 0;}
- .mobileIdentity{display:flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:color-mix(in srgb,var(--work-category-color,#64748b) 11%,var(--admin-color-canvas,#fff));color:color-mix(in srgb,var(--work-category-color,#64748b) 55%,#18283c);font-size:13px;font-weight:600;letter-spacing:.3px;}
+ .mobileIdentity{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:transparent;overflow:visible;}
+ .mobileCategory{position:absolute;right:0;bottom:0;display:flex;width:22px;height:22px;align-items:center;justify-content:center;border:1px solid var(--admin-color-canvas,#fff);border-radius:50%;background:var(--admin-color-canvas,#fff);pointer-events:none;}
  .body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-width:0;}
  .headline{grid-column:1 / -1;grid-row:1;align-items:center;min-height:20px;}
  .headline .title{display:flex;align-items:center;gap:5px;min-height:20px;height:20px;padding:0;line-height:20px;font-size:14px;}
@@ -137,7 +138,6 @@
  .createdAt time>span:first-child{display:none;}
  .mobileChevron{display:block;flex:none;width:16px;height:16px;color:var(--admin-color-tertiary,#94a3b8);}
  .listViewport{padding-right:0;}
- :global(html[data-admin-appearance="dark"]) .mobileIdentity{background:color-mix(in srgb,var(--work-category-color,#64748b) 22%,#182632);color:color-mix(in srgb,var(--work-category-color,#64748b) 30%,#f3f7fc);}
 }
 
 /* Structural seams are flush; individual panes retain their content spacing. */
@@ -172,7 +172,6 @@
  .meta .schedule{font-size:12px;}
  .meta .progress{font-size:12px;}
  .meta .track{width:36px;height:4px;}
- .mobileIdentity{background:transparent!important;}
 }
 
 /* Advanced work administration belongs on desktop; mobile prioritizes daily work. */
@@ -187,11 +186,16 @@
 
 @media(min-width:761px){.mobileWorkSearch{display:none!important;}}
 
-.mobileShareLabel{display:none;}
 .desktopShareAvatar{display:contents;}
 @media(max-width:760px){
- .desktopShareAvatar{display:none;}.mobileShareLabel{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;color:var(--admin-color-muted,#64748b);}
- .meta button:has(.mobileShareLabel){padding:0!important;}
+ .desktopShareButton.desktopShareButton,.desktopContextButton.desktopContextButton{display:none;}
+ /* Only the 24px visual band affects centering; 44px targets extend into the row gutter. */
+ .workspaceWorkBody .row,.row{padding-bottom:10px;}
+ .meta{align-items:flex-start;min-height:24px;}
+ .meta .schedule{position:relative;z-index:1;height:44px;min-height:44px;padding:0 0 20px;margin-bottom:-20px;}
+ .meta>span>button{position:relative;z-index:1;height:44px;min-height:44px;padding-top:0;padding-bottom:20px;margin-bottom:-20px;}
+ .meta>span:not(:has(button)){display:inline-flex;align-items:center;min-height:24px;}
+ .meta .progress{align-self:flex-start;}
  .mobileQuickCreate{display:contents;}
  .workspaceWorkTools>.toolbar>.mobileFilterFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
  .mobileFilterFields label{gap:4px;font-size:11px;}

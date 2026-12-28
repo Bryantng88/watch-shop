@@ -5,10 +5,10 @@ import { PersonalWorkShareViewed } from "./PersonalWorkShareViewed";
 import { isContinuousWork } from "../shared/continuous-work";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { WorkObjectThumbnail } from "@/domains/shared/ui/work-object/WorkObjectThumbnail";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Ban, ChevronRight, Clock3, ExternalLink, Info, Paperclip } from "lucide-react";
-import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract";
+import { AdminUserAvatar } from "@/domains/shared/ui/admin-design-contract/AdminUserAvatar";
 import { personalCategoryStyle, type PersonalWorkItem } from "../shared/personal-work.types";
 import { isPersonalEvent, personalEventTiming } from "../shared/personal-event";
 import { personalWorkCode } from "../shared/personal-work-code";
@@ -33,6 +33,13 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const [popup, setPopup] = useState<"schedule" | "context" | null>(null);
   const root = useRef<HTMLDivElement>(null), scheduleTrigger = useRef<HTMLButtonElement>(null), contextTrigger = useRef<HTMLButtonElement>(null);
   const closePopup = useCallback(() => setPopup(null), []);
+  const toggleContext = (trigger: HTMLButtonElement) => { contextTrigger.current = trigger; setPopup(popup === "context" ? null : "context"); };
+  useEffect(() => {
+    if (popup !== "context") return;
+    const media = matchMedia("(max-width:760px)");
+    media.addEventListener("change", closePopup);
+    return () => media.removeEventListener("change", closePopup);
+  }, [popup, closePopup]);
   const accessLabel = item.status==="CANCELLED"?"Đã hủy · Chỉ xem":item.checklistOnly ? (item.checklist.some(entry => entry.access === "EDITOR") ? "Sửa đầu việc" : "Xem đầu việc") : item.access === "EDITOR" ? "Có thể sửa" : "Chỉ xem";
   const showSharing = item.sharedWith.length > 0 || item.access !== "OWNER";
   const hasContext = item.tags.length > 0 || item.targets.length > 0 || item.sharedWith.length > 0 || item.access !== "OWNER" || Boolean(item.assignee && item.assignee.id !== item.owner.id);
@@ -44,24 +51,26 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const categoryName=`${item.category.key} ${item.category.label}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watchshop",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"codex",GENERAL:"personal",WORK:"work"};
   const groupIcon:SystemIdentityIconId=event?"event":/cafe|coffee|ca phe/.test(categoryName)?"coffee":categoryIcons[item.category.parentKey||item.category.key]||categoryIcons[item.category.domain]||"work";
+  const ownerLabel = item.owner.name || item.owner.email || "Người dùng";
+  const creatorIdentity = <><AdminUserAvatar user={item.owner} size="lg" /><span className={styles.mobileCategory} role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="color" size={20}/></span></>;
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;
   return <div ref={root} role="listitem" data-work-row={item.id} className={styles.row} data-completed={item.status === "DONE" || undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select,textarea")) onOpen(); }}>
     {item.status==="CANCELLED" ? <span aria-label="Đã hủy" className="grid h-8 w-8 shrink-0 place-items-center text-slate-400"><Ban className="h-4 w-4"/></span> : null}
     {rowObject&&<div className={styles.rowThumbnail}><WorkObjectThumbnail object={rowObject}/></div>}
-    <span className={styles.mobileIdentity} style={{"--work-category-color":item.category.color} as CSSProperties} title={groupLabel} role="img" aria-label={`Nhóm ${groupLabel}`}><SystemIdentityIcon iconId={groupIcon} variant="color" size={44}/></span>
+    {hasContext ? <AdminButton variant="contextual" iconOnly className={styles.mobileIdentity} type="button" aria-label={`Người tạo ${ownerLabel}. Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={e => toggleContext(e.currentTarget)}>{creatorIdentity}</AdminButton> : <span className={styles.mobileIdentity} title={`Người tạo ${ownerLabel}`}>{creatorIdentity}</span>}
     <div className={styles.body}>
       <div data-work-headline className={styles.headline}>
         {item.workKind&&<span className="sr-only">Dạng việc: {item.workKind.label}.</span>}
         <AdminButton variant="contextual" type="button" aria-label={`Mở ${code}: ${item.title}`} title={item.title} onClick={onOpen} className={`${styles.title} focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${item.status === "DONE" ? "text-slate-400 line-through" : "text-slate-950"}`}><span className={styles.titleText}>{presentation.title}</span>{!item.checklistOnly && <span className={styles.tag} style={{...personalCategoryStyle(item.category.color),"--work-category-color":item.category.color} as CSSProperties}><span>{event?"Sự kiện":item.category.label==="WatchShop"?<>Watch<wbr/>Shop</>:item.category.label}</span></span>}{!event&&!continuous&&item.status!=="CANCELLED"&&item.status!=="DONE"&&(late?<AdminOverdueIcon/>:<span role="img" aria-label="Đang mở" title="Đang mở" className={`${styles.statusDot} ${styles.statusOpen}`}/>)}</AdminButton>
 
-        {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={() => setPopup(popup === "context" ? null : "context")} className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300"><Info className="h-3.5 w-3.5" /></AdminButton>}
+        {hasContext && !showSharing && <AdminButton iconOnly variant="contextual" density="compact" type="button" aria-label={`Thông tin thêm ${code}`} aria-expanded={popup === "context"} onClick={e => toggleContext(e.currentTarget)} className={`${styles.desktopContextButton} grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-300`}><Info className="h-3.5 w-3.5" /></AdminButton>}
       </div>
       <div data-work-meta className={styles.meta}>
         {presentation.watchCount&&<span className="text-xs text-slate-500">{presentation.watchCount} đồng hồ</span>}
-        {showSharing && <AdminButton variant="contextual" density="compact" ref={contextTrigger} type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
-          onClick={() => setPopup(popup === "context" ? null : "context")}
-          className="inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300">
-          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span><span className={styles.mobileShareLabel} title={item.owner.name || "Người dùng"}>{item.owner.name || "Người dùng"} · chia sẻ</span>
+        {showSharing && <AdminButton variant="contextual" density="compact" type="button" aria-label={`Chia sẻ ${code}: ${item.owner.name || item.owner.email || "Người dùng"}`} aria-expanded={popup === "context"}
+          onClick={e => toggleContext(e.currentTarget)}
+          className={`${styles.desktopShareButton} inline-flex h-8 shrink-0 items-center rounded px-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-300`}>
+          <span className={styles.desktopShareAvatar}><AdminUserAvatar user={item.owner} size="sm" className="ring-1 ring-slate-200" /></span>
         </AdminButton>}
         {item.workKind&&<span className={styles.kindLabel} title={item.workKind.label} style={{color:item.workKind.color}}>{presentation.kind}</span>}
 
