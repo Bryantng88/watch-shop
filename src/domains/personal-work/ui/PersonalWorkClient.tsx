@@ -5,6 +5,7 @@ import {MobileQuickCreate} from "@/domains/shared/ui/navigation/MobileQuickCreat
 import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 import {MobileBusinessShortcut} from "@/domains/shared/ui/navigation/MobileBusinessWorkspace";
+import { Badge } from "@/domains/shared/ui/badge/Badge";
 import {ADMIN_PANEL} from "@/domains/shared/ui/admin-design-contract/AdminPanel";
 import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
@@ -454,6 +455,40 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
     if (item && openedWork.current !== id) { openedWork.current = id; openTaskEdit(item); }
   }, [workItems, openTaskEdit]);
 
+  const editingCategory = editCategories.find(category => category.key === editCategoryKey) ?? editingItem?.category;
+
+  function addChecklistItem() {
+    if (!editingItem || pending || completionMutation.hasPending || checklistMutation.hasPending || editingItem.checklistLockedAt || editingItem.access === "VIEWER" || editingItem.status === "DONE" || editingItem.status === "CANCELLED") return;
+    const title = newChecklistTitle.trim();
+    if (!title) return;
+    const snapshot = editingItem;
+    const temporaryId = `optimistic-${Date.now()}`;
+    void checklistMutation.run({
+      key: "checklist:add",
+      optimistic: () => {
+        setOptimisticChecklist([
+          ...editingItem.checklist,
+          { id: temporaryId, title, isDone: false },
+        ]);
+        setNewChecklistTitle("");
+        return snapshot;
+      },
+      action: () => addPersonalWorkChecklistItemAction({ taskItemId: editingItem.id, title }),
+      rollback: (previous) => {
+        setEditingItem(previous);
+        setNewChecklistTitle(title);
+      },
+      onSuccess: (result) => {
+        setAddingChecklist(false);
+        setEditingItem((current) => current ? {
+          ...current,
+          checklist: current.checklist.map((item) => item.id === temporaryId ? result.item : item),
+        } : current);
+        router.refresh();
+      },
+    });
+  }
+
   function setOptimisticChecklist(checklist: PersonalWorkItem["checklist"]) {
     setEditingItem((current) => {
       if (!current) return current;
@@ -780,7 +815,10 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
             <div className={`${ADMIN_PANEL.businessHeader} sticky top-0 z-10 border-b border-slate-100 bg-white pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`} data-stacked data-inset>
               <AdminButton variant="contextual" type="button" disabled={pending || completionMutation.hasPending || checklistMutation.hasPending} onClick={() => setEditingItem(null)} className="min-h-11 text-sm font-semibold text-violet-700">← Danh sách công việc</AdminButton>
               <div data-heading-body>
-                <p className="font-mono text-xs text-slate-600">{personalWorkCode(editingItem.id, editingItem.personalWorkNumber, editingItem.workType)}</p>
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="font-mono text-xs text-slate-600">{personalWorkCode(editingItem.id, editingItem.personalWorkNumber, editingItem.workType)}</p>
+                  <span data-work-detail-category><Badge variant="status" tone="muted"><span className="block max-w-40 truncate" title={editingCategory?.label}>{editingCategory?.label}</span></Badge></span>
+                </div>
                 <h2 id="personal-task-detail-title" className="mt-1 text-lg font-bold leading-6 text-slate-950">
                   {!editingItem.checklistOnly && editingItem.access !== "VIEWER" && editingItem.status!=="CANCELLED" ? <AdminButton variant="quiet" type="button" title="Sửa tên công việc" aria-label="Sửa tên công việc" onClick={() => setEditingTitle(value => !value)} className="max-w-full !p-0 text-left !text-lg !font-bold !leading-6">{editTitle || editingItem.title}</AdminButton> : editingItem.title}
                 </h2>
@@ -920,7 +958,14 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                     <input
                       autoFocus
                       aria-label="Tên đầu việc mới"
-                      onKeyDown={event=>{if(event.key === "Escape"){event.preventDefault();event.stopPropagation();setAddingChecklist(false);}}}
+                      onKeyDown={event => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          if (!event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) addChecklistItem();
+                        }
+                        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setAddingChecklist(false); }
+                      }}
                       value={newChecklistTitle}
                       maxLength={500}
                       onChange={(event) => setNewChecklistTitle(event.target.value)}
@@ -932,36 +977,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                       pending={checklistMutation.isPending("checklist:add")}
                       pendingLabel="Đang thêm..."
                       disabled={!newChecklistTitle.trim()}
-                      onClick={() => {
-                        const title = newChecklistTitle.trim();
-                        if (!title) return;
-                        const snapshot = editingItem;
-                        const temporaryId = `optimistic-${Date.now()}`;
-                        void checklistMutation.run({
-                          key: "checklist:add",
-                          optimistic: () => {
-                            setOptimisticChecklist([
-                              ...editingItem.checklist,
-                              { id: temporaryId, title, isDone: false },
-                            ]);
-                            setNewChecklistTitle("");
-                            return snapshot;
-                          },
-                          action: () => addPersonalWorkChecklistItemAction({ taskItemId: editingItem.id, title }),
-                          rollback: (previous) => {
-                            setEditingItem(previous);
-                            setNewChecklistTitle(title);
-                          },
-                          onSuccess: (result) => {
-                            setAddingChecklist(false);
-                            setEditingItem((current) => current ? {
-                              ...current,
-                              checklist: current.checklist.map((item) => item.id === temporaryId ? result.item : item),
-                            } : current);
-                            router.refresh();
-                          },
-                        });
-                      }}
+                      onClick={addChecklistItem}
                       className="px-2 text-sm font-medium text-slate-600 disabled:opacity-50"
                     >
                       Thêm

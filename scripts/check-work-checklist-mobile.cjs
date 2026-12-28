@@ -42,6 +42,30 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   await row.getByRole('button',{name:'Hoàn thành Lắp bảng hiệu trước cửa',exact:true}).click();await row.getByRole('button',{name:'Mở lại Lắp bảng hiệu trước cửa',exact:true}).waitFor();
   await page.setViewportSize({width:390,height:844});await open('EDITOR');await fs.mkdir(process.env.WORK_CHECKLIST_SHOTS||'/tmp/work-checklist-mobile',{recursive:true});await page.screenshot({path:path.join(process.env.WORK_CHECKLIST_SHOTS||'/tmp/work-checklist-mobile','checklist-mobile.png'),fullPage:false});
   await page.evaluate(()=>document.documentElement.style.fontSize='20px');row=page.getByRole('dialog').locator('[data-work-checklist-row]').first();assert.ok((await row.getByText(titles[0],{exact:true}).boundingBox()).width>=100,'larger phone font compresses the title');assert.ok(await page.getByRole('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'larger phone font overflows');
+  for (const width of [390,1440]) {
+   await page.setViewportSize({width,height:900});await open();
+   const dialog=page.getByRole('dialog');
+   assert.equal(await dialog.locator('[data-work-detail-category] [data-admin-status-badge]').count(),1);
+   await dialog.getByRole('button',{name:'Thêm đầu việc',exact:true}).click();
+   const add=dialog.getByRole('textbox',{name:'Tên đầu việc mới',exact:true});
+   await add.press('Enter');assert.ok(await dialog.isVisible());
+   await add.fill('Thêm bằng Enter');
+   await add.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,isComposing:true})));
+   assert.equal(await page.evaluate(()=>(window.__actions||[]).filter(a=>a.name==='addPersonalWorkChecklistItemAction').length),0);
+   await page.evaluate(()=>window.__checklistAddDelay=250);
+   await add.press('Enter');await add.press('Enter');
+   await dialog.getByText('Thêm bằng Enter',{exact:true}).waitFor();
+   await dialog.getByRole('button',{name:'Thêm đầu việc',exact:true}).waitFor();
+   assert.ok(await dialog.isVisible());
+   assert.equal(await page.evaluate(()=>(window.__actions||[]).filter(a=>a.name==='addPersonalWorkChecklistItemAction').length),1);
+   assert.equal(await page.evaluate(()=>(window.__actions||[]).filter(a=>a.name==='updatePersonalWorkAction').length),0);
+   await dialog.getByRole('button',{name:'Thêm đầu việc',exact:true}).click();
+   await page.evaluate(()=>window.__checklistAddError=true);
+   await add.fill('Giữ nội dung khi lỗi');await add.press('Enter');
+   await page.waitForFunction(()=>window.__toastError==='Synthetic checklist add failure');
+   assert.equal(await add.inputValue(),'Giữ nội dung khi lỗi');assert.ok(await dialog.isVisible());
+   await add.press('Escape');assert.equal(await add.count(),0);assert.ok(await dialog.isVisible());
+  }
   await open('VIEWER');row=page.getByRole('dialog').locator('[data-work-checklist-row]').first();assert.equal(await row.getByRole('button',{name:`Sửa ${titles[0]}`,exact:true}).count(),0);assert.equal(await row.getByRole('button',{name:`Xóa ${titles[0]}`,exact:true}).count(),0);assert.ok(await row.getByRole('button',{name:`Hoàn thành ${titles[0]}`,exact:true}).isDisabled());assert.deepEqual(errors,[]);
   console.log('PASS real checklist mobile layout: 320–1440px, short/long titles, owner/editor/viewer, larger fonts, rename payload and completion');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
