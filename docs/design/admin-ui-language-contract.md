@@ -1,5 +1,14 @@
 # Admin UI language contract — v2
 
+Work list rows use the category's shared color identity as their sole leading
+image on desktop and phones. Do not repeat a creator avatar or overlay a second
+category badge there. Keep the title about the work; responsible person is quiet
+metadata (assignee name, falling back to creator). Creator/sharing avatars remain
+in contextual details and share panels. Preserve accessible creator identity and
+context triggers. Work detail footer groups quiet cancel/close and primary Save
+together at the trailing edge, aligned centrally; avoid isolated icons at opposite
+ends. Expanded lifecycle forms may take the full available width.
+
 ### Icon action levels
 
 Use the shared `AdminButton` quiet + iconOnly appearance and explicit

@@ -1230,8 +1230,8 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
               </p>
             )}
             <div className={`${detailStyles.footer} sticky bottom-0 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white py-3`}>
-              <PersonalWorkLifecycleActions iconOnly mobileCompact key={editingItem.id} item={editingItem} disabled={pending||completionMutation.hasPending||checklistMutation.hasPending} onSaved={text=>{setMessageIsError(false);setMessage(text);setEditingItem(null);setView(editingItem.status==="CANCELLED"?"ALL":"CANCELLED");}}/>
-              <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <div data-work-footer-actions className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                <PersonalWorkLifecycleActions iconOnly mobileCompact key={editingItem.id} item={editingItem} disabled={pending||completionMutation.hasPending||checklistMutation.hasPending} onSaved={text=>{setMessageIsError(false);setMessage(text);setEditingItem(null);setView(editingItem.status==="CANCELLED"?"ALL":"CANCELLED");}}/>
                 {!editingItem.checklistOnly && editingItem.status !== "CANCELLED" && !isContinuousWork(editingItem.workType) && !isPersonalEvent(editingItem.workType) && (editingItem.progressMode !== "CHECKLIST" || editingItem.status === "DONE") && editingItem.access !== "VIEWER" && <AsyncActionButton variant={editingItem.status === "DONE" ? "quiet" : "primary"} density="compact" type="button" pending={completionMutation.isPending(`complete:${editingItem.id}`)} pendingLabel="Đang lưu…" disabled={pending} onClick={() => completeWork(editingItem)}><Check className="h-4 w-4"/>{editingItem.status === "DONE" ? "Mở lại" : "Hoàn thành"}</AsyncActionButton>}
                 <AdminButton variant="quiet" density="compact" iconOnly iconLevel={2} aria-label="Đóng" title="Đóng"
                   type="button"

@@ -12,3 +12,5 @@
  .historyList>article+article{border-top:1px solid var(--admin-color-border,#e2e8f0)}
  .dialog .footer{position:static;padding-bottom:max(8px,env(safe-area-inset-bottom));margin-top:12px}
 }
+
+.footer:has(textarea)>[data-work-footer-actions]{width:100%}

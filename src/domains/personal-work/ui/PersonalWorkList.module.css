@@ -108,13 +108,11 @@
   .createdAt time { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 }
 
-/* Shared Work row identity: creator, category badge and disclosure. */
+/* Work row identity: category and contextual disclosure; people stay in metadata. */
 .mobileChevron{display:none;}
-.mobileOwner{display:inline;}
 .metaDetails{display:flex;grid-column:1;grid-row:2;align-items:center;flex-wrap:wrap;gap:0 4px;min-width:0;min-height:28px;}
 .desktopContextButton{display:none;}
 .mobileIdentity{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:transparent;overflow:visible;}
-.mobileCategory{position:absolute;right:0;bottom:0;display:flex;width:22px;height:22px;align-items:center;justify-content:center;border:1px solid var(--admin-color-canvas,#fff);border-radius:50%;background:var(--admin-color-canvas,#fff);pointer-events:none;}
 @media(max-width:760px){
  .columns{display:none;}
  .workspaceWorkBody .row,.row{align-items:center;gap:12px;padding:8px 0;}
@@ -125,7 +123,6 @@
  .title .tag{display:none;}
  .title [role=img]{flex-shrink:0;margin:3px;}
  .meta{display:contents;grid-column:1;grid-row:2;min-width:0;gap:0 6px;min-height:24px;margin-top:0;padding:0;font-size:11px;line-height:18px;}
- .mobileOwner{display:inline;}
  .meta .schedule{font-size:11px;min-height:24px;}
  .meta .progress{margin-left:auto;gap:5px;font-size:10px;}
  .meta .track{width:24px;height:3px;}
@@ -202,3 +199,6 @@
  .mobileFilterFields select{min-width:0;min-height:44px;padding:8px 20px 8px 8px;font-size:16px;}
 }
 
+
+/* Category identifies the work; people remain quiet text in list metadata. */
+.rowOwner{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--admin-color-muted,#64748b);font-size:12px;line-height:20px;}
