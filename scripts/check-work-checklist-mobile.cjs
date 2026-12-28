@@ -23,7 +23,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
   async function open(scope='OWNER'){
    await page.goto(origin+'/?view=list'+(scope==='VIEWER'?'&readonly=1':''));await page.locator('[data-work-row=item-23]').waitFor();
    await page.evaluate(({scope,titles})=>{window.__fixture={...window.__fixture,items:window.__fixture.items.map(item=>item.id==='item-23'?{...item,title:'Setup quán cà phê CàLab',access:scope,checklist:item.checklist.map((entry,index)=>({...entry,title:titles[index]}))}:item)};window.__renderFixture();},{scope,titles});
-   await page.getByRole('button',{name:'Mở CV-23: Setup quán cà phê CàLab',exact:true}).click();await page.getByRole('dialog').waitFor();
+   await page.getByRole('button',{name:'Mở CV-23: Long - Setup quán cà phê CàLab',exact:true}).click();await page.getByRole('dialog').waitFor();
   }
   for(const width of [320,360,390,430,768,1440]){
    await page.setViewportSize({width,height:900});await open();
