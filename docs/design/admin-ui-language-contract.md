@@ -3120,6 +3120,23 @@ names, tooltips and empty-gallery/locked disabling; non-compact pickers are unch
 
 Cover media editing uses the same level-2 flat quiet icon actions as Gallery for choosing/replacing and processing its image. Keep the thumbnail, actions and compact storefront visibility control together without nested cards. Retain visible eligibility warnings and confirmation before publication. Completed, clean media sections omit empty action footers.
 
+Media approval with a confirmed Cover checks current storefront visibility. When
+hidden, use the shared confirmation dialog to warn that customers cannot see the
+product and offer an unchecked “Bật hiển thị sản phẩm trên storefront sau khi duyệt”
+option. Confirming without selecting it approves media only; Cancel/Escape performs
+neither operation. Already-visible products do not get an extra prompt. Missing
+Cover, unavailable status or missing publication permission must not enable the
+option or remove an actor's existing ability to approve media only.
+
+Publication runs only after successful media approval, through the existing
+storefront-publish command and its current permission/profile/Cover/price/eligibility
+guards. Approval failure never publishes. A later publication failure is shown as
+“Media đã duyệt · Chưa xác nhận bật storefront”; retry checks current visibility
+and retries only publication, never approval. Manual and review-triggered changes
+keep the Cover visibility switch synchronized. Apply the same decision to Watch
+review and Watch-item approval in the Media board; standalone Media posts retain
+their own publishing flow.
+
 Notification policy channel cells use shared AdminSwitch for direct saving. Keep unsupported/unconfigured channels as explanatory text. Preserve the full recipient scope, server authorization, version conflict checks and audit on each save; retain prior state on failure and disable conflicting edits while a request is pending.
 
 Personal Events have a compact announcement flow: title, body and chat/role audience groups, without task deadlines, progress, checklists, object links or automatic calendar synchronization. Resolve current active TASK_VIEW/ADMIN recipients on the server at send time, deduplicate overlapping groups and grant VIEWER shares atomically. Group selection snapshots current membership; later membership changes do not silently alter existing grants. Sender must currently belong to each selected chat group. Preserve dated legacy events and calendars. Reuse the shared form dialog, button primitives, user identities and actual detail-open receipts; owner sees individual seen/unseen state, other recipients do not gain receipt access. Notification delivery follows existing channel preferences and targets selected recipient snapshots. Repeated create requests retain the request ID and cannot create duplicate events.

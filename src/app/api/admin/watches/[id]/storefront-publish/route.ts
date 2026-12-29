@@ -8,6 +8,23 @@ import { rebuildWatchListProjectionRows } from "@/domains/projection/server/watc
 import { findStorefrontEligibleProductIds } from "@/domains/storefront/server/public-catalog.repo";
 import { invalidatePublicCatalogFacets } from "@/domains/storefront/server/public-catalog-facet-cache";
 import { assertStorefrontProfileComplete } from "@/domains/watch/application/assert-storefront-profile-complete";
+import { getStorefrontPublicationStatus } from "@/domains/watch/server/storefront-publication-status.repo";
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await requirePermissionApi(PERMISSIONS.PRODUCT_UPDATE);
+  if (auth instanceof Response) return auth;
+  try {
+    const { id } = await params;
+    const status = await getStorefrontPublicationStatus(prisma, id);
+    if (!status) return NextResponse.json({ error: "Không tìm thấy Watch." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ data: status }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Chưa kiểm tra được trạng thái hiển thị storefront." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+}
 
 async function updateProductAndProjection(
   productId: string,

@@ -40,6 +40,7 @@ import type { WatchFormValues } from "./form/watch-form.types";
 
 import WatchMediaDailyWorkButton from "../ui/edit/WatchMediaDailyWorkButton";
 import WatchEditHeader from "../ui/edit/WatchEditHeader";
+import { useMediaStorefrontApproval } from "../ui/edit/useMediaStorefrontApproval";
 import {StorefrontPriceControl} from "../ui/edit/StorefrontPriceControl";
 import WatchBasicSection from "../ui/edit/WatchBasicSection";
 import WatchSpecModal from "../ui/edit/WatchSpecModal";
@@ -357,6 +358,12 @@ export default function WatchFormClient({
   );
 
   const [values, setValues] = useState<WatchFormValues>(initialValues);
+  const [storefrontPublished, setStorefrontPublished] = useState(Boolean(detail?.publishedAt));
+  useEffect(() => setStorefrontPublished(Boolean(detail?.publishedAt)), [detail?.productId, detail?.publishedAt]);
+  const storefrontApproval = useMediaStorefrontApproval((productId, published) => {
+    if (productId === values.productId) setStorefrontPublished(published);
+  });
+  const mediaApprovalInFlight = useRef(false);
   const [storefrontShowPrice,setStorefrontShowPrice]=useState(detail?.priceVisibility!=="HIDE");
   useEffect(()=>setStorefrontShowPrice(detail?.priceVisibility!=="HIDE"),[detail?.productId,detail?.priceVisibility]);
   const [savedValues, setSavedValues] =
@@ -1220,8 +1227,8 @@ export default function WatchFormClient({
     }
   };
 
-  const approveMediaWorkspaceFromModal = async () => {
-    if (mediaSubmitPending || !workspaceBindingId) return;
+  const performMediaWorkspaceApproval = async () => {
+    if (mediaSubmitPending || !workspaceBindingId || isMediaWorkspaceDone) return;
     if (isMediaWorkspaceReturned) {
       await dialog.alert({
         title: "Item da tra ve chup lai",
@@ -1255,6 +1262,11 @@ export default function WatchFormClient({
       if (!continueWithoutCover) return;
     }
 
+    const storefrontDecision = mediaWorkDone.cover
+      ? await storefrontApproval.prepare({ productId: values.productId, title: values.basic.title || "Đồng hồ" })
+      : { productId: values.productId, title: values.basic.title || "Đồng hồ", enable: false };
+    if (!storefrontDecision) return;
+
     setMediaSubmitPending(true);
     let steps: AppProgressStep[] = [
       {
@@ -1269,6 +1281,7 @@ export default function WatchFormClient({
         detail: "Đưa đồng hồ sang danh sách Đăng bài.",
         status: "pending",
       },
+      ...(storefrontDecision.enable ? [{ id: "storefront", label: "Bật hiển thị storefront", status: "pending" as const }] : []),
       {
         id: "notification",
         label: "Gửi thông báo",
@@ -1310,7 +1323,6 @@ export default function WatchFormClient({
       if (!workflowResult.applied) {
         throw new Error(`Workflow chua hoan tat: ${workflowResult.reason}`);
       }
-      notifyParentOfWorkspaceRefresh();
       if (workflowResult.toState !== "DONE") {
         throw new Error("Workflow chua hoan tat: INVALID_STATE");
       }
@@ -1340,14 +1352,7 @@ export default function WatchFormClient({
         );
       }
 
-      if (embedded) {
-        notifyParentOfWorkspaceTransition({
-          bindingId: workspaceBindingId,
-          actionKey: "approve-media",
-          fromStageKey: "media-processing",
-          toStageKey: "publish",
-        });
-      }
+      setWorkspaceState("DONE");
 
       steps = setStepStatus(
         steps,
@@ -1375,6 +1380,28 @@ export default function WatchFormClient({
         notificationStep.status,
         notificationStep.detail,
       );
+      if (storefrontDecision.enable) {
+        steps = setStepStatus(steps, "storefront", "running");
+        progress.update({ message: "Media đã duyệt. Đang bật hiển thị storefront…", steps });
+        const published = await storefrontApproval.publishAfterApproval(storefrontDecision);
+        if (!published) {
+          steps = setStepStatus(steps, "storefront", "error", "Chưa xác nhận bật hiển thị; chỉ thử lại bước storefront.");
+          progress.update({ title: "Media đã duyệt", message: "Chưa xác nhận bật storefront. Bạn có thể thử lại trên màn hình này.", steps });
+          notify.warning({ title: "Media đã duyệt", message: "Chưa xác nhận bật hiển thị storefront. Chỉ thử lại bước bật hiển thị, không cần duyệt lại.", duration: 6000 });
+          hideDelay = 5000;
+          return;
+        }
+        steps = setStepStatus(steps, "storefront", "done", "Sản phẩm đang hiển thị trên storefront.");
+      }
+      notifyParentOfWorkspaceRefresh();
+      if (embedded) {
+        notifyParentOfWorkspaceTransition({
+          bindingId: workspaceBindingId,
+          actionKey: "approve-media",
+          fromStageKey: "media-processing",
+          toStageKey: "publish",
+        });
+      }
       steps = setStepStatus(steps, "close", "running");
       progress.update({
         message: "Đang làm mới danh sách…",
@@ -1451,6 +1478,14 @@ export default function WatchFormClient({
       setMediaSubmitPending(false);
       window.setTimeout(() => progress.hide(), hideDelay);
     }
+  };
+
+  const approveMediaWorkspaceFromModal = async () => {
+    if (mediaApprovalInFlight.current || mediaSubmitPending) return;
+    mediaApprovalInFlight.current = true;
+    setMediaSubmitPending(true);
+    try { await performMediaWorkspaceApproval(); }
+    finally { mediaApprovalInFlight.current = false; setMediaSubmitPending(false); }
   };
 
   const returnMediaWorkspaceFromModal = async () => {
@@ -1869,7 +1904,8 @@ export default function WatchFormClient({
         salePrice={values.pricing.salePrice}
         showPrice={storefrontShowPrice}
         profileCompleted={!mediaStatusUnknown && mediaWorkDone.profile}
-        storefrontVisible={Boolean(detail?.publishedAt)}
+        storefrontVisible={storefrontPublished}
+        onStorefrontVisibilityChange={published => storefrontApproval.observeVisibility(values.productId, published)}
         onStorefrontSlugChange={(slug) => setFormValues((prev) => ({ ...prev, basic: { ...prev.basic, slug } }))}
         inlineImage={inlineImage}
         coverImage={values.media.coverImage}
@@ -1953,6 +1989,7 @@ export default function WatchFormClient({
             }));
           }}
         />
+        {storefrontApproval.notice}
         <div className="min-w-0 bg-white">
           <div className="sticky top-0 z-20 bg-white">
             <AdminViewTabs
@@ -2053,7 +2090,8 @@ export default function WatchFormClient({
             salePrice={values.pricing.salePrice}
             showPrice={storefrontShowPrice}
         profileCompleted={!mediaStatusUnknown && mediaWorkDone.profile}
-            storefrontVisible={Boolean(detail?.publishedAt)}
+            storefrontVisible={storefrontPublished}
+        onStorefrontVisibilityChange={published => storefrontApproval.observeVisibility(values.productId, published)}
             onStorefrontSlugChange={(slug) => setFormValues((prev) => ({ ...prev, basic: { ...prev.basic, slug } }))}
             inlineImage={inlineImage}
             coverImage={values.media.coverImage}

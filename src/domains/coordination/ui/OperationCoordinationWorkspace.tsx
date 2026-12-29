@@ -13,6 +13,7 @@ import { AdminIconSelect } from "@/domains/shared/ui/admin-design-contract/Admin
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { isUnknownOperationalAction } from "@/domains/task/shared/operational-action-response";
 import { submitOperationalBlueprintActionAction } from "@/domains/task/client/operational-action.client";
+import { useMediaStorefrontApproval } from "@/domains/watch/ui/edit/useMediaStorefrontApproval";
 import { WatchMediaWorkBadge } from "@/domains/watch/ui/edit/WatchMediaWorkBadge";
 
 import { type FormEvent, type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -3067,6 +3068,8 @@ function MediaProductionBoardView({
   onReloadRequested: () => void;
 }) {
   const mediaBoardRouter = useRouter();
+  const storefrontApproval = useMediaStorefrontApproval();
+  const moveInFlight = useRef(false);
   const transitionFeedback = useManualTransitionFeedback();
   const previewState = useBusinessEntityPreview();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -3084,7 +3087,7 @@ function MediaProductionBoardView({
   ];
   const stageOrder: MediaBoardStage[] = ["PHOTOGRAPHY", "MEDIA_PROCESSING", "PUBLISH", "DONE"];
 
-  async function moveItem(item: MediaBoardItem, targetStage: MediaBoardStage) {
+  async function performMoveItem(item: MediaBoardItem, targetStage: MediaBoardStage) {
     const currentIndex = stageOrder.indexOf(item.stage);
     const targetIndex = stageOrder.indexOf(targetStage);
     if (targetIndex !== currentIndex + 1) {
@@ -3114,8 +3117,11 @@ function MediaProductionBoardView({
     };
     setError(null);
     setPendingId(item.id);
-    transitionFeedback.begin(transition, [feedbackItem]);
     try {
+      const needsStorefrontChoice = actionKey === "approve-media" && item.targetType !== "MEDIA_POST";
+      const storefrontDecision = needsStorefrontChoice ? await storefrontApproval.prepare({ productId: item.id, title: item.title }) : null;
+      if (needsStorefrontChoice && !storefrontDecision) return;
+      transitionFeedback.begin(transition, [feedbackItem]);
       const result = await applyQueueItemManualTransitionAction({ bindingId: item.bindingId, actionKey });
       if (!result.result.applied) {
         throw new Error(
@@ -3137,6 +3143,7 @@ function MediaProductionBoardView({
         fromStage: item.stage,
         toStage: targetStage,
       });
+      if (storefrontDecision?.enable) await storefrontApproval.publishAfterApproval(storefrontDecision);
       transitionFeedback.success(transition, feedbackItem, result.result);
     } catch (moveError) {
       const message = moveError instanceof Error ? moveError.message : "Không thể chuyển Media sang stage tiếp theo.";
@@ -3145,6 +3152,13 @@ function MediaProductionBoardView({
     } finally {
       setPendingId(null);
     }
+  }
+
+  async function moveItem(item: MediaBoardItem, targetStage: MediaBoardStage) {
+    if (moveInFlight.current) return;
+    moveInFlight.current = true;
+    try { await performMoveItem(item, targetStage); }
+    finally { moveInFlight.current = false; }
   }
 
   return (
@@ -3197,6 +3211,7 @@ function MediaProductionBoardView({
         </form>
       ) : null}
       {error ? <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</div> : null}
+      {storefrontApproval.notice}
       <div className="max-w-full overflow-x-auto overscroll-x-contain pb-2">
         <DndContext
           sensors={sensors}
