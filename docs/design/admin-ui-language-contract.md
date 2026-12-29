@@ -180,9 +180,15 @@ same-day end time before submission. New/unspecified reminders default to60 minu
 retain existing explicit reminder/off choices. Checklist-derived schedules keep
 following their children and the dedicated event flow keeps its own behavior.
 Task status/owner, sharing and read receipts share one compact wrapping header row.
-Task update history shows the loaded updates in a keyboard-scrollable region up
-to half the viewport height (capped at24rem), instead of hiding all but two in a
-144px area. Keep the dialog footer reachable and existing activity permissions.
+Task update history uses the shared `AdminGroupedPanel` rows/disclosure variant:
+one controlBorder frame with surface radius, a canvas header, readable 14px section
+title, quiet count and softSurface body. Activities are flat rows separated by
+semantic dividers, without nested cards or per-entry backgrounds. Actor/time stays
+readable in muted metadata. Preserve native disclosure keyboard behavior and keep
+activity children mounted while collapsed so receipt handling retains its state.
+Desktop retains the keyboard-scrollable region up to half the viewport height
+(capped at 24rem). Mobile starts collapsed and expands into the dialog's main
+scroll. Keep the footer reachable and activity permissions/read receipts intact.
 Stacked business headers mark their content with `data-heading-body` so the shared
 mobile header variant keeps code/title above that metadata row.
 Completion/finalization uses the shared blue primary action. Expected unresolved
@@ -2494,6 +2500,7 @@ product decision.
 
 - Form phân loại/nhập chi phí dùng đủ ngang nội dung dialog. Thông tin thêm thuộc vùng thông tin Hạng mục/Yêu cầu phía trên form, căn phải trên desktop và xuống hàng trong cùng vùng trên mobile. Ở giai đoạn Đang xử lý nội bộ, nút Thông tin thêm đặt cùng hàng với Hoàn thành hạng mục, đứng trước nút primary; nút phụ dùng type=button, không submit form. Nút phụ không được thu hẹp form.
 - AdminGroupedPanel là biến thể nhóm chi tiết độc lập cho vùng báo cáo trong workspace: viền controlBorder mảnh, đầu khối trắng với divider, nội dung softSurface, radius surface từ foundation; không shadow hoặc accent màu mới. Báo cáo NCC dùng biến thể này để tách khỏi TI và các form xử lý.
+- Biến thể rows/disclosure của AdminGroupedPanel dùng cho lịch sử Công việc: tiêu đề và số mốc trong cùng header, các cập nhật phẳng có divider; meta, open/onToggle và className là tùy chọn. Các panel hiện có giữ nguyên kiểu mặc định.
 
 - Form báo cáo phía NCC giữ Đề xuất từ shop nền blue-50 với nhãn blue-700 như bản đã duyệt; các hạng mục/giá giữ nền trắng, phân biệt bằng khoảng cách và số thứ tự, giữ đường phân cách slate-100 giữa các hạng mục như bản gốc; báo cáo đã gửi/hoàn tất giữ dạng đọc gọn. Không thay đổi giá, hoàn thành từng hạng mục hoặc quyền shop nghiệm thu.
 
