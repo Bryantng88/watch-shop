@@ -2394,6 +2394,11 @@ Use `VisualStatusSignal completed` for a final operational state in lists, neste
 
 ### Media checklist progress and processing status
 
+The shared inline task progress keeps its track and count/percentage together on
+one line. Numeric labels must not shrink or wrap at the separator when a table
+column is narrow; retain aligned tracks across 0/4 through 4/4. Mobile retains
+the existing compact count and hidden visual percentage, with the full accessible value.
+
 Numerical Media checklist progress is independent of workflow approval. Use the shared ProgressMetric default tone: a blue completed portion for 1/4–3/4, the shared success fill for 4/4, and an empty neutral track for 0/4. Never gray a partial/full bar merely because the workflow is waiting for review. Four completed checklist sections do not imply approval.
 
 Media and shipping status cells use WorkflowStatusSignal with processing emphasis. Only active processing uses a blue dot/text; review, queued and completed states remain neutral without a dot. All labels pass through the shared presentation: REVIEW → Chờ duyệt, NEW → Chưa xử lý. Do not render raw workflow enums as product labels.
@@ -2868,7 +2873,49 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses the shared ProgressMetric summary appearance:14px semibold done/total, a quiet12px percentage and a6px track, retaining the same readable summary on mobile. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and normal body-tone Đã xong without a check icon, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Media and Technical case lists use the shared ProgressMetric operation appearance:
+a 48×4px track followed by a single-line 12px normal-weight done/total and muted
+percentage. On phones use a 40×4px track and 11px figures. Align the track and
+figures to the leading edge across all rows; reserve 160px including cell padding
+in the compact Operations table. Existing Work/task and quiet/summary consumers
+keep their appearances. Technical workflow status stays lightly below the metric;
+Media keeps its existing status column and independent approval semantics.
+Active progress is blue. Completed Technical cases use a subtle success fill and
+normal body-tone count and Đã xong, without a check icon, badge or animation. Only
+the actual DONE stage supplies this completion tone; numeric 100% never implies
+shop acceptance. Media checklist totals likewise do not imply workflow approval.
+
+The Technical owner column displays each actual assigned technician or vendor
+with the shared small avatar and name. Read current identity by the projected
+issue IDs on the visible page; deduplicate by identity, not display name. Internal
+items with no assigned technician use Kỹ thuật. Vendor photos come only from the
+explicit VendorTechnicalAccount → User link, never a same-name lookup. Missing
+photos retain the shared initials fallback. This is read composition and does not
+assign staff, create vendor accounts or change access.
+
+Technical case detail separates each TI with the existing AdminGroupedPanel:
+one control-border frame, surface radius, canvas header and soft-surface body,
+with 12px between items. Its optional custom header slot retains the domain's
+guarded open/close buttons, status and cost; no second disclosure state is added.
+Show the assigned technician or linked vendor avatar and name alongside the due
+date. Internal items without an assignee retain the Kỹ thuật fallback; never
+substitute the current viewer. Expanded form controls keep their original
+permissions, validation, dirty-state protection and completion command. Mobile
+uses 12px inner body spacing, desktop 16px. Other grouped panels retain their
+existing default heading and layout.
+
+Phone Technical cases retain the grouped SR data but use a compact identity row,
+matching the Ben Watch lookup rhythm: fixed thumbnail, up to two title lines,
+quiet reference/count, inline progress/status and small owner identity. A real
+due date may follow the owner; omit empty due labels. Selection remains available;
+the identity row opens the existing full case detail. Hide the repeated desktop
+field labels, cost and redundant overflow on phones; those remain in the detail
+and unchanged desktop columns. Keep each normal row below 170px at 360px, rather
+than expanding every desktop field into a labeled card.
+Ben Watch lookup on phones uses the existing WatchSaleStatusBadge and actual sale
+status code while preserving its existing display label. Do not infer sale state
+from localized text or price. Desktop lookup text and other Watch badge callers
+keep their current presentation; no new badge palette or status rule is added.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 

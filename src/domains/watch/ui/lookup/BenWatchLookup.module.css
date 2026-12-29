@@ -1,0 +1,2 @@
+.statusBadge{display:none}
+@media(max-width:760px){.statusBadge{display:inline-flex}.statusText{display:none}}

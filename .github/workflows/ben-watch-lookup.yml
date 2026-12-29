@@ -9,6 +9,8 @@ on:
       - 'src/server/auth/**'
       - 'src/domains/shared/ui/work-object/**'
       - 'scripts/check-ben-watch-lookup.cjs'
+      - 'scripts/check-ben-watch-mobile-badges.cjs'
+      - 'scripts/lib/mobile-business-fixture.cjs'
       - 'scripts/check-search-keyboard.cjs'
       - 'src/domains/shared/ui/filter-bar/**'
       - '.github/workflows/ben-watch-lookup.yml'
@@ -32,6 +34,9 @@ jobs:
       - run: npm install --prefix /tmp/ben-watch-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/ben-watch-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-ben-watch-lookup.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/ben-watch-browser/node_modules/playwright
+      - run: node scripts/check-ben-watch-mobile-badges.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/ben-watch-browser/node_modules/playwright
       - run: node scripts/check-search-keyboard.cjs

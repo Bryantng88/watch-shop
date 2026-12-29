@@ -6,9 +6,11 @@ const upper = (value?: string | null) => String(value ?? "").toUpperCase();
 export default function WatchSaleStatusBadge({
     label = "",
     status,
+    preserveLabel = false,
 }: {
     label?: string;
     status?: string | null;
+    preserveLabel?: boolean;
 }) {
     const normalized = upper(status);
     const config = (() => {
@@ -56,7 +58,7 @@ export default function WatchSaleStatusBadge({
     return (
         <VisualStatusSignal
             variant="badge"
-            label={({ READY: "Chưa bán", SOLD: "Đã bán", HOLD: "Giữ hàng", PROCESSING: "Chưa bán · Đang chuẩn bị", CONSIGNED: "Đang ký gửi", CONSIGNED_TO: "Đang ký gửi" } as Record<string, string>)[normalized] ?? (label || "Chưa rõ trạng thái bán")}
+            label={preserveLabel && label ? label : ({ READY: "Chưa bán", SOLD: "Đã bán", HOLD: "Giữ hàng", PROCESSING: "Chưa bán · Đang chuẩn bị", CONSIGNED: "Đang ký gửi", CONSIGNED_TO: "Đang ký gửi" } as Record<string, string>)[normalized] ?? (label || "Chưa rõ trạng thái bán")}
             detail={config.detail}
             tone={config.tone}
             icon={config.icon}

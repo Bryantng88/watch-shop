@@ -52,6 +52,9 @@ export type TechnicianIssue = {
   vendorId: string | null;
   vendorName: string | null;
   technicianName: string | null;
+  technicianId?: string | null;
+  technicianAvatarUrl?: string | null;
+  vendorAvatarUrl?: string | null;
   technicalDetailCatalogId: string | null;
   expectedWorkingDays: number | null;
   expectedCompletionAt: string | null;

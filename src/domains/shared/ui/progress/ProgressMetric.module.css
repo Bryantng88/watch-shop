@@ -20,7 +20,8 @@
 .summary[data-progress-tone="success"] .fill { background: var(--admin-color-success, #15803d); }
 
 /* Operations lists mirror the quiet inline checklist indicator in Work. */
-.task.task { display: inline-flex; flex-direction: row; align-items: center; align-self: center; gap: 5px; flex-shrink: 0; padding: 0; margin-top: 0; color: var(--admin-color-body, #475569); font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.task.task { display: inline-flex; flex-direction: row; align-items: center; align-self: center; gap: 5px; flex-shrink: 0; white-space: nowrap; padding: 0; margin-top: 0; color: var(--admin-color-body, #475569); font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.task > span:last-child { flex: none; }
 .taskTrack { display: block; flex: none; width: 36px; height: 4px; overflow: hidden; border-radius: 4px; background: var(--admin-color-softSurface, #f1f5f9); }
 .taskTrack > span { display: block; height: 100%; border-radius: inherit; background: #2563eb; }
 @media(max-width:760px) { .task.task { font-size: 10px; } }
@@ -31,3 +32,11 @@
 @media(max-width:760px) { .taskTrack { width:24px; height:3px; } .taskPercent { display:none; } }
 
 .summary.complete .percentage{color:var(--admin-color-muted,#64748b);font-weight:400}
+
+/* Balanced Operations list metric; completion tone is owned by the caller. */
+.operation.operation { font-size:12px;line-height:18px;gap:7px;align-self:flex-start; }
+.operation .taskTrack { width:48px;height:4px;background:var(--admin-color-controlBorder,#e2e8f0); }
+.operation .taskTrack > span { background:var(--admin-color-link,#2563eb); }
+.operation .taskPercent { color:var(--admin-color-muted,#64748b); }
+.operation[data-progress-tone="success"] .taskTrack > span { background:var(--admin-color-success,#15803d); }
+@media(max-width:760px) { .operation.operation{font-size:11px;line-height:16px;gap:6px} .operation .taskTrack{width:40px;height:4px} .operation .taskPercent{display:inline} }

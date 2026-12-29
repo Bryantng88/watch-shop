@@ -26,6 +26,7 @@ on:
       - 'scripts/check-auth-cache-user.cjs'
       - 'scripts/check-vendor-reconciliation*'
       - 'scripts/check-technical-cases*'
+      - 'src/domains/projection/server/technical-case*'
       - 'scripts/check-vendor-role*'
       - 'scripts/vendor-technical-migration-base.cjs'
       - '.github/workflows/vendor-technical.yml'
@@ -85,6 +86,7 @@ jobs:
       - run: npm install --prefix /tmp/vendor-browser --no-package-lock playwright
       - run: /tmp/vendor-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-technical-cases.cjs
+      - run: node --import tsx --test src/domains/projection/server/technical-case-owners.test.ts
       - run: node scripts/check-technical-cases-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/vendor-browser/node_modules/playwright

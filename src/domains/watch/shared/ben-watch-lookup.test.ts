@@ -19,7 +19,7 @@ test("filter/search/page links are encoded and preserved", () => {
   assert.deepEqual(benWatchSearch(Object.fromEntries(url.searchParams)),input);
 });
 test("lookup DTO contains only identity, sale price and status", () => {
-  const row={productId:"p",title:"Seiko · NHAT-PN281126-000001",sku:"SEI-001",imageUrl:null,salePrice:0,listPrice:123,costPrice:999999,minPrice:888888,vendorName:"private",v2Row:{saleStatusLabel:"Đã bán",costPrice:999999}} as unknown as WatchRow;
-  assert.deepEqual(benWatchItem(row),{productId:"p",title:row.title,sku:"SEI-001",imageUrl:null,salePrice:0,status:"Đã bán"});
+  const row={productId:"p",title:"Seiko · NHAT-PN281126-000001",sku:"SEI-001",imageUrl:null,salePrice:0,listPrice:123,costPrice:999999,minPrice:888888,vendorName:"private",v2Row:{saleStatus:"SOLD",saleStatusLabel:"Đã bán",costPrice:999999}} as unknown as WatchRow;
+  assert.deepEqual(benWatchItem(row),{productId:"p",title:row.title,sku:"SEI-001",imageUrl:null,salePrice:0,status:"Đã bán",statusCode:"SOLD"});
   const json=JSON.stringify(benWatchItem(row));assert.ok(!json.includes("999999"));assert.ok(!json.includes("minPrice"));assert.ok(!json.includes("private"));
 });

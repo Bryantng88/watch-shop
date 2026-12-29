@@ -659,7 +659,8 @@ function QueueProgressCell({ progress }: { progress: QueueRowProgress }) {
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
   return (
     <ProgressMetric
-      appearance="task"
+      appearance="operation"
+      tone={completed === total ? "success" : "default"}
       value={percent}
       numerator={completed}
       denominator={total}
