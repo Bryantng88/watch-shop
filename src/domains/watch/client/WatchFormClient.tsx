@@ -1764,7 +1764,7 @@ export default function WatchFormClient({
   const mediaHeaderActions = isMediaProgressContext ? (
     <>
       <WatchMediaDailyWorkButton productId={values.productId} watchTitle={values.basic.title} sku={values.header.sku} part={activeMediaSection === "basic" ? "profile" : activeMediaSection} renderTrigger={({open,disabled:checkingWork,label,existingWork}) => (
-        <AdminRowActionMenu iconOnly triggerShape="circle" triggerIcon={<MoreHorizontal size={16}/>} label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
+        <AdminRowActionMenu iconOnly iconLevel={2} triggerIcon={<MoreHorizontal size={16}/>} label="Thao tác khác" status="Thao tác khác" layer="dialogPopover" disabled={pending || mediaSubmitPending} actions={[
           ...(isMediaMode ? [{key:"regenerate",label:"Tạo lại tên & SKU",icon:<WandSparkles size={16}/>,onSelect:()=>setFormValues(prev=>({...prev,basic:{...prev.basic,title:buildWatchTitleFromForm(prev,brandOptions)},header:{...prev.header,...(shouldRegenerateWatchSku(prev.header.sku)?{sku:buildWatchSkuSuggestionFromForm(prev,brandOptions)}:{})}}))}] : []),
           ...(isMediaMode ? [{key:"daily",label,icon:<ClipboardPlus size={16}/>,disabled:checkingWork,onSelect:open}] : []),
           ...(isMediaMode&&existingWork?[{key:"existing",label:`Xem ${existingWork.count} việc media đang mở`,onSelect:()=>{window.open(existingWork.href,"_blank","noopener,noreferrer");}}]:[]),

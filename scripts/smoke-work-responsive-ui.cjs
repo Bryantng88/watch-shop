@@ -37,7 +37,7 @@ const FixtureDialogBridge=()=>{const api=useFixtureDialog();React.useEffect(()=>
     build.onResolve({ filter: /^next\/(navigation|link|image)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
     build.onResolve({ filter: /^@\/domains\/shared\/feedback$/ }, () => ({ path: 'feedback', namespace: 'fixture' }));
     build.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: args.path === 'feedback' ? realDialogs ? `export {useAppDialog} from '@/domains/shared/feedback/AppDialogProvider';` : `const dialog={confirm:async()=>true,alert:async()=>{}};export const useAppDialog=()=>dialog;` : args.path.endsWith('navigation') ? `const params=new URLSearchParams(location.search);if(${sharedChat})params.set('full','1');if(!params.has('full'))params.set('view','list');const router={refresh(){window.__refreshed=true;window.__renderFixture?.()},push(path){window.__route=path},replace(){}};export const useRouter=()=>router;export const useSearchParams=()=>params;` : args.path.endsWith('link') ? `import React from 'react';export default function Link({children,href,...props}){return <a href={href} {...props} onClick={e=>{props.onClick?.(e);if(e.defaultPrevented)return;e.preventDefault();window.__route=href;if(${sharedChat})location.href=href}}>{children}</a>}` : `import React from 'react';export default function Image({unoptimized,...props}){return <img {...props}/>}`, loader: 'tsx', resolveDir: root }));
-    build.onLoad({ filter: /[\\/]personal-work\.actions\.ts$/ }, async args => { const source = await fs.readFile(args.path, 'utf8'); return { contents: "import {checklistScheduleRange} from '../shared/checklist-schedule';\n" + [...source.matchAll(/export async function (\w+)/g)].map(m => `export async function ${m[1]}(input){if('${m[1]}'==='listWorkCommentsAction')return {items:[],nextCursor:null};if('${m[1]}'==='loadPersonalEventAudienceAction')return [{key:'CHAT:fixture',kind:'CHAT',label:'Nhóm thử nghiệm',userIds:['fixture-recipient']}];(window.__actions??=[]).push({name:'${m[1]}',input});if('${m[1]}'==='createPersonalWorkAction'){
+    build.onLoad({ filter: /[\\/]personal-work\.actions\.ts$/ }, async args => { const source = await fs.readFile(args.path, 'utf8'); return { contents: "import {checklistScheduleRange} from '../shared/checklist-schedule';\n" + [...source.matchAll(/export async function (\w+)/g)].map(m => `export async function ${m[1]}(input){if('${m[1]}'==='listWorkCommentsAction')return {items:[],nextCursor:null};if('${m[1]}'==='loadPersonalEventAudienceAction')return [{key:'CHAT:fixture',kind:'CHAT',label:'Nhóm thử nghiệm',userIds:['fixture-recipient']}];(window.__actions??=[]).push({name:'${m[1]}',input});if('${m[1]}'==='addPersonalWorkChecklistItemAction'){await new Promise(resolve=>setTimeout(resolve,window.__checklistAddDelay||0));if(window.__checklistAddError)throw Error('Synthetic checklist add failure');const item={id:'added-'+Date.now(),title:input.title,isDone:false};window.__fixture={...window.__fixture,items:window.__fixture.items.map(work=>work.id===input.taskItemId?{...work,checklist:[...work.checklist,item]}:work)};return {ok:true,item};}if('${m[1]}'==='createPersonalWorkAction'){
  if(window.__createFail)throw Error('Synthetic create error');
  const base=window.__fixture.items.find(item=>item.access==='OWNER')||window.__fixture.items[0],stamp=new Date().toISOString(),id='created-work-'+Date.now();
  const item={...base,...input,id,personalWorkNumber:Math.max(0,...window.__fixture.items.map(row=>row.personalWorkNumber||0))+1,title:input.title,note:null,status:'TODO',progressMode:'MANUAL',progressPercent:0,checklist:[],checklistOnly:false,checklistLockedAt:null,completedAt:null,cancelledAt:null,cancellationReason:null,sharedWith:[],access:'OWNER',createdAt:stamp,updatedAt:stamp,category:window.__fixture.categories.find(row=>row.key===input.categoryKey)||base.category,activities:[],calendar:{synced:false,htmlLink:null,lastSyncedAt:null}};
@@ -118,8 +118,7 @@ if (require.main === module) (async () => {
       assert.ok(await page.locator('[data-work-row]').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1 && row.querySelector('[data-work-meta]').scrollWidth <= row.querySelector('[data-work-meta]').clientWidth + 1 && row.querySelector('[data-work-headline]').getBoundingClientRect().height <= 48)), `row overflow or more than two title lines ${width}`);
       const filter = page.getByRole('button', { name: /^Bộ lọc công việc:/ });
       assert.ok(await filter.isVisible());
-      const ref = await row(28).locator('[data-work-code]').textContent(); assert.equal(ref, 'CV-28');
-      assert.equal(await row(28).locator('[data-work-headline] [data-work-code]').count(), 0);
+      assert.equal(await row(28).locator('[data-work-code],[data-work-created-at]').count(),0);
       if (process.env.WORK_RESPONSIVE_SHOTS) { await fs.mkdir(process.env.WORK_RESPONSIVE_SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.WORK_RESPONSIVE_SHOTS, `work-${width}.png`), fullPage: true }); }
     }
     await page.setViewportSize({ width: 390, height: 844 });
@@ -136,8 +135,7 @@ if (require.main === module) (async () => {
     await page.mouse.click(8,8);
     await sharing.hover();
     assert.equal(await page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }).count(), 0);
-    assert.equal(await sharing.getByLabel('Long', { exact: true }).count(), 1);
-    assert.equal(await sharing.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), true);
+    assert.equal(await sharing.locator('img').count(),0);
     assert.equal(await sharing.getByText('+1', { exact: true }).count(), 0);
     await sharing.click();
     const info = page.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true }); await info.waitFor();
@@ -146,9 +144,9 @@ if (require.main === module) (async () => {
     assert.equal(await info.getByText('Long', { exact: true }).count(), 1);
     assert.equal(await info.getByRole('link', { name: /OD-MẪU/ }).getAttribute('href'), '/admin/orders/order');
     await page.mouse.click(8,8); await info.waitFor({ state: 'hidden' });
-    await row(24).getByRole('button', { name: /^Có cập nhật:/ }).hover();
-    const hint = page.getByRole('tooltip'); await hint.waitFor();
-    assert.ok((await hint.innerText()).includes('20 phút trước')); await page.keyboard.press('Escape'); await hint.waitFor({ state: 'hidden' });
+    await row(24).getByRole('button',{name:/^Ng\u01b0\u1eddi t\u1ea1o/}).click();
+    const hint=page.getByRole('group',{name:/CV-24$/});await hint.waitFor();
+    assert.ok((await hint.innerText()).includes('20 ph\u00fat tr\u01b0\u1edbc'));await page.keyboard.press('Escape');await hint.waitFor({state:'hidden'});
     await page.getByRole('button', { name: /^Bộ lọc công việc:/ }).click();
     await page.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).evaluate(el => el === document.activeElement), true);
@@ -169,7 +167,7 @@ if (require.main === module) (async () => {
     await page.getByRole('button', { name: 'Đóng', exact: true }).waitFor();
     assert.equal(await page.getByRole('dialog').getByRole('img', {name:'Ảnh Seiko Diver',exact:true}).count(), 1);
     await page.getByRole('dialog').getByRole('button', {name:'Thêm thao tác cho Đầu việc 1',exact:true}).click();
-    await page.getByRole('menuitem', {name:'Mở media',exact:true}).click();
+    await page.getByRole('menuitem', {name:'Media',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.__route), undefined);await page.getByRole('button',{name:'Đóng xử lý media',exact:true}).waitFor();assert.match(await page.locator('dialog iframe').getAttribute('src'),/embedded=1/);await page.getByRole('button',{name:'Đóng xử lý media',exact:true}).click();
     assert.equal(await page.getByRole('dialog').getByText('Ghi chú', {exact:true}).count(), 0);
     assert.equal(await page.getByRole('button', {name:'← Danh sách công việc', exact:true}).getAttribute('data-admin-button'), 'contextual');
@@ -224,12 +222,6 @@ if (require.main === module) (async () => {
     const phone = await touch.newPage(); await phone.goto(origin + '/?entryEditor=1');
     await phone.locator('[data-work-row="shared"]').getByRole('button',{name:/^Mở CV-40:/}).waitFor();
     assert.equal(await phone.getByRole('button', { name: 'Đánh dấu hoàn thành CV-40' }).count(),0);
-    const updateHint=phone.locator('[data-work-row="item-31"]').getByRole('button', { name: /^Có cập nhật:/ });
-    // Touch focus must not open the tooltip before click toggles it.
-    await updateHint.evaluate(el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.focus();});
-    assert.equal(await phone.getByRole('tooltip').count(),0,'pointer focus waits for the activation click');
-    await updateHint.tap();
-    await phone.getByRole('tooltip').waitFor(); await phone.touchscreen.tap(phone.viewportSize().width-2,2); await phone.getByRole('tooltip').waitFor({ state: 'hidden' });
     await phone.locator('[data-work-row="item-23"]').getByRole('button', { name: 'Người tạo Long. Thông tin thêm CV-23', exact: true }).tap();
     const recipients = phone.getByRole('group', { name: 'Thông tin thêm CV-23', exact: true });
     await recipients.waitFor();

@@ -765,7 +765,7 @@ export default function MediaPickerMulti({
             ) : null}
 
             <div role="group" aria-label="Công cụ ảnh" className={compactActions ? "flex min-w-0 flex-wrap items-center gap-2" : "flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-100 pb-3"}>
-                <AdminButton variant={compactActions ? "quiet" : "secondary"} density="compact" iconOnly={compactActions} shape={compactActions ? "circle" : undefined} aria-label="Chọn ảnh từ kho" title="Chọn ảnh từ kho" type="button" onClick={() => setOpen(true)}>
+                <AdminButton variant={compactActions ? "quiet" : "secondary"} density="compact" iconOnly={compactActions} iconLevel={compactActions ? 2 : undefined} aria-label="Chọn ảnh từ kho" title="Chọn ảnh từ kho" type="button" onClick={() => setOpen(true)}>
                     {compactActions ? <Images size={16}/> : "Chọn ảnh từ kho"}
                 </AdminButton>
                 {toolbarActions}
