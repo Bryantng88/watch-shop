@@ -1,8 +1,11 @@
 import sharp from "sharp";
+import {normalizeDialColor,type DialColorAdjustment} from "../shared/dial-color";
+import {applyDialColorPixels} from "./dial-color-processor";
 
 const MAX_DIMENSION = 2400;
 
 export type SharpImagePreset = {
+  dialColor?: DialColorAdjustment;
   brightness: number;
   saturation: number;
   contrast: number;
@@ -16,7 +19,9 @@ export type SharpImagePreset = {
 };
 
 export function normalizeSharpImagePreset(value?: Partial<SharpImagePreset> | null): SharpImagePreset {
+  const dialColor=normalizeDialColor(value?.dialColor);
   return {
+    ...(dialColor ? {dialColor} : {}),
     brightness: Math.max(-20, Math.min(40, Math.round(Number(value?.brightness ?? 0)))),
     saturation: Math.max(70, Math.min(130, Math.round(Number(value?.saturation ?? 100)))),
     contrast: Math.max(-20, Math.min(30, Math.round(Number(value?.contrast ?? 0)))),
@@ -77,6 +82,14 @@ export async function processImageWithSharp(
   }
   if (preset.sharpen > 0 || preset.metalEnhance > 0) {
     pipeline = pipeline.sharpen({ sigma: 0.35 + preset.sharpen / 12 + metal * 0.5 });
+  }
+  const dial=normalizeDialColor(preset.dialColor);
+  if(dial&&dial.strength>0){
+    const {data,info}=await pipeline.toColourspace("srgb").raw().toBuffer({resolveWithObject:true});
+    let matchedPixels=0;
+    const adjusted=applyDialColorPixels(data,info.width,info.height,info.channels,dial,stats=>{matchedPixels=stats.matchedPixels;});
+    if(!matchedPixels)throw new Error("Không tìm thấy vùng dial xanh trong elip. Hãy đặt lại tâm và kích thước vùng chọn trên mặt số.");
+    pipeline=sharp(adjusted,{raw:{width:info.width,height:info.height,channels:info.channels}});
   }
   return pipeline.jpeg({ quality: options.quality ?? 92, chromaSubsampling: "4:4:4" }).toBuffer();
 }
