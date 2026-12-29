@@ -17,6 +17,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
     assert.equal((await style('level-two')).bg,'rgba(0, 0, 0, 0)');
     assert.equal((await style('level-one')).width,(await style('level-two')).width);
     assert.equal(await control('level-two').getAttribute('iconLevel'),null);
+    assert.equal(await control('level-three').getAttribute('data-admin-icon-level'),'3');assert.equal(await control('level-three').getAttribute('data-admin-shape'),null);assert.equal((await style('level-three')).bg,'rgba(0, 0, 0, 0)');assert.equal((await style('level-three')).width,(await style('level-two')).width);assert.equal(await control('level-three').getAttribute('iconLevel'),null);assert.equal(await control('level-three').locator('[data-system-icon] > circle').count(),0);assert.equal(await control('level-three').locator('[data-system-icon] > svg').evaluate(e=>getComputedStyle(e).color),'rgb(167, 82, 73)');
     await control('level-two').hover();await page.waitForTimeout(160);assert.notEqual((await style('level-two')).bg,'rgba(0, 0, 0, 0)');
     await control('level-two').focus();assert.equal((await style('level-two')).outline,'2px');
     await control('primary').hover();await page.waitForTimeout(160);assert.equal((await style('primary')).bg,'rgb(29, 78, 216)');await page.mouse.down();await page.waitForTimeout(160);assert.equal((await style('primary')).bg,'rgb(30, 64, 175)');await page.mouse.up();assert.equal(await control('count').textContent(),'1');

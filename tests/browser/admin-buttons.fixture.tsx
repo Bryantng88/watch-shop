@@ -5,6 +5,7 @@ import { AdminButton, AdminButtonProvider, AdminAnchorAction, AdminDisclosureSum
 import { AdminLinkAction } from "../../src/domains/shared/ui/admin-design-contract/AdminLinkAction";
 import { AsyncActionButton } from "../../src/domains/shared/ui/mutation/AsyncActionButton";
 import { AdminRowActionMenu } from "../../src/domains/shared/ui/admin-design-contract/AdminRowActionMenu";
+import { SystemIdentityIcon } from "../../src/domains/shared/ui/icons/SystemIdentityIcon";
 function App() {
   const [count, setCount] = useState(0), [pending, setPending] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
@@ -29,6 +30,7 @@ function App() {
     <AdminButton data-testid="quiet" variant="quiet" iconOnly aria-label="Xem nhanh" type="button">›</AdminButton>
     <AdminButton data-testid="level-one" variant="quiet" iconOnly iconLevel={1} aria-label="List action" type="button">+</AdminButton>
     <AdminButton data-testid="level-two" variant="quiet" iconOnly iconLevel={2} shape="circle" aria-label="Form action" type="button">+</AdminButton>
+    <AdminButton data-testid="level-three" variant="quiet" iconOnly iconLevel={3} shape="circle" aria-label="Category identity" type="button"><span><SystemIdentityIcon iconId="watchshop" iconLevel={3} size={24}/></span></AdminButton>
     <AdminButton data-testid="icon-text" type="button"><svg aria-hidden="true" width="16" height="16" /><span>Vai trò và quyền</span></AdminButton>
     <AdminButton data-testid="hidden-launcher" className="hidden" hidden type="button">Hidden editor launcher</AdminButton>
     <AdminButton data-testid="contextual" type="button" variant="contextual" aria-pressed style={{display:"block",width:180,padding:6,background:"#eff6ff",border:0,textAlign:"left",marginTop:16}}>Kiểm tra <span>39</span></AdminButton>
