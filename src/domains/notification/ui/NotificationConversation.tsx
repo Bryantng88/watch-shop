@@ -549,12 +549,12 @@ export function NotificationConversation({
                       <AdminAvatarImage
                         src={item.imageUrl}
                         alt={`Ảnh ${item.title}`}
-                        fallback={<SystemIdentityIcon iconId={iconId} variant="line" size={20} />}
+                        fallback={<SystemIdentityIcon iconId={iconId} iconLevel={3} size={20} />}
                       />
                     </span>
                   ) : (
                     <span className={styles.kindIcon}>
-                      <SystemIdentityIcon iconId={iconId} variant="line" size={20} />
+                      <SystemIdentityIcon iconId={iconId} iconLevel={3} size={20} />
                     </span>
                   )}
                   <div className={styles.line}>

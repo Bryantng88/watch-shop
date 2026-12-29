@@ -1,8 +1,11 @@
 # Admin UI language contract — v2
 
-Work list rows use the category's existing shared line icon (level 2), 24px in
-muted semantic color, as their sole leading identity on desktop and phones.
-Use SystemIdentityIcon variant="line"; no colored disc, avatar or new glyph set. Do not repeat a creator avatar or overlay a second
+Work list rows use the category's existing shared line icon (level 3), 24px in
+its established category identity color, as their sole leading identity on desktop and phones.
+Use SystemIdentityIcon iconLevel={3}; no colored disc, avatar or new glyph set.
+This shared level lightens the category color in Midnight for legibility and
+uses CanvasText in forced-colors mode. Other line icons keep their muted default.
+Do not repeat a creator avatar or overlay a second
 category badge there. Keep the title about the work; responsible person is quiet
 metadata (assignee name, falling back to creator). Creator/sharing avatars remain
 in contextual details and share panels. Preserve accessible creator identity and
@@ -32,18 +35,37 @@ An overdue urgent item retains that information in the marker title and schedule
 Work list overdue markers use the shared AdminOverdueIcon at 16px to match the
 urgent marker; other callers keep their existing size unless explicitly migrated.
 
-### Icon action levels
+### Icon levels
 
-Use the shared `AdminButton` quiet + iconOnly appearance and explicit
-`iconLevel`; `AdminRowActionMenu` accepts the same prop. Level 1 uses the quiet
-circular surface for workspace/list toolbar actions. Level 2 is flat and
-transparent at rest, with no circle or permanent border, for forms, detail
-dialogs, section actions and their embedded checklist menus. Both retain shared
-hover/pressed/disabled/focus feedback, accessible names, descriptive title or
-tooltip and the same 32px desktop / at least 44px touch target. A flat icon is
-not a smaller hit area. Ordinary primary Save/Complete buttons retain their
-meaning and appearance. Legacy `shape` remains compatible; an explicit icon
-level takes precedence. Do not change public storefront buttons.
+Use these three explicit levels consistently; numeric levels describe use and
+chrome, not the older identity artwork variants (`line`, `soft`, `color`).
+
+| Level | Appearance | Use |
+| --- | --- | --- |
+| 1 | Neutral line icon with a quiet circular surface | Workspace/list toolbar actions |
+| 2 | Neutral line icon, transparent at rest, no circle or permanent border | Form/detail/section actions and overflow menus |
+| 3 | Category-colored line icon, transparent at rest, no circle or permanent border | Classification identities in Work and Notification rows |
+
+`AdminButton` quiet + iconOnly accepts `iconLevel={1}`, `iconLevel={2}` or `iconLevel={3}`. A level-3
+interactive identity pairs that button with `SystemIdentityIcon iconLevel={3}`;
+passive identities use only the latter. Level 3 always renders the existing line
+glyph in its shared foundation identity color, regardless of an artwork variant.
+Midnight lightens its stroke for legibility; forced-colors uses CanvasText.
+Other line icons keep their neutral default.
+
+Work uses 24px category glyphs; Notification rows use 20px group glyphs and the
+same category/color mapping. Real notification photos stay visible; missing or
+failed photos fall back to the level-3 group icon. Notification header/conversation
+identities keep their existing module artwork. Read/unread marks, action icons,
+priority and lifecycle signals retain their own semantics rather than acquiring
+category colors. The icon catalogue registers these rows as `classified-row`.
+
+Interactive levels retain shared hover/pressed/disabled/focus feedback, accessible
+names, title/tooltip and 32px desktop / at least 44px touch targets. A passive
+level-3 glyph is not a button and does not gain a hit area. `AdminRowActionMenu`
+uses levels 1 or 2 for its action trigger. Ordinary primary Save/Complete buttons
+retain their meaning and appearance. Legacy `shape` remains compatible; an
+explicit icon level takes precedence. Public storefront buttons retain their UI.
 
 ### Floating UI component map
 
@@ -128,7 +150,7 @@ policy as the label; never show it for inactive accounts, unknown/older activity
 groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
 Notification feed items use one flat 56px row within the existing 760px column.
-Use the shared line icon variant at20px in a32px identity slot, retaining real
+Use the shared level-3 colored line icon at20px in a32px identity slot, retaining real
 32px photos. The update message is the primary14/20 text, followed by a muted
 object title in the same ellipsized line; full text remains in the DOM and tooltip.
 Read messages use normal body weight; unread messages use semibold text and the
@@ -170,22 +192,15 @@ outcome-unknown recovery text and must not trigger automatic mutation replay.
 
 Mobile daily-work refinement: Work filter fields (status, scope and category) share
 one compact three-column row with 44px controls and accessible labels. Counts stay
-in list summaries/desktop controls. In Work rows on desktop and mobile, use the creator/owner avatar as the primary identity (stored
-photo with initials/broken-image fallback), with a small category identity badge at
-the lower right. Use the existing owner DTO, never the current viewer, assignee or
-latest actor. The avatar opens the existing context/sharing popup when available;
-prefix the title with the creator name and ` - ` without changing the stored
-task title. Keep time, updates and attachments together in a compact metadata row;
-interactive controls retain their 44px touch targets. Progress occupies a trailing
-column centered against the combined title/metadata block, including two-line
-titles. Allow metadata wrapping only when required by available width. Desktop keeps its creation-date column where space permits. Sharing uses a metadata
-icon with the existing authorized recipient/context popup; the category is the
-small badge on the creator identity. All colored system identity
-icons default to compact artwork (88% foreground scale) inside their unchanged
-colored circles: module headers, navigation identities, Work categories,
-Notification and the icon library use this single shared default. Line/soft
-variants, action icons, mobile tab glyphs and Android monochrome badges retain
-their separate placement rules.
+in list summaries/desktop controls. Work row identity, responsible metadata and
+progress follow the compact Work and level-3 rules above. Creator/sharing photos,
+creation time and supplementary metadata belong to their existing context panels.
+Interactive controls retain their 44px touch targets.
+The `color` artwork variant keeps its compact 88% foreground inside its colored
+circle for module/conversation identities and catalogue samples. Level-3 Work and
+Notification classification glyphs use their separate colored-line recipe;
+action icons, mobile tab glyphs and Android monochrome badges retain their own
+placement rules.
 Work and Technical use the shared `MobileQuickCreate` 48px icon-only `+` action
 above bottom navigation, with descriptive accessible names and existing permission
 checks. Technical intake reuses the same service-owned command flow in `AdminPanel`.
@@ -2784,9 +2799,12 @@ explicitly when they otherwise depend on a page-local DOM ancestor.
 
 ### Shared identity icon library
 
-`SystemIdentityIcon` and its curated registry in `shared/ui/icons` own the round,
-colored domain identities. Palette and base size live in `ADMIN_UI_FOUNDATION.identityIcon`.
-Use these for module/conversation identities; keep action icons as small line icons.
+`SystemIdentityIcon` and its curated registry in `shared/ui/icons` own domain
+identity glyphs and their line/soft/color artwork. Palette and base size live in
+`ADMIN_UI_FOUNDATION.identityIcon`. Module/conversation identities use their mapped
+artwork; Work and Notification classification rows opt into the level-3 colored
+line recipe. Action icons retain levels 1/2. Numeric icon levels are independent
+of the three identity artwork variants.
 `/admin/system/icons` lets Admin select, preview at real sizes and share a design
 by URL; selecting a catalogue item is design review, not a global runtime override.
 The notification identity is the first integrated consumer; other modules migrate
@@ -2801,8 +2819,9 @@ The icon catalogue must declare its destination before choosing a visual style.
 `SYSTEM_ICON_PLACEMENTS` defines surface names, allowed styles and recommendations.
 Three comparable variants are available: line, soft and color. Mobile bottom
 mobile navigation permits line only; chat/system identity may use color; record-list
-fallbacks use line/soft and do not replace product photos. Actions retain line
-icons. Catalogue links include icon, placement and variant. Proposed surfaces
+fallbacks use line/soft and do not replace product photos. The `classified-row`
+placement registers level 3 for Work/Notification and permits the colored-line
+recipe only. Actions retain neutral line icons. Catalogue links include icon, placement and variant. Proposed surfaces
 are labelled separately from integrated ones; selection is not a runtime rollout.
 
 Android Web Push status icons are a separate destination in the icon library.
@@ -3042,28 +3061,28 @@ storage belongs in a separate named column, with its existing edit action.
 AdminSearchField is shared by Users and SpaceFilterBar; native search submission,
 controlled queries, permission guards and clearing remain owned by the caller.
 
-Simple notification items have a quiet soft surface and a1px semantic divider
-border. Unread items use the focus surface; read state and hit targets are kept.
+Notification items follow the compact feed recipe above: flat canvas rows,
+level-3 classification icons, retained photos and explicit read-state behavior.
 Mobile uses one64px header without a secondary quick-filter/count row. All status/view controls are reached from the header filter button. Collapsed panels reserve no space; retain one header-to-content gap and preserve desktop summaries.
 
 Mobile Work list refinement: the header filter panel exposes Status, Scope and Work
 category as direct labeled fields, without another filter popup or nested view
 menu. Desktop retains its existing tools. Mobile rows prioritize a two-line title,
 schedule/sharing and checklist progress; creation date and internal CV code stay
-in the detail/desktop view. Category identity uses the shared circular color system glyphs, matching Notification
-(WatchShop/storefront with watch, cafe/steaming cup, event/calendar, personal/profile, Codex/code window, known domain glyphs and a neutral
-work fallback), retaining an accessible category label. Do not create an unrelated
+in contextual details. Category identity uses the shared level-3 colored line
+glyphs (WatchShop/storefront, cafe/cup, event/calendar, personal/profile, Codex/code
+and the known domain glyphs), retaining an accessible category label. Work uses
+24px glyphs and Notification rows use20px; both use the same identity palette. Do not create an unrelated
 colored avatar alphabet or hide actionable overdue/attachment/sharing indicators.
 
-Work category illustrations extend SystemIdentityIcon and its managed catalog,
-using the Notification family: solid circular domain tone, a translucent rear
-layer and a white foreground pictogram. Category illustrations must carry distinct
-meaning rather than repeating the generic watch glyph. Existing line/soft variants
-remain available for placements that require quieter navigation icons.
+Work category identities reuse SystemIdentityIcon and its managed level-3
+catalogue placement. Distinct category glyphs carry meaning rather than repeating
+the generic watch glyph. Layered white artwork on colored circles remains the
+module/conversation `color` variant; classification rows use colored lines.
 
 Mobile Work exposes viewing filters, quick creation and quick updates. Category/color management and work merging are desktop-only entry points, excluded from the mobile filter panel. This is a presentation decision, not an authorization change.
 
-Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop identity uses the original layered white storefront with its striped awning and a small watch dial at the lower right, on a warm terracotta-red brown background.
+Mobile business header commands use the same44px circular target,22px glyph, transparent rest state and subtle white selected/pressed surface. Work filter and command menu follow the same recipe as Watch/Technical/Media. WatchShop module/header identity uses the original layered white storefront with its striped awning and a small watch dial at the lower right, on a warm terracotta-red brown background.
 
 Mobile Work title search shares the authorized list predicate and pagination query/cache key, with a120-character limit. Search combines with status/scope/category and refreshes counts; it does not search only the currently loaded page.
 

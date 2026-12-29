@@ -13,7 +13,7 @@ export function AdminButtonProvider({ children }: { children: ReactNode }) {
   return <AdminButtonContext.Provider value={true}>{children}</AdminButtonContext.Provider>;
 }
 
-export type AdminButtonAppearance = { variant?: AdminButtonVariant; density?: AdminButtonDensity; iconOnly?: boolean; iconLevel?: 1 | 2; shape?: "default" | "circle" };
+export type AdminButtonAppearance = { variant?: AdminButtonVariant; density?: AdminButtonDensity; iconOnly?: boolean; iconLevel?: 1 | 2 | 3; shape?: "default" | "circle" };
 export function useAdminButtonAppearance({ variant = "secondary", density = "default", iconOnly = false, iconLevel, shape = "default", className, style }: AdminButtonAppearance & { className?: string; style?: React.CSSProperties }) {
   const admin = useContext(AdminButtonContext);
   // Existing inline colors cannot bypass the action system. Retain geometry and domain CSS variables.
