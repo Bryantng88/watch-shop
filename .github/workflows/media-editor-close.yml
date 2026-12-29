@@ -18,6 +18,9 @@ on:
       - 'src/domains/coordination/ui/OperationCoordinationWorkspace.tsx'
       - 'scripts/check-cover-storefront-approval.cjs'
       - 'scripts/check-storefront-publication-status.cjs'
+      - 'src/domains/watch/application/assert-storefront-profile-complete.ts'
+      - 'src/domains/watch/shared/media-progress-source.ts'
+      - 'src/domains/watch/server/media-work/**'
       - '.github/workflows/media-editor-close.yml'
 permissions:
   contents: read
@@ -47,6 +50,7 @@ jobs:
           'src/app/api/admin/watches/[id]/storefront-publish/route.ts'
           scripts/check-cover-storefront-approval.cjs scripts/check-storefront-publication-status.cjs
       - run: node scripts/check-storefront-publication-status.cjs
+      - run: node --import tsx --test src/domains/watch/server/media-work/storefront-profile-receipt.test.ts
       - run: npx tsc --noEmit
       - run: npm install --prefix /tmp/media-close-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/media-close-browser/node_modules/.bin/playwright install --with-deps chromium

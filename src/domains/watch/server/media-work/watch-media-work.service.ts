@@ -26,6 +26,7 @@ import {
 } from "@/domains/watch/server/review";
 import { resolveMediaWorkProgressFromMetadata } from "@/domains/task/server/business-binding.service";
 import { updateBusinessBindingMetadata } from "@/domains/task/server/business-binding.repo";
+import { resolveMediaProgressSource } from "../../shared/media-progress-source";
 
 type WatchPhotoshootRow = {
   id: string;
@@ -1111,16 +1112,24 @@ export async function getWatchMediaWorkspaceContext(
   const workTypeKey = /workTypeKey:\s*([a-z0-9-]+)/i.exec(
     String(binding.taskItem?.note ?? ""),
   )?.[1]?.toLowerCase() ?? null;
+  const progressSource = resolveMediaProgressSource(bindings.map(item => ({
+    id: item.id,
+    workTypeKey: /workTypeKey:\s*([a-z0-9-]+)/i.exec(String(item.taskItem?.note ?? ""))?.[1]?.toLowerCase() ?? null,
+    workflowState: getQueueItemWorkflowState(item)?.currentState ?? null,
+    progress: resolveMediaWorkProgressFromMetadata(asRecord(item.metadataJson)) ?? null,
+  })), binding.id);
+  const savedProgress = progressSource?.progress ?? progress;
 
   return {
     bindingId: binding.id,
+    progressBindingId: progressSource?.bindingId ?? binding.id,
     workTypeKey,
     workflowState: runtime?.currentState ?? null,
     parts: {
-      profile: Boolean(progress?.profile),
-      content: Boolean(progress?.content),
-      image: Boolean(progress?.image),
-      cover: Boolean(progress?.cover),
+      profile: Boolean(savedProgress?.profile),
+      content: Boolean(savedProgress?.content),
+      image: Boolean(savedProgress?.image),
+      cover: Boolean(savedProgress?.cover),
     },
   };
 }
