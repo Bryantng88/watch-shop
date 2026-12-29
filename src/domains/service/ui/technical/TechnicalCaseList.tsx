@@ -26,6 +26,7 @@ import type { TechnicalCasePage } from "../../shared/technical-cases";
 import { updateTechnicalCaseNote } from "../../server/technician/technician-workspace.actions";
 import { IssueDetail } from "../../client/technician/TechnicianWorkspace";
 import { resolveMediaPreviewSrc } from "@/lib/media-profile";
+import {readUiResponse,uiFeedbackMessage} from "@/domains/shared/feedback/read-ui-response";
 
 import { TechnicalBulkVendor } from "./TechnicalBulkVendor";
 const labels={ALL:"Tất cả",INSPECT:"Kiểm tra phân loại",PROCESSING:"Đang xử lý",DONE:"Đã xong"};
@@ -34,7 +35,15 @@ const date=(value:string|null)=>value?new Intl.DateTimeFormat("vi-VN",{day:"2-di
 function Photo({src,title}:{src:string|null;title:string}){const [failed,setFailed]=useState(false);const url=resolveMediaPreviewSrc(src);return url&&!failed?
  // eslint-disable-next-line @next/next/no-img-element -- Existing authenticated media URL; no new image access surface.
  <img src={url} alt={title} onError={()=>setFailed(true)} className="h-16 w-16 shrink-0 rounded-lg object-cover"/>:<span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs text-slate-500">Đồng hồ</span>;}
-async function read<T>(url:string,signal?:AbortSignal):Promise<T>{const response=await fetch(url,{cache:"no-store",signal});const data=await response.json();if(!response.ok)throw new Error(data.error||"Chưa tải được hồ sơ kỹ thuật.");return data;}
+async function read<T>(url:string,signal?:AbortSignal):Promise<T>{
+ const fallback="Chưa tải được hồ sơ kỹ thuật. Vui lòng thử lại.";
+ try{
+  const response=await fetch(url,{cache:"no-store",signal});
+  if(response.status===401)throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  if(response.status===403)throw new Error("Bạn chưa có quyền xem hồ sơ kỹ thuật.");
+  return await readUiResponse(response,fallback) as T;
+ }catch(error){throw new Error(uiFeedbackMessage(error,fallback));}
+}
 
 function IssueExtras({autoEdit=false,id,canUpdate,canReadHistory,onSaved,onBusyChange,onDirtyChange,children}:{autoEdit?:boolean;children?:ReactNode;id:string;canUpdate:boolean;canReadHistory:boolean;onSaved:()=>void;onBusyChange:(busy:boolean)=>void;onDirtyChange:(dirty:boolean)=>void}){
  const [preview,setPreview]=useState<BusinessEntityPreview|null>(null),[error,setError]=useState(""),editPanel=useRef<HTMLDivElement>(null);

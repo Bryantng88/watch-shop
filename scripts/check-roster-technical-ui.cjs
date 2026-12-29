@@ -125,6 +125,28 @@ const ts = require('typescript');
       assert.equal(requests.at(-1).q,'Seiko');assert.equal(requests.at(-1).page,'1');
       assert.deepEqual(errors,[]);await page.close();
     }
+    {
+      const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      for(const failure of ['html','network','unauthorized']){
+        let attempts=0;
+        await phone.route('**/api/admin/service-operation?mode=technical-cases*',async route=>{
+          if(++attempts>1)return route.continue();
+          if(failure==='network')return route.abort('failed');
+          return route.fulfill({status:failure==='unauthorized'?401:200,contentType:failure==='html'?'text/html':'application/json',body:failure==='html'?'<html>Session gateway</html>':JSON.stringify({message:'Unauthorized'})});
+        });
+        await phone.goto(origin+'/?fixture=mobile');
+        const alert=phone.getByRole('alert');await alert.waitFor();
+        assert((await alert.innerText()).includes(failure==='unauthorized'?'Phiên đăng nhập đã hết hạn':'Chưa tải được hồ sơ kỹ thuật'));
+        assert(!/expected pattern|unexpected|Unauthorized|SyntaxError/.test(await alert.innerText()),'no browser/gateway diagnostics');
+        assert.equal(attempts,1,'no silent retry loop across network/auth failures');
+        await alert.getByRole('button',{name:'Thử lại',exact:true}).click();
+        await phone.getByRole('button',{name:'Mở hồ sơ SR-one',exact:true}).waitFor();
+        assert.equal(attempts,2,'explicit retry recovers the list');
+        assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        await phone.unroute('**/api/admin/service-operation?mode=technical-cases*');
+      }
+      await phone.close();
+    }
     const page=await browser.newPage({viewport:{width:1440,height:900}});
     await page.goto(origin+'/?fixture=users&q='+encodeURIComponent('Nhân viên')+'&status=INACTIVE');
     const status=page.getByRole('combobox',{name:'Trạng thái người dùng'});await status.waitFor();assert.equal(await status.inputValue(),'INACTIVE');

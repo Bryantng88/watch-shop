@@ -11,6 +11,7 @@ on:
       - 'src/app/(admin)/admin/_client/AdmidSideBar.tsx'
       - 'tests/service/technician-workspace*'
       - 'scripts/check-roster-technical*.cjs'
+      - 'src/domains/shared/feedback/read-ui-response*'
       - '.github/workflows/technician-mobile-ui.yml'
 permissions:
   contents: read
@@ -27,6 +28,7 @@ jobs:
       - run: npm ci
       - run: node --test tests/service/technician-workspace.test.cjs
       - run: node scripts/check-roster-technical-data.cjs
+      - run: node --import tsx --test src/domains/shared/feedback/read-ui-response.test.ts
       - run: npx eslint src/domains/service/client/technician src/domains/service/server/technician src/domains/service/shared/technician-workspace.ts
       - run: npx tailwindcss -i src/app/globals.css -o /tmp/technician.css --minify
       - run: npm install --prefix /tmp/technician-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
