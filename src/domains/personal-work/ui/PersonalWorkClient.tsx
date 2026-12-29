@@ -12,6 +12,7 @@ import { AdminFormFields } from "@/domains/shared/ui/admin-design-contract/Admin
 import { personalWorkEditPatch, sharesChanged } from "../shared/edit-patch";
 import {PersonalWorkKindSelect} from "./PersonalWorkKindSelect";
 import {PersonalWorkActivityCard} from "./PersonalWorkActivityCard";
+import {AdminGroupedPanel} from "@/domains/shared/ui/admin-design-contract/AdminGroupedPanel";
 import PurchaseRequestWorkPanel from "@/domains/purchase-request/ui/PurchaseRequestWorkPanel";
 import {PersonalWorkViewedReceipt} from "./PersonalWorkViewedReceipt";
 import {PersonalWorkShareViews} from "./PersonalWorkShareViews";
@@ -1191,20 +1192,12 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
             </fieldset>
             <WorkAttachments key={"attachments:"+editingItem.id} workId={editingItem.id} separated={false} />
             {editingItem.activities.length > 0 && (
-              <details open={historyExpanded} onToggle={event => setHistoryExpanded(event.currentTarget.open)} aria-label="Lịch sử cập nhật" className={`${detailStyles.history} mt-6 pt-0`}>
-                <AdminDisclosureSummary className="mb-2 flex items-center justify-between gap-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Lịch sử cập nhật
-                  </h3>
-                  <span className="text-[11px] text-slate-400">
-                    {editingItem.activities.length} mốc
-                  </span>
-                </AdminDisclosureSummary>
-                <div role="region" aria-label="Các cập nhật công việc" tabIndex={0} className={`${detailStyles.historyList} max-h-[min(50dvh,24rem)] space-y-2 overflow-y-auto overscroll-contain pr-1`}>
+              <AdminGroupedPanel title="Lịch sử cập nhật" meta={`${editingItem.activities.length} mốc`} open={historyExpanded} onToggle={setHistoryExpanded} layout="rows" className={`${detailStyles.history} mt-6`}>
+                <div role="region" aria-label="Các cập nhật công việc" tabIndex={0} className={`${detailStyles.historyList} max-h-[min(50dvh,24rem)] overflow-y-auto overscroll-contain`}>
                   {editingItem.activities
                     .map((activity) => (
-                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className="rounded-lg bg-slate-50 px-3 py-2" metadata={
-                        <p className="text-[11px] text-slate-400">
+                      <PersonalWorkActivityCard key={activity.id} workId={editingItem.id} activityId={activity.id} className={detailStyles.historyEntry} metadata={
+                        <p className="text-[11px] text-slate-500">
                           {activity.actor?.name || activity.actor?.email || "Hệ thống"}
                           {" · "}
                           {new Intl.DateTimeFormat("vi-VN", {
@@ -1222,7 +1215,7 @@ export function PersonalWorkClient({ data, embedded = false }: { data: PersonalW
                       </PersonalWorkActivityCard>
                     ))}
                 </div>
-              </details>
+              </AdminGroupedPanel>
             )}
             {editingItem.access === "VIEWER" && !editingItem.checklistOnly && (
               <p className="mt-4 rounded-lg bg-violet-50 px-3 py-2 text-xs font-medium text-violet-700">
