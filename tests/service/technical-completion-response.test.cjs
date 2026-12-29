@@ -21,8 +21,8 @@ test('client distinguishes rejected, lost response and successful delivery witho
 });
 function completionFixture(initial={}){
  let state={issue:{id:'issue',serviceRequestId:'sr',technicalDetailCatalogId:'detail',executionStatus:'IN_PROGRESS',...initial},payments:[],events:[],calls:[]};let failPayment=false,pending=false;
- const tx={$queryRaw:async(strings,...values)=>{state.calls.push('lock');assert.match(strings.join('?'),/FOR UPDATE/);assert.equal(values[0],'issue')},technicalIssue:{findUnique:async()=>{state.calls.push('read');return state.issue},update:async({data})=>{state.calls.push('update');Object.assign(state.issue,data);return {...state.issue}}},maintenanceRecord:{findFirst:async()=>pending?{id:'pending'}:null}};
- const ports={prisma:tx,cleanId:v=>String(v??'').trim()||null,cleanText:v=>String(v??'').trim()||null,decimalOrNull:v=>v===''||v==null?null:Number.isFinite(Number(v))?Number(v):null,
+ const tx={$queryRaw:async(strings,...values)=>{state.calls.push('lock');assert.match(strings.join('?'),/FOR UPDATE/);assert.equal(values[0],'issue')},technicalIssue:{findUnique:async()=>{state.calls.push('read');return state.issue},update:async({data})=>{state.calls.push('update');Object.assign(state.issue,Object.fromEntries(Object.entries(data).filter(([,value])=>value!==undefined)));return {...state.issue}}},maintenanceRecord:{findFirst:async()=>pending?{id:'pending'}:null}};
+ const ports={operatingTechnicianId:async(db,id)=>id==="technician"?id:undefined,prisma:tx,cleanId:v=>String(v??'').trim()||null,cleanText:v=>String(v??'').trim()||null,decimalOrNull:v=>v===''||v==null?null:Number.isFinite(Number(v))?Number(v):null,
  withDbTransaction:async(db,fn)=>{const snapshot=structuredClone(state);try{return await fn(db)}catch(e){state=snapshot;throw e}},
  ensureTechnicalIssuePaymentEventSeed:async()=>{if(failPayment)throw Error('payment failure');state.payments.push({id:'payment',amount:state.issue.actualCost,status:'UNPAID'});return state.payments.at(-1)},syncServiceRequestStatusFromIssues:async()=>{},syncTechnicalIssueToTasks:async()=>{},recordTechnicalIssueEvent:async(db,event)=>state.events.push(event),recordBusinessEvent:async(db,event)=>state.events.push(event)};
  const source=fs.readFileSync('src/domains/service/server/issue-board/service-issue-board.service.ts','utf8');const fn=source.slice(source.indexOf('export async function completeTechnicalIssue('),source.indexOf('export async function closeTechnicalIssueNoIssue('));const code=esbuild.transformSync('const {'+Object.keys(ports).join(',')+'}=ports;\n'+fn,{loader:'ts',format:'cjs'}).code;const module={exports:{}};vm.runInNewContext(code,{module,exports:module.exports,ports,Error,Date});return {complete:module.exports.completeTechnicalIssue,state:()=>state,failPayment:()=>{failPayment=true},pending:()=>{pending=true}};
@@ -40,4 +40,16 @@ test('production React Flight masks thrown business errors but preserves the saf
  const {execFileSync}=require('node:child_process');
  const script=`const {renderToReadableStream}=require('next/dist/compiled/react-server-dom-webpack/server.node');(async()=>{let output=[];for(const [name,model] of [['thrown',Promise.reject(new Error('Chi phí đang chờ duyệt.'))],['receipt',{ok:false,outcome:'REJECTED',error:'Chi phí đang chờ duyệt.'}]]){let errors=0;const stream=await renderToReadableStream(model,{}, {onError(){errors++;return 'digest'}});const data=await new Response(stream).text();output.push({name,errors,visible:data.includes('Chi phí đang chờ duyệt.')})}console.log(JSON.stringify(output))})();`;
  const result=JSON.parse(execFileSync(process.execPath,['--conditions=react-server','-e',script],{encoding:'utf8',env:{...process.env,NODE_ENV:'production'}}));assert.equal(result[0].errors,1);assert.equal(result[0].visible,false);assert.equal(result[1].errors,0);assert.equal(result[1].visible,true);
+});
+
+test('internal completion records the technical operator and preserves owner for admin/vendor review',async()=>{
+ const own=completionFixture({actionMode:'INTERNAL',technicianId:'previous'});
+ await own.complete({id:'issue',actorId:'technician',actualCost:0,createPayment:false});
+ assert.equal(own.state().issue.technicianId,'technician');
+ for(const actionMode of ['INTERNAL','VENDOR']){
+  const other=completionFixture({actionMode,technicianId:'assigned'});
+  await other.complete({id:'issue',actorId:'admin',actualCost:0,createPayment:false});
+  const write=other.state().issue.technicianId;
+  assert.equal(write,'assigned','admin/vendor review preserves the stored assignment');
+ }
 });
