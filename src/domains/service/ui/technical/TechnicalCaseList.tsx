@@ -108,7 +108,7 @@ function CaseDialog({id,focusId,onClose,onUpdated}:{id?:string;focusId?:string|n
   {loading?<p role="status" className="py-8 text-sm text-slate-500">Đang tải các hạng mục…</p>:!data?.items.length?<p className="py-8 text-sm text-slate-500">Không có TI trong phiếu.</p>:<div className="space-y-0">{data.items.map((item,index)=>{const open=selected===item.id,canManualVendor=data.canUpdate&&item.executionStatus==="IN_PROGRESS"&&item.actionMode==="VENDOR"&&item.vendorPortalActive&&!item.vendorReportIssueId,stage=item.executionStatus==="CANCELED"?"CANCELED":item.executionStatus==="DONE"?"DONE":item.executionStatus==="IN_PROGRESS"?"PROCESSING":"INSPECT";return <section data-admin-keep-divider key={item.id} className="border-b border-slate-100 py-2 first:pt-0 last:border-0 last:pb-0">
    <div className="flex items-center gap-3 px-1 py-3">
     <div className="flex min-w-0 flex-1 items-start gap-2">
-     <AdminButton type="button" variant="contextual" aria-expanded={open} disabled={busy||extraBusy||noteBusy||addBusy||reportBusy} onClick={()=>void guard(()=>setSelected(open?"":item.id))} className="min-w-0 text-left"><span className="min-w-0 flex-1"><span><span className="block text-sm font-semibold text-slate-950">{(data.page-1)*data.pageSize+index+1}. {item.summary}</span><span className="mt-1 block text-xs text-slate-500">{item.vendorName||item.technicianName|| (item.actionMode==="VENDOR"?"Chưa gán NCC":"Nội bộ")} · {date(item.expectedCompletionAt)}</span></span></span></AdminButton>
+     <AdminButton type="button" variant="contextual" aria-expanded={open} disabled={busy||extraBusy||noteBusy||addBusy||reportBusy} onClick={()=>void guard(()=>setSelected(open?"":item.id))} className="min-w-0 text-left"><span className="min-w-0 flex-1"><span><span className="block text-sm font-semibold text-slate-950">{(data.page-1)*data.pageSize+index+1}. {item.summary}</span><span className="mt-1 block text-xs text-slate-500">{item.vendorName||item.technicianName|| (item.actionMode==="VENDOR"?"Chưa gán NCC":"Kỹ thuật")} · {date(item.expectedCompletionAt)}</span></span></span></AdminButton>
 
     </div>
     <AdminButton type="button" variant="contextual" aria-label={open?"Thu gọn hạng mục":"Mở hạng mục"} aria-expanded={open} disabled={busy||extraBusy||noteBusy||addBusy||reportBusy} onClick={()=>void guard(()=>setSelected(open?"":item.id))} className="flex shrink-0 items-center gap-3 text-left"><span className="shrink-0 space-y-1 text-right">{stage==="PROCESSING"&&item.vendorReportedComplete?<VisualStatusSignal variant="dot" label="NCC đã làm xong" tone="slate" indicator={false}/>:<Stage stage={stage}/>}<span className="block text-xs text-slate-500">{item.actualCost!==null||item.vendorReportedCost!=null||item.estimatedCost!==null?<>{item.actualCost!==null?"Đã chốt: ":item.vendorReportedCost!=null?"NCC đề nghị: ":"Dự kiến: "}<AdminMoney amount={item.actualCost??item.vendorReportedCost??item.estimatedCost}/></>:"Chưa có chi phí"}</span></span><ChevronRight aria-hidden="true" strokeWidth={1.5} className={`h-3.5 w-3.5 shrink-0 self-center text-slate-400 transition-transform duration-150 motion-reduce:transition-none ${open?"rotate-90":""}`}/></AdminButton>
@@ -189,9 +189,9 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
         width: "18%",
         cell: (row) => (
           <div className={styles.progressSummary}>
-            {row.total > 0 ? <ProgressMetric appearance="summary" tone={row.stage === "DONE" ? "success" : "default"}
+            {row.total > 0 ? <ProgressMetric appearance="operation" tone={row.stage === "DONE" ? "success" : "default"}
               value={row.done / row.total * 100} numerator={row.done} denominator={row.total}
-              caption={`${row.done}/${row.total} hoàn thành`} label={`Tiến độ ${row.refNo || row.title}: ${row.done}/${row.total} hạng mục hoàn thành`} />
+              label={`Tiến độ ${row.refNo || row.title}: ${row.done}/${row.total} hạng mục hoàn thành`} />
               : <span className="text-xs text-slate-500">Chưa có hạng mục</span>}
             {row.stage === "DONE" ? <span className={styles.completedStage}>Đã xong</span> : <Stage stage={row.stage} attention />}
           </div>
@@ -207,11 +207,11 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {row.ownerDetails.map((owner) => (
                   <span
-                    key={`${owner.kind}:${owner.label}`}
+                    key={`${owner.kind}:${owner.id || owner.label}`}
                     className="inline-flex items-center gap-1.5"
                   >
-                    {owner.kind === "VENDOR" && (
-                      <AdminUserAvatar size="xs" user={{ name: owner.label }} />
+                    {(owner.id || owner.avatarUrl || owner.kind === "VENDOR") && (
+                      <AdminUserAvatar size="xs" user={{ name: owner.label, avatarUrl: owner.avatarUrl }} />
                     )}
                     <span>{owner.label}</span>
                   </span>

@@ -2873,7 +2873,25 @@ Area titles align with the leading icon/avatar or label inside their navigation 
 
 ### Technical case progress summary
 
-Technical case list progress uses the shared ProgressMetric summary appearance:14px semibold done/total, a quiet12px percentage and a6px track, retaining the same readable summary on mobile. Active case progress is blue, classification uses an amber stage dot, and completed Technical cases use an owner-approved subtle success fill, normal body-tone count and normal body-tone Đã xong without a check icon, without a badge or animation. This is a scoped exception to the neutral completion rule; 100% alone never applies this treatment before the actual DONE stage. Numeric progress never replaces workflow stage or shop acceptance; this shared opt-in appearance leaves existing quiet checklist consumers unchanged.
+Media and Technical case lists use the shared ProgressMetric operation appearance:
+a 48×4px track followed by a single-line 12px normal-weight done/total and muted
+percentage. On phones use a 40×4px track and 11px figures. Align the track and
+figures to the leading edge across all rows; reserve 160px including cell padding
+in the compact Operations table. Existing Work/task and quiet/summary consumers
+keep their appearances. Technical workflow status stays lightly below the metric;
+Media keeps its existing status column and independent approval semantics.
+Active progress is blue. Completed Technical cases use a subtle success fill and
+normal body-tone count and Đã xong, without a check icon, badge or animation. Only
+the actual DONE stage supplies this completion tone; numeric 100% never implies
+shop acceptance. Media checklist totals likewise do not imply workflow approval.
+
+The Technical owner column displays each actual assigned technician or vendor
+with the shared small avatar and name. Read current identity by the projected
+issue IDs on the visible page; deduplicate by identity, not display name. Internal
+items with no assigned technician use Kỹ thuật. Vendor photos come only from the
+explicit VendorTechnicalAccount → User link, never a same-name lookup. Missing
+photos retain the shared initials fallback. This is read composition and does not
+assign staff, create vendor accounts or change access.
 
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 

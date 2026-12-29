@@ -32,3 +32,11 @@
 @media(max-width:760px) { .taskTrack { width:24px; height:3px; } .taskPercent { display:none; } }
 
 .summary.complete .percentage{color:var(--admin-color-muted,#64748b);font-weight:400}
+
+/* Balanced Operations list metric; completion tone is owned by the caller. */
+.operation.operation { font-size:12px;line-height:18px;gap:7px;align-self:flex-start; }
+.operation .taskTrack { width:48px;height:4px;background:var(--admin-color-controlBorder,#e2e8f0); }
+.operation .taskTrack > span { background:var(--admin-color-link,#2563eb); }
+.operation .taskPercent { color:var(--admin-color-muted,#64748b); }
+.operation[data-progress-tone="success"] .taskTrack > span { background:var(--admin-color-success,#15803d); }
+@media(max-width:760px) { .operation.operation{font-size:11px;line-height:16px;gap:6px} .operation .taskTrack{width:40px;height:4px} .operation .taskPercent{display:inline} }

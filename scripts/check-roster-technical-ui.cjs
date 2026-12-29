@@ -56,8 +56,10 @@ const ts = require('typescript');
   }]});
   const js=bundle.outputFiles.find(file=>file.path.endsWith('.js')).text;
   const css=await postcss([tailwind({content:[path.join(root,'src/**/*.{ts,tsx}')],theme:{extend:{}},plugins:[]})]).process(await fs.readFile('src/app/globals.css','utf8'),{from:path.join(root,'src/app/globals.css')});
-  const row=(id,title,stage,total,done)=>({id,refNo:'SR-'+id,title,sku:null,imageUrl:'/watch.svg',productId:'product-'+id,issueId:'ti-'+id,total,done,stage,owners:['Nội bộ'],ownerDetails:[{kind:'INTERNAL',label:'Nội bộ'}],dueAt:null,updatedAt:'2026-12-25T10:00:00Z',cost:180000,unknownCosts:0,urgent:false,overdue:false});
+  const row=(id,title,stage,total,done)=>({id,refNo:'SR-'+id,title,sku:null,imageUrl:'/watch.svg',productId:'product-'+id,issueId:'ti-'+id,total,done,stage,owners:['Kỹ thuật'],ownerDetails:[{kind:'INTERNAL',label:'Kỹ thuật'}],dueAt:null,updatedAt:'2026-12-25T10:00:00Z',cost:180000,unknownCosts:0,urgent:false,overdue:false});
   const rows=[row('one','Seiko type 2 mặt xanh','PROCESSING',3,1),row('two','Longines 7961 Quartz Black Dial','INSPECT',2,0),row('three','Seiko Olympic','DONE',1,1)];
+  rows[0].owners=['Đạt'];rows[0].ownerDetails=[{id:'staff-dat',kind:'INTERNAL',label:'Đạt',avatarUrl:'/watch.svg'}];
+  rows[2].owners=['Tí'];rows[2].ownerDetails=[{id:'vendor-ti',kind:'VENDOR',label:'Tí',avatarUrl:'/watch.svg'}];
   const requests=[];
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://local');
@@ -94,7 +96,8 @@ const ts = require('typescript');
       assert(boxes[1].width<width*.45,'identity column no longer consumes all excess desktop width');
       assert(boxes[2].width>=180,'progress column has room before the owner column');
       const metric=await table.locator('tbody tr').first().locator('[class*=progressSummary]').boundingBox();
-      assert(boxes[3].x-(metric.x+metric.width)>=32,'progress and owner have breathing room');
+      assert(boxes[3].x-(metric.x+metric.width)>=16,'compact progress and owner remain separated');
+      for(const name of ['Đạt','Tí']){const avatar=table.getByLabel(name,{exact:true}).locator('img');await avatar.waitFor();assert.equal(await avatar.getAttribute('src'),'/watch.svg','assigned identity passes its actual avatar');}
       await page.screenshot({path:path.join(out,'desktop-'+width+'.png'),fullPage:true});
       assert.deepEqual(errors,[]);await page.close();
     }
