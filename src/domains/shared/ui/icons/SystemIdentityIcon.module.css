@@ -1,0 +1,12 @@
+.identityLine {
+  color: var(--system-identity-line-color);
+}
+
+:global(html[data-admin-appearance="dark"]) .identityLine {
+  color: color-mix(in srgb, var(--system-identity-line-color) 60%, #fff);
+}
+
+@media (forced-colors: active) {
+  .identityLine,
+  :global(html[data-admin-appearance="dark"]) .identityLine { color: CanvasText; }
+}

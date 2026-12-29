@@ -50,7 +50,7 @@ export function PersonalWorkListRow({ item, now, showDate, late, scheduleLabel, 
   const categoryIcons:Record<string,SystemIdentityIconId>={WATCHSHOP:"watchshop",MEDIA:"media",TECHNICAL:"technical",SALES:"order",ORDER:"order",ACQUISITION:"acquisition",CODEX_WORK:"codex",GENERAL:"personal",WORK:"work"};
   const groupIcon:SystemIdentityIconId=event?"event":/cafe|coffee|ca phe/.test(categoryName)?"coffee":categoryIcons[item.category.parentKey||item.category.key]||categoryIcons[item.category.domain]||"work";
   const ownerLabel = item.owner.name || item.owner.email || "Người dùng";
-  const categoryIdentity = <span role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="line" size={24}/></span>;
+  const categoryIdentity = <span role="img" aria-label={`Nhóm ${groupLabel}`} title={groupLabel}><SystemIdentityIcon iconId={groupIcon} variant="line" lineTone="identity" size={24}/></span>;
   const responsibleLabel = item.assignee?.name || ownerLabel;
   const urgent = !event && item.priority === "URGENT" && item.status !== "DONE" && item.status !== "CANCELLED";
   const fullSchedule = `${late ? "Quá hạn · " : ""}${scheduleLabel}${item.estimatedDays > 1 ? ` · ${item.estimatedDays} ngày` : ""}`;

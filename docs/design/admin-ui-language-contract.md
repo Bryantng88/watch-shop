@@ -1,8 +1,11 @@
 # Admin UI language contract — v2
 
 Work list rows use the category's existing shared line icon (level 2), 24px in
-muted semantic color, as their sole leading identity on desktop and phones.
-Use SystemIdentityIcon variant="line"; no colored disc, avatar or new glyph set. Do not repeat a creator avatar or overlay a second
+its established category identity color, as their sole leading identity on desktop and phones.
+Use SystemIdentityIcon variant="line" with lineTone="identity"; no colored disc, avatar or new glyph set.
+This opt-in shared tone lightens the category color in Midnight for legibility and
+uses CanvasText in forced-colors mode. Other line icons keep their muted default.
+Do not repeat a creator avatar or overlay a second
 category badge there. Keep the title about the work; responsible person is quiet
 metadata (assignee name, falling back to creator). Creator/sharing avatars remain
 in contextual details and share panels. Preserve accessible creator identity and
