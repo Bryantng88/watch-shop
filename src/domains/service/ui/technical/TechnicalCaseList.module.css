@@ -7,9 +7,10 @@
 .issuePanel{scroll-margin-top:12px}
 .issueBody{padding:16px}
 
-/* Keep the checkbox and menu on the SR identity line; details share two columns. */
+/* Phones keep title, progress/status and assigned owner or due date only. */
 @media (max-width: 767px) {
   .issueBody{padding:12px}
+  .caseReference{display:none}
   .caseList :global(table[data-mobile="stack"] > tbody > tr:not([data-expanded])) {
     grid-template-columns: 24px minmax(0, 1fr);
     gap: 0 8px;
@@ -25,9 +26,10 @@
   .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-label]:not([data-primary])){display:none}
   .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-label]::before){display:none}
   .rowTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:20px}
-  .mobileSummary{display:flex;flex-direction:column;gap:4px;margin-top:6px;color:var(--admin-color-muted,#64748b);font-size:11px;line-height:16px;font-weight:400}
+  .mobileSummary{display:flex;flex-direction:column;gap:3px;margin-top:4px;color:var(--admin-color-muted,#64748b);font-size:11px;line-height:16px;font-weight:400}
   .mobileSummary .progressSummary{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:none}
   .mobileSummary .progressSummary>span:last-child{font-size:11px;line-height:16px}
   .mobileOwner{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .mobileOwner:empty{display:none}
   .mobileChevron{display:block;flex:none;color:var(--admin-color-tertiary,#94a3b8)}
 }
