@@ -2893,6 +2893,19 @@ explicit VendorTechnicalAccount → User link, never a same-name lookup. Missing
 photos retain the shared initials fallback. This is read composition and does not
 assign staff, create vendor accounts or change access.
 
+Phone Technical cases retain the grouped SR data but use a compact identity row,
+matching the Ben Watch lookup rhythm: fixed thumbnail, up to two title lines,
+quiet reference/count, inline progress/status and small owner identity. A real
+due date may follow the owner; omit empty due labels. Selection remains available;
+the identity row opens the existing full case detail. Hide the repeated desktop
+field labels, cost and redundant overflow on phones; those remain in the detail
+and unchanged desktop columns. Keep each normal row below 170px at 360px, rather
+than expanding every desktop field into a labeled card.
+Ben Watch lookup on phones uses the existing WatchSaleStatusBadge and actual sale
+status code while preserving its existing display label. Do not infer sale state
+from localized text or price. Desktop lookup text and other Watch badge callers
+keep their current presentation; no new badge palette or status rule is added.
+
 ### Split-workspace creation and query placement (owner approved, 2026-12-22)
 
 This replaces the earlier right-header placement of list Create commands. A shared

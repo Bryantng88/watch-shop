@@ -95,9 +95,9 @@ const ts = require('typescript');
       const boxes=await Promise.all(headers.map(header=>header.boundingBox()));
       assert(boxes[1].width<width*.45,'identity column no longer consumes all excess desktop width');
       assert(boxes[2].width>=180,'progress column has room before the owner column');
-      const metric=await table.locator('tbody tr').first().locator('[class*=progressSummary]').boundingBox();
+      const metric=await table.locator('tbody tr').first().locator('td[data-label="Tiến độ"] [class*=progressSummary]').boundingBox();
       assert(boxes[3].x-(metric.x+metric.width)>=16,'compact progress and owner remain separated');
-      for(const name of ['Đạt','Tí']){const avatar=table.getByLabel(name,{exact:true}).locator('img');await avatar.waitFor();assert.equal(await avatar.getAttribute('src'),'/watch.svg','assigned identity passes its actual avatar');}
+      for(const name of ['Đạt','Tí']){const avatar=table.locator('td[data-label="Người xử lý / NCC"]').getByLabel(name,{exact:true}).locator('img');await avatar.waitFor();assert.equal(await avatar.getAttribute('src'),'/watch.svg','assigned identity passes its actual avatar');}
       await page.screenshot({path:path.join(out,'desktop-'+width+'.png'),fullPage:true});
       assert.deepEqual(errors,[]);await page.close();
     }
@@ -106,7 +106,13 @@ const ts = require('typescript');
       await page.goto(origin+'/?fixture=mobile');const first=page.getByRole('button',{name:'Mở hồ sơ SR-one',exact:true});await first.waitFor();
       assert.equal(await page.getByRole('table').locator('tbody tr').count(),3,'phone uses one row per SR, not six TI rows');
       assert(await first.getByText('SR-one · 3 TI',{exact:true}).isVisible());
-      assert.equal(await page.locator('tbody tr').first().locator('td[data-label="Thao tác"]').evaluate(element=>getComputedStyle(element,'::before').display),'none','phone menu stays on the identity row without a separate action caption');
+      const firstRow=page.locator('tbody tr').first();
+      assert((await firstRow.boundingBox()).height<=170,'mobile case stays a compact row, not a stacked desktop card');
+      assert.equal(await firstRow.getByRole('progressbar').count(),1,'only one visible progress metric');
+      assert.equal(await firstRow.locator('td[data-label="Chi phí"]').isVisible(),false,'cost stays in detail on phones');
+      assert.equal(await firstRow.locator('td[data-label="Người xử lý / NCC"]').isVisible(),false,'no repeated field label');
+      assert(await first.getByLabel('Đạt',{exact:true}).isVisible(),'owner is visible inside compact row');
+      assert.equal(await firstRow.locator('td[data-label="Thao tác"]').isVisible(),false,'phone opens details from its compact identity, without a redundant menu field');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');
       if(width===390)await page.screenshot({path:path.join(out,'mobile-list.png'),fullPage:true});
       await first.click();const dialog=page.getByRole('dialog');await dialog.getByText('1. Kiểm tra bộ máy',{exact:true}).waitFor();
