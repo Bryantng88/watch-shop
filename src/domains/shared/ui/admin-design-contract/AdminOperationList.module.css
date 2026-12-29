@@ -23,7 +23,7 @@
 .mediaTable .selectionColumn { width: 40px; }
 .mediaTable th:first-child, .mediaTable td:first-child { padding-left: 8px; padding-right: 8px; }
 .mediaTable .statusColumn { width: 96px; }
-.mediaTable .progressColumn { width: 112px; }
+.mediaTable .progressColumn { width: 136px; }
 .mediaTable .channelColumn { width: 128px; }
 .mediaTable .actionColumn { width: 152px; }
 .mediaTable .userColumn { width: 112px; }

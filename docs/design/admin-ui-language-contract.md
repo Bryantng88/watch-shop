@@ -2394,6 +2394,11 @@ Use `VisualStatusSignal completed` for a final operational state in lists, neste
 
 ### Media checklist progress and processing status
 
+The shared inline task progress keeps its track and count/percentage together on
+one line. Numeric labels must not shrink or wrap at the separator when a table
+column is narrow; retain aligned tracks across 0/4 through 4/4. Mobile retains
+the existing compact count and hidden visual percentage, with the full accessible value.
+
 Numerical Media checklist progress is independent of workflow approval. Use the shared ProgressMetric default tone: a blue completed portion for 1/4–3/4, the shared success fill for 4/4, and an empty neutral track for 0/4. Never gray a partial/full bar merely because the workflow is waiting for review. Four completed checklist sections do not imply approval.
 
 Media and shipping status cells use WorkflowStatusSignal with processing emphasis. Only active processing uses a blue dot/text; review, queued and completed states remain neutral without a dot. All labels pass through the shared presentation: REVIEW → Chờ duyệt, NEW → Chưa xử lý. Do not render raw workflow enums as product labels.

@@ -13,6 +13,8 @@ on:
       - 'tests/browser/technical-issue-list.fixture.tsx'
       - 'scripts/check-operation-stage-menu.mjs'
       - 'scripts/check-operation-resize.mjs'
+      - 'scripts/check-progress-inline-alignment.cjs'
+      - 'src/domains/shared/ui/progress/**'
       - 'src/domains/shared/ui/space/SpaceViewShell.tsx'
       - 'scripts/smoke-technical-issue-list-browser.cjs'
       - 'src/domains/shared/ui/admin-design-contract/**'
@@ -82,6 +84,9 @@ jobs:
           src/domains/coordination/ui/OperationWorkspaceLayout.tsx
           scripts/check-operation-resize.mjs
       - run: node scripts/check-media-progress-signals.cjs
+      - run: node scripts/check-progress-inline-alignment.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/operations-browser/node_modules/playwright
       - run: node scripts/check-operation-stage-menu.mjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/operations-browser/node_modules/playwright
