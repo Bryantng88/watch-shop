@@ -3120,6 +3120,15 @@ names, tooltips and empty-gallery/locked disabling; non-compact pickers are unch
 
 Cover media editing uses the same level-2 flat quiet icon actions as Gallery for choosing/replacing and processing its image. Keep the thumbnail, actions and compact storefront visibility control together without nested cards. Retain visible eligibility warnings and confirmation before publication. Completed, clean media sections omit empty action footers.
 
+Storefront profile eligibility and the Watch editor use the same saved media
+completion receipt. A legacy publish binding without progress may inherit the
+receipt from its immediately preceding completed processing round. Never infer
+completion from a title/spec or skip a newer incomplete/withdrawn round. The
+publication transaction locks and rechecks both the current binding and the
+receipt source; the UI must not promise completion from a different receipt.
+While the form has unsaved changes, show the saved-data warning instead of a
+definitive eligibility claim. Keep the existing confirmation and server checks.
+
 Media approval with a confirmed Cover checks current storefront visibility. When
 hidden, use the shared confirmation dialog to warn that customers cannot see the
 product and offer an unchecked “Bật hiển thị sản phẩm trên storefront sau khi duyệt”
