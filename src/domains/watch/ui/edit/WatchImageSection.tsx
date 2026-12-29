@@ -33,6 +33,7 @@ import {
     type CoverImageAdjustment,
 } from "@/domains/watch/shared/cover-image-adjustment";
 import {StorefrontVisibilityPanel} from "./StorefrontVisibilityPanel";
+import { writeStorefrontPublication } from "../../client/media-work/storefront-publication.client";
 import CoverImageEditorDialog from "./CoverImageEditorDialog";
 import type { CoverMaskEdit } from "../../shared/cover-mask";
 import SharpMediaDialog from "@/domains/media/client/SharpMediaDialog";
@@ -76,6 +77,7 @@ type Props = {
     showPrice?: boolean;
     profileCompleted?: boolean;
     storefrontVisible?: boolean | null;
+    onStorefrontVisibilityChange?: (published: boolean) => void;
     onStorefrontSlugChange?: (slug: string) => void;
     isFormDirty?: boolean;
     openTaskCount?: number;
@@ -134,6 +136,7 @@ export default function WatchImageSection({
     showPrice = true,
     profileCompleted = false,
     storefrontVisible,
+    onStorefrontVisibilityChange,
     onStorefrontSlugChange,
     imageReviewStatus,
     imageReviewNote,
@@ -182,6 +185,7 @@ export default function WatchImageSection({
     const [quickPublished, setQuickPublished] = useState(
         storefrontVisible === true || (storefrontVisible == null && initiallyVisibleByStandardFlow),
     );
+    useEffect(() => { if (typeof storefrontVisible === "boolean") setQuickPublished(storefrontVisible); }, [storefrontVisible]);
     const [removingBackground, setRemovingBackground] = useState(false);
     const [rembgAvailable, setRembgAvailable] = useState(false);
     useEffect(() => {
@@ -495,15 +499,10 @@ export default function WatchImageSection({
 
         setPublishPending(true);
         try {
-            const res = await fetch(`/api/admin/watches/${productId}/storefront-publish`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ published: nextPublished }),
-            });
-            const json = await res.json().catch(() => null);
-            if (!res.ok) throw new Error(json?.error || "Không thể đưa Watch lên storefront.");
+            await writeStorefrontPublication(productId, nextPublished);
             notifyParentOfWorkspaceRefresh();
             setQuickPublished(nextPublished);
+            onStorefrontVisibilityChange?.(nextPublished);
             notify.success({
                 title: nextPublished ? "Đã đưa lên storefront" : "Đã ẩn khỏi storefront",
                 message: nextPublished
