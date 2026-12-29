@@ -1,2 +1,4 @@
 .statusBadge{display:none}
 @media(max-width:760px){.statusBadge{display:inline-flex}.statusText{display:none}}
+
+@media(max-width:760px){.watchTitle{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;-webkit-line-clamp:unset}}

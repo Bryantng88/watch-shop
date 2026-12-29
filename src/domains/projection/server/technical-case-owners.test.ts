@@ -5,7 +5,7 @@ import {technicalCaseOwners} from "./technical-case-owners.repo";
 
 test("uses the assigned technician and linked vendor account, never a name match",async()=>{
  let calls=0;
- const db={technicalIssue:{findMany:async(args:{where:{id:{in:string[]}}})=>{
+ const db={user:{findMany:async()=>[]},technicalIssue:{findMany:async(args:{where:{id:{in:string[]}}})=>{
   calls++;assert.deepEqual(args.where,{id:{in:["internal","vendor","unassigned","missing-vendor"]}});
   return [
    {id:"internal",actionMode:"INTERNAL",technicianId:"staff",vendorId:null,user:{id:"staff",name:"Đạt",avatarUrl:"/staff-avatar"},vendor:null},
@@ -18,12 +18,25 @@ test("uses the assigned technician and linked vendor account, never a name match
  assert.equal(calls,1,"one batched identity read for the page");
  assert.deepEqual(result.get("internal"),{id:"staff",label:"Đạt",kind:"INTERNAL",avatarUrl:"/staff-avatar"});
  assert.deepEqual(result.get("vendor"),{id:"vendor-ti",label:"Tí",kind:"VENDOR",avatarUrl:"/ti-avatar"});
- assert.deepEqual(result.get("unassigned"),{id:null,label:"Kỹ thuật",kind:"INTERNAL",avatarUrl:null});
+ assert.deepEqual(result.get("unassigned"),{id:null,label:"Chưa gán kỹ thuật",kind:"INTERNAL",avatarUrl:null});
  assert.deepEqual(result.get("missing-vendor"),{id:null,label:"Chưa gán NCC",kind:"UNASSIGNED",avatarUrl:null});
  assert.equal(result.get("another-page"),undefined);
 });
 
 test("empty page does not fetch identities",async()=>{
- const db={technicalIssue:{findMany:()=>{throw Error("unexpected query");}}} as unknown as DB;
+ const db={user:{findMany:async()=>[]},technicalIssue:{findMany:()=>{throw Error("unexpected query");}}} as unknown as DB;
  assert.equal((await technicalCaseOwners(db,[])).size,0);
+});
+
+test("unassigned internal rows use only a sole active technician, without mutating source",async()=>{
+ for(const users of [[{id:"dat",name:"Đạt",avatarUrl:"/dat"}],[{id:"dat"},{id:"other"}]]){
+  let reads=0;
+  const db={user:{findMany:async()=>{reads++;return users;}},technicalIssue:{findMany:async()=>[
+   {id:"a",actionMode:"INTERNAL",technicianId:null,user:null},
+   {id:"b",actionMode:"INTERNAL",technicianId:null,user:null},
+  ]}} as unknown as DB;
+  const owners=await technicalCaseOwners(db,["a","b"]);assert.equal(reads,1);
+  assert.equal(owners.get("a")?.id,users.length===1?"dat":null);
+  assert.equal(owners.get("a")?.label,users.length===1?"Đạt":"Chưa gán kỹ thuật");
+ }
 });

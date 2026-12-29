@@ -1,3 +1,4 @@
+import {currentInternalTechnician} from "./technical-operator.repo";
 import { hasVendorTechnicalRole } from "@/domains/vendor/shared/vendor-business-roles";
 import { VENDOR_TECHNICAL_PERMISSION } from "../../shared/vendor-technical";
 import type { Prisma } from "@prisma/client";
@@ -128,6 +129,7 @@ export async function getTechnicianWorkspace(input: {
       }),
     ]);
   const portalVendors = new Set(vendors.filter(vendor=>vendor.isActive && hasVendorTechnicalRole(vendor) && vendor.technicalAccount?.isActive && vendor.technicalAccount.user.isActive && vendor.technicalAccount.user.roles.some(role=>role.permissions.some(permission=>permission.code===VENDOR_TECHNICAL_PERMISSION))).map(vendor=>vendor.id));
+  const fallback=rows.some(row=>row.actionMode!=="VENDOR"&&!row.user)?await currentInternalTechnician(prisma):null;
   return {
     items: rows.map((row) => ({
       ...row,
@@ -140,9 +142,9 @@ export async function getTechnicianWorkspace(input: {
       note: row.note ?? "",
       updatedAt: row.updatedAt.toISOString(),
       vendorName: row.vendorNameSnap,
-      technicianName: row.user?.name ?? null,
-      technicianId: row.user?.id ?? null,
-      technicianAvatarUrl: row.user?.avatarUrl ?? null,
+      technicianName: (row.user??(row.actionMode!=="VENDOR"?fallback:null))?.name ?? null,
+      technicianId: (row.user??(row.actionMode!=="VENDOR"?fallback:null))?.id ?? null,
+      technicianAvatarUrl: (row.user??(row.actionMode!=="VENDOR"?fallback:null))?.avatarUrl ?? null,
       vendorAvatarUrl: vendors.find(vendor=>vendor.id===row.vendorId)?.technicalAccount?.user.avatarUrl ?? null,
       actualCost: row.actualCost === null ? null : Number(row.actualCost),
       estimatedCost:

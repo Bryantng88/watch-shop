@@ -9,6 +9,8 @@ type ProgressMetricProps = {
   numerator?: number;
   denominator?: number;
   caption?: string;
+  /** Optional fraction percentage for task/operation rows; accessible value is retained. */
+  showPercentage?: boolean;
   label?: string;
   semantic?: "completion" | "ratio";
   size?: "sm" | "md";
@@ -23,6 +25,7 @@ export function ProgressMetric({
   numerator,
   denominator,
   caption,
+  showPercentage = true,
   label,
   semantic = "completion",
   size = "sm",
@@ -41,7 +44,7 @@ export function ProgressMetric({
       title={hasFraction ? `${numerator}/${denominator} ${fractionLabel} · ${normalized}%` : `${normalized}%`}
       data-progress-tone={tone} className={cn(styles.task, appearance === "operation" && styles.operation, className)}>
       <span className={styles.taskTrack}><span style={{width:`${normalized}%`}} /></span>
-      <span>{hasFraction ? <>{numerator}/{denominator}<span className={styles.taskPercent}> · {normalized}%</span></> : `${normalized}%`}</span>
+      <span>{hasFraction ? <>{numerator}/{denominator}{showPercentage && <span className={styles.taskPercent}> · {normalized}%</span>}</> : `${normalized}%`}</span>
     </span>;
   }
 

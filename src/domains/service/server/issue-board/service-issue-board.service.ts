@@ -1,3 +1,4 @@
+import {operatingTechnicianId} from "../technician/technical-operator.repo";
 import { normalizeTechnicalArea as normalizeAreaKey } from "@/domains/service/shared/technical-area";
 import {
     isPrismaClient,
@@ -515,6 +516,7 @@ export async function startTechnicalIssue(input: {
             executionStatus: "IN_PROGRESS" as any,
             startedAt: new Date(),
             actionMode: actionMode as any,
+            technicianId: actionMode==="INTERNAL"?await operatingTechnicianId(db,input.actorId):null,
             area: technicalArea,
             expectedWorkingDays,
             expectedCompletionAt,
@@ -659,6 +661,7 @@ export async function completeTechnicalIssue(input: {
                 executionStatus: "DONE" as any,
                 completedAt: new Date(),
                 completedByNameSnap: cleanId(input.actorName),
+                technicianId: issue.actionMode==="INTERNAL"?await operatingTechnicianId(tx,input.actorId):undefined,
                 actualCost,
                 resolutionNote: cleanText(input.resolutionNote),
                 supplyCatalogId: input.supplyCatalogId === undefined ? undefined : cleanId(input.supplyCatalogId),
