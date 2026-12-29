@@ -112,6 +112,8 @@ const ts = require('typescript');
       assert.equal(await firstRow.locator('td[data-label="Chi phí"]').isVisible(),false,'cost stays in detail on phones');
       assert.equal(await firstRow.locator('td[data-label="Người xử lý / NCC"]').isVisible(),false,'no repeated field label');
       assert(await first.getByLabel('Đạt',{exact:true}).isVisible(),'owner is visible inside compact row');
+      for(const label of ['Đang xử lý','Kiểm tra phân loại','Đã xong'])assert.equal(await first.getByText(label,{exact:true}).isVisible(),false,'phone row omits repeated stage text');
+      const metricBox=await first.getByRole('progressbar').boundingBox(),ownerBox=await first.getByLabel('Đạt',{exact:true}).boundingBox();assert(Math.abs(metricBox.y+metricBox.height/2-ownerBox.y-ownerBox.height/2)<3,'owner and progress share one compact band');
       assert.equal(await firstRow.locator('td[data-label="Thao tác"]').isVisible(),false,'phone opens details from its compact identity, without a redundant menu field');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');
       if(width===390)await page.screenshot({path:path.join(out,'mobile-list.png'),fullPage:true});
