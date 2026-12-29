@@ -68,7 +68,7 @@ export default function CatalogSearch({
           onChange={(event) => changeSort(event.target.value)}
           className="h-10 appearance-none border-0 bg-transparent pl-3 pr-8 text-xs text-[#55514b] outline-none focus:outline-none sm:w-32"
         >
-          <option value="NEWEST">{locale === "en" ? "Recently updated" : "Mới cập nhật"}</option>
+          <option value="NEWEST">{locale === "en" ? "Newest arrivals" : "Mới lên kệ"}</option>
           <option value="PRICE_ASC">
             {locale === "en" ? "Price: low to high" : "Giá tăng dần"}
           </option>
