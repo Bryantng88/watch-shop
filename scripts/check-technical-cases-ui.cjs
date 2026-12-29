@@ -62,9 +62,9 @@ const esbuild=require('./lib/admin-fixture-esbuild.cjs'),{chromium}=require(proc
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});await page.goto(url);await page.waitForTimeout(700);if(errors.length)throw Error(errors.join(' | '));
    assert.equal(await page.getByRole('button',{name:/Chờ xử lý|Đang mở/}).count(),0);await page.getByRole('button',{name:/Kiểm tra phân loại/}).first().waitFor();
-   await page.getByText('SR-ONE · 3 TI',{exact:true}).waitFor();assert.equal(await page.locator('tbody tr').count(),2,'two SR rows, not four TI rows');
+   const reference=page.getByText('SR-ONE · 3 TI',{exact:true});await reference.waitFor({state:'attached'});assert.equal(await reference.isVisible(),width>767,'reference stays on desktop and in detail, not the compact phone row');assert.equal(await page.locator('tbody tr').count(),2,'two SR rows, not four TI rows');
    await page.getByRole('button',{name:'Mở hồ sơ SR-ONE',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:/2. Lau dầu/}).waitFor();
-   const groups=dialog.locator('[data-admin-form-panel]');assert.equal(await groups.count(),3,'each TI has one shared grouped frame');
+   await page.waitForTimeout(250);const groups=dialog.locator('[data-admin-form-panel]');assert.equal(await groups.count(),3,'each TI has one shared grouped frame');
    const firstGroup=groups.first(),frame=await firstGroup.evaluate(e=>({border:getComputedStyle(e).borderTopWidth,radius:parseFloat(getComputedStyle(e).borderTopLeftRadius)}));assert.equal(frame.border,'1px');assert(frame.radius>=8);
    const avatar=firstGroup.getByLabel('Long',{exact:true}).locator('img');await avatar.waitFor();assert((await avatar.getAttribute('src')).startsWith('data:image/svg+xml'),'item header renders its assigned user photo');
    const frames=await groups.all(),firstBox=await frames[0].boundingBox(),secondBox=await frames[1].boundingBox();assert(secondBox.y-firstBox.y-firstBox.height>=8,'items have visible separation');
