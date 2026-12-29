@@ -160,7 +160,7 @@ export function IssueDetail({
   };
   const input =
     ADMIN_UI.input + " min-h-11 w-full px-3 text-sm disabled:bg-slate-50";
-  const body=(      <div className={embedded?"space-y-4 py-2":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
+  const body=(      <div className={embedded?"space-y-3":"space-y-5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
         {!embedded && <div className="flex flex-wrap items-center gap-2 text-xs">
           <VisualStatusSignal variant="dot" label={item.executionStatus==="CANCELED"?"Đã hủy":stageLabel[stage]} tone={stage==="IN_PROGRESS"?"blue":"slate"} indicator={stage==="IN_PROGRESS"} />
           {item.expectedCompletionAt && (
@@ -189,7 +189,7 @@ export function IssueDetail({
           </div>
         )}
         {!manualVendorOnly && <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3"><div className="min-w-0 flex-1">
-        {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm leading-5">
+        {embedded ? ((note && note!==item.summary || !preparing && selectedDetail?.name && selectedDetail.name!==item.summary) && <dl aria-label="Thông tin hạng mục" className="grid grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 text-sm leading-5">
           {!preparing && selectedDetail?.name && selectedDetail.name!==item.summary && <><dt className="text-xs text-slate-500">Hạng mục</dt><dd className="min-w-0 break-words font-medium text-slate-900">{selectedDetail.name}</dd></>}
           {note && note!==item.summary && <><dt className="text-xs text-slate-500">Yêu cầu</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-slate-700">{note}</dd></>}
         </dl>) : <section className="space-y-2">
@@ -224,7 +224,7 @@ export function IssueDetail({
                   resolutionNote: resolution,
                 });
             }}
-            className={embedded?"space-y-4 rounded-lg bg-slate-50 p-3":"space-y-4"}
+            className={embedded&&stage!=="IN_PROGRESS"?"space-y-4 rounded-lg bg-slate-50 p-3":"space-y-4"}
           >
             {(stage === "READY" || (embedded && stage === "INSPECT")) && (
               <>
@@ -347,8 +347,8 @@ export function IssueDetail({
                 </label>{cost && <p className="mt-2 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>
               </div>
             )}
-            <div className={embedded?"flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4":"sticky bottom-0 bg-white py-3"}>
-              {embedded && stage==="IN_PROGRESS" && <div className="mr-auto w-48"><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
+            <div className={embedded?(stage==="IN_PROGRESS"?"flex flex-wrap items-end gap-3":"flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4"):"sticky bottom-0 bg-white py-3"}>
+              {embedded && stage==="IN_PROGRESS" && <div className="w-48 max-w-full"><label className="block text-xs text-slate-500">Chi phí thực tế · nghìn ₫
                 <input required aria-label="Chi phí thực tế · nghìn ₫" inputMode="decimal" disabled={busy} value={cost} onChange={event=>setCost(event.target.value)} pattern="[0-9]+([.,][0-9]{1,3})?" placeholder="Ví dụ: 750" className={input+" mt-1 text-right tabular-nums"}/>
               </label>{cost && <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{money(Number(cost.replace(",","."))*1000)}</p>}</div>}
               <AdminButton variant="primary"
