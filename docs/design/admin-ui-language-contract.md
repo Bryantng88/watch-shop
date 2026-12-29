@@ -127,17 +127,27 @@ beside the existing activity label. It uses the same90-second observed-activity
 policy as the label; never show it for inactive accounts, unknown/older activity,
 groups or personal storage. Keep the text label and timestamp tooltip; do not
 substitute an online connectivity claim or a blinking animation.
-Notification feed items reuse the system identity icon for their authorized
-business group, retaining real photo thumbnails. Read items use a clear canvas
-card surface; unread items have a restrained focus tint and blue read-action dot,
-without a left accent stripe. Titles and body use text/body tokens; only category
-and actor/time metadata are muted. Both themes use quiet card boundaries, with readable title/body contrast.
-The conversation feed has a centered reading column (up to 760px), centered
-standalone day labels and separated cards for read and unread items. Use the shared 40px group identity, focus-title
-and body typography, and a clear blue “Xem chi tiết” navigation cue. This cue
-belongs to the existing stretched title link, without adding a second action.
-Unread rows use the full focus surface and their existing blue read control.
-Do not invent categories from notification titles or change read/permission rules.
+Notification feed items use one flat 56px row within the existing 760px column.
+Use the shared line icon variant at20px in a32px identity slot, retaining real
+32px photos. The update message is the primary14/20 text, followed by a muted
+object title in the same ellipsized line; full text remains in the DOM and tooltip.
+Read messages use normal body weight; unread messages use semibold text and the
+existing blue read-action dot. Both use the canvas, without persistent gray/blue
+blocks, borders or shadows. Hover/focus retain the shared focus surface and ring.
+Keep the existing stretched destination link, fixed trailing12/16 time,44px touch
+read controls, centered day labels and accessible high-priority marker. The time
+tooltip retains group/actor/full timestamp; unavailable reasons stay in the line.
+Unread rows use semibold for the entire text line, including object title and time;
+read rows use regular, quieter text. Viewport visibility or dwell never marks a
+notice read. Only a positioned, visible full-content tooltip (mouse hover or
+keyboard focus), opening its destination, or an explicit read control does so.
+Hover intent only delays showing the tooltip, never writes before it is visible.
+Use shared AdminTooltip with a scrollable full-text body; preserve hover into the
+preview and Escape dismissal. Failed writes keep the unread styling and offer
+explicit retry. Touch opens details without synthetic hover. In the Unread filter,
+keep a previewed row present until its preview closes, then remove the now-read row.
+Keep owner/active-tab/history guards. Do not parse titles to invent categories or
+merge events. Notification delivery and authorization are unchanged.
 
 Parent Work scheduling uses two date fields (start/end). Only a same-day range
 shows start time and duration in hours; leaving time empty preserves an all-day
