@@ -327,7 +327,9 @@ function publicWatchOrderBy(sort: PublicCatalogQuery["sort"]): Prisma.ProductOrd
   if (sort === "PRICE_DESC") {
     return [{ watch: { saleStage: "asc" } }, { watch: { watchPrice: { salePrice: "desc" } } }, { id: "asc" }];
   }
-  return [{ watch: { saleStage: "asc" } }, { updatedAt: "desc" }, { id: "desc" }];
+  // Newest means newly published to the storefront, across all sale stages.
+  // Operational edits must not promote an older listing above a new arrival.
+  return [{ publishedAt: "desc" }, { id: "desc" }];
 }
 
 export async function listPublicWatchRows(
