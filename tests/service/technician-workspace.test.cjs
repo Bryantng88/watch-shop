@@ -265,3 +265,13 @@ test("portal-first UI flag requires an active eligible vendor, active account/us
   assert.equal(data.items[0].vendorPortalActive,expected);assert.equal(data.items[0].vendorReportIssueId,null);assert.deepEqual(Object.keys(data.vendors[0]).sort(),["id","name"],"account metadata is not exposed to UI");
  }
 });
+
+test("technical item identities include only the assigned staff and explicitly linked vendor avatar",async()=>{
+ const base={id:"ti1",updatedAt:new Date(command.version),vendorReports:[],vendorWorkLines:[],actualCost:null,estimatedCost:null,serviceRequest:{id:"sr1",refNo:"SR1",product:null}};
+ const vendor={id:"v1",name:"Tí",isActive:true,role:"SERVICE",businessRoles:["TECHNICAL"],technicalAccount:{isActive:true,user:{isActive:true,avatarUrl:"/avatar-ti.jpg",roles:[{permissions:[{code:"VENDOR_TECHNICAL_ACCESS"}]}]}}};
+ const {api}=await fixture({rows:[{...base,user:{id:"staff-dat",name:"Đạt",avatarUrl:"/avatar-dat.jpg"}},{...base,id:"ti2",vendorId:"v1",vendorNameSnap:"Tí",actionMode:"VENDOR",user:null}],vendors:[vendor]});
+ const data=await api.getTechnicianWorkspace({q:"",view:"ALL",page:1});
+ assert.equal(data.items[0].technicianId,"staff-dat");assert.equal(data.items[0].technicianName,"Đạt");assert.equal(data.items[0].technicianAvatarUrl,"/avatar-dat.jpg");
+ assert.equal(data.items[1].vendorAvatarUrl,"/avatar-ti.jpg");assert.equal(data.items[1].technicianAvatarUrl,null);
+ assert.deepEqual(JSON.parse(JSON.stringify(data.vendors)),[{id:"v1",name:"Tí"}],"other vendor account/profile fields do not enter the picker DTO");
+});

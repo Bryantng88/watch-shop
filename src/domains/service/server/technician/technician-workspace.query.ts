@@ -86,7 +86,7 @@ export async function getTechnicianWorkspace(input: {
           vendorNameSnap: true,
           vendorReports:{select:{vendorId:true,technicalIssueId:true}},
           vendorWorkLines:{where:{isActive:true},select:{cost:true,completedAt:true,report:{select:{vendorId:true,technicalIssueId:true}}}},
-          user: { select: { name: true } },
+          user: { select: { id: true, name: true, avatarUrl: true } },
           technicalDetailCatalogId: true,
           expectedWorkingDays: true,
           expectedCompletionAt: true,
@@ -124,7 +124,7 @@ export async function getTechnicianWorkspace(input: {
       }),
       prisma.vendor.findMany({
         orderBy: { name: "asc" },
-        select: { id: true, name: true, isActive:true, role:true, businessRoles:true, technicalAccount:{select:{isActive:true,user:{select:{isActive:true,roles:{select:{permissions:{select:{code:true}}}}}}}} },
+        select: { id: true, name: true, isActive:true, role:true, businessRoles:true, technicalAccount:{select:{isActive:true,user:{select:{avatarUrl:true,isActive:true,roles:{select:{permissions:{select:{code:true}}}}}}}} },
       }),
     ]);
   const portalVendors = new Set(vendors.filter(vendor=>vendor.isActive && hasVendorTechnicalRole(vendor) && vendor.technicalAccount?.isActive && vendor.technicalAccount.user.isActive && vendor.technicalAccount.user.roles.some(role=>role.permissions.some(permission=>permission.code===VENDOR_TECHNICAL_PERMISSION))).map(vendor=>vendor.id));
@@ -141,6 +141,9 @@ export async function getTechnicianWorkspace(input: {
       updatedAt: row.updatedAt.toISOString(),
       vendorName: row.vendorNameSnap,
       technicianName: row.user?.name ?? null,
+      technicianId: row.user?.id ?? null,
+      technicianAvatarUrl: row.user?.avatarUrl ?? null,
+      vendorAvatarUrl: vendors.find(vendor=>vendor.id===row.vendorId)?.technicalAccount?.user.avatarUrl ?? null,
       actualCost: row.actualCost === null ? null : Number(row.actualCost),
       estimatedCost:
         row.estimatedCost === null ? null : Number(row.estimatedCost),

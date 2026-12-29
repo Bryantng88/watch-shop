@@ -2893,6 +2893,17 @@ explicit VendorTechnicalAccount → User link, never a same-name lookup. Missing
 photos retain the shared initials fallback. This is read composition and does not
 assign staff, create vendor accounts or change access.
 
+Technical case detail separates each TI with the existing AdminGroupedPanel:
+one control-border frame, surface radius, canvas header and soft-surface body,
+with 12px between items. Its optional custom header slot retains the domain's
+guarded open/close buttons, status and cost; no second disclosure state is added.
+Show the assigned technician or linked vendor avatar and name alongside the due
+date. Internal items without an assignee retain the Kỹ thuật fallback; never
+substitute the current viewer. Expanded form controls keep their original
+permissions, validation, dirty-state protection and completion command. Mobile
+uses 12px inner body spacing, desktop 16px. Other grouped panels retain their
+existing default heading and layout.
+
 Phone Technical cases retain the grouped SR data but use a compact identity row,
 matching the Ben Watch lookup rhythm: fixed thumbnail, up to two title lines,
 quiet reference/count, inline progress/status and small owner identity. A real

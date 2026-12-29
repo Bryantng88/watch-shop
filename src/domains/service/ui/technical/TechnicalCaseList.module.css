@@ -4,9 +4,12 @@
 
 .completedStage {display:inline-flex;align-items:center;gap:6px;color:var(--admin-color-body,#334155);font-size:12px;line-height:20px;font-weight:400;white-space:nowrap;}
 .mobileSummary,.mobileChevron{display:none}
+.issuePanel{scroll-margin-top:12px}
+.issueBody{padding:16px}
 
 /* Keep the checkbox and menu on the SR identity line; details share two columns. */
 @media (max-width: 767px) {
+  .issueBody{padding:12px}
   .caseList :global(table[data-mobile="stack"] > tbody > tr:not([data-expanded])) {
     grid-template-columns: 24px minmax(0, 1fr);
     gap: 0 8px;
