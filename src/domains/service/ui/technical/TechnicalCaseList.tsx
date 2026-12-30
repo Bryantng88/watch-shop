@@ -177,7 +177,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
             <AdminButton
               variant="contextual"
               aria-label={`Mở hồ sơ ${row.refNo || row.title}`}
-              className="flex w-full items-center gap-3 text-left"
+              className={`${styles.mobileIdentity} flex w-full items-center gap-3 text-left`}
               onClick={() => {
                 setFocus(null);
                 setSelected(row.id);
@@ -194,9 +194,9 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
                 <span className={styles.mobileSummary}>
                   <span className={styles.mobileBand}><CaseProgress row={row} compact/>
                   <span className={styles.mobileOwner}>{(row.ownerDetails?.some(owner=>owner.id||owner.avatarUrl||owner.kind==="VENDOR")||!row.ownerDetails&&row.owners.some(owner=>owner!=="Kỹ thuật"&&owner!=="Nội bộ"))&&<CaseOwners row={row}/>}</span></span>
-                  {row.dueAt&&<span className="inline-flex items-center gap-1">{date(row.dueAt)}{row.overdue&&<AdminOverdueIcon/>}</span>}
                 </span>
               </span>
+              {row.dueAt&&<span className={styles.mobileDue}><span>{date(row.dueAt)}</span>{row.overdue&&<AdminOverdueIcon/>}</span>}
               <ChevronRight className={styles.mobileChevron} size={16} aria-hidden="true"/>
             </AdminButton>
           </>

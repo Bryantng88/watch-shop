@@ -2907,7 +2907,10 @@ existing default heading and layout.
 Phone Technical cases retain the grouped SR data but use a compact identity row,
 matching the Ben Watch lookup rhythm: fixed thumbnail, up to two title lines,
 quiet reference/count, inline progress/status and small owner identity. A real
-due date may follow the owner; omit empty due labels. Selection remains available;
+due date sits in its own trailing column, vertically centered beside the identity,
+with its overdue signal adjacent and room reserved for that signal so dates align.
+Keep progress and owner identity in one compact band, allowing owner names to
+truncate when space is tight. Keep dates out of that band and omit empty due labels. Selection remains available;
 the identity row opens the existing full case detail. Hide the repeated desktop
 field labels, cost and redundant overflow on phones; those remain in the detail
 and unchanged desktop columns. Keep each normal row below 170px at 360px, rather
