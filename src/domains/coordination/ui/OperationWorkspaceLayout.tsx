@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import {AdminLinkAction} from "@/domains/shared/ui/admin-design-contract/AdminLinkAction";
 import {useRouter} from "next/navigation";
 import {useOperationsNavigation,useUnpaidCaseCount} from "@/domains/shared/ui/navigation/OperationsNavigationProvider";
 import {isUnpaidArea,operationAreaForMode,UNPAID_AREAS,unpaidAreaHref} from "@/domains/shared/ui/navigation/operations-navigation";
@@ -69,7 +69,7 @@ export function OperationWorkspaceLayout({
           {visibleGroups.map((group) => {
             const active = group.key === activeGroup;
             return <div key={group.key} className={styles.group}>
-              {group.href?<Link href={group.href} className={`${split.navigationLink} ${styles.groupButton}`} data-navigation-level="area"><span>{group.label}</span></Link>:<AdminButton variant="contextual" type="button" aria-current={active ? "page" : undefined}
+              {group.href?<AdminLinkAction variant="contextual" href={group.href} className={`${split.navigationLink} ${styles.groupButton}`} data-navigation-level="area"><span>{group.label}</span></AdminLinkAction>:<AdminButton variant="contextual" type="button" aria-current={active ? "page" : undefined}
                 className={`${split.navigationLink} ${styles.groupButton}`} data-navigation-level="area" data-has-stages={active && (stages.length > 0 || unpaidLink) ? true : undefined}
                 onClick={() => onGroupChange(group.key)}>
                 <span>{group.label}</span>
@@ -81,7 +81,7 @@ export function OperationWorkspaceLayout({
                   <span>{stage.label}</span>
                   {stage.count !== undefined && <span className={styles.count}>{countLabel(stage.count)}</span>}
                 </AdminButton>)}
-                {unpaidLink&&<Link href={unpaidLink.href} className={`${split.navigationLink} ${styles.stageButton}`} data-navigation-level="filter"><span>{unpaidLink.label}</span>{unpaid.count!==undefined&&<span className={styles.count}>{countLabel(unpaid.count)}</span>}</Link>}
+                {unpaidLink&&<AdminLinkAction variant="contextual" href={unpaidLink.href} className={`${split.navigationLink} ${styles.stageButton}`} data-navigation-level="filter"><span>{unpaidLink.label}</span>{unpaid.count!==undefined&&<span className={styles.count}>{countLabel(unpaid.count)}</span>}</AdminLinkAction>}
               </div>}
             </div>;
           })}

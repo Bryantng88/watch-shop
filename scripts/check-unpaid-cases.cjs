@@ -79,7 +79,7 @@ function sqlFixture(){
  const schema='unpaid_cases_contract_'+process.pid;
  function execute(sql){const result=spawnSync('psql',[database,'-X','-qAt','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8',maxBuffer:1024*1024});if(result.error)throw result.error;assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
  const literal=value=>typeof value==='number'?String(value):value===null?'NULL':"'"+String(value).replaceAll("'","''")+"'";
- function query(statement){const text=`SELECT row_to_json(result) FROM (${statement.text}) result`;const output=execute(`SET search_path TO "${schema}"; PREPARE case_read AS ${text}; EXECUTE case_read(${statement.values.map(literal).join(',')});`);return JSON.parse(output.split('\n').at(-1));}
+ function query(statement){const text=`SELECT row_to_json(result) FROM (${statement.text}) result`;const args=statement.values.length?`(${statement.values.map(literal).join(',')})`:'';const output=execute(`SET search_path TO "${schema}"; PREPARE case_read AS ${text}; EXECUTE case_read${args};`);return JSON.parse(output.split('\n').at(-1));}
  execute(`CREATE SCHEMA "${schema}"; SET search_path TO "${schema}";
  CREATE TABLE "Payment" (id text PRIMARY KEY,"refNo" text,amount numeric(12,2),currency text NOT NULL DEFAULT 'VND',direction text,status text,"order_id" text,"acquisition_id" text,"service_request_id" text,"technical_issue_id" text,"shipment_id" text,purpose text DEFAULT 'MAINTENANCE_COST',method text DEFAULT 'BANK_TRANSFER',"payeeName" text,"updatedAt" timestamp DEFAULT now());
  CREATE TABLE "TechnicalIssue" (id text PRIMARY KEY,"serviceRequestId" text,summary text,"vendorNameSnap" text);
