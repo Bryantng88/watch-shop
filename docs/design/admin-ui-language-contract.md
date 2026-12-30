@@ -3230,6 +3230,16 @@ status and settlement flow. Media has no invented debt status or empty financial
 submenu without a linked payable source. Preserve per-scope CREATE/UPDATE/DELETE
 checks in the existing payment commands; navigation never grants those rights.
 
+Route-backed Đơn hàng/Phiếu nhập/Ký gửi lists own local Next loading boundaries.
+While their data streams, reuse TradingWorkspace for the permission-filtered
+menu, nested stages, native selects and saved split width. Keep the shared admin
+top navigation mounted; show AdminNavigationLoading embedded only in the content
+pane, with parent-owned gutters. Ordinary same-tab route transitions must not replace the workspace
+with the admin-wide loading surface or request a new document. Pending frames
+retain authorized financial menu labels without fetching counts or displaying
+invented totals. The committed page remains the sole owner of those count reads;
+existing page/API guards and business commands remain unchanged.
+
 Unpaid membership is financial and independent of workflow stage. Read canonical
 positive UNPAID Payment records with the same business-scope ownership predicates
 as the central payment reader. Group by order/acquisition/shipment; Technical

@@ -9,11 +9,11 @@ import {useOperationsNavigation,useUnpaidCaseCount} from "@/domains/shared/ui/na
 import {isUnpaidArea,operationAreaForPath,TRADING_OPERATION_STATUSES,UNPAID_AREAS,unpaidAreaHref} from "@/domains/shared/ui/navigation/operations-navigation";
 
 
-export default function TradingWorkspace({ entries, selected, children, counts }: { counts?: Readonly<Record<string, unknown>>; entries: TradingEntry[]; selected: "/admin/acquisitions" | "/admin/orders" | "/admin/consignments"; children: ReactNode }) {
+export default function TradingWorkspace({ entries, selected, children, counts, navigationPending = false }: { counts?: Readonly<Record<string, unknown>>; entries: TradingEntry[]; selected: "/admin/acquisitions" | "/admin/orders" | "/admin/consignments"; children: ReactNode; navigationPending?: boolean }) {
   const params = useSearchParams();
   const navigation=useOperationsNavigation();
   const area=operationAreaForPath(selected);
-  const unpaid=useUnpaidCaseCount(area);
+  const unpaid=useUnpaidCaseCount(area, !navigationPending);
   const consignments = selected === "/admin/consignments";
   const orders = selected === "/admin/orders";
   const key = orders ? "view" : "status";

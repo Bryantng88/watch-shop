@@ -5,13 +5,18 @@ on:
       - 'src/domains/payment/**'
       - 'src/domains/shared/ui/navigation/**'
       - 'src/domains/shared/ui/admin-design-contract/admin-route-title.ts'
+      - 'src/domains/shared/ui/admin-design-contract/AdminNavigationLoading*'
       - 'src/domains/trading/**'
       - 'src/domains/coordination/ui/**'
       - 'src/app/(admin)/admin/_client/**'
       - 'src/app/(admin)/admin/coordination/unpaid/**'
+      - 'src/app/(admin)/admin/orders/loading.tsx'
+      - 'src/app/(admin)/admin/acquisitions/loading.tsx'
+      - 'src/app/(admin)/admin/consignments/loading.tsx'
       - 'src/app/api/admin/payments/unpaid-cases/**'
       - 'scripts/check-unpaid-cases.cjs'
       - 'scripts/check-unified-operations-ui.cjs'
+      - 'scripts/check-operations-route-loading.cjs'
       - 'scripts/unified-operations/**'
       - 'scripts/check-admin-navigation.cjs'
       - 'scripts/check-trading-workspace.cjs'
@@ -51,12 +56,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate --generator client
+      - run: npx tsc --noEmit
       - run: node scripts/check-unpaid-cases.cjs --sql
       - run: node scripts/check-domain-layering.mjs
       - run: npm run check:interaction-latency
       - run: npm install --prefix /tmp/unified-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/unified-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/check-unified-operations-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/unified-browser/node_modules/playwright
+      - run: node scripts/check-operations-route-loading.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/unified-browser/node_modules/playwright
       - uses: actions/upload-artifact@v4
