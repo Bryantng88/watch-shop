@@ -771,7 +771,7 @@ export default function OperationCoordinationWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [technicalFilterResetKey, setTechnicalFilterResetKey] = useState(0);
   const [technicalCaseCounts,setTechnicalCaseCounts]=useState<Record<string,number>|null>(null);
-  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>({...DEFAULT_TI_LIST_STATE,scope:"ALL"});
+  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>(()=>({...DEFAULT_TI_LIST_STATE,scope:(["ALL","INSPECT","PROCESSING","DONE"].includes(searchParams.get("tiCaseScope")??"")?searchParams.get("tiCaseScope"):"ALL") as TechnicalIssueListState["scope"]}));
   const [technicalLayout, setTechnicalLayout] = useState<"board" | "list">(
     () => searchParams.get("tiLayout") === "board" ? "board" : "list",
   );
@@ -1968,7 +1968,7 @@ export default function OperationCoordinationWorkspace({
               window.history.pushState(null, "", `/admin/coordination/${contextPath(data.context)}?${params.toString()}`);
             } else if (technicalStagesInMenu) {
               const stage = navigationStages.find(candidate => candidate.key === key);
-              if (stage) { setFocusedTechnicalIssueId(null); setTechnicalListState(current => ({ ...current, scope: stage.key as TechnicalIssueListState["scope"], page: 1 })); }
+              if (stage) { setFocusedTechnicalIssueId(null); setTechnicalListState(current => ({ ...current, scope: stage.key as TechnicalIssueListState["scope"], page: 1 })); const params=new URLSearchParams(searchParams.toString());params.set("tiCaseScope",stage.key);window.history.replaceState(null,"",`${window.location.pathname}?${params}`); }
             } else if (isTaskItemListMode) {
               const stage = activeViewMode.taskItemStages?.find((candidate) => candidate.key === key);
               if (stage) changeTaskItemStage(stage.key);

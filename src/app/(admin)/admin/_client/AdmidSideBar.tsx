@@ -11,7 +11,6 @@ import {
     LayoutDashboard,
     Package,
     Menu,
-    ArrowLeftRight,
     LogOut,
     Workflow,
     Settings,
@@ -23,7 +22,7 @@ import {
     ContactRound,
 } from "lucide-react";
 
-import { TRADING_READ_PERMISSIONS, TRADING_ROUTES } from "@/domains/trading/shared/trading-navigation";
+import { OPERATIONS_READ_PERMISSIONS, OPERATIONS_ROUTES } from "@/domains/shared/ui/navigation/operations-navigation";
 
 import { PRODUCT_READ_PERMISSIONS, PRODUCT_ROUTES, REPORT_READ_PERMISSIONS, REPORT_ROUTES, reportEntries, SYSTEM_READ_PERMISSIONS, SYSTEM_ROUTES } from "@/domains/shared/ui/navigation/section-navigation";
 
@@ -64,8 +63,7 @@ const DESKTOP_SIDEBAR_STORAGE_KEY = "admin-sidebar:expanded";
 const NAV: NavItem[] = [
     { type: "item", href: "/admin/dashboard", label: "Trang chủ", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
     { type: "item", href: "/admin/products", label: "Sản phẩm", icon: Package, permissionsAny: [...PRODUCT_READ_PERMISSIONS], activePaths: PRODUCT_ROUTES },
-    { type: "item", href: "/admin/trading", label: "Mua bán", icon: ArrowLeftRight, permissionsAny: [...TRADING_READ_PERMISSIONS], activePaths: TRADING_ROUTES },
-    { type: "item", href: "/admin/coordination/operation", label: "Vận hành", icon: Workflow, permission: PERMISSIONS.TASK_VIEW, activePaths: ["/admin/coordination"] },
+    { type: "item", href: "/admin/coordination/operation", label: "Vận hành", icon: Workflow, permissionsAny: [...OPERATIONS_READ_PERMISSIONS], activePaths: OPERATIONS_ROUTES },
     { type: "item", href: "/admin/directory", label: "Danh bạ", icon: ContactRound, permissionsAny: [...DIRECTORY_READ_PERMISSIONS], activePaths: DIRECTORY_ROUTES },
     { type: "item", href: "/admin/personal-work", label: "Quản lý công việc", icon: CalendarCheck2, permission: PERMISSIONS.TASK_VIEW },
     { type: "item", href: "/admin/reports", label: "Báo cáo", icon: BarChart3, permissionsAny: [...REPORT_READ_PERMISSIONS], activePaths: REPORT_ROUTES },

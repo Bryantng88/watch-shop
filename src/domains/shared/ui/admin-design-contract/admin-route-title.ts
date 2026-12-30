@@ -21,7 +21,7 @@ export function adminRouteTitle(pathname: string): string {
   if (/^\/admin\/watches\/[^/]+\/edit$/.test(pathname)) return "Chỉnh sửa đồng hồ";
   const sections: [string, string][] = [
     ["coordination", "Vận hành"], ["products", "Sản phẩm"], ["watches", "Sản phẩm"], ["straps", "Sản phẩm"],
-    ["trading", "Mua bán"], ["acquisitions", "Mua bán"], ["orders", "Mua bán"],
+    ["trading", "Vận hành"], ["acquisitions", "Vận hành"], ["orders", "Vận hành"], ["consignments", "Vận hành"],
     ["directory", "Danh bạ"], ["users", "Danh bạ"], ["customers", "Danh bạ"], ["vendors", "Danh bạ"],
     ["reports", "Báo cáo"], ["personal-work", "Quản lý công việc"], ["tasks", "Công việc"], ["task-items", "Đầu việc"],
     ["services", "Dịch vụ"], ["catalogs", "Danh mục kỹ thuật"], ["shipments", "Vận chuyển"], ["payments", "Thanh toán"],
