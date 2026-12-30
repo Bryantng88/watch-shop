@@ -3203,3 +3203,41 @@ their own publishing flow.
 Notification policy channel cells use shared AdminSwitch for direct saving. Keep unsupported/unconfigured channels as explanatory text. Preserve the full recipient scope, server authorization, version conflict checks and audit on each save; retain prior state on failure and disable conflicting edits while a request is pending.
 
 Personal Events have a compact announcement flow: title, body and chat/role audience groups, without task deadlines, progress, checklists, object links or automatic calendar synchronization. Resolve current active TASK_VIEW/ADMIN recipients on the server at send time, deduplicate overlapping groups and grant VIEWER shares atomically. Group selection snapshots current membership; later membership changes do not silently alter existing grants. Sender must currently belong to each selected chat group. Preserve dated legacy events and calendars. Reuse the shared form dialog, button primitives, user identities and actual detail-open receipts; owner sees individual seen/unseen state, other recipients do not gain receipt access. Notification delivery follows existing channel preferences and targets selected recipient snapshots. Repeated create requests retain the request ID and cannot create duplicate events.
+
+
+### Watch detail in Products and filtered price totals (2026-12-30)
+
+Full Watch detail routes retain the admin top navigation and use the same
+AdminRouteWorkspace as the Watch list: Products, Đồng hồ/Dây đồng hồ,
+selected /admin/watches, and admin:products:menu-width:v1. Preserve scoped
+navigation permissions, existing URLs, resize/collapse persistence and narrow
+native selection. The Watch identity remains the record heading. Embedded=1
+consumers retain their compact detail without an extra product menu.
+
+AdminDetailPage layout="workspace" is the shared opt-in for a detail inside an
+existing route workspace. Its parent owns page gutters and available width;
+the nested detail frame has no second maximum-width/centering/padding frame.
+Keep record emphasis panels, responsive columns, fixed dialogs, callbacks and
+financial guards. Other standalone detail consumers keep the default layout.
+
+The Watch list uses AdminListFooter.detail for Tổng giá mua and Tổng giá bán.
+Aggregate the complete filtered set before pagination, using the same normalized
+filters, active/duplicate scope and source/projection path as the rows. Sort and
+page changes do not change the totals. Values mean the current WatchPrice
+costPrice and salePrice in VND, not transaction revenue, landed cost, profit or
+payment debt. Null prices do not count as zero-priced Watches: show priced/total
+coverage when incomplete and Chưa có giá when no matching Watch has a price.
+An empty filtered set displays zero. Use decimal strings and shared AdminMoney
+precision="exact" so adding large totals does not round through a JS Number.
+
+Purchase totals and their coverage require ADMIN or PRODUCT_COST_VIEW, identical
+to the existing cost visibility. The page/API derives this capability from the
+verified actor, never request flags; restricted aggregate queries omit cost and
+restricted DTOs omit the entire cost summary. Apply the same projection to SSR
+and API/source fallback, with private/no-store API responses. The browser also
+honors canViewCost. No new roles or permissions are introduced.
+
+The footer announces pending totals and suppresses stale values on load failure.
+Use the existing list reload for recovery; a failed read is not a zero total.
+A newer list request owns the final state when requests finish out of order.
+No extra polling, client-side full-list download or per-row price queries.

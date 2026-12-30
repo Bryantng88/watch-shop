@@ -1,5 +1,4 @@
 "use client";
-import { AdminListFooter } from "@/domains/shared/ui/admin-design-contract/AdminListFooter";
 
 import { AdminAnchorAction, AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import {
@@ -26,6 +25,7 @@ import { isWorkspaceTransitionOutcome } from "@/domains/shared/ui/transitions/wo
 import { WatchListToolbar } from "../ui/list";
 import WatchListFilters from "../ui/list/WatchListFilters";
 import WatchListTable from "../ui/list/WatchListTable";
+import { WatchListFooter } from "../ui/list/WatchListFooter";
 import WatchSelectionPanel from "../ui/list/WatchSelectionPanel";
 import InternalPurchaseRequestModal from "../ui/list/InternalPurchaseRequestModal";
 import BuyBackWatchModal from "../ui/buy-back/BuyBackWatchModal";
@@ -277,23 +277,6 @@ function paramsKey(params: URLSearchParams) {
   return normalized.toString();
 }
 
-function Pagination({
-  page,
-  totalPages,
-  total,
-  loading,
-  onPage,
-}: {
-  page: number;
-  totalPages: number;
-  total: number;
-  loading?: boolean;
-  onPage: (page: number) => void;
-}) {
-  return <AdminListFooter total={total} unit="đồng hồ" page={page} totalPages={totalPages} pending={loading}
-    onPrevious={() => onPage(Math.max(1, page - 1))} onNext={() => onPage(Math.min(totalPages, page + 1))} />;
-}
-
 export default function WatchListClient(props: WatchListClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -339,6 +322,8 @@ export default function WatchListClient(props: WatchListClientProps) {
     filterStateFromParams(urlParams),
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [totalsUnavailable, setTotalsUnavailable] = useState(false);
+  const listRequest = useRef(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedRowsById, setSelectedRowsById] = useState<Record<string, WatchRow>>({});
   const [selectionHydrated, setSelectionHydrated] = useState(false);
@@ -402,6 +387,7 @@ export default function WatchListClient(props: WatchListClientProps) {
       counts: props.counts,
       summary: props.summary,
     }));
+    setTotalsUnavailable(false);
   }, [
     props.initialResult,
     props.items,
@@ -460,6 +446,7 @@ export default function WatchListClient(props: WatchListClientProps) {
       consistency?: "projection" | "source";
     },
   ) {
+    const requestId = ++listRequest.current;
     const sanitized = replaceUrl(next);
     const requestParams = new URLSearchParams(sanitized.toString());
     if (options?.meta) requestParams.set("meta", options.meta);
@@ -471,6 +458,7 @@ export default function WatchListClient(props: WatchListClientProps) {
     }
 
     setIsLoading(true);
+    setTotalsUnavailable(false);
 
     try {
       const res = await fetch(
@@ -483,6 +471,7 @@ export default function WatchListClient(props: WatchListClientProps) {
       );
 
       const json = await res.json().catch(() => null);
+      if (requestId !== listRequest.current) return;
 
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || "Không tải được danh sách watch");
@@ -500,13 +489,15 @@ export default function WatchListClient(props: WatchListClientProps) {
         }),
       );
     } catch (error) {
+      if (requestId !== listRequest.current) return;
+      setTotalsUnavailable(true);
       console.error("[WATCH_LIST][LOAD_ERROR]", error);
       notify.error({
         title: "Không thể làm mới danh sách Watch",
         message: error instanceof Error ? error.message : "Vui lòng thử lại.",
       });
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequest.current) setIsLoading(false);
     }
   }
 
@@ -1758,11 +1749,14 @@ export default function WatchListClient(props: WatchListClientProps) {
         />
       </div>
 
-      <Pagination
+      <WatchListFooter
         page={listData.page}
         totalPages={listData.totalPages}
         total={listData.total}
         loading={loading}
+        totals={listData.priceTotals}
+        canViewCost={props.canViewCost}
+        unavailable={totalsUnavailable}
         onPage={handlePage}
       />
       {buyBackRow ? (

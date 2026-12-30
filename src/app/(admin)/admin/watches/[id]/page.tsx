@@ -11,6 +11,8 @@ import {
     getActiveWatchMediaWorkspace,
 } from "@/domains/watch/server";
 import WatchDetailUiProposal from "@/domains/watch/ui/proposal/WatchDetailUiProposal";
+import { AdminRouteWorkspace } from "@/domains/shared/ui/admin-design-contract/AdminRouteWorkspace";
+import { productEntries } from "@/domains/shared/ui/navigation/section-navigation";
 
 type AuthUser = {
     roles?: unknown[] | null;
@@ -146,8 +148,10 @@ function scrubTradeFinancials(tradeHistory: unknown) {
 
 export default async function WatchDetailPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams?: Promise<{ embedded?: string }>;
 }) {
     const user = await requirePermission(PERMISSIONS.PRODUCT_VIEW);
     const { id } = await params;
@@ -174,8 +178,10 @@ export default async function WatchDetailPage({
         ? tradeHistory
         : scrubTradeFinancials(tradeHistory);
 
-    return (
+    const embedded = (await searchParams)?.embedded === "1";
+    const content = (
         <WatchDetailUiProposal
+            inWorkspace={!embedded}
             detail={serialize(safeDetail)}
             operationalOverview={operationalOverview ?? undefined}
             service={serialize(serviceProjection)}
@@ -188,5 +194,10 @@ export default async function WatchDetailPage({
             canEditMedia={canEditMedia(user)}
             mediaWorkspace={serialize(mediaWorkspace ?? {})}
         />
+    );
+    return embedded ? content : (
+        <AdminRouteWorkspace title="Sản phẩm" navigationLabel="Nhóm sản phẩm" storageKey="admin:products:menu-width:v1" entries={productEntries(user)} selected="/admin/watches">
+            {content}
+        </AdminRouteWorkspace>
     );
 }
