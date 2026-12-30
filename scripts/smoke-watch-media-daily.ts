@@ -28,7 +28,7 @@ async function main(){
  const brand=await prisma.brand.create({data:{name:'Synthetic media brand '+suffix,slug:'media-brand-'+suffix}});
  const postTarget=await prisma.postTarget.create({data:{name:'Synthetic media channel '+suffix}});
  const product=await prisma.product.create({data:{brandId:brand.id,postTargets:{create:{postTargetId:postTarget.id}},type:'WATCH',title:'Synthetic Bulova Oceanographer',sku:'MEDIA-'+suffix,slug:'media-'+suffix,status:'AVAILABLE'}});
- const watch=await prisma.watch.create({data:{productId:product.id,yearText:'1970s',style:'DIVER',movementType:'AUTOMATIC',watchSpecV2:{create:{model:'Oceanographer',dialColor:'Blue',caseSizeMM:39,caseShape:'ROUND'}},watchContent:{create:{body:'Saved initial content',contentStatus:'DRAFT'}}}});
+ const watch=await prisma.watch.create({data:{productId:product.id,yearText:'1970s',style:'DIVER',movementType:'AUTOMATIC',watchSpecV2:{create:{model:'Oceanographer',dialColor:'Blue',caseSizeMM:38,caseShape:'ROUND'}},watchContent:{create:{body:'Saved initial content',contentStatus:'DRAFT'}}}});
  const space=await prisma.task.create({data:{title:'Synthetic media workspace',kind:'OPERATION'}});
  const queue=await prisma.taskItem.create({data:{taskId:space.id,title:'Media processing',note:'workTypeKey: media-processing'}});
  const at=new Date().toISOString();
