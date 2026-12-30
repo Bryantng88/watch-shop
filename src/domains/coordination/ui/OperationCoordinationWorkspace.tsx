@@ -1,4 +1,5 @@
 "use client";
+import { ALL_OPERATION_STAGE, isOperationAllView, isOperationPaymentReview, operationNavigationStages, supportsOperationAllView } from "../shared/operation-all-view";
 import {AdminWorkspaceCreate} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
 
 
@@ -771,7 +772,7 @@ export default function OperationCoordinationWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [technicalFilterResetKey, setTechnicalFilterResetKey] = useState(0);
   const [technicalCaseCounts,setTechnicalCaseCounts]=useState<Record<string,number>|null>(null);
-  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>({...DEFAULT_TI_LIST_STATE,scope:"ALL"});
+  const [technicalListState, setTechnicalListState] = useState<TechnicalIssueListState>(()=>({...DEFAULT_TI_LIST_STATE,scope:(["ALL","INSPECT","PROCESSING","DONE"].includes(searchParams.get("tiCaseScope")??"")?searchParams.get("tiCaseScope"):"ALL") as TechnicalIssueListState["scope"]}));
   const [technicalLayout, setTechnicalLayout] = useState<"board" | "list">(
     () => searchParams.get("tiLayout") === "board" ? "board" : "list",
   );
@@ -1009,9 +1010,10 @@ export default function OperationCoordinationWorkspace({
     },
     [activeCoreFlow],
   );
-  const activeFlowListStage = orderedFlowStages.some((stage) => stage.key === flowListStageFilter)
+  const activeFlowListStage = isOperationAllView(data.context, activeCoreFlow?.key, flowListStageFilter) ? ALL_OPERATION_STAGE : orderedFlowStages.some((stage) => stage.key === flowListStageFilter)
     ? flowListStageFilter
     : orderedFlowStages[0]?.key ?? "";
+  const reloadAllFlow = useRef<() => void>(() => {});
   const reconcileMovedFlowItems = useCallback((input: {
     itemIds: string[];
     fromStageKey: string;
@@ -1033,7 +1035,8 @@ export default function OperationCoordinationWorkspace({
             .includes(normalizeStageKey(input.toStageKey)),
         )
       : undefined;
-    if (input.syncFlowList !== false) {
+    if (input.syncFlowList !== false && activeFlowListStage === ALL_OPERATION_STAGE) reloadAllFlow.current();
+    if (input.syncFlowList !== false && activeFlowListStage !== ALL_OPERATION_STAGE) {
       setAsyncFlowItems((current) =>
         current.filter((item) => !input.itemIds.includes(item.id)),
       );
@@ -1084,7 +1087,7 @@ export default function OperationCoordinationWorkspace({
         columnPagination: updateTotals(current.columnPagination),
       } : current);
     }
-  }, [activeCoreFlow?.key, orderedFlowStages]);
+  }, [activeCoreFlow?.key, activeFlowListStage, orderedFlowStages]);
   const flowListStageCounts = useMemo(() => {
     const counts = new Map<string, number>();
     const applyActiveListTotal = () => {
@@ -1204,7 +1207,7 @@ export default function OperationCoordinationWorkspace({
     }).mediaBoard;
     if (mediaBoard) setAsyncMediaBoard(mediaBoard);
   }, []);
-  const isPaymentReview = data.context === "OPERATION" && isPaymentCollectionFlow && activeFlowListStage !== "payment-settled";
+  const isPaymentReview = isOperationPaymentReview(data.context, activeCoreFlow?.key, activeFlowListStage);
   const effectivePaymentDirection = isPaymentReview ? filterPaymentDirection === "OUT" ? "OUT" : "IN" : filterPaymentDirection;
   const paymentMenuStage = isPaymentReview ? effectivePaymentDirection === "OUT" ? "payment-review-out" : "payment-review-in" : activeFlowListStage;
   const loadFlowItems = useCallback(async (
@@ -1290,6 +1293,9 @@ export default function OperationCoordinationWorkspace({
     filterWorkStatus,
     doneRange,
   ]);
+  useEffect(() => {
+    reloadAllFlow.current = () => { void loadFlowItems(ALL_OPERATION_STAGE, asyncFlowPagination.page, true); };
+  }, [loadFlowItems, asyncFlowPagination.page]);
   useEffect(() => () => {
     flowItemsAbortController.current?.abort();
   }, []);
@@ -1834,9 +1840,10 @@ export default function OperationCoordinationWorkspace({
   }, [technicalIssueBoardItems, technicalIssuePriorityFilter,filterQuery]);
   const visibleTechnicalIssueBoardSummary = useMemo(() => technicalBoardSummary(visibleTechnicalIssueItems), [visibleTechnicalIssueItems]);
   const technicalStagesInMenu = isUnifiedOperation && isTechnicalIssueBoardView && technicalLayout === "list";
-  const navigationStages = technicalStagesInMenu
+  const stageNavigationItems = technicalStagesInMenu
     ? TECHNICAL_CASE_STAGES.map(stage=>({...stage,count:technicalCaseCounts?.[stage.key]??0}))
     : flowNavigationStages;
+  const navigationStages = operationNavigationStages(data.context, activeCoreFlow?.key, stageNavigationItems, asyncFlowStageCounts, isOperationalBoardView && !technicalStagesInMenu);
 
   useEffect(() => {
     if (activeViewMode?.key !== "technical-issue-flow" && workTicketView === "TI_BOARD") {
@@ -1953,12 +1960,12 @@ export default function OperationCoordinationWorkspace({
           activeGroup={activeViewMode?.key ?? activeViewModeKey}
           onGroupChange={changeActiveViewMode}
           stages={navigationStages}
-          activeStage={technicalStagesInMenu ? technicalListState.scope : isTaskItemListMode ? activeTaskItemStage : isPaymentCollectionFlow ? paymentMenuStage : activeFlowListStage}
+          activeStage={isOperationalBoardView && !technicalStagesInMenu ? ALL_OPERATION_STAGE : technicalStagesInMenu ? technicalListState.scope : isTaskItemListMode ? activeTaskItemStage : isPaymentCollectionFlow ? paymentMenuStage : activeFlowListStage}
           onStageChange={(key) => {
-            if (isPaymentCollectionFlow && ["payment-review-in", "payment-review-out", "payment-settled"].includes(key)) {
+            if (isPaymentCollectionFlow && [ALL_OPERATION_STAGE, "payment-review-in", "payment-review-out", "payment-settled"].includes(key)) {
               if (key === paymentMenuStage) return;
-              const direction = key === "payment-review-out" ? "OUT" : key === "payment-review-in" ? "IN" : "ALL";
-              const stage = key === "payment-settled" ? key : "payment-review";
+              const direction = key === ALL_OPERATION_STAGE && !isPaymentReview ? filterPaymentDirection : key === "payment-review-out" ? "OUT" : key === "payment-review-in" ? "IN" : "ALL";
+              const stage = key === "payment-settled" || key === ALL_OPERATION_STAGE ? key : "payment-review";
               flowItemsAbortController.current?.abort();
               setIsFlowItemsLoading(true);
               setFilterPaymentDirection(direction);
@@ -1968,11 +1975,11 @@ export default function OperationCoordinationWorkspace({
               window.history.pushState(null, "", `/admin/coordination/${contextPath(data.context)}?${params.toString()}`);
             } else if (technicalStagesInMenu) {
               const stage = navigationStages.find(candidate => candidate.key === key);
-              if (stage) { setFocusedTechnicalIssueId(null); setTechnicalListState(current => ({ ...current, scope: stage.key as TechnicalIssueListState["scope"], page: 1 })); }
+              if (stage) { setFocusedTechnicalIssueId(null); setTechnicalListState(current => ({ ...current, scope: stage.key as TechnicalIssueListState["scope"], page: 1 })); const params=new URLSearchParams(searchParams.toString());params.set("tiCaseScope",stage.key);window.history.replaceState(null,"",`${window.location.pathname}?${params}`); }
             } else if (isTaskItemListMode) {
               const stage = activeViewMode.taskItemStages?.find((candidate) => candidate.key === key);
               if (stage) changeTaskItemStage(stage.key);
-            } else if (orderedFlowStages.some((stage) => stage.key === key)) {
+            } else if ((key === ALL_OPERATION_STAGE && supportsOperationAllView(activeCoreFlow?.key)) || orderedFlowStages.some((stage) => stage.key === key)) {
               changeFlowListStage(key);
             }
           }}
@@ -2172,7 +2179,7 @@ export default function OperationCoordinationWorkspace({
                     onChange: setFilterWorkStatus,
                   }]),
                   ...(workTicketView === "LIST" &&
-                    normalizeStageKey(activeFlowListStage).includes("done") &&
+                    (normalizeStageKey(activeFlowListStage).includes("done") || activeFlowListStage === ALL_OPERATION_STAGE) &&
                     (isMediaFlowMode || activeViewMode?.key === "technical-issue-flow")
                     ? [{
                         key: "done-range",

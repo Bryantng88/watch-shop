@@ -1,4 +1,5 @@
 "use client";
+import { watchProfileIssues, watchProfileCompletionMessage } from "../shared/watch-profile-requirements";
 import { WatchMediaPartActions } from "../ui/edit/WatchMediaPartActions";
 import { buildWatchTitleFromForm, buildWatchSkuSuggestionFromForm, shouldRegenerateWatchSku } from "../shared/watch-title-sku.helpers";
 import { Camera, RotateCcw, MoreHorizontal, WandSparkles, ClipboardPlus } from "lucide-react";
@@ -389,8 +390,10 @@ export default function WatchFormClient({
   const initialPool = useRef(initialValues.media.poolImages).current;
   const mediaSaveVersion = useRef(0);
   const [coverDraftPending, setCoverDraftPending] = useState(false);
+  const [profileValidationAttempted, setProfileValidationAttempted] = useState(false);
+  const requiredProfileIssues = watchProfileIssues(values);
   const effectiveDone = effectiveMediaParts(storedMediaWorkDone, values, completionValues);
-  const mediaWorkDone = {...effectiveDone, cover: effectiveDone.cover && !coverDraftPending};
+  const mediaWorkDone = {...effectiveDone, profile: effectiveDone.profile && !Object.keys(requiredProfileIssues).length, cover: effectiveDone.cover && !coverDraftPending};
   const mediaDirty = Object.fromEntries((["profile", "content", "image", "cover"] as const).map(part => [part, mediaPartSaveSnapshot(values, part) !== mediaPartSaveSnapshot(savedValues, part) || (part === "cover" && coverDraftPending)])) as Record<MediaWorkPart, boolean>;
   const mediaSession = useMemo(() => ({productId: values.productId}), [values.productId]);
   const [mediaDraft, setMediaDraft] = useState<{productId: string; draft: MediaDraft}>();
@@ -562,6 +565,20 @@ export default function WatchFormClient({
     if ((part === "cover" && coverDraftPending) || !isMediaProgressContext || !mediaPoolReady || mediaStatusUnknown || mediaSaveInFlight.current || mediaSubmitPending) return;
 
     const nextDone = complete || mediaWorkDone[part];
+    if (part === "profile" && nextDone && Object.keys(requiredProfileIssues).length) {
+      setProfileValidationAttempted(true);
+      setActiveMediaSection("basic");
+      notify.error({ title: "Chưa đủ thông tin bắt buộc", message: watchProfileCompletionMessage(requiredProfileIssues) });
+      requestAnimationFrame(() => {
+        const root = basicRef.current;
+        const focusInvalid = () => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        if (root && !root.querySelector('[aria-invalid="true"]')) {
+          root.querySelector<HTMLButtonElement>('button[aria-expanded="false"][aria-controls]')?.click();
+          requestAnimationFrame(focusInvalid);
+        } else focusInvalid();
+      });
+      return;
+    }
     mediaSaveInFlight.current = true;
     const submitValues = mediaWorkspacePartValues(buildSubmitValues(), savedValues, part);
     const partLabel =
@@ -1845,8 +1862,9 @@ export default function WatchFormClient({
   );
 
   const basicSection = (
-    <WatchBasicSection
+    <div ref={basicRef}><WatchBasicSection
       watchId={values.watchId}
+      profileIssues={profileValidationAttempted ? requiredProfileIssues : undefined}
       values={values.basic}
       spec={values.spec}
       pricing={values.pricing}
@@ -1865,7 +1883,7 @@ export default function WatchFormClient({
       priceVisibilityControl={<StorefrontPriceControl productId={values.productId} showPrice={storefrontShowPrice} priceMayBeShown={!["HOLD","SOLD"].includes(values.basic.saleState)&&!["HOLD","SOLD"].includes(values.header.status)} onSaved={setStorefrontShowPrice}/>}
       collapsible={!isMediaMode}
       surface={isMediaMode ? "flat" : "card"}
-    />
+    /></div>
   );
 
   const contentSection = (
@@ -2012,9 +2030,7 @@ export default function WatchFormClient({
           </div>
 
           <div className="min-w-0 bg-white">
-            {activeMediaSection === "basic" ? (
-              <div ref={basicRef}>{basicSection}</div>
-            ) : null}
+            {activeMediaSection === "basic" ? basicSection : null}
             {activeMediaSection === "content" ? (
               <div ref={contentRef}>
                 {mediaDraft?.productId === values.productId && <BenContentPreview draft={mediaDraft.draft} onDismiss={() => setMediaDraft(undefined)} />}

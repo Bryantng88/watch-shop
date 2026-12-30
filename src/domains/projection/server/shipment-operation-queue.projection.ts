@@ -288,13 +288,23 @@ export const shipmentOperationQueueProjectionBuilder: ProjectionBuilder = {
 export async function listShipmentOperationQueueProjection(
   db: DB,
   input: {
-    stage: ShipmentOperationStage;
+    stage?: ShipmentOperationStage;
+    workflowStatus?: string;
+    sort?: string;
     page: number;
     pageSize: number;
     query?: string | null;
   },
 ) {
   const client = dbOrTx(db);
+  const workflowStatus = input.workflowStatus && input.workflowStatus !== "ALL" ? input.workflowStatus : null;
+  const statusFilter = Prisma.sql`(${input.stage ?? null}::text IS NULL OR "status" = ${input.stage ?? null})
+    AND (${workflowStatus}::text IS NULL OR (${workflowStatus} = 'OPEN' AND "status" <> 'SHIPMENT_DONE') OR (CASE "status" WHEN 'SHIPMENT_DONE' THEN 'DONE' WHEN 'SHIPMENT_PROCESSING' THEN 'IN_PROGRESS' ELSE 'WAITING' END) = ${workflowStatus})`;
+  const order = input.sort === "UPDATED_ASC" ? Prisma.sql`COALESCE("dataJson"->>'updatedAt', '') ASC, "entityId" ASC`
+    : input.sort === "TITLE_ASC" ? Prisma.sql`COALESCE("dataJson"->>'shipmentRefNo', '') ASC, "entityId" ASC`
+    : input.sort === "TITLE_DESC" ? Prisma.sql`COALESCE("dataJson"->>'shipmentRefNo', '') DESC, "entityId" ASC`
+    : !input.stage ? Prisma.sql`CASE "status" WHEN 'SHIPMENT_WAITING' THEN 10 WHEN 'SHIPMENT_PROCESSING' THEN 20 ELSE 30 END, COALESCE("dataJson"->>'updatedAt', '') DESC, "entityId" ASC`
+    : Prisma.sql`"sortAt" DESC NULLS LAST, "updatedAt" DESC, "entityId" ASC`;
   const offset = (input.page - 1) * input.pageSize;
   const query = String(input.query ?? "").trim();
   const rows = await client.$queryRaw<Array<{ dataJson: unknown }>>(Prisma.sql`
@@ -302,9 +312,9 @@ export async function listShipmentOperationQueueProjection(
     FROM "ProjectionRecord"
     WHERE "projectionKey" = ${SHIPMENT_OPERATION_QUEUE_PROJECTION_KEY}
       AND "projectionVersion" = ${SHIPMENT_OPERATION_QUEUE_PROJECTION_VERSION}
-      AND "status" = ${input.stage}
+      AND ${statusFilter}
       AND (${query || null}::text IS NULL OR "searchText" ILIKE ${query ? `%${query}%` : null})
-    ORDER BY "sortAt" DESC NULLS LAST, "updatedAt" DESC
+    ORDER BY ${order}
     LIMIT ${input.pageSize}
     OFFSET ${offset}
   `);
@@ -313,7 +323,7 @@ export async function listShipmentOperationQueueProjection(
     FROM "ProjectionRecord"
     WHERE "projectionKey" = ${SHIPMENT_OPERATION_QUEUE_PROJECTION_KEY}
       AND "projectionVersion" = ${SHIPMENT_OPERATION_QUEUE_PROJECTION_VERSION}
-      AND "status" = ${input.stage}
+      AND ${statusFilter}
       AND (${query || null}::text IS NULL OR "searchText" ILIKE ${query ? `%${query}%` : null})
   `);
   return {
@@ -345,3 +355,4 @@ export async function countShipmentOperationQueueProjectionByStage(
 export async function buildShipmentOperationQueueRow(...[db,...args]:Parameters<typeof buildShipmentOperationQueueRowUnpublished>){
   return atomicProjectionUpdate(db,SHIPMENT_OPERATION_QUEUE_PROJECTION_KEY,tx=>buildShipmentOperationQueueRowUnpublished(tx,...args));
 }
+

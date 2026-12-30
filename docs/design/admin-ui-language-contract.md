@@ -764,6 +764,23 @@ chung, giải thích một lần; required/error có semantics thật. Helper c�
 lỗi ở ngay field, rose-700, `aria-invalid`/`aria-describedby`, focus field lỗi đầu
 sau submit. Form error tổng hợp không xóa giá trị đã nhập.
 
+Watch profile completion uses the shared `AdminRequiredMark` (`*`, rose-700,
+aria-hidden) beside each required label. Explain the mark once above the form:
+required to complete Thông tin; incomplete drafts can still be saved. The eight
+required fields are Brand, Model, Năm sản xuất, Phong cách, Loại máy, Đường kính
+vỏ (mm), Dáng vỏ and at least one Trang đăng / xuất bản. Reference, nickname,
+prices and other specifications remain optional for this completion rule.
+Labels target their controls; native controls expose aria-required, invalid
+controls reference inline errors, and the custom Brand picker announces its
+completion requirement through an associated description. Do not add native
+required constraints that block Lưu tạm. Hoàn tất mục validates before sending
+save/progress commands, preserves entered values, and focuses the first invalid
+control. Reuse the same pure requirements on persisted data in the Watch domain
+before recording profile completion and before completing the Media workspace;
+a saved completion flag alone does not authorize incomplete profile data. Case
+diameter must be a finite positive number; approximate years such as 1980s are
+accepted. These checks do not change permissions, prices or storefront switches.
+
 Read-only là giá trị văn bản có label, không input disabled giả form. Nếu cần giữ
 control để so sánh, dùng readonly đúng semantics. Dữ liệu nhạy cảm/không đủ quyền
 không được đưa vào DOM rồi che bằng CSS. Computed field ghi rõ nguồn/tự tính.
@@ -1593,16 +1610,18 @@ The completion trend is a flat section; the chart remains the focus surface.
 The shared dimensional button treatment applies to actual action controls, not
 to every clickable number or metadata item on the dashboard.
 
-### Mua bán — shared split workspace
+### Vận hành — shared workspace cho mua bán và nghiệp vụ
 
-Menu chính Mua bán thay hai mục Phiếu nhập và Đơn hàng. Route
-`/admin/trading` mở nhóm đầu tiên mà người dùng có quyền; các URL hiện có
+Thanh chính dùng một mục Vận hành cho cả mua bán và vận hành. Người có TASK_VIEW
+đi thẳng tới `/admin/coordination/operation`; người chỉ có quyền mua bán đi thẳng
+tới nhóm mua bán đầu tiên được phép. `/admin/trading` vẫn mở nhóm mua bán có quyền;
+các URL hiện có
 `/admin/acquisitions` và `/admin/orders`, màn hình chi tiết và thao tác nghiệp vụ
 được giữ nguyên. Menu hiện active cho cả các route con.
 
 Trang danh sách dùng AdminManagementPage, AdminWorkspaceNavigation,
-AdminSplitWorkspace và AdminSplitResize: một h1 Mua bán, nhóm bên trái và
-nội dung bên phải; độ rộng lưu riêng tại `admin:trading:menu-width:v1`.
+AdminSplitWorkspace và AdminSplitResize: shell giữ một title Vận hành, nhóm bên trái
+và nội dung bên phải; các nhóm dùng chung độ rộng `admin:operations:menu-width:v1`.
 Nhóm Trạng thái bên trái dùng chính query status/view hiện có, không lặp
 select trạng thái ở toolbar phải. Đổi trạng thái giữ tìm kiếm, vendor và
 sắp xếp, bỏ phân trang/focus và bộ lọc tiến độ phụ thuộc trạng thái đơn hàng.
@@ -1623,11 +1642,11 @@ Tài chính, Bán hàng & truy cập. Landing chọn route đầu tiên có quy�
 Tài chính giữ điều kiện AND của REPORT_FINANCE_VIEW, PRODUCT_COST_VIEW và
 PAYMENT_VIEW_ALL; không suy ra quyền tài chính từ các quyền báo cáo khác.
 
-AdminRouteWorkspace là shell dùng chung cho Sản phẩm, Báo cáo và Mua bán.
+AdminRouteWorkspace là shell dùng chung cho Sản phẩm, Báo cáo và các danh sách Vận hành.
 Shell tái sử dụng AdminManagementPage, AdminWorkspaceNavigation,
 AdminSplitWorkspace và AdminSplitResize; không có CSS recipe riêng.
 Mỗi khu vực lưu độ rộng độc lập (admin:products:menu-width:v1,
-admin:reports:menu-width:v1, admin:trading:menu-width:v1).
+admin:reports:menu-width:v1, admin:operations:menu-width:v1).
 Một h1 cho khu vực; heading nội dung là AdminWorkspaceHeading.
 BusinessListPageHeader có variant embedded để bỏ hero/card/icon tile và
 dùng heading row chung, vẫn giữ nguyên các action/callback hiện có.
@@ -1673,7 +1692,7 @@ khi thay navigation. Resize không remount nội dung form Channels.
 Thanh chính là một danh sách route phẳng: không heading Business/Storefront,
 không accordion, không submenu, không thụt lề theo nhóm. Mọi mục cùng cấp,
 thứ tự và biểu tượng nhất quán ở desktop rail, desktop mở rộng và mobile.
-Sản phẩm, Mua bán, Vận hành, Danh bạ, Báo cáo và System tiếp tục có
+Sản phẩm, Vận hành, Danh bạ, Báo cáo và System tiếp tục có
 navigation nội bộ trong workspace, không chuyển mục con trở lại sidebar.
 Thư viện ảnh website không còn là mục ở thanh chính. URL, dữ liệu media,
 quyền và các đường truy cập từ tính năng website không bị xóa; route media
@@ -1744,8 +1763,8 @@ menu điều hướng nhỏ gọn chung. Không đổi API, permission hoặc c�
 
 ### Mua bán — danh sách phẳng và trạng thái trong menu
 
-Ở Vận hành và Mua bán, trạng thái/giai đoạn nằm ngay dưới mục khu vực đang chọn,
-không tách thành nhóm ngang cấp bên ngoài menu. Mua bán dùng selectedNavigation
+Trong Vận hành, trạng thái/giai đoạn nằm ngay dưới mục khu vực đang chọn,
+không tách thành nhóm ngang cấp bên ngoài menu. Các danh sách mua bán dùng selectedNavigation
 của shared workspace; chỉ có một bản điều hướng trạng thái tại mỗi breakpoint.
 Desktop thụt một cấp với line nhẹ; màn hình hẹp giữ native select và nhãn đầy đủ.
 Giữ callback, query, quyền, reset page và các route cũ.
@@ -2243,8 +2262,9 @@ Phone title editors wrap save/cancel beneath the input. Regression coverage incl
 
 ### Navigation loading and canonical section entry (2026-11-26)
 
-The main Product and Trading navigation links go directly to the first permitted
-child returned by productEntries/tradingEntries. Keep labels, permission filtering,
+The Product link goes directly to its first permitted child. The single Operations
+link opens the operational workspace for TASK_VIEW/ADMIN, otherwise its first
+permitted trading child. Keep labels, permission filtering,
 activePaths and the mobile selector aligned; retain the old section entry routes
 for bookmarks and external links. Do not add duplicate server/client permission rules.
 
@@ -3203,3 +3223,122 @@ their own publishing flow.
 Notification policy channel cells use shared AdminSwitch for direct saving. Keep unsupported/unconfigured channels as explanatory text. Preserve the full recipient scope, server authorization, version conflict checks and audit on each save; retain prior state on failure and disable conflicting edits while a request is pending.
 
 Personal Events have a compact announcement flow: title, body and chat/role audience groups, without task deadlines, progress, checklists, object links or automatic calendar synchronization. Resolve current active TASK_VIEW/ADMIN recipients on the server at send time, deduplicate overlapping groups and grant VIEWER shares atomically. Group selection snapshots current membership; later membership changes do not silently alter existing grants. Sender must currently belong to each selected chat group. Preserve dated legacy events and calendars. Reuse the shared form dialog, button primitives, user identities and actual detail-open receipts; owner sees individual seen/unseen state, other recipients do not gain receipt access. Notification delivery follows existing channel preferences and targets selected recipient snapshots. Repeated create requests retain the request ID and cannot create duplicate events.
+
+### Unified Operations and unpaid cases (2026-12-30)
+
+The global navigation has one Vận hành entry. Its workspace contains Đơn hàng,
+Phiếu nhập, Ký gửi, Kỹ thuật, Media, Vận chuyển and Thanh toán, each filtered by
+its existing read permissions. Trading-only users retain a direct permitted
+landing; TASK_VIEW alone does not reveal financial amounts or counts. Existing
+routes, bookmarks, source editors and business commands remain valid.
+
+Use AdminRouteWorkspace/AdminWorkspaceNavigation for route-backed lists and the
+existing OperationWorkspaceLayout for in-place operational views. Both use the
+same entry catalogue, order, navigation typography, shared split geometry,
+resize behavior and `admin:operations:menu-width:v1` preference. Global menus
+never repeat Mua bán. Nested filters keep the existing flat, neutral navigation
+recipe; a count is a plain numeral, not a badge or colored status icon. On narrow
+frames use the shared native area/filter selects, with no horizontal overflow.
+
+Every Vận hành group starts with Tất cả in its selected submenu/native stage
+selector. It is a read filter, never an extra workflow state, transition or
+permission. Orders, acquisitions, consignment direction and Technical retain
+their existing All semantics. Media, Shipments and Payments add a true aggregate
+list across their existing stages; default to All when no stage is specified in
+the OPERATION hub, while explicit stage URLs and legacy spaces remain valid.
+Board views select All because their existing columns already span the stages.
+All keeps query/type filters and resets paging; switching out of Cần thu/Cần chi
+clears their stage-derived direction. Independent direction filters selected
+outside those stages remain active. Permission/financial scopes, positive-payment
+eligibility and completed-history retention stay with their existing readers.
+The Media All view exposes the existing completed-history range selector.
+
+Aggregate lists paginate the complete eligible result once on the server, with
+stable tie-breaking and matching search/status totals. Do not concatenate one
+page from every stage or re-slice an already paginated page in the browser. Keep
+per-column board pagination intact. Pending counts remain unknown. In All,
+changing a record's stage refreshes the current query without treating it as a
+record removed from the whole list or decrementing the aggregate total. Row
+commands retain their real stage/workspace ownership and existing guards. Bulk
+actions use the current visible DTOs; paging/filter changes clear stale selection
+and never submit cached row snapshots from other pages.
+
+Keep the name Vận hành. Its shared identity uses the Network glyph: a central
+coordination point connected to the business areas. Global navigation, workspace
+identity and System icon catalogue use the same OperationsGlyph export. Preserve
+the established placement-specific icon levels, strokes, colors and surfaces;
+this identity change does not turn quiet action icons into identity badges.
+
+Add Chưa thu đủ under Đơn hàng and Chưa thanh toán under Phiếu nhập, Kỹ thuật
+and Vận chuyển only when the viewer has that business's existing payment VIEW
+permission or PAYMENT_VIEW_ALL/ADMIN. Ký gửi keeps its existing Chờ quyết toán
+status and settlement flow. Media has no invented debt status or empty financial
+submenu without a linked payable source. Preserve per-scope CREATE/UPDATE/DELETE
+checks in the existing payment commands; navigation never grants those rights.
+
+Ký gửi exposes only Tất cả / Nhận ký gửi / Gửi đối tác in its nested sidebar.
+Do not stack a second full lifecycle menu beneath the direction choices. Keep
+all existing lifecycle values, including Chờ quyết toán, in one compact native
+status selector in the list toolbar. Use AdminIconSelect showValue so the current
+status remains readable, with the same quiet/focus/touch behavior as other toolbar
+controls. On mobile the selector follows the shared list-controls disclosure;
+the sidebar keeps only the native direction selector. Changing direction retains
+status/search; changing status or submitting search retains direction and other
+list scope, removes detail/create parameters and resets paging. History restores
+both the status selector and search text. Lifecycle commands, financial visibility,
+settlement behavior and permissions stay with their existing domain owners.
+
+Route-backed Đơn hàng/Phiếu nhập/Ký gửi lists own local Next loading boundaries.
+While their data streams, reuse TradingWorkspace for the permission-filtered
+menu, nested stages, native selects and saved split width. Keep the shared admin
+top navigation mounted; show AdminNavigationLoading embedded only in the content
+pane, with parent-owned gutters. Ordinary same-tab route transitions must not replace the workspace
+with the admin-wide loading surface or request a new document. Pending frames
+retain authorized financial menu labels without fetching counts or displaying
+invented totals. The committed page remains the sole owner of those count reads;
+existing page/API guards and business commands remain unchanged.
+
+Unpaid membership is financial and independent of workflow stage. Read canonical
+positive UNPAID Payment records with the same business-scope ownership predicates
+as the central payment reader. Group by order/acquisition/shipment; Technical
+payments for multiple TIs and direct service payments group under their SR.
+Distinct SRs with identical watch titles remain distinct cases. Shipment payments
+that also reference an order belong to Shipment, preventing duplicate attribution.
+Normalize valid shipment UUID identities; retain unresolved source identities
+rather than silently dropping an outstanding payment. Do not infer debt from a
+workflow being DONE, estimated cost, missing cost or lack of a payment record.
+
+One list row represents one case. Partial settlement retains the case while a
+positive UNPAID record remains; settling or cancelling its final outstanding
+record removes it only from the unpaid view. PAID, COLLECTED, REFUNDED, CANCELED,
+zero and negative rows do not enter this view. Never label an unpriced/no-payment
+case as paid. Backend aggregation keeps decimal amounts exact and separates every
+currency and IN/OUT direction; do not net receivables against payables or convert
+currencies. The UI uses passive AdminMoney and explicit Cần thu/Cần chi (Còn thiếu
+for unknown direction), with no new financial lifecycle, ledger or write action.
+
+The page and API reuse authorizePaymentOwner's VIEW guard. Invalid areas fail
+closed; API reads are private/no-store, parameterized and bounded to 20 records
+by default, at most 50. Case totals and menu counts come from SQL grouping, never
+from the loaded page or search result length. Search/pagination retain a separate
+unfiltered case count. Missing/failed counts stay unknown, and a read failure
+shows retry rather than an empty/paid state. Queries are SELECT only: no cycle
+creation, projection repair, schema migration or settlement side effect.
+
+Rows retain the shared flat table, thumbnail fallback, readable title, one quiet
+reference/count band and an amount column. On phones keep identity and debt in
+adjacent columns, omit repeated desktop labels and the update timestamp, and
+truncate reference/title as needed without hiding amounts or their currency.
+Opening a case uses AdminContentDialog and a separately paginated list of the
+actual outstanding payments. Show a TI description when available; recipient
+text comes from the payment, never a later reassignment of its source TI.
+
+Xử lý thanh toán links to the existing central payment workflow using the exact
+Payment ID and its direction, with prefetch disabled. Unknown-direction legacy
+records stay visible with Cần xác định thu/chi instead of guessing a settlement
+shortcut. The new view never
+submits or duplicates a settlement command. Returning/refreshing reads current
+membership; focus refresh belongs to the visible list or detail, not both, and
+there is no interval polling. Abort superseded requests and do not render an old
+area/case response under a newly selected one. Technical stage links use validated
+`tiCaseScope` (ALL/INSPECT/PROCESSING/DONE) and the same existing list state.

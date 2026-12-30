@@ -1,5 +1,6 @@
 "use client";
 import { AdminFormSection } from "@/domains/shared/ui/admin-design-contract/AdminFormSection";
+import { AdminRequiredMark } from "@/domains/shared/ui/admin-design-contract/AdminRequiredMark";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useEffect } from "react";
@@ -9,10 +10,10 @@ export function cx(...parts: Array<string | false | null | undefined>) {
     return parts.filter(Boolean).join(" ");
 }
 
-export function FieldLabel({ children }: { children: React.ReactNode }) {
+export function FieldLabel({ children, required = false, htmlFor }: { children: React.ReactNode; required?: boolean; htmlFor?: string }) {
     return (
-        <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">
-            {children}
+        <label htmlFor={htmlFor} className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">
+            {children}{required && <AdminRequiredMark />}
         </label>
     );
 }

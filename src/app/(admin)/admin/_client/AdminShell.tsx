@@ -1,4 +1,5 @@
 "use client";
+import {OperationsNavigationProvider} from "@/domains/shared/ui/navigation/OperationsNavigationProvider";
 import {SystemHealthProvider} from "@/domains/system/client/SystemHealthProvider";
 import {canViewSystemHealth} from "@/domains/system/shared/system-health";
 import {AdminWorkspaceCreationPolicy} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
@@ -72,7 +73,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
     }
 
     return (
-        <SystemHealthProvider key={user.id} userId={user.id} allowed={canViewSystemHealth(user)}><MobileBusinessProvider navigationInShell key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls menuItem label="Thông báo chat"/>}><UserActivityHeartbeat/><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
+        <SystemHealthProvider key={user.id} userId={user.id} allowed={canViewSystemHealth(user)}><OperationsNavigationProvider actor={user}><MobileBusinessProvider navigationInShell key={user.id} permissions={user.permissions} admin={Boolean(user.roles?.includes("ADMIN"))} pushControls={<BenPushControls menuItem label="Thông báo chat"/>}><UserActivityHeartbeat/><AuthSessionKeeper/><AdminNavigationProfileProvider userId={user.id}><AdminNavigationHistoryProvider>
         {isEmbedded || isBenWorkList || isBenWatchList || isBenMediaList || isBenMediaEditor ? <main className="min-h-[100dvh] min-w-0 bg-slate-50">
             {mobileBusiness&&!isBenWatchList&&!isBenMediaList&&<div className="min-[761px]:hidden"><MobileChatReturn className="mx-4"/></div>}{children}
             
@@ -104,7 +105,7 @@ export default function AdminShell({ user, children, assistantSimulation = false
         </div>
         {(isWorkWorkspace||mobileBusiness&&mobileSection&&(isBenWatchList||isBenMediaList||isTechnicianWorkspace))&&<BusinessNavigation userId={user.id} active={isWorkWorkspace?(searchParams.get("section")==="work"?"work":"messages"):mobileSection!}/>}
         {(isWorkWorkspace||mobileBusiness)&&<BenPwaRuntime/>}
-        </AdminNavigationHistoryProvider></AdminNavigationProfileProvider></MobileBusinessProvider></SystemHealthProvider>
+        </AdminNavigationHistoryProvider></AdminNavigationProfileProvider></MobileBusinessProvider></OperationsNavigationProvider></SystemHealthProvider>
     );
 }
 
