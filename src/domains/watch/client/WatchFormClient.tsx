@@ -2030,9 +2030,7 @@ export default function WatchFormClient({
           </div>
 
           <div className="min-w-0 bg-white">
-            {activeMediaSection === "basic" ? (
-              {basicSection}
-            ) : null}
+            {activeMediaSection === "basic" ? basicSection : null}
             {activeMediaSection === "content" ? (
               <div ref={contentRef}>
                 {mediaDraft?.productId === values.productId && <BenContentPreview draft={mediaDraft.draft} onDismiss={() => setMediaDraft(undefined)} />}

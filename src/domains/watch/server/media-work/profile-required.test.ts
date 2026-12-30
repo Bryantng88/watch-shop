@@ -43,9 +43,11 @@ for (const [label, omit] of omissions) test(`saved-data guard rejects missing ${
 test("drafts stay writable without profile data; completion succeeds only from the saved valid profile", async () => {
   const f = fixture();
   const draft = await saveWatchMediaWorkDraftFromQueueItem({ bindingId: "binding", parts: { profile: false } }, f.db);
-  assert.equal("parts" in draft && draft.parts.profile, false); assert.equal(f.reads.length, 0); assert.equal(f.writes.length, 2);
+  assert.ok("parts" in draft && draft.parts);
+  assert.equal(draft.parts.profile, false); assert.equal(f.reads.length, 0); assert.equal(f.writes.length, 2);
   const completed = await saveWatchMediaWorkDraftFromQueueItem({ bindingId: "binding", parts: { profile: true } }, f.db);
-  assert.equal("parts" in completed && completed.parts.profile, true); assert.equal(f.reads.length, 1); assert.equal(f.writes.length, 4);
+  assert.ok("parts" in completed && completed.parts);
+  assert.equal(completed.parts.profile, true); assert.equal(f.reads.length, 1); assert.equal(f.writes.length, 4);
 });
 test("the existing saved watch-title requirement still applies", async () => {
   const watch = savedWatch(); watch.product.title = " "; const f = fixture(watch);
