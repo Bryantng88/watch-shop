@@ -569,7 +569,14 @@ export default function WatchFormClient({
       setProfileValidationAttempted(true);
       setActiveMediaSection("basic");
       notify.error({ title: "Chưa đủ thông tin bắt buộc", message: watchProfileCompletionMessage(requiredProfileIssues) });
-      requestAnimationFrame(() => basicRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => {
+        const root = basicRef.current;
+        const focusInvalid = () => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        if (root && !root.querySelector('[aria-invalid="true"]')) {
+          root.querySelector<HTMLButtonElement>('button[aria-expanded="false"][aria-controls]')?.click();
+          requestAnimationFrame(focusInvalid);
+        } else focusInvalid();
+      });
       return;
     }
     mediaSaveInFlight.current = true;
