@@ -13,7 +13,7 @@ const detailStyle = {
   "--detail-line": f.colors.divider, "--detail-focus": f.colors.focusSurface, "--detail-link": f.colors.link,
   "--detail-success": f.colors.success, "--detail-success-soft": f.colors.successSurface, "--detail-danger": f.colors.danger, "--detail-border": f.colors.controlBorder, "--detail-soft": f.colors.softSurface, "--detail-canvas": f.colors.canvas, "--detail-ring": f.colors.focusRing,
 } as CSSProperties;
-/** Record pages own one centered frame. Dialogs/portals are never contained. */
+/** Standalone records own the frame; workspace parents supply gutters. Portals stay uncontained. */
 export function AdminDetailPage({ children, surface = "plain", emphasis = false, grouped = false, layout = "page" }: { children: ReactNode; surface?: "plain" | "record"; emphasis?: boolean; grouped?: boolean; layout?: "page" | "workspace" }) {
   const pageRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
