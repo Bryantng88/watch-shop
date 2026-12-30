@@ -1,0 +1,66 @@
+name: Unified Operations and unpaid cases
+on:
+  pull_request:
+    paths:
+      - 'src/domains/payment/**'
+      - 'src/domains/shared/ui/navigation/**'
+      - 'src/domains/shared/ui/admin-design-contract/admin-route-title.ts'
+      - 'src/domains/trading/**'
+      - 'src/domains/coordination/ui/**'
+      - 'src/app/(admin)/admin/_client/**'
+      - 'src/app/(admin)/admin/coordination/unpaid/**'
+      - 'src/app/api/admin/payments/unpaid-cases/**'
+      - 'scripts/check-unpaid-cases.cjs'
+      - 'scripts/check-unified-operations-ui.cjs'
+      - 'scripts/unified-operations/**'
+      - 'scripts/check-admin-navigation.cjs'
+      - 'scripts/check-trading-workspace.cjs'
+      - 'scripts/check-section-workspaces.cjs'
+      - 'docs/design/admin-ui-language-contract.md'
+      - '.github/workflows/unified-operations.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unpaid-cases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: unpaid_cases_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      UNPAID_CASES_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/unpaid_cases_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/unpaid_cases_test
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: node scripts/check-unpaid-cases.cjs --sql
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run check:interaction-latency
+      - run: npm install --prefix /tmp/unified-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/unified-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-unified-operations-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/unified-browser/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-operations-preview
+          path: .generated/unified-operations

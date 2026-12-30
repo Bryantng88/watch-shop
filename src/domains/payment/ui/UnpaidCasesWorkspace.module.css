@@ -1,0 +1,11 @@
+.title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:20px;font-weight:600;color:var(--admin-color-text,#0f172a)}
+.balances{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+.amount{font-size:14px;font-weight:500}
+@media(max-width:767px){
+ .list :global(table[data-mobile="stack"]>tbody>tr:not([data-expanded])){grid-template-columns:minmax(0,1fr) minmax(108px,auto);column-gap:8px;align-items:center;padding:12px 0}
+ .list :global(table[data-mobile="stack"]>tbody>tr>td[data-primary]){grid-column:1;grid-row:1;padding:0}
+ .list :global(table[data-mobile="stack"]>tbody>tr>td[data-label="Còn thiếu"]){grid-column:2;grid-row:1;padding:0;text-align:right}
+ .list :global(table[data-mobile="stack"]>tbody>tr>td[data-label="Cập nhật"]),.list :global(table[data-mobile="stack"]>tbody>tr>td[data-label]:not([data-primary])::before){display:none}
+ .list :global(td[data-primary] button){gap:8px}
+ .amount{font-size:12px;line-height:18px}
+}
