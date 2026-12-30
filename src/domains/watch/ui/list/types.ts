@@ -155,7 +155,16 @@ export type WatchRow = {
     };
 };
 
+export type WatchListPriceTotal = { amount: string | null; pricedCount: number };
+export type WatchListPriceTotals = {
+    currency: "VND";
+    matchedCount: number;
+    sale: WatchListPriceTotal;
+    cost?: WatchListPriceTotal;
+};
+
 export type WatchListResult = {
+    priceTotals?: WatchListPriceTotals;
     saleCounts?: import("../../shared/watch-sale-menu-counts").WatchSaleMenuCounts;
     items: WatchRow[];
     total: number;
@@ -167,6 +176,9 @@ export type WatchListResult = {
 };
 
 export type WatchListFilters = {
+    /** Server adapters opt in; includeCostTotals is derived from verified permissions. */
+    withPriceTotals?: boolean;
+    includeCostTotals?: boolean;
     audienceSegment?: "MEN" | "WOMEN" | "UNISEX";
     view?: WatchListView;
     subFilter?: WatchListSubFilter;

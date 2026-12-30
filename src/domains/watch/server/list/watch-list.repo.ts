@@ -624,12 +624,12 @@ export async function listAdminWatches(
   const orderBy = buildSort(normalizedInput.sort);
 
   const shouldLoadMeta = normalizedInput.meta === "full";
-  const shouldLoadTotal = shouldLoadMeta || normalizedInput.withTotal;
+  const shouldLoadTotal = shouldLoadMeta || normalizedInput.withTotal || normalizedInput.withPriceTotals;
   const rowTake = shouldLoadMeta
     ? normalizedInput.pageSize
     : normalizedInput.pageSize + 1;
 
-  const [rawRows, total, summaryMeta, counts, subCounts] = await Promise.all([
+  const [rawRows, total, summaryMeta, counts, subCounts, priceAggregate] = await Promise.all([
     perfStep("watch-list-repo", "watchFindMany", () =>
       prisma.watch.findMany({
         where: listWhere,
@@ -658,6 +658,13 @@ export async function listAdminWatches(
       ? perfStep("watch-list-repo", "subCounts", () =>
         getWatchListSubCounts(normalizedInput)
       )
+      : Promise.resolve(null),
+    normalizedInput.withPriceTotals
+      ? perfStep("watch-list-repo", "priceTotals", () => prisma.watchPrice.aggregate({
+        where: { watch: { is: listWhere } },
+        _sum: { salePrice: true, ...(normalizedInput.includeCostTotals === true ? { costPrice: true } : {}) },
+        _count: { salePrice: true, ...(normalizedInput.includeCostTotals === true ? { costPrice: true } : {}) },
+      }))
       : Promise.resolve(null),
   ]);
 
@@ -703,6 +710,12 @@ export async function listAdminWatches(
   });
 
   return {
+    ...(priceAggregate ? { priceTotals: {
+      currency: "VND" as const,
+      matchedCount: resolvedTotal,
+      sale: { amount: priceAggregate._sum.salePrice?.toString() ?? null, pricedCount: priceAggregate._count.salePrice },
+      ...(normalizedInput.includeCostTotals === true ? { cost: { amount: priceAggregate._sum.costPrice?.toString() ?? null, pricedCount: priceAggregate._count.costPrice ?? 0 } } : {}),
+    } } : {}),
     items,
     total: resolvedTotal,
     page: normalizedInput.page,

@@ -8,6 +8,7 @@ import {
 import type {
   WatchListCounts,
   WatchListResult,
+  WatchListPriceTotals,
   WatchListSubCounts,
   WatchListSubFilter,
 } from "@/domains/watch/ui/list/types";
@@ -401,6 +402,32 @@ async function countRows(db: DB, input: NormalizedProjectionInput) {
   return Number(rows[0]?.count ?? 0);
 }
 
+/** Same filtered set as the list, before LIMIT/OFFSET. Decimal sums stay strings. */
+export function watchListPriceTotalsSql(input: WatchListProjectionQueryInput) {
+  const normalized = normalizeInput(input);
+  const sale = Prisma.sql`("dataJson"->'row'->>'salePrice')::numeric`;
+  const cost = Prisma.sql`("dataJson"->'row'->>'costPrice')::numeric`;
+  return Prisma.sql`
+    SELECT COUNT(*)::bigint AS "matchedCount",
+      SUM(${sale})::text AS "saleAmount", COUNT(${sale})::bigint AS "saleCount"
+      ${input.includeCostTotals === true ? Prisma.sql`, SUM(${cost})::text AS "costAmount", COUNT(${cost})::bigint AS "costCount"` : Prisma.empty}
+    FROM "ProjectionRecord" WHERE ${whereSql(normalized)}
+  `;
+}
+
+async function priceTotals(db: DB, input: NormalizedProjectionInput): Promise<WatchListPriceTotals> {
+  const [row] = await dbOrTx(db).$queryRaw<Array<{
+    matchedCount: bigint; saleAmount: string | null; saleCount: bigint;
+    costAmount?: string | null; costCount?: bigint;
+  }>>(watchListPriceTotalsSql(input));
+  if (!row) throw Error("Unavailable watch price totals");
+  return {
+    currency: "VND", matchedCount: Number(row.matchedCount),
+    sale: { amount: row.saleAmount, pricedCount: Number(row.saleCount) },
+    ...(input.includeCostTotals === true ? { cost: { amount: row.costAmount ?? null, pricedCount: Number(row.costCount ?? 0) } } : {}),
+  };
+}
+
 async function viewCounts(db: DB, input: NormalizedProjectionInput): Promise<WatchListCounts> {
   const rows = await dbOrTx(db).$queryRaw<Array<{ status: string | null; count: bigint }>>(
     Prisma.sql`
@@ -475,7 +502,7 @@ export async function listWatchListProjection(
     ? normalized.pageSize + 1
     : normalized.pageSize;
   const shouldCount = normalized.withTotal || normalized.meta === "full";
-  const [rows, exactTotal, saleCounts] = await Promise.all([
+  const [rows, exactTotal, saleCounts, totals] = await Promise.all([
     dbOrTx(db).$queryRaw<Array<{ dataJson: unknown }>>(
       Prisma.sql`
         SELECT "dataJson"
@@ -486,17 +513,18 @@ export async function listWatchListProjection(
         OFFSET ${offset}
       `,
     ),
-    shouldCount ? countRows(db, normalized) : Promise.resolve(null),
+    shouldCount && !normalized.withPriceTotals ? countRows(db, normalized) : Promise.resolve(null),
     getWatchSaleMenuCounts(db, normalized),
+    normalized.withPriceTotals ? priceTotals(db, normalized) : Promise.resolve(undefined),
   ]);
   const data = dataFromRows(rows);
   const hasNextPage = normalized.meta === "lite" && data.length > normalized.pageSize;
   const pageData = hasNextPage ? data.slice(0, normalized.pageSize) : data;
-  const total = shouldCount
+  const total = totals?.matchedCount ?? (shouldCount
     ? exactTotal ?? 0
     : normalized.meta === "lite"
     ? offset + pageData.length + (hasNextPage ? 1 : 0)
-    : await countRows(db, normalized);
+    : await countRows(db, normalized));
   const [counts, summary] = normalized.meta === "full"
     ? await Promise.all([
       viewCounts(db, normalized),
@@ -509,10 +537,11 @@ export async function listWatchListProjection(
       ...item.row,
       ...(item.v2Row ? { v2Row: item.v2Row } : {}),
     })),
+    ...(totals ? { priceTotals: totals } : {}),
     total,
     page: normalized.page,
     pageSize: normalized.pageSize,
-    totalPages: normalized.withTotal || normalized.meta === "full"
+    totalPages: normalized.withPriceTotals || normalized.withTotal || normalized.meta === "full"
       ? Math.max(1, Math.ceil(total / normalized.pageSize))
       : Math.max(normalized.page, normalized.page + (hasNextPage ? 1 : 0)),
     saleCounts,

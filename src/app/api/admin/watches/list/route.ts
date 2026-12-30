@@ -87,21 +87,21 @@ function buildWatchListInput(req: NextRequest) {
 export async function GET(req: NextRequest) {
     try {
         const user = await requirePermission(PERMISSIONS.PRODUCT_VIEW);
+        const canViewCost =
+            user.roles.includes("ADMIN") ||
+            user.permissions.includes(PERMISSIONS.PRODUCT_COST_VIEW);
 
-        const input = buildWatchListInput(req);
+        // Never accept cost visibility from query parameters.
+        const input = { ...buildWatchListInput(req), withPriceTotals: true, includeCostTotals: canViewCost };
         const consistency = req.nextUrl.searchParams.get("consistency");
         const result = consistency === "source"
             ? await listAdminWatches(input)
             : await getAdminWatchList(input);
 
-        const canViewCost =
-            user.roles.includes("ADMIN") ||
-            user.permissions.includes(PERMISSIONS.PRODUCT_COST_VIEW);
-
         return NextResponse.json({
             ok: true,
             data: serialize(canViewCost ? result : scrubWatchListSensitivePrices(result)),
-        });
+        }, { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {
         console.error("[WATCH_LIST_API_ERROR]", error);
 
