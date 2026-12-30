@@ -540,12 +540,23 @@ export async function queryMediaOperationBoardProjection(
   input: {
     requestedStage?: MediaOperationBoardStage | null;
     query?: string;
+    pagination?: "columns" | "global";
+    workflowStatus?: string;
+    sort?: string;
     page: number;
     pageSize: number;
     doneRetentionDays?: number | null;
   },
 ) {
   const query = (input.query ?? "").trim().toLocaleLowerCase("vi");
+  const global = input.pagination === "global";
+  const workflowStatus = global && input.workflowStatus && input.workflowStatus !== "ALL" ? input.workflowStatus : null;
+  const globalOrder = input.sort === "UPDATED_ASC" ? Prisma.sql`COALESCE("dataJson"->>'updatedAt', '') ASC, "entityId" ASC`
+    : input.sort === "TITLE_ASC" ? Prisma.sql`COALESCE("dataJson"->>'title', '') ASC, "entityId" ASC`
+    : input.sort === "TITLE_DESC" ? Prisma.sql`COALESCE("dataJson"->>'title', '') DESC, "entityId" ASC`
+    : Prisma.sql`CASE "status" WHEN 'PHOTOGRAPHY' THEN 10 WHEN 'MEDIA_PROCESSING' THEN 20 WHEN 'PUBLISH' THEN 30 ELSE 40 END, COALESCE("dataJson"->>'updatedAt', '') DESC, "entityId" ASC`;
+  const stageRank = global ? Prisma.sql`0` : Prisma.sql`ROW_NUMBER() OVER (PARTITION BY "status" ORDER BY "sortAt" DESC NULLS LAST, "updatedAt" DESC, "entityId" ASC)`;
+  const globalRank = global ? Prisma.sql`ROW_NUMBER() OVER (ORDER BY ${globalOrder})` : Prisma.sql`0`;
   const offset = (input.page - 1) * input.pageSize;
   const doneCutoff = operationBoardDoneCutoff(input.doneRetentionDays);
   const rows = await dbOrTx(db).$queryRaw<Array<{
@@ -569,10 +580,11 @@ export async function queryMediaOperationBoardProjection(
         OR ${doneCutoff}::timestamptz IS NULL
         OR COALESCE("sortAt", "updatedAt") >= ${doneCutoff})
         AND (${query} = '' OR strpos(lower(concat_ws(' ', "dataJson"->>'title', "dataJson"->>'sku', "dataJson"->>'id')), ${query}) > 0)
+        AND (${workflowStatus}::text IS NULL OR (${workflowStatus} = 'OPEN' AND "status" <> 'DONE') OR (CASE WHEN "status" = 'DONE' THEN 'DONE' ELSE 'IN_PROGRESS' END) = ${workflowStatus})
     ),
     ranked AS (
       SELECT "status", "dataJson",
-        ROW_NUMBER() OVER (PARTITION BY "status" ORDER BY "sortAt" DESC NULLS LAST, "updatedAt" DESC, "entityId" ASC) AS rn
+        ${stageRank} AS rn, ${globalRank} AS global_rn
       FROM eligible
     ),
     totals AS (
@@ -580,12 +592,11 @@ export async function queryMediaOperationBoardProjection(
     ),
     selected AS (
       SELECT "status", "dataJson" FROM ranked
-      WHERE (
-        ${input.requestedStage ?? null}::text IS NULL AND rn <= ${input.pageSize}
-      ) OR (
-        "status" = ${input.requestedStage ?? null}
-        AND rn > ${offset} AND rn <= ${offset + input.pageSize}
-      )
+      WHERE (${global} AND global_rn > ${offset} AND global_rn <= ${offset + input.pageSize})
+        OR (NOT ${global} AND (
+          (${input.requestedStage ?? null}::text IS NULL AND rn <= ${input.pageSize})
+          OR ("status" = ${input.requestedStage ?? null} AND rn > ${offset} AND rn <= ${offset + input.pageSize})
+        ))
     )
     SELECT 'ROW'::text AS kind, "status", "dataJson", 0::bigint AS total FROM selected
     UNION ALL
@@ -652,3 +663,4 @@ export async function buildMediaOperationBoardRow(...[db,...args]:Parameters<typ
 export async function buildMediaPostOperationBoardRow(...[db,...args]:Parameters<typeof buildMediaPostOperationBoardRowUnpublished>){
  return atomicProjectionUpdate(db,MEDIA_OPERATION_BOARD_PROJECTION_KEY,tx=>buildMediaPostOperationBoardRowUnpublished(tx,...args));
 }
+

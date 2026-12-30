@@ -23,6 +23,9 @@ type Props = {
     onBrandsChange: (brands: BrandOption[]) => void;
     onChange: (brandId: string) => void;
     onSuggestionHandled?: () => void;
+    required?: boolean;
+    controlId?: string;
+    error?: string;
 };
 
 function mergeBrands(current: BrandOption[], incoming: BrandOption[]) {
@@ -49,6 +52,9 @@ export default function WatchBrandField({
     onBrandsChange,
     onChange,
     onSuggestionHandled,
+    required = false,
+    controlId,
+    error,
 }: Props) {
     const notify = useNotify();
     const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -146,7 +152,7 @@ export default function WatchBrandField({
     return (
         <div ref={wrapperRef} className="relative">
             <div className="flex items-center justify-between gap-3">
-                <FieldLabel>Brand</FieldLabel>
+                <FieldLabel required={required} htmlFor={controlId}>Brand</FieldLabel>
 
                 {!creating ? (
                     <AdminButton variant="contextual" density="compact"
@@ -164,8 +170,11 @@ export default function WatchBrandField({
             </div>
 
             <AdminButton variant="contextual"
+                id={controlId}
                 type="button"
                 aria-label="Chọn brand"
+                aria-invalid={Boolean(error) || undefined}
+                aria-describedby={error ? `${controlId}-error` : required ? `${controlId}-required` : undefined}
                 aria-expanded={open}
                 onClick={() => setOpen((prev) => !prev)}
                 className="flex h-10 w-full items-center justify-between gap-2 border-0 border-b border-slate-200 bg-transparent px-0 text-left text-sm text-slate-900 outline-none transition hover:border-slate-400 focus-visible:border-blue-500 focus-visible:ring-0 [@media(pointer:coarse)]:min-h-11"
@@ -175,6 +184,8 @@ export default function WatchBrandField({
                 </span>
                 <Search className="h-4 w-4 shrink-0 text-slate-400" />
             </AdminButton>
+            {required && <span id={`${controlId}-required`} className="sr-only">Bắt buộc để hoàn tất mục Thông tin.</span>}
+            {error && <p id={`${controlId}-error`} className="mt-1 text-xs text-rose-700">{error}</p>}
 
             {!value && suggestedName.trim() ? (
                 <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">

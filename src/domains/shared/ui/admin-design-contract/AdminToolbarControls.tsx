@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { AdminButton } from "./AdminButton";
 
 /** The same quiet refresh target for every workspace toolbar. */
@@ -18,13 +18,14 @@ export function AdminIconViewSwitch({ value, items, onChange }: { value?: string
   </div>;
 }
 
-/** Native select keeps keyboard/mobile behavior while the toolbar shows only its icon. */
-export function AdminIconSelect({ label, value, options, icon, onChange, disabled = false }: { disabled?: boolean; label: string; value: string; options: { value: string; label: string }[]; icon: ReactNode; onChange: (value: string) => void }) {
+/** Native keyboard/mobile select; optionally show the selected value beside its icon. */
+export function AdminIconSelect({ label, value, options, icon, onChange, disabled = false, showValue = false }: { showValue?: boolean; disabled?: boolean; label: string; value: string; options: { value: string; label: string }[]; icon: ReactNode; onChange: (value: string) => void }) {
   const active = value !== options[0]?.value;
   const selected = options.find(option => option.value === value)?.label ?? "";
-  return <label title={`${label}: ${selected}`} className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 focus-within:ring-2 focus-within:ring-blue-400 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 ${active ? "text-blue-700" : "text-slate-600"}`}>
+  return <label title={`${label}: ${selected}`} className={`relative inline-flex h-8 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 focus-within:ring-2 focus-within:ring-blue-400 [@media(pointer:coarse)]:h-11 ${showValue ? "min-w-0 max-w-full gap-2 px-2 text-xs font-medium" : "w-8 [@media(pointer:coarse)]:w-11"} ${active ? "text-blue-700" : "text-slate-600"}`}>
     <span aria-hidden="true">{icon}</span>
-    {active && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-blue-600" />}
+    {showValue && <><span aria-hidden="true" className="min-w-0 truncate">{selected}</span><ChevronDown size={14} aria-hidden="true" className="shrink-0" /></>}
+    {active && !showValue && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-blue-600" />}
     <select aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
   </label>;
 }

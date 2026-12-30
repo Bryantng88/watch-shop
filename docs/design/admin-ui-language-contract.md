@@ -764,6 +764,23 @@ chung, giải thích một lần; required/error có semantics thật. Helper c�
 lỗi ở ngay field, rose-700, `aria-invalid`/`aria-describedby`, focus field lỗi đầu
 sau submit. Form error tổng hợp không xóa giá trị đã nhập.
 
+Watch profile completion uses the shared `AdminRequiredMark` (`*`, rose-700,
+aria-hidden) beside each required label. Explain the mark once above the form:
+required to complete Thông tin; incomplete drafts can still be saved. The eight
+required fields are Brand, Model, Năm sản xuất, Phong cách, Loại máy, Đường kính
+vỏ (mm), Dáng vỏ and at least one Trang đăng / xuất bản. Reference, nickname,
+prices and other specifications remain optional for this completion rule.
+Labels target their controls; native controls expose aria-required, invalid
+controls reference inline errors, and the custom Brand picker announces its
+completion requirement through an associated description. Do not add native
+required constraints that block Lưu tạm. Hoàn tất mục validates before sending
+save/progress commands, preserves entered values, and focuses the first invalid
+control. Reuse the same pure requirements on persisted data in the Watch domain
+before recording profile completion and before completing the Media workspace;
+a saved completion flag alone does not authorize incomplete profile data. Case
+diameter must be a finite positive number; approximate years such as 1980s are
+accepted. These checks do not change permissions, prices or storefront switches.
+
 Read-only là giá trị văn bản có label, không input disabled giả form. Nếu cần giữ
 control để so sánh, dùng readonly đúng semantics. Dữ liệu nhạy cảm/không đủ quyền
 không được đưa vào DOM rồi che bằng CSS. Computed field ghi rõ nguồn/tự tính.
@@ -3266,12 +3283,63 @@ never repeat Mua bán. Nested filters keep the existing flat, neutral navigation
 recipe; a count is a plain numeral, not a badge or colored status icon. On narrow
 frames use the shared native area/filter selects, with no horizontal overflow.
 
+Every Vận hành group starts with Tất cả in its selected submenu/native stage
+selector. It is a read filter, never an extra workflow state, transition or
+permission. Orders, acquisitions, consignment direction and Technical retain
+their existing All semantics. Media, Shipments and Payments add a true aggregate
+list across their existing stages; default to All when no stage is specified in
+the OPERATION hub, while explicit stage URLs and legacy spaces remain valid.
+Board views select All because their existing columns already span the stages.
+All keeps query/type filters and resets paging; switching out of Cần thu/Cần chi
+clears their stage-derived direction. Independent direction filters selected
+outside those stages remain active. Permission/financial scopes, positive-payment
+eligibility and completed-history retention stay with their existing readers.
+The Media All view exposes the existing completed-history range selector.
+
+Aggregate lists paginate the complete eligible result once on the server, with
+stable tie-breaking and matching search/status totals. Do not concatenate one
+page from every stage or re-slice an already paginated page in the browser. Keep
+per-column board pagination intact. Pending counts remain unknown. In All,
+changing a record's stage refreshes the current query without treating it as a
+record removed from the whole list or decrementing the aggregate total. Row
+commands retain their real stage/workspace ownership and existing guards. Bulk
+actions use the current visible DTOs; paging/filter changes clear stale selection
+and never submit cached row snapshots from other pages.
+
+Keep the name Vận hành. Its shared identity uses the Network glyph: a central
+coordination point connected to the business areas. Global navigation, workspace
+identity and System icon catalogue use the same OperationsGlyph export. Preserve
+the established placement-specific icon levels, strokes, colors and surfaces;
+this identity change does not turn quiet action icons into identity badges.
+
 Add Chưa thu đủ under Đơn hàng and Chưa thanh toán under Phiếu nhập, Kỹ thuật
 and Vận chuyển only when the viewer has that business's existing payment VIEW
 permission or PAYMENT_VIEW_ALL/ADMIN. Ký gửi keeps its existing Chờ quyết toán
 status and settlement flow. Media has no invented debt status or empty financial
 submenu without a linked payable source. Preserve per-scope CREATE/UPDATE/DELETE
 checks in the existing payment commands; navigation never grants those rights.
+
+Ký gửi exposes only Tất cả / Nhận ký gửi / Gửi đối tác in its nested sidebar.
+Do not stack a second full lifecycle menu beneath the direction choices. Keep
+all existing lifecycle values, including Chờ quyết toán, in one compact native
+status selector in the list toolbar. Use AdminIconSelect showValue so the current
+status remains readable, with the same quiet/focus/touch behavior as other toolbar
+controls. On mobile the selector follows the shared list-controls disclosure;
+the sidebar keeps only the native direction selector. Changing direction retains
+status/search; changing status or submitting search retains direction and other
+list scope, removes detail/create parameters and resets paging. History restores
+both the status selector and search text. Lifecycle commands, financial visibility,
+settlement behavior and permissions stay with their existing domain owners.
+
+Route-backed Đơn hàng/Phiếu nhập/Ký gửi lists own local Next loading boundaries.
+While their data streams, reuse TradingWorkspace for the permission-filtered
+menu, nested stages, native selects and saved split width. Keep the shared admin
+top navigation mounted; show AdminNavigationLoading embedded only in the content
+pane, with parent-owned gutters. Ordinary same-tab route transitions must not replace the workspace
+with the admin-wide loading surface or request a new document. Pending frames
+retain authorized financial menu labels without fetching counts or displaying
+invented totals. The committed page remains the sole owner of those count reads;
+existing page/API guards and business commands remain unchanged.
 
 Unpaid membership is financial and independent of workflow stage. Read canonical
 positive UNPAID Payment records with the same business-scope ownership predicates

@@ -1,4 +1,5 @@
 "use client";
+import { OperationsGlyph } from "@/domains/shared/ui/icons/SystemIdentityIcon";
 import {adminSectionDestination} from "@/domains/shared/ui/navigation/admin-section-destination";
 import {useInternalChat} from "@/domains/internal-chat/ui/chat-store";
 import Link from "next/link";
@@ -12,7 +13,6 @@ import {
     Package,
     Menu,
     LogOut,
-    Workflow,
     Settings,
     PanelLeftClose,
     PanelLeftOpen,
@@ -63,7 +63,7 @@ const DESKTOP_SIDEBAR_STORAGE_KEY = "admin-sidebar:expanded";
 const NAV: NavItem[] = [
     { type: "item", href: "/admin/dashboard", label: "Trang chủ", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
     { type: "item", href: "/admin/products", label: "Sản phẩm", icon: Package, permissionsAny: [...PRODUCT_READ_PERMISSIONS], activePaths: PRODUCT_ROUTES },
-    { type: "item", href: "/admin/coordination/operation", label: "Vận hành", icon: Workflow, permissionsAny: [...OPERATIONS_READ_PERMISSIONS], activePaths: OPERATIONS_ROUTES },
+    { type: "item", href: "/admin/coordination/operation", label: "Vận hành", icon: OperationsGlyph, permissionsAny: [...OPERATIONS_READ_PERMISSIONS], activePaths: OPERATIONS_ROUTES },
     { type: "item", href: "/admin/directory", label: "Danh bạ", icon: ContactRound, permissionsAny: [...DIRECTORY_READ_PERMISSIONS], activePaths: DIRECTORY_ROUTES },
     { type: "item", href: "/admin/personal-work", label: "Quản lý công việc", icon: CalendarCheck2, permission: PERMISSIONS.TASK_VIEW },
     { type: "item", href: "/admin/reports", label: "Báo cáo", icon: BarChart3, permissionsAny: [...REPORT_READ_PERMISSIONS], activePaths: REPORT_ROUTES },

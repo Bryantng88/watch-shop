@@ -11,12 +11,12 @@ export function useOperationsNavigation() {
   return actor ? { actor, entries: operationsEntries(actor) } : null;
 }
 /** One bounded read for the visible module; no polling or financial mutations. */
-export function useUnpaidCaseCount(area?: OperationsArea) {
+export function useUnpaidCaseCount(area?: OperationsArea, enabled = true) {
   const actor = useContext(Actor);
   const allowed = !!actor && isUnpaidArea(area) && canReadUnpaidArea(actor, area);
   const [result, setResult] = useState<{ area: string; count: number } | null>(null);
   useEffect(() => {
-    if (!allowed || !area) return;
+    if (!enabled || !allowed || !area) return;
     let controller: AbortController | undefined;
     const load = () => {
       if (document.visibilityState === "hidden") return;
@@ -27,6 +27,6 @@ export function useUnpaidCaseCount(area?: OperationsArea) {
     };
     load(); window.addEventListener("focus", load);
     return () => { controller?.abort(); window.removeEventListener("focus", load); };
-  }, [area, allowed]);
+  }, [area, allowed, enabled]);
   return { allowed, count: result && result.area === area ? result.count : undefined };
 }
