@@ -1,12 +1,13 @@
 "use client";
 import {AdminWorkspaceHeadingRow,AdminWorkspaceHeading} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceHeading";
 import {AdminWorkspaceCreate,AdminWorkspaceControls} from "@/domains/shared/ui/admin-design-contract/AdminWorkspaceChrome";
+import { AdminIconSelect, AdminRefreshAction } from "@/domains/shared/ui/admin-design-contract/AdminToolbarControls";
 
 import { ConsignmentStatusSignal } from "./ConsignmentStatusSignal";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, RefreshCw, ArrowLeft, Handshake, Eye } from "lucide-react";
+import { Plus, RefreshCw, ArrowLeft, Handshake, Eye, ListFilter } from "lucide-react";
 import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract/admin-ui.tokens";
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
 import { useAppDialog } from "@/domains/shared/feedback/AppDialogProvider";
@@ -129,6 +130,21 @@ export default function ConsignmentClient({ data }: { data: Data }) {
     [error, setError] = useState("");
   const [payOpen, setPayOpen] = useState(false);
   const [query, setQuery] = useState(params.get("q") || "");
+  const committedQuery = params.get("q") || "";
+  useEffect(() => setQuery(committedQuery), [committedQuery]);
+  const status = params.get("status") || "";
+  const statusOptions = [
+    { value: "", label: "Tất cả trạng thái" },
+    ...Object.entries(statusLabels).map(([value, label]) => ({ value, label })),
+  ];
+  if (!statusOptions.some(option => option.value === status)) statusOptions.push({ value: status, label: "Trạng thái hiện tại" });
+  function applyListFilters(nextStatus = status) {
+    const next = new URLSearchParams(params.toString());
+    ["page", "id", "new", "productId", "focus"].forEach(key => next.delete(key));
+    if (nextStatus) next.set("status", nextStatus); else next.delete("status");
+    if (query.trim()) next.set("q", query.trim()); else next.delete("q");
+    router.push(`/admin/consignments?${next}`);
+  }
   async function mutate(body: Record<string, unknown>, message: string) {
     if (busy) return;
     setBusy(true);
@@ -372,32 +388,23 @@ export default function ConsignmentClient({ data }: { data: Data }) {
       ) : (
         <>
           <AdminWorkspaceControls><form
-            className="mb-4 flex flex-wrap gap-2"
+            className="mb-4 flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              const next = new URLSearchParams(params.toString());
-              next.delete("page");
-              if (query.trim()) next.set("q", query.trim());
-              else next.delete("q");
-              router.push(`/admin/consignments?${next}`);
+              applyListFilters();
             }}
           >
             <input
-              className={`${input} min-w-0 flex-1`}
+              className={`${input} min-w-0 flex-[1_0_12rem]`}
               aria-label="Tìm hồ sơ ký gửi"
               placeholder="Tìm mã hồ sơ, đồng hồ hoặc đối tác…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            <AdminIconSelect label="Trạng thái ký gửi" value={status} options={statusOptions}
+              icon={<ListFilter size={16} />} showValue disabled={busy} onChange={applyListFilters} />
             <AdminButton type="submit">Tìm</AdminButton>
-            <AdminButton
-              type="button"
-              variant="quiet"
-              onClick={() => router.refresh()}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Làm mới
-            </AdminButton>
+            <AdminRefreshAction onRefresh={() => router.refresh()} />
           </form></AdminWorkspaceControls>
           <p className="mb-2 text-xs text-slate-500">{data.total} hồ sơ</p>
           {!data.items.length ? (

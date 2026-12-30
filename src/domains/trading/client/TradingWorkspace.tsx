@@ -34,7 +34,10 @@ export default function TradingWorkspace({ entries, selected, children, counts, 
   if (!active) statusEntries.push({ href: href(current), label: "Bộ lọc hiện tại", count: typeof counts?.[current] === "number" ? counts[current] as number : undefined });
   if(unpaid.allowed&&isUnpaidArea(area))statusEntries.push({href:unpaidAreaHref(area),label:UNPAID_AREAS[area].unpaidLabel,count:unpaid.count});
   return <AdminRouteWorkspace title="Vận hành" description="Quản lý mua bán và vận hành." navigationLabel="Vận hành" storageKey="admin:operations:menu-width:v1" entries={navigation?.entries??entries} selected={selected}
-    selectedNavigation={<div className={consignments?"space-y-3":"space-y-6"}>{consignments&&<AdminWorkspaceNavigation compact showGroupLabel label="Loại ký gửi" entries={[["", "Tất cả loại"], ["IN", "Nhận ký gửi"], ["OUT", "Gửi đối tác"]].map(([direction,label])=>{const next=new URLSearchParams(params.toString());["page","id","new","productId"].forEach(key=>next.delete(key));if(direction)next.set("direction",direction);else next.delete("direction");return {href:`/admin/consignments?${next}`,label};})} selected={(()=>{const next=new URLSearchParams(params.toString());["page","id","new","productId"].forEach(key=>next.delete(key));return `/admin/consignments?${next}`;})()}/>}<AdminWorkspaceNavigation compact showGroupLabel={consignments} label={`Trạng thái ${consignments ? "ký gửi" : orders ? "đơn hàng" : "phiếu nhập"}`} entries={statusEntries} selected={active || href(current)} /></div>}>
+    selectedNavigation={consignments ? <AdminWorkspaceNavigation compact showGroupLabel label="Loại ký gửi"
+      entries={[["", "Tất cả"], ["IN", "Nhận ký gửi"], ["OUT", "Gửi đối tác"]].map(([direction,label])=>{const next=new URLSearchParams(params.toString());["page","id","new","productId"].forEach(key=>next.delete(key));if(direction)next.set("direction",direction);else next.delete("direction");return {href:`/admin/consignments?${next}`,label};})}
+      selected={(()=>{const next=new URLSearchParams(params.toString());["page","id","new","productId"].forEach(key=>next.delete(key));return `/admin/consignments?${next}`;})()} />
+      : <AdminWorkspaceNavigation compact label={`Trạng thái ${orders ? "đơn hàng" : "phiếu nhập"}`} entries={statusEntries} selected={active || href(current)} />}>
     {children}
   </AdminRouteWorkspace>;
 }

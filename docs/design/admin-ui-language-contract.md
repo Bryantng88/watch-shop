@@ -3230,6 +3230,18 @@ status and settlement flow. Media has no invented debt status or empty financial
 submenu without a linked payable source. Preserve per-scope CREATE/UPDATE/DELETE
 checks in the existing payment commands; navigation never grants those rights.
 
+Ký gửi exposes only Tất cả / Nhận ký gửi / Gửi đối tác in its nested sidebar.
+Do not stack a second full lifecycle menu beneath the direction choices. Keep
+all existing lifecycle values, including Chờ quyết toán, in one compact native
+status selector in the list toolbar. Use AdminIconSelect showValue so the current
+status remains readable, with the same quiet/focus/touch behavior as other toolbar
+controls. On mobile the selector follows the shared list-controls disclosure;
+the sidebar keeps only the native direction selector. Changing direction retains
+status/search; changing status or submitting search retains direction and other
+list scope, removes detail/create parameters and resets paging. History restores
+both the status selector and search text. Lifecycle commands, financial visibility,
+settlement behavior and permissions stay with their existing domain owners.
+
 Route-backed Đơn hàng/Phiếu nhập/Ký gửi lists own local Next loading boundaries.
 While their data streams, reuse TradingWorkspace for the permission-filtered
 menu, nested stages, native selects and saved split width. Keep the shared admin

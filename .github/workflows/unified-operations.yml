@@ -7,6 +7,8 @@ on:
       - 'src/domains/shared/ui/admin-design-contract/admin-route-title.ts'
       - 'src/domains/shared/ui/admin-design-contract/AdminNavigationLoading*'
       - 'src/domains/trading/**'
+      - 'src/domains/consignment/ui/ConsignmentClient.tsx'
+      - 'src/domains/shared/ui/admin-design-contract/AdminToolbarControls.tsx'
       - 'src/domains/coordination/ui/**'
       - 'src/app/(admin)/admin/_client/**'
       - 'src/app/(admin)/admin/coordination/unpaid/**'

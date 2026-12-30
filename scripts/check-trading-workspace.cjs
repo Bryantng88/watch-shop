@@ -27,13 +27,15 @@ const orders=location.pathname.includes('orders'),consignments=location.pathname
  }
  for(const width of [320,390,768,1024,1440]){
   await page.setViewportSize({width,height:1000});await page.goto(origin+'/admin/consignments?direction=IN&status=ACTIVE&q=seiko&page=3&id=fixture&new=IN&productId=watch&sort=updatedAsc');
-  const type=page.getByRole('navigation',{name:'Loại ký gửi',exact:true}),status=page.getByRole('navigation',{name:'Trạng thái ký gửi',exact:true});
-  const directionUrl=new URL(await type.getByRole('link',{name:'Gửi đối tác',exact:true,includeHidden:true}).getAttribute('href'),origin),statusUrl=new URL(await status.getByRole('link',{name:'Đã quyết toán',exact:true,includeHidden:true}).getAttribute('href'),origin);
-  assert.equal(directionUrl.searchParams.get('direction'),'OUT');assert.equal(directionUrl.searchParams.get('status'),'ACTIVE');assert.equal(statusUrl.searchParams.get('direction'),'IN');assert.equal(statusUrl.searchParams.get('status'),'SETTLED');
-  for(const u of [directionUrl,statusUrl]){assert.equal(u.searchParams.get('q'),'seiko');assert.equal(u.searchParams.get('sort'),'updatedAsc');for(const key of ['page','id','new','productId'])assert.equal(u.searchParams.has(key),false);}
-  assert.equal(await type.getByRole('link',{name:'Tất cả loại',exact:true,includeHidden:true}).count(),1);assert.equal(await status.locator('a').filter({hasText:'Tất cả trạng thái'}).count(),1);
-  if(width>=1024){assert(await type.getByRole('heading',{name:'Loại ký gửi',exact:true}).isVisible());assert(await status.getByRole('heading',{name:'Trạng thái ký gửi',exact:true}).isVisible());assert.equal(await type.locator('a[aria-current=page]').innerText(),'Nhận ký gửi');assert.equal(await status.locator('a[aria-current=page]').innerText(),'Đang ký gửi');}
-  else{assert(await type.getByRole('combobox',{name:'Loại ký gửi',exact:true}).isVisible());assert(await status.getByRole('combobox',{name:'Trạng thái ký gửi',exact:true}).isVisible());}
+  const type=page.getByRole('navigation',{name:'Loại ký gửi',exact:true});
+  assert.equal(await page.getByRole('navigation',{name:'Trạng thái ký gửi',exact:true}).count(),0,'status filtering belongs in the list toolbar, not a second sidebar group');
+  assert.equal(await type.locator('a').count(),3,'only All / Incoming / Outgoing in the sidebar');
+  const directionUrl=new URL(await type.getByRole('link',{name:'Gửi đối tác',exact:true,includeHidden:true}).getAttribute('href'),origin);
+  assert.equal(directionUrl.searchParams.get('direction'),'OUT');assert.equal(directionUrl.searchParams.get('status'),'ACTIVE');
+  assert.equal(directionUrl.searchParams.get('q'),'seiko');assert.equal(directionUrl.searchParams.get('sort'),'updatedAsc');for(const key of ['page','id','new','productId'])assert.equal(directionUrl.searchParams.has(key),false);
+  assert.equal(await type.getByRole('link',{name:'Tất cả',exact:true,includeHidden:true}).count(),1);
+  if(width>=1024){assert(await type.getByRole('heading',{name:'Loại ký gửi',exact:true}).isVisible());assert.equal(await type.locator('a[aria-current=page]').innerText(),'Nhận ký gửi');}
+  else{assert(await type.getByRole('combobox',{name:'Loại ký gửi',exact:true}).isVisible());assert.equal(await page.getByRole('combobox',{name:'Trạng thái ký gửi',exact:true}).count(),0);}
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(width===1440){await fs.mkdir('.generated/trading',{recursive:true});await page.screenshot({path:'.generated/trading/consignment-groups.png',fullPage:true});}
  } assert.deepEqual(errors,[]);console.log('PASS trading workspace: permission-aware entries, Truck icon, one title, route/status links preserve filters and reset paging, native narrow selection, resize retains content, no overflow 320–1440px. Synthetic navigation/data only.');
