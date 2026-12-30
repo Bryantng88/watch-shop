@@ -35,7 +35,7 @@ function Stage({stage,attention=false}:{stage:keyof typeof labels|"CANCELED";att
 const date=(value:string|null)=>value?new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(value)):"Chưa có hạn";
 function IssueOwner({item}:{item:TechnicianData["items"][number]}){const vendor=item.actionMode==="VENDOR",name=vendor?item.vendorName||"Chưa gán NCC":item.technicianName||"Chưa gán kỹ thuật",avatarUrl=vendor?item.vendorAvatarUrl:item.technicianAvatarUrl,assigned=vendor?!!item.vendorId:!!(item.technicianId||item.technicianName);return <span className="inline-flex min-w-0 items-center gap-1.5">{assigned&&<AdminUserAvatar size="xs" user={{name,avatarUrl}}/>}<span>{name}</span></span>;}
 function CaseOwners({row}:{row:TechnicalCaseRow}){return <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">{row.ownerDetails?row.ownerDetails.map(owner=><span key={`${owner.kind}:${owner.id||owner.label}`} className="inline-flex min-w-0 items-center gap-1.5">{(owner.id||owner.avatarUrl||owner.kind==="VENDOR")&&<AdminUserAvatar size="xs" user={{name:owner.label,avatarUrl:owner.avatarUrl}}/>}<span className="truncate">{owner.label}</span></span>):row.owners.join(", ")}</span>;}
-function CaseProgress({row,compact=false}:{row:TechnicalCaseRow;compact?:boolean}){return <span className={styles.progressSummary}>{row.total>0?<ProgressMetric showPercentage={!compact} appearance="operation" tone={row.stage==="DONE"?"success":"default"} value={row.done/row.total*100} numerator={row.done} denominator={row.total} label={`Tiến độ ${row.refNo||row.title}: ${row.done}/${row.total} hạng mục hoàn thành`}/>:<span className="text-xs text-slate-500">Chưa có hạng mục</span>}{!compact&&(row.stage==="DONE"?<span className={styles.completedStage}>Đã xong</span>:<Stage stage={row.stage} attention/>)}</span>;}
+function CaseProgress({row,compact=false}:{row:TechnicalCaseRow;compact?:boolean}){return <span className={styles.progressSummary}>{row.total>0?<ProgressMetric showPercentage={!compact} appearance="operation" tone={row.stage==="DONE"?"success":"default"} value={row.done/row.total*100} numerator={row.done} denominator={row.total} label={`Tiến độ ${row.refNo||row.title}: ${row.done}/${row.total} hạng mục hoàn thành`}/>:<span className="text-xs text-slate-500">Chưa có hạng mục</span>}</span>;}
 function Photo({src,title}:{src:string|null;title:string}){const [failed,setFailed]=useState(false);const url=resolveMediaPreviewSrc(src);return url&&!failed?
  // eslint-disable-next-line @next/next/no-img-element -- Existing authenticated media URL; no new image access surface.
  <img src={url} alt={title} onError={()=>setFailed(true)} className="h-16 w-16 shrink-0 rounded-lg object-cover"/>:<span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs text-slate-500">Đồng hồ</span>;}
@@ -177,7 +177,7 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
             <AdminButton
               variant="contextual"
               aria-label={`Mở hồ sơ ${row.refNo || row.title}`}
-              className="flex w-full items-center gap-3 text-left"
+              className={`${styles.mobileIdentity} flex w-full items-center gap-3 text-left`}
               onClick={() => {
                 setFocus(null);
                 setSelected(row.id);
@@ -194,9 +194,9 @@ export default function TechnicalCaseList({state,onStateChange,query="",priority
                 <span className={styles.mobileSummary}>
                   <span className={styles.mobileBand}><CaseProgress row={row} compact/>
                   <span className={styles.mobileOwner}>{(row.ownerDetails?.some(owner=>owner.id||owner.avatarUrl||owner.kind==="VENDOR")||!row.ownerDetails&&row.owners.some(owner=>owner!=="Kỹ thuật"&&owner!=="Nội bộ"))&&<CaseOwners row={row}/>}</span></span>
-                  {row.dueAt&&<span className="inline-flex items-center gap-1">{date(row.dueAt)}{row.overdue&&<AdminOverdueIcon/>}</span>}
                 </span>
               </span>
+              {row.dueAt&&<span className={styles.mobileDue}><span>{date(row.dueAt)}</span>{row.overdue&&<AdminOverdueIcon/>}</span>}
               <ChevronRight className={styles.mobileChevron} size={16} aria-hidden="true"/>
             </AdminButton>
           </>
