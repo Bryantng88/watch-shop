@@ -1,8 +1,10 @@
 "use client";
 
 import { WATCH_CASE_SHAPE_OPTIONS as CASE_SHAPE_OPTIONS } from "../../shared/watch-case-shape.options";
+import { AdminRequiredMark } from "@/domains/shared/ui/admin-design-contract/AdminRequiredMark";
+import { WATCH_MOVEMENT_TYPE_VALUES, type WatchProfileField, type WatchProfileIssues } from "../../shared/watch-profile-requirements";
 import { WATCH_STYLE_OPTIONS } from "../../shared/watch-style.options";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Pencil, Sparkles } from "lucide-react";
 import { ADMIN_UI } from "@/domains/shared/ui/admin-design-contract";
 import { buildWatchTitleFromForm } from "../../shared/watch-title-sku.helpers";
@@ -56,18 +58,10 @@ type Props = {
   priceVisibilityControl?: React.ReactNode;
   collapsible?: boolean;
   surface?: "card" | "flat";
+  profileIssues?: WatchProfileIssues;
 };
 
-const MOVEMENT_TYPE_OPTIONS = [
-  "AUTOMATIC",
-  "HAND_WOUND",
-  "QUARTZ",
-  "SOLAR",
-  "KINETIC",
-  "MECHAQUARTZ",
-  "SPRING_DRIVE",
-  "HYBRID",
-].map((value) => ({ value, label: value }));
+const MOVEMENT_TYPE_OPTIONS = WATCH_MOVEMENT_TYPE_VALUES.map((value) => ({ value, label: value }));
 
 const MATERIAL_OPTIONS = [
   "STAINLESS_STEEL",
@@ -254,8 +248,18 @@ export default function WatchBasicSection({
   priceVisibilityControl,
   collapsible = true,
   surface = "card",
+  profileIssues = {},
 }: Props) {
   void categories;
+  const profileId = useId();
+  const requiredProps = (field: WatchProfileField) => ({
+    id: `${profileId}-${field}`,
+    "aria-required": true as const,
+    "aria-invalid": Boolean(profileIssues[field]) || undefined,
+    "aria-describedby": profileIssues[field] ? `${profileId}-${field}-error` : undefined,
+  });
+  const fieldError = (field: WatchProfileField) => profileIssues[field]
+    ? <p id={`${profileId}-${field}-error`} className="mt-1 text-xs text-rose-700">{profileIssues[field]}</p> : null;
 
   const materialProfile = spec.materialProfile || "SINGLE_MATERIAL";
   const isBimetal = materialProfile === "BIMETAL";
@@ -447,6 +451,7 @@ export default function WatchBasicSection({
       surface={surface}
     >
       <div className="space-y-6">
+        <p className="text-xs text-slate-600"><AdminRequiredMark /> Bắt buộc để hoàn tất mục Thông tin. Vẫn có thể Lưu tạm khi chưa nhập đủ.</p>
         <div className={cx(ADMIN_UI.insightSurface, "rounded-xl p-4 sm:p-5", surface === "flat" ? "hidden sm:block" : "sticky top-0 z-10")}>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
@@ -521,8 +526,11 @@ export default function WatchBasicSection({
           title="Nhận diện"
           subtitle="Thông tin nhận diện của chiếc đồng hồ."
         >
-          <div>
+          <div data-watch-profile-field="brandId">
             <WatchBrandField
+              required
+              controlId={`${profileId}-brandId`}
+              error={profileIssues.brandId}
               value={values.brandId}
               brands={brands}
               suggestedName={suggestedBrandName}
@@ -537,13 +545,15 @@ export default function WatchBasicSection({
             />
           </div>
 
-          <div>
-            <FieldLabel>Model</FieldLabel>
+          <div data-watch-profile-field="model">
+            <FieldLabel required htmlFor={`${profileId}-model`}>Model</FieldLabel>
             <Input
+              {...requiredProps("model")}
               value={spec.model}
               onChange={(event) => onSpecChange({ model: event.target.value })}
               placeholder="Seamaster / Datejust / Tank..."
             />
+            {fieldError("model")}
           </div>
 
           <div>
@@ -568,13 +578,15 @@ export default function WatchBasicSection({
             />
           </div>
 
-          <div>
-            <FieldLabel>Năm sản xuất</FieldLabel>
+          <div data-watch-profile-field="yearText">
+            <FieldLabel required htmlFor={`${profileId}-yearText`}>Năm sản xuất</FieldLabel>
             <Input
+              {...requiredProps("yearText")}
               value={values.yearText}
               onChange={(event) => onChange({ yearText: event.target.value })}
               placeholder="1970s / 1990s / ..."
             />
+            {fieldError("yearText")}
           </div>
 
           <div>
@@ -599,14 +611,16 @@ export default function WatchBasicSection({
             />
           </div>
 
-          <div>
-            <FieldLabel>Phong cách</FieldLabel>
+          <div data-watch-profile-field="style">
+            <FieldLabel required htmlFor={`${profileId}-style`}>Phong cách</FieldLabel>
             <Select
+              {...requiredProps("style")}
               value={values.style}
               onChange={(event) => onChange({ style: event.target.value })}
               options={WATCH_STYLE_OPTIONS}
               placeholder="Chọn phong cách"
             />
+            {fieldError("style")}
           </div>
 
           <div className="flex items-end pb-1">
@@ -639,9 +653,10 @@ export default function WatchBasicSection({
           title="Bộ máy & vỏ"
           subtitle="Thông tin về bộ máy và vỏ đồng hồ."
         >
-          <div>
-            <FieldLabel>Loại máy</FieldLabel>
+          <div data-watch-profile-field="movementType">
+            <FieldLabel required htmlFor={`${profileId}-movementType`}>Loại máy</FieldLabel>
             <Select
+              {...requiredProps("movementType")}
               value={values.movementType}
               onChange={(event) =>
                 onChange({ movementType: event.target.value })
@@ -649,6 +664,7 @@ export default function WatchBasicSection({
               options={MOVEMENT_TYPE_OPTIONS}
               placeholder="Chọn loại máy"
             />
+            {fieldError("movementType")}
           </div>
 
           <div>
@@ -662,15 +678,17 @@ export default function WatchBasicSection({
             />
           </div>
 
-          <div>
-            <FieldLabel>Đường kính vỏ (mm)</FieldLabel>
+          <div data-watch-profile-field="caseSizeMM">
+            <FieldLabel required htmlFor={`${profileId}-caseSizeMM`}>Đường kính vỏ (mm)</FieldLabel>
             <Input
+              {...requiredProps("caseSizeMM")}
               value={spec.caseSizeMM}
               onChange={(event) =>
                 onSpecChange({ caseSizeMM: event.target.value })
               }
               placeholder="35"
             />
+            {fieldError("caseSizeMM")}
           </div>
 
           <div>
@@ -695,9 +713,10 @@ export default function WatchBasicSection({
             />
           </div>
 
-          <div>
-            <FieldLabel>Dáng vỏ</FieldLabel>
+          <div data-watch-profile-field="caseShape">
+            <FieldLabel required htmlFor={`${profileId}-caseShape`}>Dáng vỏ</FieldLabel>
             <Select
+              {...requiredProps("caseShape")}
               value={spec.caseShape}
               onChange={(event) =>
                 onSpecChange({ caseShape: event.target.value })
@@ -705,6 +724,7 @@ export default function WatchBasicSection({
               options={CASE_SHAPE_OPTIONS}
               placeholder="Chọn dáng vỏ"
             />
+            {fieldError("caseShape")}
           </div>
 
           <div>
@@ -1027,13 +1047,15 @@ export default function WatchBasicSection({
           title="Bổ sung"
           subtitle="Các thông tin bổ sung khác."
         >
-          <div>
-            <FieldLabel>Trang đăng / xuất bản</FieldLabel>
+          <div data-watch-profile-field="postTargetIds">
+            <FieldLabel required htmlFor={`${profileId}-postTargetIds`}>Trang đăng / xuất bản</FieldLabel>
             <PostTargetMultiSelect
+              selectProps={requiredProps("postTargetIds")}
               value={values.postTargetIds}
               options={postTargets}
               onChange={(postTargetIds) => onChange({ postTargetIds })}
             />
+            {fieldError("postTargetIds")}
           </div>
 
           <div>

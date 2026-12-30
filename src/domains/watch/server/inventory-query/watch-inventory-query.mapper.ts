@@ -110,6 +110,8 @@ export function toWatchInventoryQueryInput(
   input: WatchListFilters,
 ): WatchInventoryQueryInput {
   return {
+    withPriceTotals: input.withPriceTotals,
+    includeCostTotals: input.includeCostTotals,
     audienceSegment: input.audienceSegment,
     view: input.view,
     subFilter: input.subFilter,
@@ -145,6 +147,8 @@ export function toWatchListFilters(
   const price = input.price;
 
   return {
+    withPriceTotals: input.withPriceTotals,
+    includeCostTotals: input.includeCostTotals,
     audienceSegment: input.audienceSegment,
     view: input.view,
     subFilter: input.subFilter,

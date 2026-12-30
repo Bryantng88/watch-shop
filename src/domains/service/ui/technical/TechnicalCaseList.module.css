@@ -2,12 +2,11 @@
 
 .progressSummary { display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:160px; }
 
-.completedStage {display:inline-flex;align-items:center;gap:6px;color:var(--admin-color-body,#334155);font-size:12px;line-height:20px;font-weight:400;white-space:nowrap;}
-.mobileSummary,.mobileChevron{display:none}
+.mobileSummary,.mobileDue,.mobileChevron{display:none}
 .issuePanel{scroll-margin-top:12px}
 .issueBody{padding:16px}
 
-/* Phones keep title, progress/status and assigned owner or due date only. */
+/* Phones keep title and progress/owner together, with due dates in a separate column. */
 @media (max-width: 767px) {
   .issueBody{padding:12px}
   .caseReference{display:none}
@@ -23,14 +22,17 @@
     grid-column: 2; grid-row: 1; padding: 0;
   }
   .caseList :global(td[data-primary] button > :first-child) { width: 48px; height: 48px; }
+  .mobileIdentity{gap:8px}
   .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-label]:not([data-primary])){display:none}
   .caseList :global(table[data-mobile="stack"] > tbody > tr > td[data-label]::before){display:none}
   .rowTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:20px}
   .mobileSummary{display:flex;flex-direction:column;gap:3px;margin-top:4px;color:var(--admin-color-muted,#64748b);font-size:11px;line-height:16px;font-weight:400}
-  .mobileBand{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .mobileBand{display:flex;align-items:center;gap:4px 8px;min-width:0}
   .mobileSummary .progressSummary{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:none;width:auto}
   .mobileSummary .progressSummary>span:last-child{font-size:11px;line-height:16px}
-  .mobileOwner{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .mobileOwner{display:flex;align-items:center;gap:4px 8px;min-width:0}
+  .mobileOwner>span{max-width:100%;flex-wrap:nowrap}
   .mobileOwner:empty{display:none}
+  .mobileDue{display:grid;grid-template-columns:max-content 12px;align-items:center;column-gap:4px;flex:none;white-space:nowrap;color:var(--admin-color-muted,#64748b);font-size:11px;line-height:16px;font-weight:400;font-variant-numeric:tabular-nums}
   .mobileChevron{display:block;flex:none;color:var(--admin-color-tertiary,#94a3b8)}
 }

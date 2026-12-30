@@ -139,7 +139,7 @@ export default async function WatchesPage({
     const input = buildInitialWatchListInput(resolvedSearchParams);
 
     const [watchListResult, vendors] = await Promise.all([
-        getAdminWatchList(input),
+        getAdminWatchList({ ...input, withPriceTotals: true, includeCostTotals: canViewCost }),
         getCachedListVendors(),
     ]);
     const initialResult = canViewCost

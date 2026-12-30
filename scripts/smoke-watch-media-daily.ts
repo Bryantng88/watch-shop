@@ -25,8 +25,10 @@ async function main(){
  const other=await prisma.user.create({data:{email:'media-other-'+suffix+'@example.invalid',roles:{connect:{id:staffRole.id}}}});
  const oldStat=mediaStorage.stat;
  const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{throw Error('External request in media fixture');};
- const product=await prisma.product.create({data:{type:'WATCH',title:'Synthetic Bulova Oceanographer',sku:'MEDIA-'+suffix,slug:'media-'+suffix,status:'AVAILABLE'}});
- const watch=await prisma.watch.create({data:{productId:product.id,movementType:'AUTOMATIC',watchSpecV2:{create:{model:'Oceanographer',dialColor:'Blue'}},watchContent:{create:{body:'Saved initial content',contentStatus:'DRAFT'}}}});
+ const brand=await prisma.brand.create({data:{name:'Synthetic media brand '+suffix,slug:'media-brand-'+suffix}});
+ const postTarget=await prisma.postTarget.create({data:{name:'Synthetic media channel '+suffix}});
+ const product=await prisma.product.create({data:{brandId:brand.id,postTargets:{create:{postTargetId:postTarget.id}},type:'WATCH',title:'Synthetic Bulova Oceanographer',sku:'MEDIA-'+suffix,slug:'media-'+suffix,status:'AVAILABLE'}});
+ const watch=await prisma.watch.create({data:{productId:product.id,yearText:'1970s',style:'DIVER',movementType:'AUTOMATIC',watchSpecV2:{create:{model:'Oceanographer',dialColor:'Blue',caseSizeMM:38,caseShape:'ROUND'}},watchContent:{create:{body:'Saved initial content',contentStatus:'DRAFT'}}}});
  const space=await prisma.task.create({data:{title:'Synthetic media workspace',kind:'OPERATION'}});
  const queue=await prisma.taskItem.create({data:{taskId:space.id,title:'Media processing',note:'workTypeKey: media-processing'}});
  const at=new Date().toISOString();

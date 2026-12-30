@@ -262,6 +262,9 @@ export default function FlowItemListView({
 }: Props) {
   const dailyState = useMediaDailyState(items.map(item=>item.dailyMediaWork));
   const previewState = useBusinessEntityPreview();
+  const previewFlowStage = activeStage === "ALL"
+    ? items.find(item => item.targetType === "WATCH" && item.targetId === previewState.preview?.id)?.flowStageKey || activeStage
+    : activeStage;
   const mediaTriggers = useRef(new Map<string, () => void>());
   const progress = useAppProgress();
   const transitionFeedback = useManualTransitionFeedback();
@@ -450,7 +453,7 @@ export default function FlowItemListView({
         }
         const movedOut = manualTransitionOutcomeMovesOutOfCurrentStage(result?.result);
         if (movedOut) {
-          setOptimisticallyMovedIds((current) => [...current, item.id]);
+          if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, item.id]);
           onItemsMovedFromStage?.({
             itemIds: [item.id],
             fromStageKey: item.flowStageKey || activeStage,
@@ -480,7 +483,7 @@ export default function FlowItemListView({
 
     if (!movedOut) return;
 
-    setOptimisticallyMovedIds((current) =>
+    if (activeStage !== "ALL") setOptimisticallyMovedIds((current) =>
       current.includes(item.id) ? current : [...current, item.id],
     );
     setSelectedIds((current) => current.filter((id) => id !== item.id));
@@ -591,7 +594,7 @@ export default function FlowItemListView({
           .filter((entry) => entry.ok)
           .map((entry) => entry.bindingId);
         if (movedIds.length) {
-          setOptimisticallyMovedIds((current) => [...current, ...movedIds]);
+          if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, ...movedIds]);
           onItemsMovedFromStage?.({
             itemIds: movedIds,
             fromStageKey: activeStage,
@@ -681,7 +684,7 @@ export default function FlowItemListView({
             reconciliationResult,
           },
         });
-        setOptimisticallyMovedIds((current) => [...current, reconcileItem.id]);
+        if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, reconcileItem.id]);
         setSelectedIds((current) => current.filter((id) => id !== reconcileItem.id));
         onItemsMovedFromStage?.({
           itemIds: [reconcileItem.id],
@@ -785,7 +788,7 @@ export default function FlowItemListView({
       }
 
       if (succeeded.length) {
-        setOptimisticallyMovedIds((current) => [...current, ...succeeded]);
+        if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, ...succeeded]);
         setSelectedIds((current) => current.filter((id) => !succeeded.includes(id)));
         onItemsMovedFromStage?.({
           itemIds: succeeded,
@@ -831,7 +834,7 @@ export default function FlowItemListView({
           <span className={isCompact ? "text-sm font-semibold text-slate-700" : "text-sm font-semibold text-violet-900"}>Đã chọn {selectedItems.length} công việc</span>
           {isMedia && <WithdrawMediaSelectionButton items={selectedItems} disabled={transitionPending} onPendingChange={setWithdrawPending} onError={setActionError} onReload={onReloadRequested}
             onWithdrawn={ids => {
-              setOptimisticallyMovedIds(current => [...current, ...ids]);
+              if (activeStage !== "ALL") setOptimisticallyMovedIds(current => [...current, ...ids]);
               setSelectedIds(current => current.filter(id => !ids.includes(id)));
               onItemsMovedFromStage?.({ itemIds: ids, fromStageKey: activeStage });
             }}/>}
@@ -1298,10 +1301,10 @@ export default function FlowItemListView({
         </table>
       </div>
       <BusinessEntityPreviewModal
-        onProcessMedia={previewState.preview?.type === "WATCH" && activeStage === "media-processing" ? () => mediaTriggers.current.get(previewState.preview!.id)?.() : undefined}
-        reviewContext={activeStage.toLowerCase().includes("media")
+        onProcessMedia={previewState.preview?.type === "WATCH" && normalize(previewFlowStage) === "media-processing" ? () => mediaTriggers.current.get(previewState.preview!.id)?.() : undefined}
+        reviewContext={previewFlowStage.toLowerCase().includes("media")
           ? "MEDIA"
-          : activeStage.toLowerCase().includes("service") || activeStage.toLowerCase().includes("technical")
+          : previewFlowStage.toLowerCase().includes("service") || previewFlowStage.toLowerCase().includes("technical")
             ? "SERVICE"
             : "WATCH"}
         open={previewState.open}

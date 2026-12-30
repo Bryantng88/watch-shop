@@ -107,6 +107,7 @@ export default function WatchDetailUiProposal({
   canCreateConsignment = false,
   mediaWorkspace,
   operationalOverview,
+  inWorkspace = false,
 }: {
   detail: RecordValue;
   service: unknown;
@@ -119,6 +120,7 @@ export default function WatchDetailUiProposal({
   canCreateConsignment?: boolean;
   mediaWorkspace?: RecordValue;
   operationalOverview?: WatchOperationalOverview;
+  inWorkspace?: boolean;
 }) {
   const [expandedWork, setExpandedWork] = useState<Record<string, boolean>>({});
   const [mediaOpen, setMediaOpen] = useState(false);
@@ -337,7 +339,7 @@ export default function WatchDetailUiProposal({
   }
 
   return (
-    <AdminDetailPage surface="record" emphasis>
+    <AdminDetailPage surface="record" emphasis layout={inWorkspace ? "workspace" : "page"}>
         {!live && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
           <div className="flex items-center gap-2 text-sm text-violet-900">
             <Sparkles className="h-4 w-4 text-violet-600" />

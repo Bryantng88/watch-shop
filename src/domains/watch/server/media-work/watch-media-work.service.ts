@@ -1,3 +1,4 @@
+import { watchProfileIssues, watchProfileCompletionMessage } from "../../shared/watch-profile-requirements";
 import {
   ImageRole,
   TaskExecutionTargetType,
@@ -83,6 +84,17 @@ function asRecord(value: unknown): Record<string, unknown> {
 function numberValue(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
+}
+
+function persistedProfileIssues(watch: {
+  yearText: unknown; style: unknown; movementType: unknown;
+  watchSpecV2: { model: unknown; caseSizeMM: unknown; caseShape: unknown } | null;
+  product: { brandId: unknown; postTargets: { postTargetId: string }[] };
+}) {
+  return watchProfileIssues({
+    basic: { brandId: watch.product.brandId, yearText: watch.yearText, style: watch.style, movementType: watch.movementType, postTargetIds: watch.product.postTargets.map(target => target.postTargetId) },
+    spec: { model: watch.watchSpecV2?.model, caseSizeMM: watch.watchSpecV2?.caseSizeMM, caseShape: watch.watchSpecV2?.caseShape },
+  });
 }
 
 function mediaWorkParts(value: unknown) {
@@ -903,9 +915,13 @@ async function saveMediaProgressLocked(
   const workflow = getQueueItemWorkflowState(binding);
   if (["DONE", "RETURNED"].includes(String(workflow?.currentState))) throw new Error("Cần mở lại xử lý media trước khi lưu tiến độ.");
   if (Object.values(input.parts).some(value => value === true)) {
-    const watch=await db.watch.findUnique({where:{id:binding.targetId},include:{watchContent:true,watchSpecV2:true,product:{include:{productImage:{where:{role:ImageRole.GALLERY},take:1}}}}});
+    const watch=await db.watch.findUnique({where:{id:binding.targetId},include:{watchContent:true,watchSpecV2:true,product:{include:{postTargets:{select:{postTargetId:true}},productImage:{where:{role:ImageRole.GALLERY},take:1}}}}});
     if(!watch)throw new Error("Không tìm thấy watch cần hoàn tất.");
-    if(input.parts.profile && (!watch.product.title.trim() || !watch.watchSpecV2 || ![watch.watchSpecV2.model,watch.watchSpecV2.referenceNumber,watch.watchSpecV2.caseSizeMM,watch.watchSpecV2.dialColor,watch.watchSpecV2.primaryCaseMaterial,watch.watchSpecV2.calibre].some(value=>value!=null&&String(value).trim())))throw new Error("Cần tên watch và ít nhất một thông tin spec trước khi hoàn tất Thông tin/spec.");
+    if (input.parts.profile) {
+      if (!watch.product.title.trim()) throw new Error("Cần tên watch trước khi hoàn tất Thông tin/spec.");
+      const issues = persistedProfileIssues(watch);
+      if (Object.keys(issues).length) throw new Error(watchProfileCompletionMessage(issues));
+    }
     if(input.parts.content && ![watch.watchContent?.titleOverride,watch.watchContent?.body,watch.watchContent?.hookText,watch.watchContent?.summary,watch.watchContent?.hashTags,...(watch.watchContent?.bulletSpecs||[])].some(value=>String(value??"").trim()))throw new Error("Chưa có nội dung để hoàn tất Content.");
     if(input.parts.image && !hasGalleryImage(watch))throw new Error("Cần lưu ít nhất một ảnh gallery trước khi hoàn tất Hình ảnh.");
     if(input.parts.cover && !watch.product.storefrontImageKey)throw new Error("Cần xác nhận ảnh Cover trước khi hoàn tất mục này.");
@@ -1424,6 +1440,8 @@ export async function completeWatchMediaProcessingFromQueueItem(
       id: true,
       productId: true,
       saleStage: true,
+      yearText: true, style: true, movementType: true,
+      watchSpecV2: { select: { model: true, caseSizeMM: true, caseShape: true } },
       watchContent: {
         select: {
           titleOverride: true,
@@ -1437,6 +1455,8 @@ export async function completeWatchMediaProcessingFromQueueItem(
       product: {
         select: {
           title: true,
+          brandId: true,
+          postTargets: { select: { postTargetId: true } },
           sku: true,
           primaryImageUrl: true,
           storefrontImageKey: true,
@@ -1464,6 +1484,10 @@ export async function completeWatchMediaProcessingFromQueueItem(
   const requiredProgress = mediaWorkParts(
     asRecord(asRecord(binding.metadataJson).mediaWorkProgress).parts,
   );
+  if (requiredProgress.profile) {
+    const issues = persistedProfileIssues(watch);
+    if (Object.keys(issues).length) throw new Error(watchProfileCompletionMessage(issues));
+  }
   const missingRequiredParts = [
     !requiredProgress.profile ? "Thông tin/spec" : null,
     !requiredProgress.content || !hasWatchContent(watch) ? "Content" : null,
@@ -1717,3 +1741,4 @@ export async function completeWatchPublishFromQueueItem(
     productId: watch.productId,
   };
 }
+

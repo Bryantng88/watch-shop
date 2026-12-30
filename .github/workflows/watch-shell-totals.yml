@@ -1,0 +1,66 @@
+name: Watch detail workspace and price totals
+on:
+  pull_request:
+    paths:
+      - 'src/app/(admin)/admin/watches/**'
+      - 'src/app/api/admin/watches/list/**'
+      - 'src/domains/watch/client/WatchListClient.tsx'
+      - 'src/domains/watch/ui/list/**'
+      - 'src/domains/watch/ui/proposal/WatchDetailUiProposal.tsx'
+      - 'src/domains/watch/server/list/**'
+      - 'src/domains/watch/server/inventory-query/**'
+      - 'src/domains/projection/server/watch-list/**'
+      - 'src/domains/shared/ui/admin-design-contract/AdminDetail*'
+      - 'src/domains/shared/ui/admin-design-contract/AdminMoney.tsx'
+      - 'scripts/check-watch-shell-totals*.cjs'
+      - 'scripts/watch-shell-totals/**'
+      - '.github/workflows/watch-shell-totals.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  watch-totals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: watch_totals_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/watch_totals_test
+      WATCH_TOTALS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/watch_totals_test
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --generator client
+      - run: node scripts/check-watch-shell-totals.cjs --sql
+      - run: npx tsc --noEmit
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run check:interaction-latency
+      - run: npm run check:admin-buttons
+      - run: npm install --prefix /tmp/watch-totals-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: /tmp/watch-totals-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-watch-shell-totals-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/watch-totals-browser/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-shell-totals-preview
+          path: .generated/watch-shell-totals
+          if-no-files-found: ignore

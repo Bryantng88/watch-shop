@@ -1,5 +1,5 @@
 import type {CSSProperties,SVGProps} from "react";
-import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Workflow,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags,Coffee,CalendarDays,Store,CodeXml,UserRound} from "lucide-react";
+import {Bell,ClipboardList,Watch,Wrench,Images,ShoppingBag,PackagePlus,House,Network,Users,ContactRound,Handshake,Truck,CreditCard,ChartNoAxesCombined,Globe,Settings,Activity,Tags,Coffee,CalendarDays,Store,CodeXml,UserRound} from "lucide-react";
 import {ADMIN_UI_FOUNDATION as f} from "../admin-design-contract/admin-ui.foundation";
 import styles from "./SystemIdentityIcon.module.css";
 export const SYSTEM_IDENTITY_ICONS = [
@@ -16,7 +16,7 @@ export const SYSTEM_IDENTITY_ICONS = [
  {id:"order",label:"Đơn hàng",description:"Bán hàng và giao nhận"},
  {id:"acquisition",label:"Phiếu nhập",description:"Tiếp nhận và nhập hàng"},
  {id:"home",label:"Trang chủ",description:"Tổng quan hệ thống"},
- {id:"operations",label:"Vận hành",description:"Điều phối và quy trình"},
+ {id:"operations",label:"Vận hành",description:"Đầu mối kết nối giao dịch, xử lý, giao nhận và thanh toán"},
  {id:"contacts",label:"Danh bạ",description:"Khách hàng và nhà cung cấp"},
  {id:"users",label:"Người dùng",description:"Tài khoản và vai trò"},
  {id:"consignment",label:"Ký gửi",description:"Tiếp nhận và quản lý ký gửi"},
@@ -31,6 +31,8 @@ export const SYSTEM_IDENTITY_ICONS = [
 ] as const;
 export type SystemIdentityIconId = typeof SYSTEM_IDENTITY_ICONS[number]["id"];
 export type SystemIconVariant = "line"|"soft"|"color";
+/** One coordination-hub glyph for the global menu, workspace and System library. */
+export const OperationsGlyph = Network;
 /** Two separate watch-strap halves: buckle/tang and a perforated pointed end. */
 function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
  return <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
@@ -41,7 +43,7 @@ function WatchStrapGlyph(props:SVGProps<SVGSVGElement>){
   <circle cx="17.5" cy="15.5" r=".6" fill="currentColor" stroke="none"/>
  </svg>;
 }
-const lineGlyphs={watchshop:Store,codex:CodeXml,personal:UserRound,coffee:Coffee,event:CalendarDays,notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:Workflow,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
+const lineGlyphs={watchshop:Store,codex:CodeXml,personal:UserRound,coffee:Coffee,event:CalendarDays,notification:Bell,work:ClipboardList,watch:Watch,technical:Wrench,media:Images,order:ShoppingBag,acquisition:PackagePlus,home:House,operations:OperationsGlyph,contacts:ContactRound,users:Users,consignment:Handshake,shipment:Truck,payment:CreditCard,report:ChartNoAxesCombined,website:Globe,system:Settings,activity:Activity,category:Tags,strap:WatchStrapGlyph};
 export function SystemIdentityIcon({iconId,className,size,variant:requestedVariant="color",artworkSize="compact",iconLevel}:{iconId:SystemIdentityIconId;className?:string;size?:number;variant?:SystemIconVariant;artworkSize?:"default"|"compact";iconLevel?:3}){
  const color=f.identityIcon.colors[iconId],Glyph=lineGlyphs[iconId];
  const identityLine=iconLevel===3,variant=identityLine?"line":requestedVariant;
