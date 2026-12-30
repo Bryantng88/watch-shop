@@ -2,7 +2,6 @@
 
 .progressSummary { display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:160px; }
 
-.completedStage {display:inline-flex;align-items:center;gap:6px;color:var(--admin-color-body,#334155);font-size:12px;line-height:20px;font-weight:400;white-space:nowrap;}
 .mobileSummary,.mobileDue,.mobileChevron{display:none}
 .issuePanel{scroll-margin-top:12px}
 .issueBody{padding:16px}
