@@ -3497,7 +3497,7 @@ export async function getCoordinationDashboard(input: {
     flowStageCounts["shipment-done"] = counts.get("SHIPMENT_DONE") ?? 0;
 
   }
-  if (allFlowStages || (input.context === "OPERATION" && (isMediaFlow || isShipmentFlow || isPaymentFlow))) {
+  if (input.includeFlowItems !== false && (allFlowStages || (input.context === "OPERATION" && (isMediaFlow || isShipmentFlow || isPaymentFlow)))) {
     flowStageCounts.ALL = isPaymentFlow && paymentStageCountsPromise
       ? (await paymentStageCountsPromise).all
       : Object.values(flowStageCounts).reduce((sum, count) => sum + count, 0);
@@ -3691,7 +3691,7 @@ export async function getCoordinationDashboard(input: {
     : hasFlowFilters || usesGenericFlowItemReader
       ? filteredFlowItems.length
       : await unfilteredFlowItemsTotalPromise;
-  if (allFlowStages) flowStageCounts.ALL = flowItemsTotal;
+  if (allFlowStages && input.includeFlowItems !== false) flowStageCounts.ALL = flowItemsTotal;
   const flowItems = isPaymentFlow || allFlowStages
     ? filteredFlowItems
     : hasFlowFilters || usesGenericFlowItemReader
