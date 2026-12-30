@@ -33,7 +33,7 @@ export function operationsStageLinks(area: UnpaidArea) {
   const entry=OPERATIONS_ENTRIES.find(candidate=>candidate.key===area)!;
   if(area==="order"||area==="acquisition")return TRADING_OPERATION_STATUSES[area].map(([value,label])=>({label,href:entry.href+(value&&value!=="all"?`?${area==="order"?"view":"status"}=${value}`:"")}));
   if(area==="technical")return [["ALL","Tất cả"],["INSPECT","Kiểm tra phân loại"],["PROCESSING","Đang xử lý"],["DONE","Đã xong"]].map(([scope,label])=>({label,href:`${entry.href}&tiLayout=list&tiCaseScope=${scope}`}));
-  return [["shipment-waiting","Chờ xử lý"],["shipment-processing","Đang xử lý"],["shipment-done","Xong"]].map(([stage,label])=>({label,href:`${entry.href}&flowStage=${stage}`}));
+  return [["ALL","Tất cả"],["shipment-waiting","Chờ xử lý"],["shipment-processing","Đang xử lý"],["shipment-done","Xong"]].map(([stage,label])=>({label,href:`${entry.href}&flowStage=${stage}`}));
 }
 export function isUnpaidArea(value: unknown): value is UnpaidArea { return typeof value === "string" && Object.hasOwn(UNPAID_AREAS, value); }
 export function canReadUnpaidArea(actor: OperationsActor, area: UnpaidArea) {

@@ -10,6 +10,13 @@ on:
       - 'src/domains/consignment/ui/ConsignmentClient.tsx'
       - 'src/domains/shared/ui/admin-design-contract/AdminToolbarControls.tsx'
       - 'src/domains/coordination/ui/**'
+      - 'src/domains/coordination/shared/operation-all-view.ts'
+      - 'src/domains/coordination/server/coordination-dashboard.service.ts'
+      - 'src/domains/projection/server/media-operation-board.projection.ts'
+      - 'src/domains/projection/server/shipment-operation-queue.projection.ts'
+      - 'src/domains/shared/ui/icons/SystemIdentityIcon.tsx'
+      - 'scripts/check-operation-all-views.cjs'
+      - 'scripts/check-operation-menu-ui.cjs'
       - 'src/app/(admin)/admin/_client/**'
       - 'src/app/(admin)/admin/coordination/unpaid/**'
       - 'src/app/(admin)/admin/orders/loading.tsx'
@@ -60,10 +67,14 @@ jobs:
       - run: npx prisma generate --generator client
       - run: npx tsc --noEmit
       - run: node scripts/check-unpaid-cases.cjs --sql
+      - run: node scripts/check-operation-all-views.cjs --sql
       - run: node scripts/check-domain-layering.mjs
       - run: npm run check:interaction-latency
       - run: npm install --prefix /tmp/unified-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: /tmp/unified-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/check-operation-menu-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/unified-browser/node_modules/playwright
       - run: node scripts/check-unified-operations-ui.cjs
         env:
           PLAYWRIGHT_MODULE_PATH: /tmp/unified-browser/node_modules/playwright

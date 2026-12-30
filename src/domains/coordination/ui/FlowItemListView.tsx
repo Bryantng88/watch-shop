@@ -10,7 +10,6 @@ import { useMediaDailyState } from "@/domains/watch/client/media-work/use-media-
 import { WithdrawMediaSelectionButton } from "./WithdrawMediaSelectionButton";
 
 import Link from "next/link";
-import { currentFlowSelection } from "./current-flow-selection";
 import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 import {
   ArrowDownToLine,
@@ -262,6 +261,9 @@ export default function FlowItemListView({
 }: Props) {
   const dailyState = useMediaDailyState(items.map(item=>item.dailyMediaWork));
   const previewState = useBusinessEntityPreview();
+  const previewFlowStage = activeStage === "ALL"
+    ? items.find(item => item.targetType === "WATCH" && item.targetId === previewState.preview?.id)?.flowStageKey || activeStage
+    : activeStage;
   const mediaTriggers = useRef(new Map<string, () => void>());
   const progress = useAppProgress();
   const transitionFeedback = useManualTransitionFeedback();
@@ -271,6 +273,7 @@ export default function FlowItemListView({
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedItemsById, setSelectedItemsById] = useState<Record<string, CoordinationFlowListItemDTO>>({});
   const [optimisticallyMovedIds, setOptimisticallyMovedIds] = useState<string[]>([]);
   const [reconcileItem, setReconcileItem] = useState<CoordinationFlowListItemDTO | null>(null);
   const [isBulkReconcileOpen, setIsBulkReconcileOpen] = useState(false);
@@ -301,14 +304,18 @@ export default function FlowItemListView({
     // A new server page is authoritative. Optimistic hiding only bridges the
     // command-to-query gap and must never survive reconciliation.
     setOptimisticallyMovedIds([]);
-    const authoritativeIds = new Set(items.map((item) => item.id));
-    setSelectedIds((current) => current.filter((id) => authoritativeIds.has(id)));
+    setSelectedItemsById((current) => {
+      const next = { ...current };
+      for (const item of items) next[item.id] = item;
+      return next;
+    });
   }, [items]);
   useEffect(() => {
     setActionError(null);
     setSelectedIds([]);
+    setSelectedItemsById({});
     setOptimisticallyMovedIds([]);
-  }, [activeStage, presentation, pagination.page, query, statusFilter, paymentFilter]);
+  }, [activeStage]);
   const [reconcileFields, setReconcileFields] = useState({
     reviewedAmount: "",
     method: "BANK_TRANSFER",
@@ -361,8 +368,10 @@ export default function FlowItemListView({
   }, [activeStage, items, optimisticallyMovedIds, paymentFilter, query, stageByKey, statusFilter]);
   const visibleIds = visibleItems.map((item) => item.id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-  // Always execute from the current visible DTOs, never a cached selection snapshot.
-  const selectedItems = currentFlowSelection(visibleItems, selectedIds);
+  const selectedItems = selectedIds
+    .map((id) => selectedItemsById[id])
+    .filter((item): item is CoordinationFlowListItemDTO => Boolean(item))
+    .filter((item) => !optimisticallyMovedIds.includes(item.id));
   const selectedPaymentItems = selectedItems.filter(
     (item) => item.payment && !["PAID", "COLLECTED", "CANCELED", "CANCELLED"].includes(item.payment.status),
   );
@@ -450,7 +459,7 @@ export default function FlowItemListView({
         }
         const movedOut = manualTransitionOutcomeMovesOutOfCurrentStage(result?.result);
         if (movedOut) {
-          setOptimisticallyMovedIds((current) => [...current, item.id]);
+          if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, item.id]);
           onItemsMovedFromStage?.({
             itemIds: [item.id],
             fromStageKey: item.flowStageKey || activeStage,
@@ -480,7 +489,7 @@ export default function FlowItemListView({
 
     if (!movedOut) return;
 
-    setOptimisticallyMovedIds((current) =>
+    if (activeStage !== "ALL") setOptimisticallyMovedIds((current) =>
       current.includes(item.id) ? current : [...current, item.id],
     );
     setSelectedIds((current) => current.filter((id) => id !== item.id));
@@ -591,7 +600,7 @@ export default function FlowItemListView({
           .filter((entry) => entry.ok)
           .map((entry) => entry.bindingId);
         if (movedIds.length) {
-          setOptimisticallyMovedIds((current) => [...current, ...movedIds]);
+          if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, ...movedIds]);
           onItemsMovedFromStage?.({
             itemIds: movedIds,
             fromStageKey: activeStage,
@@ -603,12 +612,9 @@ export default function FlowItemListView({
           const labels = new Map(feedbackItems.map((item) => [item.id, item.label]));
           const failureDetails = result.results
             .filter((entry) => !entry.ok)
-            .map((entry) => {
-              const reason = entry.reason === "NO_MATCHING_TRANSITION"
-                ? "Thao tác không còn phù hợp với trạng thái hiện tại; hãy tải lại danh sách và chọn lại mục cần xử lý"
-                : entry.reason || "Không thể thực hiện thao tác";
-              return `${labels.get(entry.bindingId) || entry.bindingId}: ${reason}`;
-            });
+            .map((entry) =>
+              `${labels.get(entry.bindingId) || entry.bindingId}: ${entry.reason || "Không thể thực hiện transition"}`
+            );
           setActionError(
             `Đã xử lý ${result.applied}/${result.results.length} item. Lỗi: ${failureDetails.join("; ")}`,
           );
@@ -681,7 +687,7 @@ export default function FlowItemListView({
             reconciliationResult,
           },
         });
-        setOptimisticallyMovedIds((current) => [...current, reconcileItem.id]);
+        if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, reconcileItem.id]);
         setSelectedIds((current) => current.filter((id) => id !== reconcileItem.id));
         onItemsMovedFromStage?.({
           itemIds: [reconcileItem.id],
@@ -785,7 +791,7 @@ export default function FlowItemListView({
       }
 
       if (succeeded.length) {
-        setOptimisticallyMovedIds((current) => [...current, ...succeeded]);
+        if (activeStage !== "ALL") setOptimisticallyMovedIds((current) => [...current, ...succeeded]);
         setSelectedIds((current) => current.filter((id) => !succeeded.includes(id)));
         onItemsMovedFromStage?.({
           itemIds: succeeded,
@@ -831,7 +837,7 @@ export default function FlowItemListView({
           <span className={isCompact ? "text-sm font-semibold text-slate-700" : "text-sm font-semibold text-violet-900"}>Đã chọn {selectedItems.length} công việc</span>
           {isMedia && <WithdrawMediaSelectionButton items={selectedItems} disabled={transitionPending} onPendingChange={setWithdrawPending} onError={setActionError} onReload={onReloadRequested}
             onWithdrawn={ids => {
-              setOptimisticallyMovedIds(current => [...current, ...ids]);
+              if (activeStage !== "ALL") setOptimisticallyMovedIds(current => [...current, ...ids]);
               setSelectedIds(current => current.filter(id => !ids.includes(id)));
               onItemsMovedFromStage?.({ itemIds: ids, fromStageKey: activeStage });
             }}/>}
@@ -884,6 +890,14 @@ export default function FlowItemListView({
                   aria-label="Chọn tất cả item đang hiển thị"
                   checked={allVisibleSelected}
                   onCheckedChange={(checked) => {
+                    setSelectedItemsById((current) => {
+                      const next = { ...current };
+                      for (const item of visibleItems) {
+                        if (checked) next[item.id] = item;
+                        else delete next[item.id];
+                      }
+                      return next;
+                    });
                     setSelectedIds(checked ? Array.from(new Set([...selectedIds, ...visibleIds])) : selectedIds.filter((id) => !visibleIds.includes(id)));
                   }}
                 />
@@ -971,6 +985,12 @@ export default function FlowItemListView({
                       aria-label={`Chọn ${item.preview.title ?? "item"}`}
                       checked={checked}
                       onCheckedChange={(nextChecked) => {
+                        setSelectedItemsById((current) => {
+                          const next = { ...current };
+                          if (nextChecked) next[item.id] = item;
+                          else delete next[item.id];
+                          return next;
+                        });
                         setSelectedIds((current) => nextChecked ? Array.from(new Set([...current, item.id])) : current.filter((id) => id !== item.id));
                       }}
                     />
@@ -1006,8 +1026,7 @@ export default function FlowItemListView({
                         value={(item.mediaWorkProgress.completed / item.mediaWorkProgress.total) * 100}
                         numerator={item.mediaWorkProgress.completed}
                         denominator={item.mediaWorkProgress.total}
-                        appearance="operation"
-                        tone={item.mediaWorkProgress.completed === item.mediaWorkProgress.total ? "success" : "default"}
+                        appearance="task"
                         layout="compact"
                         label={`Tiến độ Media: ${item.mediaWorkProgress.completed}/${item.mediaWorkProgress.total} đầu việc`}
                       />
@@ -1298,10 +1317,10 @@ export default function FlowItemListView({
         </table>
       </div>
       <BusinessEntityPreviewModal
-        onProcessMedia={previewState.preview?.type === "WATCH" && activeStage === "media-processing" ? () => mediaTriggers.current.get(previewState.preview!.id)?.() : undefined}
-        reviewContext={activeStage.toLowerCase().includes("media")
+        onProcessMedia={previewState.preview?.type === "WATCH" && normalize(previewFlowStage) === "media-processing" ? () => mediaTriggers.current.get(previewState.preview!.id)?.() : undefined}
+        reviewContext={previewFlowStage.toLowerCase().includes("media")
           ? "MEDIA"
-          : activeStage.toLowerCase().includes("service") || activeStage.toLowerCase().includes("technical")
+          : previewFlowStage.toLowerCase().includes("service") || previewFlowStage.toLowerCase().includes("technical")
             ? "SERVICE"
             : "WATCH"}
         open={previewState.open}

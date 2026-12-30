@@ -1,3 +1,4 @@
+import { isOperationAllView, isOperationPaymentReview, operationAllPaymentStage, operationFlowStatusMatches } from "../shared/operation-all-view";
 import { scopedFlowPaymentFilters } from "../shared/flow-payment-filters";
 import { dailyMediaWorkForWatches, dailyMediaWorkForProducts } from "@/domains/personal-work/server/media-daily-read.service";
 import {
@@ -1398,6 +1399,7 @@ async function loadMediaBoardFromProjection(input: {
   page?: number;
   pageSize?: number;
   doneRetentionDays?: number | null;
+  list?: { query: string; status: string; sort: string };
 }) {
   const page = Math.max(1, Math.trunc(input.page ?? 1));
   const pageSize = Math.min(100, Math.max(1, Math.trunc(input.pageSize ?? 20)));
@@ -1405,12 +1407,14 @@ async function loadMediaBoardFromProjection(input: {
   const requestedStage = stages.find((stage) => stage === normalizeStatus(input.stage));
   const projection = await queryMediaOperationBoardProjection(input.db, {
     requestedStage,
+    pagination: input.list ? "global" : "columns",
+    query: input.list?.query, workflowStatus: input.list?.status, sort: input.list?.sort,
     page,
     pageSize,
     doneRetentionDays: input.doneRetentionDays,
   });
   const total = stages.reduce((sum, stage) => sum + (projection.totals.get(stage) ?? 0), 0);
-  if (!total) return null;
+  if (!total && !input.list) return null;
   const items: CoordinationMediaBoardItemDTO[] = projection.rows;
   const columnPagination = Object.fromEntries(stages.map((stage) => {
     const stageTotal = projection.totals.get(stage) ?? 0;
@@ -2851,7 +2855,8 @@ export async function getCoordinationDashboard(input: {
   const isTechnicalFlow = input.context === "TECHNICAL" || activeFlow?.key === "technical-issue-flow";
   const isMediaFlow = input.context === "MEDIA" || activeFlow?.key === "media-production-flow";
   const isPaymentFlow = input.context === "PAYMENT" || activeFlow?.key === "payment-collection-core-flow";
-  if (input.context === "OPERATION" && isPaymentFlow && !normalizeStatus(input.flowStageKey).includes("SETTLED") && !["IN", "OUT"].includes(flowPaymentDirection)) flowPaymentDirection = "IN";
+  const allFlowStages = isOperationAllView(input.context, activeFlow?.key, input.flowStageKey);
+  if (isOperationPaymentReview(input.context, activeFlow?.key, input.flowStageKey) && !["IN", "OUT"].includes(flowPaymentDirection)) flowPaymentDirection = "IN";
   const isShipmentFlow = activeFlow?.key === "shipment-operation-core-flow";
   const usesGenericFlowItemReader =
     input.includeFlowItems !== false &&
@@ -2861,7 +2866,7 @@ export async function getCoordinationDashboard(input: {
     !isPaymentFlow &&
     !isShipmentFlow;
   const isServiceRequestCaseMode = activeMode?.key === "sr-cases";
-  const requestedFlowStage =
+  const requestedFlowStage = allFlowStages ? null :
     activeFlow?.key === "media-production-flow" &&
     normalizeWorkTypeKey(input.flowStageKey ?? "") === "done"
       ? activeFlow.stages.find((stage) =>
@@ -2887,7 +2892,7 @@ export async function getCoordinationDashboard(input: {
         );
       })
     : taskItems;
-  const shipmentStage: ShipmentOperationStage =
+  const shipmentStage: ShipmentOperationStage | undefined = allFlowStages ? undefined :
     normalizeStatus(requestedFlowStage?.key).includes("PROCESSING")
       ? "SHIPMENT_PROCESSING"
       : normalizeStatus(requestedFlowStage?.key).includes("DONE")
@@ -2909,6 +2914,7 @@ export async function getCoordinationDashboard(input: {
     input.includeFlowItems !== false && isShipmentFlow
       ? listShipmentOperationQueueProjection(db, {
           stage: shipmentStage,
+          workflowStatus: allFlowStages ? flowStatus : undefined, sort: allFlowStages ? flowSort : undefined,
           page: flowPage,
           pageSize: flowPageSize,
           query: input.flowQuery,
@@ -2929,7 +2935,7 @@ export async function getCoordinationDashboard(input: {
               ? flowPaymentType
               : undefined,
           direction:
-            flowPaymentDirection && flowPaymentDirection !== "ALL"
+            !isOperationPaymentReview(input.context, activeFlow?.key, input.flowStageKey) && flowPaymentDirection && flowPaymentDirection !== "ALL"
               ? flowPaymentDirection
               : undefined,
           positiveAmountOnly: true,
@@ -2949,15 +2955,12 @@ export async function getCoordinationDashboard(input: {
           : "PHOTOGRAPHY";
   const mediaFlowBoardPromise =
     input.includeFlowItems !== false && isMediaFlow
-      ? loadMediaBoard({
-          db,
-          taskId: cycle.task.id,
-          viewerUserId: getAuthUserId(input.auth),
-          stage: requestedMediaBoardStage,
-          page: flowPage,
-          pageSize: flowPageSize,
-          doneRetentionDays: input.doneRetentionDays,
-        })
+      ? allFlowStages
+        ? loadMediaBoardFromProjection({ db, taskId: cycle.task.id, viewerUserId: getAuthUserId(input.auth), page: flowPage, pageSize: flowPageSize, doneRetentionDays: input.doneRetentionDays, list: { query: flowQuery, status: flowStatus, sort: flowSort } }).then(board => {
+            if (!board) throw new Error("Chưa tải được danh sách Media. Vui lòng thử lại.");
+            return board;
+          })
+        : loadMediaBoard({ db, taskId: cycle.task.id, viewerUserId: getAuthUserId(input.auth), stage: requestedMediaBoardStage, page: flowPage, pageSize: flowPageSize, doneRetentionDays: input.doneRetentionDays })
       : null;
   const requestedTechnicalBoardStage: TechnicalIssueBoardStage =
     normalizeWorkTypeKey(input.flowStageKey ?? "").includes("done")
@@ -2981,12 +2984,12 @@ export async function getCoordinationDashboard(input: {
         })
       : null;
   const unfilteredFlowItemsTotalPromise =
-    input.includeFlowItems === false || hasFlowFilters
+    input.includeFlowItems === false || (hasFlowFilters && !allFlowStages)
       ? Promise.resolve(0)
       : dashboardStep("flowItemsTotal", () =>
           isMediaFlow && mediaFlowBoardPromise
             ? mediaFlowBoardPromise.then(
-                (board) => board.columnPagination[requestedMediaBoardStage]?.total ?? 0,
+                (board) => allFlowStages ? Object.values(board.columnPagination).reduce((sum, column) => sum + column.total, 0) : board.columnPagination[requestedMediaBoardStage]?.total ?? 0,
               )
             : isShipmentFlow && shipmentProjectionPromise
             ? shipmentProjectionPromise.then((result) => result.total)
@@ -2996,7 +2999,7 @@ export async function getCoordinationDashboard(input: {
               )
             : isPaymentFlow
             ? paymentStageCountsPromise!.then((counts) =>
-                normalizeStatus(input.flowStageKey).includes("SETTLED")
+                allFlowStages ? counts.all : normalizeStatus(input.flowStageKey).includes("SETTLED")
                   ? counts.all - counts.unpaid
                   : counts.unpaid)
             : db.taskExecution.count({
@@ -3196,25 +3199,30 @@ export async function getCoordinationDashboard(input: {
               ])
             : isShipmentFlow && shipmentProjectionPromise
               ? shipmentProjectionPromise.then((result) => {
-                 const workspace = flowLoadTaskItems[0] ?? null;
-                 const metadata = workspaceRoleMetadataFromNote(workspace?.note);
                  const shipmentContract = operationalBlueprintForWorkType({
                    workTypeKey: "shipment",
                    coordinationContext: "OPERATION",
                  });
+                 return [
+                  result.rows.map((row): CoordinationFlowListItemDTO => {
+                    const rowStage = row.flowStage === "SHIPMENT_DONE" ? "shipment-done" : row.flowStage === "SHIPMENT_PROCESSING" ? "shipment-processing" : "shipment-waiting";
+                    const workspace = allFlowStages ? flowLoadTaskItems.find(item => {
+                      const metadata = workspaceRoleMetadataFromNote(item.note);
+                      return normalizeWorkTypeKey(metadata.flowStageKey ?? "") === rowStage || normalizeStatus(metadata.operationWorkspaceRole) === row.flowStage;
+                    }) ?? null : flowLoadTaskItems[0] ?? null;
+                    const metadata = workspaceRoleMetadataFromNote(workspace?.note);
                  const shipmentActions = selectOperationalActionsForWorkspaceRole({
                    contract: shipmentContract,
                    workspaceRole:
                      metadata.operationWorkspaceRole ??
-                     (shipmentStage === "SHIPMENT_DONE"
+                     (row.flowStage === "SHIPMENT_DONE"
                        ? "SHIPMENT_DONE"
-                       : shipmentStage === "SHIPMENT_PROCESSING"
+                       : row.flowStage === "SHIPMENT_PROCESSING"
                          ? "SHIPMENT_PROCESSING"
                          : "SHIPMENT_WAITING"),
                    targetTypes: ["SHIPMENT"],
                  });
-                 return [
-                  result.rows.map((row): CoordinationFlowListItemDTO => ({
+                    return {
                     id: `shipment:${row.shipmentId}`,
                     taskItemId: workspace?.id ?? "",
                     targetType: TaskExecutionTargetType.SHIPMENT,
@@ -3288,9 +3296,9 @@ export async function getCoordinationDashboard(input: {
                     href: "/admin/shipments",
                     updatedAt: row.updatedAt,
                     workspaceTitle: workspace?.title ?? "",
-                    flowStageKey: metadata.flowStageKey ?? requestedFlowStage?.key ?? null,
-                    flowStageOrder: metadata.flowStageOrder ?? requestedFlowStage?.sortOrder ?? null,
-                  })),
+                    flowStageKey: metadata.flowStageKey ?? (allFlowStages ? rowStage : requestedFlowStage?.key) ?? null,
+                    flowStageOrder: allFlowStages ? row.flowStage === "SHIPMENT_WAITING" ? 10 : row.flowStage === "SHIPMENT_PROCESSING" ? 20 : 30 : metadata.flowStageOrder ?? requestedFlowStage?.sortOrder ?? null,
+                  }; }),
                 ];
               })
             : isTechnicalFlow && technicalFlowBoardPromise
@@ -3376,11 +3384,13 @@ export async function getCoordinationDashboard(input: {
                   [reviewItem.id, reviewItem.title],
                   [settledItem.id, settledItem.title],
                 ]);
+                const allPaymentStage = allFlowStages ? operationAllPaymentStage(flowStatus, flowPaymentStatus) : undefined;
+                if (allPaymentStage === "EMPTY") { paymentFlowProjectionTotal = 0; return Promise.resolve([]); }
                 return listPaymentCollectionQueueItems(db, {
                   taskId: cycle.task.id,
                   reviewTaskItemId: reviewItem.id,
                   settledTaskItemId: settledItem.id,
-                  stage: normalizeStatus(input.flowStageKey).includes("SETTLED")
+                  stage: allFlowStages ? allPaymentStage : normalizeStatus(input.flowStageKey).includes("SETTLED")
                     ? "SETTLED"
                     : "REVIEW",
                   page: flowPage,
@@ -3396,9 +3406,8 @@ export async function getCoordinationDashboard(input: {
                       ? flowPaymentDirection
                       : null,
                   status:
-                    flowPaymentStatus === "PAID"
-                      ? PaymentStatus.PAID
-                      : null,
+                    flowPaymentStatus === "PAID" ? PaymentStatus.PAID
+                      : allFlowStages && flowPaymentStatus === "UNPAID" ? PaymentStatus.UNPAID : null,
                   businessScopes: resolvePaymentBusinessScopes(authPermissions(input.auth), "VIEW"),
                   sort: flowSort === "UPDATED_ASC" ? "updatedAsc" : "updatedDesc",
                 }).then((result) => {
@@ -3487,6 +3496,11 @@ export async function getCoordinationDashboard(input: {
       counts.get("SHIPMENT_PROCESSING") ?? 0;
     flowStageCounts["shipment-done"] = counts.get("SHIPMENT_DONE") ?? 0;
 
+  }
+  if (allFlowStages || (input.context === "OPERATION" && (isMediaFlow || isShipmentFlow || isPaymentFlow))) {
+    flowStageCounts.ALL = isPaymentFlow && paymentStageCountsPromise
+      ? (await paymentStageCountsPromise).all
+      : Object.values(flowStageCounts).reduce((sum, count) => sum + count, 0);
   }
   if (input.includeFlowItems !== false && isPaymentFlow) {
     await dashboardStep("paymentProjectionReady", () =>
@@ -3616,7 +3630,7 @@ export async function getCoordinationDashboard(input: {
       : item.status === "FEEDBACK" || item.status === "RETURNED"
         ? "FEEDBACK"
         : "OPEN";
-    if (flowStatus && flowStatus !== "ALL" && status !== flowStatus) return false;
+    if (allFlowStages ? !operationFlowStatusMatches(status, flowStatus, item.feedbackCount) : flowStatus && flowStatus !== "ALL" && status !== flowStatus) return false;
     const paymentStatus = normalizeStatus(item.payment?.status) || "NONE";
     if (
       flowPaymentStatus === "UNPAID" &&
@@ -3663,6 +3677,7 @@ export async function getCoordinationDashboard(input: {
         "vi",
       );
     }
+    if (allFlowStages && isPaymentFlow) return right.updatedAt.localeCompare(left.updatedAt);
     const stageOrder = (left.flowStageOrder ?? Number.MAX_SAFE_INTEGER) -
       (right.flowStageOrder ?? Number.MAX_SAFE_INTEGER);
     if (stageOrder !== 0) return stageOrder;
@@ -3672,10 +3687,12 @@ export async function getCoordinationDashboard(input: {
     ? 0
     : isPaymentFlow && paymentFlowProjectionTotal != null
       ? paymentFlowProjectionTotal
+    : allFlowStages ? await unfilteredFlowItemsTotalPromise
     : hasFlowFilters || usesGenericFlowItemReader
       ? filteredFlowItems.length
       : await unfilteredFlowItemsTotalPromise;
-  const flowItems = isPaymentFlow
+  if (allFlowStages) flowStageCounts.ALL = flowItemsTotal;
+  const flowItems = isPaymentFlow || allFlowStages
     ? filteredFlowItems
     : hasFlowFilters || usesGenericFlowItemReader
     ? filteredFlowItems.slice((flowPage - 1) * flowPageSize, flowPage * flowPageSize)
@@ -3909,4 +3926,5 @@ export async function getCoordinationFlowPage(input: {
     };
   });
 }
+
 

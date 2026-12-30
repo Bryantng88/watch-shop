@@ -3240,6 +3240,33 @@ never repeat Mua bán. Nested filters keep the existing flat, neutral navigation
 recipe; a count is a plain numeral, not a badge or colored status icon. On narrow
 frames use the shared native area/filter selects, with no horizontal overflow.
 
+Every Vận hành group starts with Tất cả in its selected submenu/native stage
+selector. It is a read filter, never an extra workflow state, transition or
+permission. Orders, acquisitions, consignment direction and Technical retain
+their existing All semantics. Media, Shipments and Payments add a true aggregate
+list across their existing stages; default to All when no stage is specified in
+the OPERATION hub, while explicit stage URLs and legacy spaces remain valid.
+Board views select All because their existing columns already span the stages.
+All keeps query/type filters and resets paging; switching out of Cần thu/Cần chi
+clears their stage-derived direction. Independent direction filters selected
+outside those stages remain active. Permission/financial scopes, positive-payment
+eligibility and completed-history retention stay with their existing readers.
+The Media All view exposes the existing completed-history range selector.
+
+Aggregate lists paginate the complete eligible result once on the server, with
+stable tie-breaking and matching search/status totals. Do not concatenate one
+page from every stage or re-slice an already paginated page in the browser. Keep
+per-column board pagination intact. Pending counts remain unknown. In All,
+changing a record's stage refreshes the current query without treating it as a
+record removed from the whole list or decrementing the aggregate total. Row
+commands retain their real stage/workspace ownership and existing guards.
+
+Keep the name Vận hành. Its shared identity uses the Network glyph: a central
+coordination point connected to the business areas. Global navigation, workspace
+identity and System icon catalogue use the same OperationsGlyph export. Preserve
+the established placement-specific icon levels, strokes, colors and surfaces;
+this identity change does not turn quiet action icons into identity badges.
+
 Add Chưa thu đủ under Đơn hàng and Chưa thanh toán under Phiếu nhập, Kỹ thuật
 and Vận chuyển only when the viewer has that business's existing payment VIEW
 permission or PAYMENT_VIEW_ALL/ADMIN. Ký gửi keeps its existing Chờ quyết toán
