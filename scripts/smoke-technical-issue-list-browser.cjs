@@ -28,6 +28,8 @@ const esbuild = require("esbuild"),
       {
         name: "fixture-next-image",
         setup(build) {
+          build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "next-navigation", namespace: "fixture-navigation" }));
+          build.onLoad({ filter: /.*/, namespace: "fixture-navigation" }, () => ({ contents: 'export const useRouter=()=>({push:href=>history.pushState(null,"",href),replace:href=>history.replaceState(null,"",href)});', loader: "js", resolveDir: root }));
           build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "next-link", namespace: "fixture" }));
           build.onLoad({ filter: /^next-link$/, namespace: "fixture" }, () => ({ contents: 'import {createElement,forwardRef} from "react";export default forwardRef(function Link({prefetch,replace,scroll,onNavigate,...props},ref){return createElement("a",{...props,ref})})', loader: "jsx", resolveDir: root }));
           build.onResolve({ filter: /^next\/image$/ }, () => ({
