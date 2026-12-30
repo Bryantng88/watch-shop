@@ -1,5 +1,6 @@
 .page { min-height: 100%; min-width: 0; background: var(--detail-canvas); color: var(--detail-body); font: 400 14px/20px var(--detail-font); }
 .frame { box-sizing: border-box; width: 100%; max-width: var(--detail-width); margin: 0 auto; padding: 20px var(--detail-gutter) 40px; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.page[data-detail-layout="workspace"] > .frame { max-width: none; margin: 0; padding: 0; }
 .layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--detail-gap); min-width: 0; }
 .column, .sidebar { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .section { min-width: 0; background: var(--detail-canvas); border: 0; border-bottom: 1px solid var(--detail-line); border-radius: 0; box-shadow: none; padding: 0 0 24px; scroll-margin-top: 88px; }
