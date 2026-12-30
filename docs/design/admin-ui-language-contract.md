@@ -764,6 +764,23 @@ chung, giải thích một lần; required/error có semantics thật. Helper c�
 lỗi ở ngay field, rose-700, `aria-invalid`/`aria-describedby`, focus field lỗi đầu
 sau submit. Form error tổng hợp không xóa giá trị đã nhập.
 
+Watch profile completion uses the shared `AdminRequiredMark` (`*`, rose-700,
+aria-hidden) beside each required label. Explain the mark once above the form:
+required to complete Thông tin; incomplete drafts can still be saved. The eight
+required fields are Brand, Model, Năm sản xuất, Phong cách, Loại máy, Đường kính
+vỏ (mm), Dáng vỏ and at least one Trang đăng / xuất bản. Reference, nickname,
+prices and other specifications remain optional for this completion rule.
+Labels target their controls; native controls expose aria-required, invalid
+controls reference inline errors, and the custom Brand picker announces its
+completion requirement through an associated description. Do not add native
+required constraints that block Lưu tạm. Hoàn tất mục validates before sending
+save/progress commands, preserves entered values, and focuses the first invalid
+control. Reuse the same pure requirements on persisted data in the Watch domain
+before recording profile completion and before completing the Media workspace;
+a saved completion flag alone does not authorize incomplete profile data. Case
+diameter must be a finite positive number; approximate years such as 1980s are
+accepted. These checks do not change permissions, prices or storefront switches.
+
 Read-only là giá trị văn bản có label, không input disabled giả form. Nếu cần giữ
 control để so sánh, dùng readonly đúng semantics. Dữ liệu nhạy cảm/không đủ quyền
 không được đưa vào DOM rồi che bằng CSS. Computed field ghi rõ nguồn/tự tính.

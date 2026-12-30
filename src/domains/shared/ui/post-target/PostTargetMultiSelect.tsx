@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminButton } from "@/domains/shared/ui/admin-design-contract/AdminButton";
+import type { SelectHTMLAttributes } from "react";
 import { PostTargetChip } from "./PostTargetChip";
 
 export type PostTargetOption = {
@@ -30,10 +31,12 @@ export function PostTargetMultiSelect({
   value,
   options,
   onChange,
+  selectProps,
 }: {
   value: string[];
   options: PostTargetOption[];
   onChange: (next: string[]) => void;
+  selectProps?: Pick<SelectHTMLAttributes<HTMLSelectElement>, "id" | "aria-required" | "aria-invalid" | "aria-describedby">;
 }) {
   const selected = value.map((id) => String(id ?? "").trim()).filter(Boolean);
   const targetGroups = groups(options);
@@ -69,6 +72,7 @@ export function PostTargetMultiSelect({
         )) : <div className="text-sm text-slate-400">Chưa chọn page/kênh đăng</div>}
       </div>
       <select
+        {...selectProps}
         value=""
         onChange={(event) => {
           toggle(event.target.value);
