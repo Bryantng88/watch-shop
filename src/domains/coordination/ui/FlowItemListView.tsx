@@ -10,6 +10,7 @@ import { useMediaDailyState } from "@/domains/watch/client/media-work/use-media-
 import { WithdrawMediaSelectionButton } from "./WithdrawMediaSelectionButton";
 
 import Link from "next/link";
+import { currentFlowSelection } from "./current-flow-selection";
 import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 import {
   ArrowDownToLine,
@@ -273,7 +274,6 @@ export default function FlowItemListView({
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [selectedItemsById, setSelectedItemsById] = useState<Record<string, CoordinationFlowListItemDTO>>({});
   const [optimisticallyMovedIds, setOptimisticallyMovedIds] = useState<string[]>([]);
   const [reconcileItem, setReconcileItem] = useState<CoordinationFlowListItemDTO | null>(null);
   const [isBulkReconcileOpen, setIsBulkReconcileOpen] = useState(false);
@@ -304,18 +304,14 @@ export default function FlowItemListView({
     // A new server page is authoritative. Optimistic hiding only bridges the
     // command-to-query gap and must never survive reconciliation.
     setOptimisticallyMovedIds([]);
-    setSelectedItemsById((current) => {
-      const next = { ...current };
-      for (const item of items) next[item.id] = item;
-      return next;
-    });
+    const authoritativeIds = new Set(items.map((item) => item.id));
+    setSelectedIds((current) => current.filter((id) => authoritativeIds.has(id)));
   }, [items]);
   useEffect(() => {
     setActionError(null);
     setSelectedIds([]);
-    setSelectedItemsById({});
     setOptimisticallyMovedIds([]);
-  }, [activeStage]);
+  }, [activeStage, presentation, pagination.page, query, statusFilter, paymentFilter]);
   const [reconcileFields, setReconcileFields] = useState({
     reviewedAmount: "",
     method: "BANK_TRANSFER",
@@ -368,10 +364,8 @@ export default function FlowItemListView({
   }, [activeStage, items, optimisticallyMovedIds, paymentFilter, query, stageByKey, statusFilter]);
   const visibleIds = visibleItems.map((item) => item.id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-  const selectedItems = selectedIds
-    .map((id) => selectedItemsById[id])
-    .filter((item): item is CoordinationFlowListItemDTO => Boolean(item))
-    .filter((item) => !optimisticallyMovedIds.includes(item.id));
+  // Always execute from the current visible DTOs, never a cached selection snapshot.
+  const selectedItems = currentFlowSelection(visibleItems, selectedIds);
   const selectedPaymentItems = selectedItems.filter(
     (item) => item.payment && !["PAID", "COLLECTED", "CANCELED", "CANCELLED"].includes(item.payment.status),
   );
@@ -612,9 +606,12 @@ export default function FlowItemListView({
           const labels = new Map(feedbackItems.map((item) => [item.id, item.label]));
           const failureDetails = result.results
             .filter((entry) => !entry.ok)
-            .map((entry) =>
-              `${labels.get(entry.bindingId) || entry.bindingId}: ${entry.reason || "Không thể thực hiện transition"}`
-            );
+            .map((entry) => {
+              const reason = entry.reason === "NO_MATCHING_TRANSITION"
+                ? "Thao tác không còn phù hợp với trạng thái hiện tại; hãy tải lại danh sách và chọn lại mục cần xử lý"
+                : entry.reason || "Không thể thực hiện thao tác";
+              return `${labels.get(entry.bindingId) || entry.bindingId}: ${reason}`;
+            });
           setActionError(
             `Đã xử lý ${result.applied}/${result.results.length} item. Lỗi: ${failureDetails.join("; ")}`,
           );
@@ -890,14 +887,6 @@ export default function FlowItemListView({
                   aria-label="Chọn tất cả item đang hiển thị"
                   checked={allVisibleSelected}
                   onCheckedChange={(checked) => {
-                    setSelectedItemsById((current) => {
-                      const next = { ...current };
-                      for (const item of visibleItems) {
-                        if (checked) next[item.id] = item;
-                        else delete next[item.id];
-                      }
-                      return next;
-                    });
                     setSelectedIds(checked ? Array.from(new Set([...selectedIds, ...visibleIds])) : selectedIds.filter((id) => !visibleIds.includes(id)));
                   }}
                 />
@@ -985,12 +974,6 @@ export default function FlowItemListView({
                       aria-label={`Chọn ${item.preview.title ?? "item"}`}
                       checked={checked}
                       onCheckedChange={(nextChecked) => {
-                        setSelectedItemsById((current) => {
-                          const next = { ...current };
-                          if (nextChecked) next[item.id] = item;
-                          else delete next[item.id];
-                          return next;
-                        });
                         setSelectedIds((current) => nextChecked ? Array.from(new Set([...current, item.id])) : current.filter((id) => id !== item.id));
                       }}
                     />
@@ -1026,7 +1009,8 @@ export default function FlowItemListView({
                         value={(item.mediaWorkProgress.completed / item.mediaWorkProgress.total) * 100}
                         numerator={item.mediaWorkProgress.completed}
                         denominator={item.mediaWorkProgress.total}
-                        appearance="task"
+                        appearance="operation"
+                        tone={item.mediaWorkProgress.completed === item.mediaWorkProgress.total ? "success" : "default"}
                         layout="compact"
                         label={`Tiến độ Media: ${item.mediaWorkProgress.completed}/${item.mediaWorkProgress.total} đầu việc`}
                       />

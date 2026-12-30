@@ -68,6 +68,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: node scripts/check-unpaid-cases.cjs --sql
       - run: node scripts/check-operation-all-views.cjs --sql
+      - run: node --import tsx --test src/domains/coordination/ui/current-flow-selection.test.ts
       - run: node scripts/check-domain-layering.mjs
       - run: npm run check:interaction-latency
       - run: npm install --prefix /tmp/unified-browser --no-save --package-lock=false --ignore-scripts playwright@1.56.1

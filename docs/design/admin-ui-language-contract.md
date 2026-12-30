@@ -3259,7 +3259,9 @@ page from every stage or re-slice an already paginated page in the browser. Keep
 per-column board pagination intact. Pending counts remain unknown. In All,
 changing a record's stage refreshes the current query without treating it as a
 record removed from the whole list or decrementing the aggregate total. Row
-commands retain their real stage/workspace ownership and existing guards.
+commands retain their real stage/workspace ownership and existing guards. Bulk
+actions use the current visible DTOs; paging/filter changes clear stale selection
+and never submit cached row snapshots from other pages.
 
 Keep the name Vận hành. Its shared identity uses the Network glyph: a central
 coordination point connected to the business areas. Global navigation, workspace
