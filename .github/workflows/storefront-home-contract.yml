@@ -9,7 +9,16 @@ on:
       - 'src/app/api/admin/storefront/products/**'
       - 'scripts/check-featured-images.cjs'
       - 'scripts/check-hero-framing.cjs'
-      - 'scripts/check-fullscreen-hero.cjs'
+      - 'scripts/check-storefront-editorial.cjs'
+      - 'scripts/lib/storefront-editorial-fixture.cjs'
+      - 'scripts/preview-storefront-editorial.cjs'
+      - 'src/domains/storefront/ui/ProductDetailView.tsx'
+      - 'src/domains/storefront/ui/ProductGallery.tsx'
+      - 'src/domains/storefront/ui/product-detail-view.test.ts'
+      - 'tests/storefront/tsconfig.json'
+      - 'src/domains/storefront/shared/watch-detail-presentation.ts'
+      - 'src/app/(public)/products/**'
+      - 'docs/design/storefront-editorial-layout.md'
       - 'src/domains/storefront/server/public-image-response.ts'
       - 'src/app/api/public/catalog/watches/**/images/**'
       - 'scripts/check-public-image-response.cjs'
@@ -48,6 +57,11 @@ jobs:
       - run: node scripts/check-storefront-proxy.cjs
       - run: node scripts/check-public-image-response.cjs
       - run: npm run storefront:smoke-content
+      - run: node --import tsx --test src/domains/storefront/ui/product-detail-view.test.ts
+        env:
+          TSX_TSCONFIG_PATH: tests/storefront/tsconfig.json
+      - run: node scripts/check-domain-layering.mjs
+      - run: npm run check:interaction-latency
       - run: >-
           npx eslint src/domains/storefront/content
           src/app/api/admin/storefront/content/route.ts
@@ -58,12 +72,24 @@ jobs:
           scripts/seed-storefront-home-browser.ts
           'src/app/(legal)/privacy-policy/page.tsx'
           src/domains/storefront/ui/PublicFooter.tsx
+          src/domains/storefront/ui/ProductDetailView.tsx
+          src/domains/storefront/ui/ProductGallery.tsx
+          src/domains/storefront/ui/PublicWatchCard.tsx
+          src/domains/storefront/ui/product-detail-view.test.ts
+          src/domains/storefront/shared/watch-detail-presentation.ts
+          scripts/check-storefront-editorial.cjs
+          scripts/lib/storefront-editorial-fixture.cjs
+          scripts/preview-storefront-editorial.cjs
           src/domains/shared/ui/admin-design-contract/AdminPage.tsx
           scripts/smoke-storefront-home-layout.mjs
           scripts/check-public-image-response.cjs
           src/domains/storefront/server/public-image-response.ts
           'src/app/api/public/catalog/watches/[productId]/images/[imageId]/route.ts'
       - run: npx tsc --noEmit
+      - run: npm run build
+        env:
+          DATABASE_URL: postgresql://preview:preview@127.0.0.1:5432/vintic_preview
+          NEXT_TELEMETRY_DISABLED: 1
 
   editor-layout:
     runs-on: ubuntu-latest
@@ -86,9 +112,9 @@ jobs:
       - run: node --import tsx scripts/check-hero-framing.cjs
         env:
           HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
-      - run: node scripts/check-fullscreen-hero.cjs
+      - run: node scripts/check-storefront-editorial.cjs
         env:
-          HERO_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
+          STOREFRONT_EDITORIAL_SCREENSHOTS: ${{ runner.temp }}/storefront-home-layout
       - uses: actions/upload-artifact@v4
         if: always()
         with:

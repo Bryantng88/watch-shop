@@ -1,11 +1,12 @@
-import { HomeHero } from "./HomeHero";
-import { EditorialPhoto, type DisplayImage } from "./EditorialPhoto";
-export { EditorialPhoto, type DisplayImage } from "./EditorialPhoto";
-import Link from "next/link";
-import React from "react";
-import PublicWatchCardView from "../ui/PublicWatchCard";
-import type { PublicWatchCard, PublicWatchImage } from "../contracts";
-import type { HomeContent, ArticleContent } from "./contract";
+import { HomeHero } from './HomeHero';
+import { EditorialPhoto, type DisplayImage } from './EditorialPhoto';
+export { EditorialPhoto, type DisplayImage } from './EditorialPhoto';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import React from 'react';
+import PublicWatchCardView from '../ui/PublicWatchCard';
+import type { PublicWatchCard, PublicWatchImage } from '../contracts';
+import type { HomeContent, ArticleContent } from './contract';
 
 export function Paragraphs({ text }: { text: string }) {
   return (
@@ -22,12 +23,24 @@ export function Paragraphs({ text }: { text: string }) {
 export type HomeViewData = {
   content: HomeContent;
   images: Record<string, DisplayImage>;
-  watches: (PublicWatchCard & {featuredImage?:PublicWatchImage})[];
+  watches: (PublicWatchCard & { featuredImage?: PublicWatchImage })[];
   journal: { id: string; content: ArticleContent; image?: DisplayImage } | null;
 };
-export default function HomeView({ content: c, images, watches, journal }: HomeViewData) {
+export default function HomeView({
+  content: c,
+  images,
+  watches,
+  journal,
+}: HomeViewData) {
   const blocks = {
-    hero: <HomeHero hero={c.hero} image={images.hero} mobile={images.mobile} fallback={watches[0]?.image.url}/>,
+    hero: (
+      <HomeHero
+        hero={c.hero}
+        image={images.hero}
+        mobile={images.mobile}
+        fallback={watches[0]?.image.url}
+      />
+    ),
     featured: watches.length ? (
       <section className="vg-section" id="selection">
         <div className="vg-section-head">
@@ -36,18 +49,42 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
             <h2>{c.featured.title}</h2>
           </div>
           <Link className="vg-link" href={c.featured.href}>
-            Xem tất cả đồng hồ ↗
+            Xem tất cả đồng hồ <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         </div>
+        <nav className="vg-featured-explore" aria-label="Khám phá bộ sưu tập">
+          <Link className="storefront-focus" href={c.featured.href}>
+            Tất cả đồng hồ <ArrowUpRight size={12} aria-hidden="true" />
+          </Link>
+          {c.collections.map((collection) => (
+            <Link
+              className="storefront-focus"
+              key={collection.id}
+              href={collection.href}
+            >
+              {collection.title}
+            </Link>
+          ))}
+          <a className="storefront-focus vg-featured-advice" href="#contact">
+            Chưa biết chọn chiếc nào?
+          </a>
+        </nav>
         <div className="vg-products">
           {watches.map((watch) => (
-            <PublicWatchCardView key={watch.productId} watch={watch} featuredImage={watch.featuredImage} />
+            <PublicWatchCardView
+              key={watch.productId}
+              watch={watch}
+              featuredImage={watch.featuredImage}
+            />
           ))}
         </div>
       </section>
     ) : null,
     about: (
-      <section className={`vg-about${images.about?.url ? "" : " vg-about--text"}`} id="about">
+      <section
+        className={`vg-about${images.about?.url ? '' : ' vg-about--text'}`}
+        id="about"
+      >
         {images.about?.url && (
           <div className="vg-about-image">
             <EditorialPhoto image={images.about} />
@@ -71,7 +108,7 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
         <div className="vg-collections">
           {c.collections.map((collection, i) => (
             <Link
-              className={`vg-collection${images[`collection-${i}`]?.url ? "" : " vg-collection--text"}`}
+              className={`vg-collection${images[`collection-${i}`]?.url ? '' : ' vg-collection--text'}`}
               key={collection.id}
               href={collection.href}
             >
@@ -82,7 +119,9 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
               )}
               <h3>
                 {collection.title}
-                <span aria-hidden>↗</span>
+                <span aria-hidden>
+                  <ArrowUpRight size={18} />
+                </span>
               </h3>
               <p>{collection.description}</p>
             </Link>
@@ -97,10 +136,13 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
           <h2>{journal.content.title}</h2>
           <p>{journal.content.excerpt}</p>
           <Link href={`/stories/${journal.content.slug}`} className="vg-link">
-            Đọc câu chuyện ↗
+            Đọc câu chuyện <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         </div>
-        <Link className="vg-journal-image" href={`/stories/${journal.content.slug}`}>
+        <Link
+          className="vg-journal-image"
+          href={`/stories/${journal.content.slug}`}
+        >
           <EditorialPhoto image={journal.image} />
         </Link>
       </section>
@@ -108,7 +150,7 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
     closing: null,
   };
   return (
-    <div className="vintic-gallery vg-home">
+    <div className="vintic-gallery vg-home vg-home--editorial">
       {c.sections
         .filter((s) => s.enabled)
         .map((s) => (
@@ -117,4 +159,3 @@ export default function HomeView({ content: c, images, watches, journal }: HomeV
     </div>
   );
 }
-
