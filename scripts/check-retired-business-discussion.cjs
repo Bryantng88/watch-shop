@@ -94,7 +94,15 @@ async function load(entry, ports) {
   const timeline = await load('src/domains/shared/timeline/server/timeline.repo.ts', { call(name, args) { if (name === 'dbOrTx') return args[0]; throw Error(name); } });
   await timeline.listTimelineEntryRecords({ timelineEntry: { findMany(query) { assert.equal(query.where.sourceType.not, 'USER_COMMENT'); return []; } } }, { containerType: 'TASK_ITEM', containerId: 'id' });
   assert.equal(timeline.createUserCommentRecord, undefined);
-  const cases = await load('src/domains/projection/server/technical-case-list.query.ts', { call(name) { if (name === 'ensureProjectionReady') return; throw Error(name); } });
+  const cases = await load('src/domains/projection/server/technical-case-list.query.ts', { call(name, args) {
+    if (name === 'ensureProjectionReady') return;
+    if (name === 'technicalCaseOwners') {
+      assert(Array.isArray(args[1]));
+      assert.equal(args[1].length, 0, 'the empty case fixture has no owner identities to load');
+      return new Map();
+    }
+    throw Error(name);
+  } });
   await cases.listTechnicalCases(new URLSearchParams({ attention: 'MENTIONED', comments: 'UNREAD_MENTION' }), 'viewer', { $queryRaw: async () => [{ items: [], total: 0n, counts: {} }], taskItemActivity: { findMany() { throw Error('legacy mention query reached'); } } });
   const feed = await load('src/domains/task/ui/task-work/activity/ActivityFeed.tsx', { call(name) {
     if (name === 'useState') return [false, () => {}];
