@@ -23,6 +23,10 @@ editor's section enabled/order settings, explicitly selected products/order,
 eligible product lookup, per-watch image framing, crop and hover behavior.
 About, collections and stories keep their published CMS content and photo
 fallbacks. Missing photos do not create public placeholder sections.
+The About photo and copy share the page's responsive content gutters rather
+than the previous edge-to-edge photo. The shared website surface check verifies
+both sides of those gutters and keeps the contact/policy and mobile overflow
+assertions.
 
 ## Watch detail
 
