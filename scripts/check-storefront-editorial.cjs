@@ -67,7 +67,7 @@ const {
         });
         assert.ok(
           geometry.height < 900,
-          'hero leaves room for the selection instead of filling the viewport'
+          'the editorial opening stays bounded instead of becoming a fullscreen background'
         );
         assert.ok(Math.abs(geometry.top - geometry.headerBottom) < 2);
         if (width > 640)
@@ -90,6 +90,15 @@ const {
             .count(),
           1
         );
+        assert.equal(
+          await page.locator('.vg-hero-spotlight').getAttribute('href'),
+          '/products/champagne'
+        );
+        assert.equal(await page.locator('.vg-discovery-strip > *').count(), 3);
+        assert.equal(
+          await page.locator('#collections .vg-collection').count(),
+          3
+        );
       }
       await page.goto(origin + '/products/champagne', {
         waitUntil: 'networkidle',
@@ -105,6 +114,47 @@ const {
         width <= 800
       );
       assert.equal(await page.locator('h1').count(), 1);
+      const composition = await page.evaluate(() => {
+        const title = document
+          .querySelector('.vpd-heading')
+          .getBoundingClientRect();
+        const gallery = document
+          .querySelector('.vpd-gallery')
+          .getBoundingClientRect();
+        const rail = document
+          .querySelector('.vpd-gallery-thumbs')
+          .getBoundingClientRect();
+        const photo = document
+          .querySelector('.vpd-gallery-main')
+          .getBoundingClientRect();
+        return {
+          titleBottom: title.bottom,
+          titleX: title.x,
+          galleryTop: gallery.top,
+          galleryRight: gallery.right,
+          railRight: rail.right,
+          photoX: photo.x,
+        };
+      });
+      if (width <= 800)
+        assert.ok(
+          composition.titleBottom <= composition.galleryTop,
+          'phone introduces the watch before the gallery'
+        );
+      else {
+        assert.ok(
+          composition.titleX >= composition.galleryRight,
+          'desktop places the watch heading beside the gallery'
+        );
+        assert.ok(
+          composition.railRight <= composition.photoX,
+          'desktop uses an independent thumbnail rail'
+        );
+      }
+      assert.equal(
+        await page.locator('.vpd-condition-list article').count(),
+        3
+      );
       const summary = await page.locator('.vpd-summary').innerText();
       assert.match(summary, /4\.800\.000/);
       await page.locator('.vpd-gallery-thumb').nth(1).click();
@@ -153,6 +203,21 @@ const {
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('.vg-closing').count(), 0);
+    await page.evaluate(() =>
+      window.__setHomeContent((content) => ({
+        ...content,
+        sections: content.sections.map((section) =>
+          ['hero', 'collections'].includes(section.id)
+            ? { ...section, enabled: false }
+            : section
+        ),
+      }))
+    );
+    await page.waitForFunction(() => !document.querySelector('.vg-hero'));
+    assert.equal(await page.locator('.vg-hero-spotlight').count(), 0);
+    assert.equal(await page.locator('#collections').count(), 0);
     await page.goto(origin + '/products/champagne?images=9&long=1', {
       waitUntil: 'networkidle',
     });
@@ -168,6 +233,26 @@ const {
     );
     const last = page.locator('.vpd-gallery-thumb').last();
     await last.click();
+    await page.keyboard.press('Home');
+    assert.equal(
+      await page
+        .locator('.vpd-gallery-thumb')
+        .first()
+        .getAttribute('aria-pressed'),
+      'true'
+    );
+    await page.keyboard.press('End');
+    assert.equal(await last.getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(
+      await page
+        .locator('.vpd-gallery-thumb')
+        .first()
+        .getAttribute('aria-pressed'),
+      'true'
+    );
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await last.getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('ArrowRight');
     assert.equal(
       await page
@@ -193,9 +278,14 @@ const {
       ).length,
       writesBefore + 1
     );
-    const toastBox = await page.locator('div[role="status"].fixed').boundingBox();
+    const toastBox = await page
+      .locator('div[role="status"].fixed')
+      .boundingBox();
     const actionBox = await page.locator('.vpd-mobile-bar').boundingBox();
-    assert.ok(toastBox.y + toastBox.height <= actionBox.y, 'cart feedback leaves mobile actions accessible');
+    assert.ok(
+      toastBox.y + toastBox.height <= actionBox.y,
+      'cart feedback leaves mobile actions accessible'
+    );
     await page.setViewportSize({ width: 1440, height: 1000 });
     assert.match(await page.locator('.vpd-purchase').innerText(), /Đã thêm/);
     await page.reload({ waitUntil: 'networkidle' });
@@ -236,7 +326,7 @@ const {
     assert.deepEqual(errors, []);
     await context.close();
     console.log(
-      'PASS storefront editorial: real Home/Product/Header/Footer/Cart, compact hero in both themes, 320–1920px, gallery zoom/keyboard/focus, hidden-price/stock/empty data, locale, one cart POST and responsive synchronization.'
+      'PASS storefront editorial: real Home/Product/Header/Footer/Cart, editorial hero and collection navigation in both themes, 320–1920px, responsive heading/gallery rail, zoom/keyboard/focus, hidden-price/stock/empty data, locale, one cart POST and responsive synchronization.'
     );
   } finally {
     await browser.close();

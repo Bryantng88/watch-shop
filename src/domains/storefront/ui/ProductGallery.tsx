@@ -94,14 +94,30 @@ export default function ProductGallery({
               aria-label={`${label} ${index + 1}`}
               aria-pressed={selected === index}
               onKeyDown={(event) => {
-                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+                if (
+                  ![
+                    'ArrowLeft',
+                    'ArrowRight',
+                    'ArrowUp',
+                    'ArrowDown',
+                    'Home',
+                    'End',
+                  ].includes(event.key)
+                )
                   return;
                 event.preventDefault();
                 const next =
-                  (index +
-                    (event.key === 'ArrowRight' ? 1 : -1) +
-                    images.length) %
-                  images.length;
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? images.length - 1
+                      : (index +
+                          (event.key === 'ArrowRight' ||
+                          event.key === 'ArrowDown'
+                            ? 1
+                            : -1) +
+                          images.length) %
+                        images.length;
                 choose(next);
                 const buttons =
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(

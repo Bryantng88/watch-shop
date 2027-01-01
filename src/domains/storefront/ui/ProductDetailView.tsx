@@ -70,13 +70,7 @@ export default function ProductDetailView({
         <span aria-current="page">{watch.title}</span>
       </nav>
       <section className="vpd-hero" aria-labelledby="watch-title">
-        <ProductGallery
-          key={watch.productId}
-          label={en ? 'Watch image' : 'Ảnh đồng hồ'}
-          images={gallery}
-          locale={locale}
-        />
-        <div className="vpd-summary">
+        <header className="vpd-heading">
           <div className="vpd-heading-meta">
             <p>{watch.brand || 'Vintic Selects'}</p>
             <span>
@@ -100,7 +94,20 @@ export default function ProductDetailView({
                   : 'Hết hàng'}
             </span>
           )}
-          <h1 id="watch-title">{watch.title}</h1>
+          <h1
+            id="watch-title"
+            className={watch.title.length > 80 ? 'vpd-title--long' : undefined}
+          >
+            {watch.title}
+          </h1>
+        </header>
+        <ProductGallery
+          key={watch.productId}
+          label={en ? 'Watch image' : 'Ảnh đồng hồ'}
+          images={gallery}
+          locale={locale}
+        />
+        <div className="vpd-summary">
           <p className="vpd-price">{displayPrice}</p>
           {lead && <p className="vpd-lead">{lead}</p>}
           {quickSpecs.length > 0 && (
@@ -168,12 +175,12 @@ export default function ProductDetailView({
         >
           <div className="vpd-story-copy">
             <p className="vpd-kicker">
-              {en ? 'A CLOSER LOOK' : 'MỘT GÓC NHÌN GẦN HƠN'}
+              {en ? '01 / A CLOSER LOOK' : '01 / CÂU CHUYỆN CỦA CHIẾC NÀY'}
             </p>
             <h2 id="watch-story-title">
               {en
-                ? 'The details that make it yours.'
-                : 'Nét riêng nằm ở những chi tiết nhỏ.'}
+                ? 'Small details.\nA character of its own.'
+                : 'Những chi tiết nhỏ.\nMột cá tính riêng.'}
             </h2>
             {story.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
@@ -208,43 +215,76 @@ export default function ProductDetailView({
       >
         <div className="vpd-section-intro">
           <p className="vpd-kicker">
-            {en ? 'KNOW WHAT YOU ARE CHOOSING' : 'NHÌN KỸ TRƯỚC KHI CHỌN'}
+            {en
+              ? '02 / KNOW WHAT YOU ARE CHOOSING'
+              : '02 / NHÌN KỸ HƠN MỘT CHÚT'}
           </p>
           <h2 id="watch-condition-title">
             {en
-              ? 'Time leaves its own details.'
-              : 'Dấu thời gian, rõ từng chi tiết.'}
+              ? 'Time leaves its mark.\nLook a little closer.'
+              : 'Đẹp ở dấu thời gian.\nRõ ở từng chi tiết.'}
           </h2>
         </div>
-        <div className="vpd-condition-copy">
-          {condition ? (
-            <>
-              <h3>{en ? 'Published condition' : 'Tình trạng đã công bố'}</h3>
-              <p>{condition.replaceAll('_', ' ')}</p>
-            </>
-          ) : (
-            <>
+        <div className="vpd-condition-list">
+          <article>
+            <span className="vpd-item-number" aria-hidden="true">
+              01
+            </span>
+            <div>
               <h3>
+                {condition
+                  ? en
+                    ? 'Published condition'
+                    : 'Tình trạng đã công bố'
+                  : en
+                    ? 'Appearance & details'
+                    : 'Ngoại hình & chi tiết'}
+              </h3>
+              <p>
+                {condition
+                  ? condition.replaceAll('_', ' ')
+                  : en
+                    ? 'Ask Vintic about the dial, case, bracelet and any replaced parts. Look through the photos and ask for the views you want to see.'
+                    : 'Trao đổi với Vintic về mặt số, vỏ, dây và những phần đã thay thế. Xem bộ ảnh và hỏi thêm góc bạn muốn nhìn rõ.'}
+              </p>
+              <a className="vg-link storefront-focus" href="#watch-title">
+                {en ? 'Back to the gallery' : 'Xem lại bộ ảnh'}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </article>
+          <article>
+            <span className="vpd-item-number" aria-hidden="true">
+              02
+            </span>
+            <div>
+              <h3>{en ? 'Movement & service' : 'Bộ máy & bảo dưỡng'}</h3>
+              <p>
                 {en
-                  ? 'Let’s look a little closer'
-                  : 'Cùng nhìn kỹ hơn một chút'}
+                  ? 'Photos show appearance. Movement performance, replaced components and service history need to be confirmed for the individual watch.'
+                  : 'Ảnh giúp bạn xem ngoại hình. Hoạt động của máy, linh kiện đã thay thế và lịch sử bảo dưỡng cần được xác nhận trên từng chiếc thực tế.'}
+              </p>
+            </div>
+          </article>
+          <article>
+            <span className="vpd-item-number" aria-hidden="true">
+              03
+            </span>
+            <div>
+              <h3>
+                {en ? 'Ask before deciding' : 'Rõ hơn trước khi quyết định'}
               </h3>
               <p>
                 {en
-                  ? 'Ask Vintic about the dial, case, movement, replaced parts and service history before deciding.'
-                  : 'Trao đổi với Vintic về mặt số, vỏ, bộ máy, những phần đã thay thế và lịch sử bảo dưỡng trước khi quyết định.'}
+                  ? 'Confirm water resistance, accessories and applicable warranty terms with Vintic for this individual watch.'
+                  : 'Xác nhận khả năng chống nước, phụ kiện đi kèm và điều kiện bảo hành áp dụng cho chiếc bạn đang xem cùng Vintic.'}
               </p>
-            </>
-          )}
-          <p>
-            {en
-              ? 'Photos show the watch’s appearance. Movement performance and water resistance need to be confirmed for the individual watch.'
-              : 'Ảnh giúp bạn xem ngoại hình. Hoạt động của máy và khả năng chống nước cần được xác nhận trên từng chiếc thực tế.'}
-          </p>
-          <a className="vg-link storefront-focus" href="#contact">
-            {en ? 'Ask for more details' : 'Hỏi thêm về tình trạng'}{' '}
-            <ArrowUpRight size={14} />
-          </a>
+              <a className="vg-link storefront-focus" href="#contact">
+                {en ? 'Ask about this watch' : 'Hỏi thêm về chiếc này'}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </article>
         </div>
       </section>
       {specs.length > 0 && (
@@ -255,12 +295,12 @@ export default function ProductDetailView({
         >
           <div className="vpd-section-intro">
             <p className="vpd-kicker">
-              {en ? 'WATCH PROFILE' : 'HỒ SƠ CHI TIẾT'}
+              {en ? '03 / WATCH PROFILE' : '03 / HỒ SƠ CHI TIẾT'}
             </p>
             <h2 id="watch-specs-title">
               {en
-                ? 'The numbers. A clearer picture.'
-                : 'Những con số. Một cái nhìn rõ hơn.'}
+                ? 'The numbers.\nA clearer picture.'
+                : 'Những con số.\nMột cái nhìn rõ hơn.'}
             </h2>
             <p>
               {en
@@ -285,12 +325,12 @@ export default function ProductDetailView({
       >
         <div className="vpd-section-intro">
           <p className="vpd-kicker">
-            {en ? 'TAKE YOUR TIME' : 'CHỌN CHẬM MỘT CHÚT'}
+            {en ? '04 / TAKE YOUR TIME' : '04 / CHỌN CHẬM MỘT CHÚT'}
           </p>
           <h2 id="watch-fit-title">
             {en
-              ? 'A watch that feels like you.'
-              : 'Một chiếc hợp mình. Một lựa chọn hiểu rõ.'}
+              ? 'Take your time.\nMake it personal.'
+              : 'Chọn chậm.\nVà chọn hiểu rõ.'}
           </h2>
           <a className="vg-link storefront-focus" href="#contact">
             {en ? 'Let’s talk' : 'Mình muốn hỏi thêm'}{' '}
@@ -340,6 +380,22 @@ export default function ProductDetailView({
         </div>
       </section>
       <div className="vpd-related">{children}</div>
+      <section className="vpd-closing" aria-labelledby="watch-closing-title">
+        <div>
+          <p className="vpd-kicker">
+            {en ? 'THERE IS NO NEED TO RUSH' : 'KHÔNG CẦN QUYẾT ĐỊNH NGAY'}
+          </p>
+          <h2 id="watch-closing-title">
+            {en
+              ? 'Still thinking it over?\nLet’s look together.'
+              : 'Vẫn đang cân nhắc?\nMình cùng xem thêm.'}
+          </h2>
+        </div>
+        <a className="storefront-focus" href="#contact">
+          {en ? 'Talk about this watch' : 'Trò chuyện về chiếc này'}
+          <MessageCircle size={18} aria-hidden="true" />
+        </a>
+      </section>
       <aside
         className="vpd-mobile-bar"
         aria-label={en ? 'Price and request' : 'Giá và yêu cầu'}
