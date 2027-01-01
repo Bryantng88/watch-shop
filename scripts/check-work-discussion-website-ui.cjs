@@ -132,7 +132,16 @@ const esbuild = require("./lib/admin-fixture-esbuild.cjs"),
         .waitFor();
       assert.equal(await page.locator(".vg-closing").count(), 0);
       const image = await page.locator(".vg-about-image").boundingBox();
-      assert.equal(image.x, 0, "about photo begins at viewport edge");
+      const about = await page.locator(".vg-about").evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return { left: box.left, right: box.right, insetLeft: parseFloat(style.paddingLeft), insetRight: parseFloat(style.paddingRight) };
+      });
+      const aboutCopy = await page.locator(".vg-about-copy").boundingBox();
+      assert(about.insetLeft > 0 && about.insetRight > 0, "editorial about keeps its content gutters");
+      assert(Math.abs(image.x - about.left - about.insetLeft) < 1, "about photo aligns with the content gutter");
+      assert(image.x + image.width <= about.right - about.insetRight + 1, "about photo stays inside the opposite gutter");
+      assert(aboutCopy.x >= about.left + about.insetLeft - 1 && aboutCopy.x + aboutCopy.width <= about.right - about.insetRight + 1, "about copy stays within the same content gutters");
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -177,7 +186,7 @@ const esbuild = require("./lib/admin-fixture-esbuild.cjs"),
       }
     }
     console.log(
-      "PASS split review/retry/Enter guard, official contacts/policies, full-width about and 320–1440px layout. Synthetic ports only.",
+      "PASS split review/retry/Enter guard, official contacts/policies, editorial about gutters and 320–1440px layout. Synthetic ports only.",
     );
   } finally {
     await browser.close();

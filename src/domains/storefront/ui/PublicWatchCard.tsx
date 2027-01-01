@@ -1,15 +1,16 @@
-"use client";
+'use client';
 
-import Image from "next/image";
-import Link from "next/link";
-import type { PublicWatchCard, PublicWatchImage } from "../contracts";
-import { useStorefrontLocale } from "./StorefrontLocale";
-import { formatStorefrontWatchMoney } from "../shared/locale.utils";
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import type { PublicWatchCard, PublicWatchImage } from '../contracts';
+import { useStorefrontLocale } from './StorefrontLocale';
+import { formatStorefrontWatchMoney } from '../shared/locale.utils';
 
 function tagLabel(tag: string | null) {
-  if (tag === "PRE_OWNED") return "Pre-owned";
-  if (tag === "VINTAGE") return "Vintage";
-  if (tag === "NEW") return "New";
+  if (tag === 'PRE_OWNED') return 'Pre-owned';
+  if (tag === 'VINTAGE') return 'Vintage';
+  if (tag === 'NEW') return 'New';
   return tag;
 }
 export default function PublicWatchCardView({
@@ -24,9 +25,12 @@ export default function PublicWatchCardView({
   const { locale, vndPerUsd } = useStorefrontLocale();
   return (
     <article
-      className={`storefront-card vgc-card${!featuredImage && watch.hoverImage ? " storefront-card--has-hover" : ""}`}
+      className={`storefront-card vgc-card${!featuredImage && watch.hoverImage ? ' storefront-card--has-hover' : ''}`}
     >
-      <Link href={`/products/${watch.slug}`} className="storefront-focus vgc-card-link">
+      <Link
+        href={`/products/${watch.slug}`}
+        className="storefront-focus vgc-card-link"
+      >
         <div className="vgc-card-media">
           <Image
             src={featuredImage?.url || watch.image.url}
@@ -45,30 +49,38 @@ export default function PublicWatchCardView({
               className="storefront-card-hover-image"
             />
           ) : null}
-          {tagLabel(watch.tag) ? <span className="vgc-card-tag">{tagLabel(watch.tag)}</span> : null}
-          {watch.availability !== "AVAILABLE" ? (
+          {tagLabel(watch.tag) ? (
+            <span className="vgc-card-tag">{tagLabel(watch.tag)}</span>
+          ) : null}
+          {watch.availability !== 'AVAILABLE' ? (
             <span className="vgc-card-status">
-              {watch.availability === "SOLD" ? (locale === "en" ? "Sold" : "Đã bán") : "Hold"}
+              {watch.availability === 'SOLD'
+                ? locale === 'en'
+                  ? 'Sold'
+                  : 'Đã bán'
+                : 'Hold'}
             </span>
           ) : null}
         </div>
         <div className="vgc-card-copy">
           <p className="vgc-card-brand">
-            {watch.brand || (locale === "en" ? "Vintic Selects" : "Tuyển chọn")}
+            {watch.brand || (locale === 'en' ? 'Vintic Selects' : 'Tuyển chọn')}
           </p>
           <h2>{watch.title}</h2>
           <p className="vgc-card-price">
-            {watch.price.mode === "SHOW"
+            {watch.price.mode === 'SHOW'
               ? formatStorefrontWatchMoney(
                   watch.price.amount,
                   locale,
                   vndPerUsd,
-                  watch.isCollectible,
+                  watch.isCollectible
                 )
-              : locale === "en"
-                ? "Contact"
-                : "Liên hệ"}
-            <span aria-hidden>↗</span>
+              : locale === 'en'
+                ? 'Contact'
+                : 'Liên hệ'}
+            <span aria-hidden>
+              <ArrowUpRight size={15} />
+            </span>
           </p>
         </div>
       </Link>
